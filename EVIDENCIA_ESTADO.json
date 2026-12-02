@@ -15,6 +15,11 @@
    "lineas": 152,
    "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d"
   },
+  "FormalizacionMonotile/Hat/P2_Potencias.lean": {
+   "bytes": 7426,
+   "lineas": 184,
+   "sha256": "a1cb4bd1ceb850df929477ca9cf5b3e738785cea009cba2c58d599ac2bc206e4"
+  },
   "FormalizacionMonotile/Hat/P2_Sustitucion.lean": {
    "bytes": 8550,
    "lineas": 210,
@@ -49,6 +54,11 @@
    "bytes": 6134,
    "lineas": 194,
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
+  },
+  "scripts/medir_kernel_poda.py": {
+   "bytes": 11287,
+   "lineas": 256,
+   "sha256": "1546db2332d2b189c372e5dec49db1308570b355ce85a0129885cf32c2368986"
   },
   "scripts/poda_aristas.py": {
    "bytes": 6719,

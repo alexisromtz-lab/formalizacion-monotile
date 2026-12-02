@@ -58,8 +58,9 @@ python3 scripts/certificado_p1.py --emitir      # motor → FormalizacionMonotil
 python3 scripts/generar_p2_sustitucion.py --verificar  # matriz, característico, autovector, P2
 python3 scripts/generar_p2_sustitucion.py --emitir     # motor → FormalizacionMonotile/Hat/P2_Sustitucion.lean
 python3 scripts/poda_aristas.py --verificar     # mide la poda por caja de arista y la falsa (9 s)
+python3 scripts/medir_kernel_poda.py --repeticiones 1   # benchmark pareado de decisión (~200 s)
 python3 scripts/estado.py --verificar           # lee el estado: sellos, build fresco, huecos de Lean
-lake build                                      # Lean 4 comprueba los cinco módulos
+lake build                                      # Lean 4 comprueba los seis módulos
 ```
 
 Los tres `--emitir` son byte-deterministas: correrlos dos veces deja el mismo `sha256`.
@@ -77,6 +78,8 @@ MacBook Air, 8 GB de RAM, 2026-12-02.
 | `lake build` desde cero, P0 + P1 (2 corridas) | **33.9 s / 63.0 s** real (módulo P1: **32 s / 46 s**) |
 | `by decide` de kernel con el `check` monolítico de P0 | **> 20 min 43 s, sin terminar** (333 MB) |
 | `by decide` de kernel con el `check` por lotes de P1 | **32 s, termina** |
+| `lake build` del módulo `P2_Potencias` (16 teoremas, álgebra `4×4`) | **23 s** |
+| benchmark pareado de la poda, corrida completa (§13) | **193 s** (`Completo`) / **71 s** (`Podado`) |
 
 ## 5. Frontera de confianza, dicha en voz alta
 
@@ -193,6 +196,9 @@ sombreros en vez de contornos de metatile.
 | `scripts/poda_aristas.py` | **instrumento**: mide y falsa la poda por caja de arista (§12) |
 | `scripts/estado.py` | **lector**: estado del árbol en una invocación; `--sellar` y `--verificar` (§12) |
 | `EVIDENCIA_PODA.json` | medidas de la poda (42 757 parejas, 95.0 % podadas, 20.05×) |
+| `scripts/medir_kernel_poda.py` | **instrumento de decisión**: benchmark pareado Completo/Podado/Piso en `mktemp -d` (§13) |
+| `EVIDENCIA_BENCH_PODA.json` | veredicto del benchmark: 2.668×/2.739× CPU, techo 3.757×, `DESCARTAR_PODA_EN_LEAN` |
+| `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
 | `PLAN_PUENTE.md` | plan y sus correcciones medidas |
 
 Nada de esto se teclea a mano: `P0.lean` lo escribe `generar_p0_hat.py`.
@@ -298,11 +304,84 @@ dos *aristas* no se solapan, `properCross` no puede valer verdadero. Medido sobr
 | poda sonora en las 40 624 parejas podadas | sí (se evalúan igualmente y dan falso) |
 
 El factor de poda es una **cota superior optimista**: mide cuántas evaluaciones desaparecen, no
-cuánto baja el tiempo de kernel (eso no se ha medido). Y el lema que la hace admisible —«cajas
-disjuntas ⇒ sin cruce propio»— **no está en Lean**: es deuda declarada, medida sólo por
-refutación empírica sobre casos acotados.
+cuánto baja el tiempo de kernel. Ese tiempo ya está medido (§13) y la respuesta fue que el lema
+**no se escribe**: 2.7× reales frente a un techo de 3.76×, por debajo del umbral pre-registrado de
+3.0×.
 
 **`estado.py`** es el ahorro de la próxima sesión: una invocación imprime toolchain, módulos con
 su `sha256`, si el `.olean` es más nuevo que la fuente, los sellos (`INTACTO`/`MUTADO`) y la lista
 de huecos **leída de Lean** (`HatP3.huecos`), no copiada. `--sellar` es un acto explícito y
 separado: un guardián que se sella solo no guarda nada.
+
+## 13. El cronómetro decide: benchmark pareado de la poda (`medir_kernel_poda.py`)
+
+La pregunta no era «¿la poda reduce trabajo?» —eso lo dice el conteo— sino «¿cuánto tiempo de
+kernel compra, y basta para pagar 250 líneas de Lean?». Se pre-registró el umbral **`speedup_cpu
+>= 3.0` ⇒ `FORMALIZAR_PODA`**, y el instrumento mide tres módulos en el mismo `mktemp -d`, con la
+misma geometría entera y los mismos lotes de 64:
+
+| módulo | pares evaluados | qué aísla |
+|---|---|---|
+| `Completo` | 42 757 | el costo que hoy paga `P1_Kernel.lean` |
+| `Podado` | 2 133 | lo que queda si el lema existe |
+| `Piso` | 0 | **costo fijo**: aritmética de cajas, 2 673 `pairOK`, lotes |
+
+Antes de medir nada, el instrumento re-verifica el sujeto: parsea los 77 bloques de sombrero de
+`P1_Kernel.lean` y los compara vértice a vértice contra `poda_aristas.datos()` — **77 sombreros,
+1 001 vértices, 0 diferencias**. Un benchmark sobre geometría distinta de la certificada no mide
+nada.
+
+| corrida | `Completo` | `Podado` | `Piso` | `speedup_cpu` | `speedup_wall` | techo `Piso` |
+|---|---|---|---|---|---|---|
+| 2 repeticiones (mediana) | 209.26 s | 78.42 s | — | **2.668** | 3.641 | — |
+| 1 repetición | 193.34 s | 70.58 s | 51.46 s | **2.739** | 4.117 | **3.757** |
+
+Veredicto sellado en `EVIDENCIA_BENCH_PODA.json`: **`DESCARTAR_PODA_EN_LEAN`**. El techo de 3.757×
+está por encima del umbral, así que el descarte **no** es estructural: es que la poda sólo recupera
+~123 s de 193 s. El desglose medido es el hallazgo:
+
+| componente | costo |
+|---|---|
+| 40 624 productos podados | ~122.8 s |
+| 2 133 productos que sobreviven | ~19.1 s |
+| costo **fijo** (cajas + `pairOK` + lotes) | **~51.5 s (26 %)** |
+
+Es decir: el punto caliente que nadie había costeado **no son los productos, es el costo fijo**.
+Re-computar `bbox` para 2 673 parejas dentro del kernel cuesta más que multiplicar 40 624 veces.
+Ahí el cociente beneficio/línea es otro y sigue sin medirse.
+
+Los cocientes de pared (3.6×–4.1×) están inflados por contención en este MacBook Air de 8 GB: por
+eso el veredicto usa CPU (`user + sys`), no reloj de pared.
+
+## 14. Rama ejecutada: `P2_Potencias.lean` — el álgebra que faltaba para `H5`
+
+Con la poda descartada, el turno se gastó en la deuda algebraica más limpia. `P2_Sustitucion`
+representa la matriz como `List (List Int)` y la indexa con `List.getD`; eso basta para `decide`
+sobre datos concretos pero **bloquea toda identidad genérica** (medido: `matVec (matMul A B) v =
+matVec A (matVec B v)` cierra 14 de sus 16 componentes y las 2 restantes se quedan en `List.getD`).
+`P2_Potencias` cambia la representación a **función** (`MatF := Nat → Nat → Int`): la aplicación
+`A i j` es reducción beta, no indexación.
+
+Demostrado en kernel puro, `[propext, Quot.sound]`, sin Mathlib, sin `sorry`, sin `native_decide`:
+
+| teorema | contenido |
+|---|---|
+| `mm_assoc` | asociatividad del producto `4×4` — **la pieza que `H5` declaraba faltante** |
+| `mv_mm` | `mv (mm A B) v = mv A (mv B v)` |
+| `mv_add`, `mv_escala` | linealidad del producto matriz·vector |
+| `mv_mpow_succ` | `mv (mpow A (k+1)) v = mv (mpow A k) (mv A v)` |
+| `puente_k0…k3` | la representación funcional coincide con `HatP2.totalHats` en `k = 0…3` |
+| `hatsF_cota_k3` | `6^3 ≤ totalHatsF 3` |
+
+Dos lecciones de kernel que costaron intentos y quedan escritas aquí para no repetirlas:
+
+1. **`repeat rw [a, b]` no distribuye nada.** `rw` con lista es atómico: si `b` no encuentra su
+   patrón, deshace también la reescritura de `a` y `repeat` se detiene **sin error**, con el
+   objetivo intacto. Hay que repetir de una en una (`repeat rw [Int.mul_add]`). `simp only` tampoco
+   sirve: no re-visita los redexes que él mismo crea.
+2. **La orientación de la recurrencia no es cosmética.** `mv (mpow A (k+1)) v = mv A (mv (mpow A k) v)`
+   es **falsa como objetivo demostrable** desde `mm_assoc`/`mv_mm`: exigiría `mpow A k · A = A · mpow A k`.
+   La forma correcta es `mv (mpow A k) (mv A v)`.
+
+Lo que sigue abierto en `H5`: `∀ k`. Falta `mv I v = v` (partir el índice natural) y la
+descomposición de `h0` en la base de autovectores de `M`.

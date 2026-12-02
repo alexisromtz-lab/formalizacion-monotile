@@ -1,0 +1,43 @@
+{
+ "coordenadas_python_iguales_al_lean": true,
+ "cota_estructural": 3.757,
+ "cpu_s": {
+  "Completo": 193.34,
+  "Piso": 51.46,
+  "Podado": 70.58
+ },
+ "modulos": {
+  "Completo": {
+   "bytes": 92608,
+   "lotes": 46,
+   "piezas": 2926
+  },
+  "Piso": {
+   "bytes": 106893,
+   "lotes": 50,
+   "piezas": 3179
+  },
+  "Podado": {
+   "bytes": 309080,
+   "lotes": 83,
+   "piezas": 5312
+  }
+ },
+ "pares_con_caja_solapada": 253,
+ "productos_arista": 42757,
+ "productos_podados": 40624,
+ "productos_supervivientes": 2133,
+ "rc_limpio_ambos": true,
+ "repeticiones": 1,
+ "segundos_del_instrumento": 197.51,
+ "speedup_cpu": 2.739,
+ "speedup_wall": 4.117,
+ "tiles": 77,
+ "umbral_speedup_cpu": 3.0,
+ "veredicto": "DESCARTAR_PODA_EN_LEAN",
+ "wall_s": {
+  "Completo": 130.03,
+  "Piso": 33.15,
+  "Podado": 31.58
+ }
+}
