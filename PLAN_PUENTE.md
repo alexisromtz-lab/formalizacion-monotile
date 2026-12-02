@@ -1,0 +1,261 @@
+# Puente: motor propio → certificado Lean 4
+
+**Fecha de medición:** 2026-12-01, 19:0x–19:1x UTC (reloj de esta máquina).
+**Estado:** plan. Nada compilado. Cero archivos `.lean` escritos todavía.
+
+---
+
+## 0. Lo que se midió antes de planear
+
+| objeto | medición | comando |
+|---|---|---|
+| toolchain local | `elan`, `lake`, `lean` → **NO_INSTALADO**; `~/.elan` no existe | `command -v elan lake lean` |
+| `Mathlib/Combinatorics/Tiling/` | **1 archivo**: `Tile.lean`, 11 391 B, autor Joseph Myers, 2026 | `gh api .../contents/...` |
+| qué expone | `Prototile`, `Protoset`, `PlacedTile` (namespace `DiscreteTiling`) | lectura del archivo |
+| qué **no** expone | `Tiling`, `Patch`, `MatchingRule`, `Periodic`, `Aperiodic`. El encabezado dice que las *matching rules* «are provided as separate hypotheses where required» | lectura del archivo |
+| PR abierto sobre la misma carpeta | **#33928** `feat(Combinatorics/Tiling/TileSet)`, autor `jsm28` (Joseph Myers), abierto desde 2026-01-13, **actualizado 2026-11-29**, +459/−0, 2 archivos | `gh pr view 33928` |
+| aperiodicidad | 2 PR abiertos, **ninguno de mosaicos**: #39913 (Quiver), #39926 (Perron–Frobenius, matrices no negativas aperiódicas) | `gh search prs "aperiodic"` |
+| `monotile` | 0 archivos, 0 issues | `gh search code` / `gh search issues` |
+
+**Conclusión que cambia el plan: el suelo no está libre.** La capa vacía (aperiodicidad de mosaicos) tiene, debajo, un módulo de 2026 cuyo autor **actualizó su PR hace dos días**, y al lado un PR de la maquinaria clásica de substituciones (Perron–Frobenius aperiódico). No es un campo virgen: es un campo arado con la semilla puesta y nadie ha vertido el agua.
+
+---
+
+## 1. Separación de responsabilidades (el contrato del puente)
+
+**Motor propio (Python, determinista).** Todo lo que es búsqueda o cómputo:
+
+1. Datos exactos de vértices de los 8 prototipos del Hat (coordenadas en `ℤ[ω]`, `ω = e^{iπ/3}`), sin coma flotante.
+2. La tabla de substitución, caso por caso: para cada prototipo padre `i` y cada hijo `j`, el conjunto de vértices del hijo y el desplazamiento que lo coloca dentro del padre.
+3. Testigos de no-periodicidad en **parches finitos** de radio `R` con traslación `|t| ≤ B`. Esto es **evidencia**, no teorema: un parche finito nunca demuestra aperiodicidad.
+4. Emisión del archivo `.lean`: los datos como literales, nada más.
+
+**Lean 4.** No busca. Solo comprueba. Si el motor se equivoca un solo caso, `decide` falla y el build es rojo. Ese es el contrato entero, y es lo que hace que el artefacto sea auditable desde fuera.
+
+**Lo que se gana con esta separación:** el núcleo del motor nunca sale de casa. Lo que se publica es la salida, que cualquiera puede re-verificar sin ejecutar nuestro código.
+
+---
+
+## 2. Primer lemma falsable mínimo
+
+**Enunciado (P0).** La substitución del Hat está bien definida sobre los 8 prototipos: todo hijo generado yace dentro de su padre, sin solaparse con sus hermanos.
+
+Es un enunciado **finito y decidible**: 8 prototipos × sus hijos, aritmética en `Int` con coordenadas escaladas. No requiere `Tiling`, ni `MatchingRule`, ni nada que el módulo hoy no tenga — por eso es el primero.
+
+```lean
+-- esbozo; no compilado, no verificado
+namespace Hat
+
+structure Pt where
+  x : Int
+  y : Int
+
+/-- Vértices de cada prototipo, en coordenadas escaladas (×2). -/
+def verts : Fin 8 → List Pt := ![ ... ]
+
+/-- Hijos de cada prototipo: índice del prototipo hijo y desplazamiento. -/
+def children : Fin 8 → List (Fin 8 × Pt) := ![ ... ]
+
+/-- P0: cada hijo yace dentro de su padre. -/
+def inside (i : Fin 8) : Bool := ...
+
+theorem p0_hat : (List.finRange 8).all inside = true := by decide
+
+end Hat
+```
+
+**Qué lo falsa:** un solo hijo fuera del padre, o dos hermanos solapados, y `decide` devuelve rojo. **Qué no prueba:** aperiodicidad. P0 es la puerta de entrada del argumento, no el argumento.
+
+**Coste medido de cada pieza:** datos ≈ 120 líneas; enunciado ≈ 20; prueba `by decide` si todo es `Int`. Lo caro no es el compilador: es la **caché de Mathlib** (`lake exe cache get`, varios GB) y el pin. Sin pin no hay evidencia: un `sorry` que sobrevive a un `lake update` es un falso verde.
+
+---
+
+## 3. Camino hasta el teorema, y dónde se puede perder
+
+| paso | qué es | quién lo hace |
+|---|---|---|
+| P0 | substitución bien definida | motor emite datos, Lean decide |
+| P1 | el sistema de substitución es **primitivo** y **no periódico** (matriz con autovalor dominante y sin autovalor raíz de la unidad) | Lean, sobre álgebra lineal ya existente |
+| P2 | jerarquía infinita ⇒ ninguna traslación estabiliza el mosaico | Lean, argumento escrito a mano |
+| P3 | el Hat es el único mosaico que admite las reglas de emparejamiento | **no se toca**: es el paper de 2023 y no lo vamos a rehacer |
+
+Si Myers publica P1–P2 antes, el activo no desaparece: se convierte en **certificador de parches**, que es lo que un cliente compra. Pero hay que saberlo antes de escribir, no después.
+
+---
+
+## 4. Lo que este plan se prohíbe
+
+- Competir por `TileSet`: es el PR de quien mantiene el módulo, con 11 meses de trabajo y contexto.
+- Proponer un reemplazo de Mathlib o de Lean. No hay sujeto ahí: el sustrato no se compite, se alimenta.
+- Abrir PR o issue en `mathlib4` para «anunciarse». Un PR es una propuesta técnica, no un megáfono.
+- Declarar «más rápido» sin medición. Ver §5.
+
+---
+
+## 5. Cómo se mide «producimos teoremas más rápido»
+
+Con **el mismo teorema por los dos caminos**: P0 escrito a mano por alguien competente vs. P0 emitido por el motor, ambos con el mismo pin y la misma máquina. Se cuentan horas de trabajo humano y minutos de máquina por separado, nunca sumados. Nadie ha hecho esta medición; sin ella, la frase es prosa.
+
+**Predicción falsable:** el motor gana por un factor grande en P0–P1 y pierde en P3. Si no gana en P0, el puente no tiene negocio y se cierra.
+
+---
+
+## 6. Siguiente acto concreto
+
+1. Instalar `elan` y fijar el pin — **requiere aprobación del dueño** (no se instaló nada).
+2. Medir el coste real de la caché de Mathlib en esta máquina (GB y minutos).
+3. Si el coste es aceptable: escribir los datos de los 8 prototipos y probar P0 en un `.lean` aislado, sin tocar el árbol del corpus.
+
+---
+
+## 7. Actualización 2026-12-02 — lo que se midió y qué cambió en el plan
+
+**Estado:** P0 ejecutado y en verde. `lake build` RC 0, `FormalizacionMonotile/Hat/P0.lean`
+(39 572 B). Herramienta instalada (`elan` 4.5.0, `leanprover/lean4:v4.36.0`). Cero escrituras
+dentro de `platino-labs`, cero PRs/issus externos.
+
+Cuatro correcciones al plan de §1–§2, cada una con su medición:
+
+1. **El suelo no estaba libre y no hizo falta.** `Mathlib/Combinatorics/Tiling/Tile.lean` no
+   expone substitución; la capa de substitución es `TileSet`, todavía en PR (#33928). P0 no
+   necesita Mathlib: es aritmética de polígonos enteros. Se hizo **sin Mathlib**, sin caché, sin
+   red — 8 GiB de RAM y 10 GiB de disco libre hacían del `lake exe cache get` un suicidio de
+   máquina, no una optimización.
+2. **El enunciado cambió de sujeto.** §2 proponía «cada hijo yace dentro de su padre». Al portar
+   las reglas de `isohedral/hatviz` se midió que el contorno de un metatile **no** es la unión
+   exacta de sus hijos (`H`: 73.084240 declarado vs 87.035553 sumado; `T` triangular con un hijo
+   `H`). No hay tabla de substitución auditable que importar. Lo certificable son las
+   **colocaciones**: los 77 sombreros de media escala que las 28 reglas colocan en el parche de
+   nivel 1 tienen interiores disjuntos dos a dos. Ese es P0, y es más fuerte que el esbozo de §2
+   porque es el parche, no un metatile aislado.
+3. **`by decide` no es gratis.** Medido: el mismo enunciado por kernel puro (`maxHeartbeats 0`,
+   `maxRecDepth 4000000`) **no termina en 20 min 43 s** (333 MB). Con `native_decide`: 8.0 s de
+   build desde cero. La prueba publicada lleva `native_decide.ax_1_1` en `#print axioms`, y eso
+   se dice en el README en vez de esconderse. La ruta para quitarlo está identificada
+   (descomposición en 16 triángulos unitarios por sombrero ⇒ disjunción de enteros) y es P1.
+   ~~Esa ruta~~ **Corregido en §8: la ruta triangular está refutada.** Se quitó `native_decide`
+   por otra vía (coordenadas enteras + conjunción por lotes) y P1 está entregado.
+4. **La predicción de §5 tiene ya un dato.** El motor (Python, 6.1 s) más el build (8.0 s)
+   produce el certificado de punta a punta; la falsabilidad está medida: desplazar un vértice
+   de un sombrero pone `check` en `false`. Falta el otro lado de la comparación —P0 escrito a
+   mano por una persona competente— para que la frase «producimos más rápido» sea una medición
+   y no una promesa.
+
+**Siguiente acto:** P1 en dos mitades separables — (a) ~~descomposición triangular~~ **hecha por otra
+vía, ver §8**; (b) matriz de substitución y Perron–Frobenius, que
+es donde Myers tiene terreno (#33928, #39926) y donde hay que decidir si se compite o se
+alimenta.
+
+## 8. Actualización 2026-12-01 — P1 hecho, y la ruta de los triángulos refutada
+
+La mitad (a) de P1 está entregada, pero **no por la ruta triangular**. Esa ruta se midió y no se
+sostiene, por cuatro razones independientes (§7 del README): los vértices viven en el reticulado de
+lado 1/2 y no en el de lado 1; la paridad `3·16 − 13 = 35` prohíbe emparejar el interior; el código
+`v₁+v₂+v₃` no es inyectivo bajo rotación de 180°; y el cuello de botella no era el tamaño del
+chequeo.
+
+Lo que sí funcionó, y estaba medido antes de escribirse:
+
+1. **Coordenadas enteras `(X, Y) = (2·xu, 2·yv)`.** Fuera `√3` del kernel: el cruz pasa a ser un
+   determinante entero. El signo coincide con el cartesiano (reescala positiva fija), comprobado
+   sobre 30 000 ternas con 0 discrepancias.
+2. **Conjunción por lotes de 64.** El `check` de P0 compartía la cola (`allOK (t :: rest) … &&
+   allOK rest`), lo que copia el término y cuesta O(profundidad²). Medido: 600 pares en una cadena,
+   40.8 s de CPU (≈68 ms/par) contra 15 ms/par sueltos.
+
+Resultado medido:
+
+| | P0 | P1 |
+|---|---|---|
+| método | `native_decide` | `by decide` (kernel) |
+| `#print axioms` | incluye `native_decide.ax_1_1` | `[propext, Classical.choice, Quot.sound]` |
+| `lake build` desde cero | 8.0 s | 32 s |
+| líneas | 1 462 | 4 539 |
+
+La frontera de confianza queda limpia sin Mathlib y sin red. El precio es 4× de tiempo y 3× de
+tamaño, y está dicho en el README en vez de esconderse.
+
+**Lo que P1 sigue sin resolver.** El puente `Mapeo` prueba que P1 habla de los mismos vértices que
+P0 bajo `(2·xu, 2·yv)`, y `Cero` prueba que ese mapa no pierde información; pero que el *signo del
+determinante entero* sea el del cruz cartesiano es un argumento algebraico verificado en Python
+(30 000 ternas), no un teorema de Lean. Es el siguiente hueco honesto: formalizar esa reescala, que
+es un lema general sobre `Int` y productos positivos, no sobre estos 77 sombreros.
+
+**Siguiente acto:** o (i) ese lema de reescala, que cierra el último salto semántico de P1, o
+(ii) la mitad (b), matriz de substitución y Perron–Frobenius, donde hay que decidir si se compite
+con Myers (#33928, #33926) o se le alimenta. La primera es barata y deja P1 sin ningún hueco; la
+segunda es la que da posición pública.
+
+## 9. Actualización — P1 cerrado sin huecos, P2 abierto con la matriz derivada
+
+**Lo que se cerró.** `P1_Reescala.lean` (152 líneas) formaliza la reescala anisótropa positiva
+sobre `Int` (`det_scale`), prueba que el cruz de dos puntos limpios de P0 vale `⟨0, det⟩`
+(`cross_toXY`, con la parte racional anulándose por la forma de ℤ[√3]) y conecta el predicado
+entero de P1 con el predicado en ℤ[√3] de P0 (`cross_sign_bridge`, `properCross_bridge`). La
+cleanness de los 232 puntos se **deriva** de `HatP1.cero`, no se postula. Con eso el puente de P1
+deja de apoyarse en una verificación de 30 000 ternas en Python.
+
+**Lo que se abrió.** `scripts/generar_p2_sustitucion.py` deriva la matriz de substitución de las
+**etiquetas** que `construct_metatiles` declara en `hat.py`, no de una tabla copiada, y emite
+`P2_Sustitucion.lean`. Resultado medido:
+
+```
+M = [[3,1,2,2],[1,0,0,0],[3,0,1,1],[3,0,2,3]]        (M[i][j] = hijos i dentro del padre j)
+chi_M = lambda^4 - 7 lambda^3 + 0 lambda^2 + 7 lambda - 1
+      = (lambda^2 - 1)(lambda^2 - 7 lambda + 1)       resto exacto: vacío
+M^2 > 0                                              (entrada mínima 1 -> primitiva)
+w = (3+sqrt5, 3-sqrt5, 3 sqrt5 - 3, 6), todo > 0, con 2 (M w)_i = (7+3 sqrt5) w_i
+137/20 < phi^4 < 343/50                              (67^2 < 5*30^2 y 5*75^2 < 168^2)
+hats(k) k=0..10 = 77, 562, 3869, 26551, 182000, 1247479, 8550365, 58605106, 401685389,
+                  2753192647, 18870663152          (6^k <= hats(k) para k <= 10)
+```
+
+**Tres correcciones nacidas de medir, no de leer.**
+
+1. La reconstrucción previa de `M` (la que se hizo leyendo los *outlines*) tenía las columnas `H` y
+   `P` intercambiadas: contaba los hijos del contorno, no los hijos que el metatile declara. La
+   matriz buena se obtiene de las etiquetas, y entonces `dot v0 (M^0 h0) = 77` reproduce el número
+   de P0 sin geometría. Ése es el control que faltaba.
+2. `(4,1,2,2)` no es autovector de `M`: sólo el cociente de la iteración converge a `φ⁴`. La
+   identidad exacta que suele atribuírsele es falsa; la que sí vale es la del `w` de arriba.
+3. `construct_metatiles` reclama 22 de los 29 hijos del parche; siete quedan huérfanos. El
+   ensamblaje de la referencia está incompleto aunque su matriz sea correcta.
+
+**Decisiones que quedan abiertas, con su coste.** (i) `matPow_add` y distributividad, para pasar de
+`hats_growth_10` a `∀ k` — es trabajo mecánico de listas, unas 150 líneas, sin riesgo conceptual.
+(ii) El paso de Perron–Frobenius en sí: formalizarlo entero es un proyecto de semanas y no es lo que
+da posición; lo que da posición es publicar la matriz derivada y el autovector exacto, que es lo que
+nadie tiene. (iii) Aperiodicidad: no está certificada, y ninguna tasa de crecimiento la implica sin
+el teorema de sustitución primitiva; se declara así.
+
+
+## 10. Actualización — interfaz, instrumento de poda, lector de estado
+
+Estado: `P0`, `P1_Kernel`, `P1_Reescala`, `P2_Sustitucion` y `P3_Interfaz` compilan (14 jobs,
+`lake build` en 2.9 s en caliente). `HatP3.certificado` depende sólo de
+`[propext, Classical.choice, Quot.sound]`.
+
+**Decisión 1 — la interfaz como artefacto, no como adorno.** `HatP3.certificado` no demuestra
+nada nuevo, pero convierte «cuatro módulos que hay que leer» en «un objeto que se cita». Es el
+formato en que esto se puedo publicar sin regalar el motor: el consumidor importa un nombre y
+verifica sus axiomas en un segundo. P0 queda fuera del bundle (como `referencia_p0`) porque
+arrastra `native_decide.ax_1_1`; incluirlo habría contaminado justo la propiedad que se vende.
+
+**Decisión 2 — la poda se mide antes de formalizarse.** Hipótesis H4: *si dos segmentos se cruzan,
+sus cajas envolventes se solapan*, luego podar por caja no pierde cruces. Medida: 40 624 de
+42 757 parejas arista × arista (95.0 %, **20.05×**), y las 40 624 se evalúan igualmente para
+comprobar que dan falso. La poda **es sonora en el parche**; el lema general **no está probado**.
+Se declara en `HatP3.huecos` y no se usa para emitir nada: `P1_Kernel.lean` sigue congelado.
+
+**Decisión 3 — el ahorro se institucionaliza.** `scripts/estado.py` imprime en una invocación lo
+que antes costaba abrir seis archivos, y lee la lista de huecos de Lean en vez de copiarla. Un
+estado copiado envejece sin lector; uno leído no.
+
+**Siguiente acto, con su coste declarado.** Formalizar la sonoridad de la poda
+(`properCross_bbox_disjunto`). El enunciado es corto pero la prueba **no**: exige la existencia de
+un punto de intersección por interpolación (dos condiciones de cambio de signo ⇒ dos puntos sobre
+las rectas) más la unicidad del corte de rectas no paralelas, en aritmética entera. Estimación
+honesta: 150–250 líneas y varias rondas de compilación. Retorno: bajar el coste del kernel de P1
+de 32–46 s a ~2 s (extrapolado del 20.05×, **no medido**). Antes de escribirlo, la decisión se
+toma con el número: si el tiempo del kernel no importa para publicar, la poda es optimización
+gratis de leer y cara de probar.

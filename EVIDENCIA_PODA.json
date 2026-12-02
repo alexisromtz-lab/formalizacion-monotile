@@ -1,0 +1,17 @@
+{
+ "cruces_propios_reales": 0,
+ "evaluados_por_el_kernel_si_poda": 2133,
+ "factor_de_poda": 20.0455,
+ "falsador": {
+  "dispara": true,
+  "podados_base": 40624,
+  "podados_tras_desplazar_t0_v2": 40615
+ },
+ "fraccion_podada": 0.950113,
+ "pares_con_caja_solapada": 253,
+ "poda_sonora_en_el_parche": true,
+ "podados_por_caja_de_arista": 40624,
+ "productos_arista": 42757,
+ "segundos": 9.07,
+ "tiles": 77
+}

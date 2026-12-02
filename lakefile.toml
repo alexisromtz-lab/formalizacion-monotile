@@ -1,0 +1,6 @@
+name = "formalizacionmonotile"
+version = "0.1.0"
+defaultTargets = ["FormalizacionMonotile"]
+
+[[lean_lib]]
+name = "FormalizacionMonotile"

@@ -1,0 +1,89 @@
+{
+ "artefactos": {
+  "FormalizacionMonotile/Hat/P0.lean": {
+   "bytes": 39572,
+   "lineas": 1462,
+   "sha256": "6f57850c60c56605ec83bc071383033aa4b70be6605e8170bbcdddef21b8d972"
+  },
+  "FormalizacionMonotile/Hat/P1_Kernel.lean": {
+   "bytes": 93620,
+   "lineas": 4539,
+   "sha256": "6b91e63de308fbafabc0b7a45f6f6503e3a04e8b8ac65973c43c57374b4ca40d"
+  },
+  "FormalizacionMonotile/Hat/P1_Reescala.lean": {
+   "bytes": 7329,
+   "lineas": 152,
+   "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d"
+  },
+  "FormalizacionMonotile/Hat/P2_Sustitucion.lean": {
+   "bytes": 8550,
+   "lineas": 210,
+   "sha256": "cae85cf3d9f09ace6a6f90493db38d9da375b1d2454fa7b4d64ba8c97e32a0cf"
+  },
+  "FormalizacionMonotile/Hat/P3_Interfaz.lean": {
+   "bytes": 4495,
+   "lineas": 99,
+   "sha256": "ab50d5d94d10a0b97039d714725f42988ff5f3c5473b438b98370cace29366b4"
+  },
+  "scripts/certificado_p1.py": {
+   "bytes": 12567,
+   "lineas": 363,
+   "sha256": "37da87b2c25ae024f095e1e6438a8d0439f3e4abbe13ff9e02f1288bb66b8279"
+  },
+  "scripts/estado.py": {
+   "bytes": 8218,
+   "lineas": 222,
+   "sha256": "3a0c62fa7fc764cc01d359ddcef07e9eb0dc42797d7a46d13e3c9a3954a73cbc"
+  },
+  "scripts/generar_p0_hat.py": {
+   "bytes": 9665,
+   "lineas": 289,
+   "sha256": "b3384976ae03ff8559b9fbd8c44b6130102e05c1a4ed20b0ea6cbf696a3f81de"
+  },
+  "scripts/generar_p2_sustitucion.py": {
+   "bytes": 21449,
+   "lineas": 591,
+   "sha256": "a71a3d6386f8c8c35ad2411aabf8a48692f4e8c19719781a1bd38aee36055ff2"
+  },
+  "scripts/hat.py": {
+   "bytes": 6134,
+   "lineas": 194,
+   "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
+  },
+  "scripts/poda_aristas.py": {
+   "bytes": 6719,
+   "lineas": 174,
+   "sha256": "d3377cf312ce9a359e23e6cf97ff462795823b5b821a61a99b4c365784e29905"
+  },
+  "scripts/q3.py": {
+   "bytes": 6701,
+   "lineas": 266,
+   "sha256": "ad07ef2829b68aad10266df459df09f48b88b672019ac228389b5e3e537464b4"
+  },
+  "scripts/v_base.py": {
+   "bytes": 1593,
+   "lineas": 38,
+   "sha256": "7f2c8dea898344ac47662f89bf61636ea4510d021bea67252cfd529de07bae39"
+  },
+  "scripts/v_hats.py": {
+   "bytes": 1698,
+   "lineas": 40,
+   "sha256": "6dec928bd843f79f66251449862531af97d59c010d9ec47f630058ed3991e503"
+  },
+  "scripts/v_nest.py": {
+   "bytes": 1137,
+   "lineas": 21,
+   "sha256": "057e9766d84ef0f0a20cb02bb2c8be854da4f1e5987eebc0b8b16247085e34cb"
+  },
+  "scripts/v_patch.py": {
+   "bytes": 1315,
+   "lineas": 35,
+   "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
+  },
+  "scripts/verificar_p0.py": {
+   "bytes": 2917,
+   "lineas": 87,
+   "sha256": "a900fdd0dc3a776de87814cc535a4386074e5e4dadd521eb5a0ae075048d4a85"
+  }
+ }
+}

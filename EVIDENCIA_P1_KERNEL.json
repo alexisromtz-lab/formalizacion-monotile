@@ -1,0 +1,73 @@
+{
+ "artefacto": "P1 — disjuncion de los 77 sombreros decidida solo por el kernel",
+ "fecha": "2026-12-01",
+ "toolchain": "leanprover/lean4:v4.36.0",
+ "mathlib": "ninguna dependencia",
+ "archivos": {
+  "FormalizacionMonotile/Hat/P0.lean": {
+   "sha256": "6f57850c60c56605ec83bc071383033aa4b70be6605e8170bbcdddef21b8d972",
+   "lineas": 1462,
+   "bytes": 39572,
+   "metodo": "native_decide",
+   "axiomas": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound",
+    "patch_disjoint._native.native_decide.ax_1_1"
+   ],
+   "modificado": false
+  },
+  "FormalizacionMonotile/Hat/P1_Kernel.lean": {
+   "sha256": "6b91e63de308fbafabc0b7a45f6f6503e3a04e8b8ac65973c43c57374b4ca40d",
+   "lineas": 4539,
+   "bytes": 93620,
+   "metodo": "by decide (kernel)",
+   "axiomas": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "axiomas_teorema_puente": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "regeneracion": "byte-identica (sha256 antes == despues)"
+  }
+ },
+ "datos": {
+  "tiles": 77,
+  "vertices": 1001,
+  "vertices_por_tile": 13,
+  "pares_totales": 2926,
+  "pares_con_caja_solapada": 253,
+  "cruces_propios": 0,
+  "anidamientos": 0
+ },
+ "coordenadas": {
+  "sistema": "enteros (X, Y) = (2*xu, 2*yv) sobre los valores escalados por 52 que guarda P0",
+  "max_abs_X": 2288,
+  "max_abs_Y": 754,
+  "por_que_el_signo_del_cruz_coincide": "X = 104*x e Y = 104*y/sqrt3 son reescalas positivas fijas; el area queda multiplicada por una constante positiva",
+  "verificacion_del_mapa": "30000 ternas aleatorias de vertices, 0 discrepancias de signo contra q3.cross3"
+ },
+ "tiempos_medidos": {
+  "python_verificar": "7.00 s",
+  "lake_build_limpio_total": "2 corridas: 33.88 s wall / 88.13 s user  y  62.98 s wall / 104.37 s user (varianza por carga de maquina)",
+  "modulo_P0": "7.5 s  y  8.7 s",
+  "modulo_P1_Kernel": "32 s  y  46 s",
+  "nota": "la cota honesta del build limpio es 34-63 s wall; el modulo P1 domina"
+ },
+ "falsabilidad": {
+  "python": "desplazar el vertice 2 de t0 de (52,156) a (112,216) hace pairOK(t0,t2) = False",
+  "lean": "el mismo desplazamiento hace que `decide` pruebe que pairOK t0 t2 = true es FALSE",
+  "lean_archivo_completo": "con un solo vertice desplazado el archivo no compila"
+ },
+ "refutado": {
+  "ruta_de_triangulos_de_gemini": "imposible y ademas innecesaria",
+  "razon_1": "los vertices del sombrero de media escala tienen y = b*sqrt3/4 con b entero, es decir viven en el reticulado triangular de lado 1/2, no en el de lado 1; 16 triangulos unitarios de lado 1 no pueden cubrir un area de 4*sqrt3",
+  "razon_2": "un poligono de 13 lados y 16 triangulos tiene 3*16-13 = 35 aristas impares, imposible de emparejar en un interior",
+  "razon_3": "el codigo v1+v2+v3 no es inyectivo: un triangulo y su rotacion de 180 grados alrededor de su centro tienen la misma suma e interiores distintos",
+  "razon_4": "el cuello de botella real no era el tamano del chequeo sino que `allOK` y `check` compartian la cola de la lista, duplicando el termino con coste O(profundidad^2)"
+ }
+}

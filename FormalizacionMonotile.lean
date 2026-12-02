@@ -1,0 +1,5 @@
+import FormalizacionMonotile.Hat.P0
+import FormalizacionMonotile.Hat.P1_Kernel
+import FormalizacionMonotile.Hat.P1_Reescala
+import FormalizacionMonotile.Hat.P2_Sustitucion
+import FormalizacionMonotile.Hat.P3_Interfaz

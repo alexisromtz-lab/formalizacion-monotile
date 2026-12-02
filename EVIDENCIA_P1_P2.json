@@ -1,0 +1,243 @@
+{
+ "alcance": "P1_Reescala (cierre del puente entero -> Z[sqrt3]) y P2_Sustitucion (algebra de metatiles, Perron-Frobenius exacto)",
+ "artefactos": {
+  "FormalizacionMonotile/Hat/P0.lean": {
+   "intacto": true,
+   "lineas": 1462,
+   "rol": "P0: 77 sombreros en Z[sqrt3]",
+   "sha256": "6f57850c60c56605ec83bc071383033aa4b70be6605e8170bbcdddef21b8d972"
+  },
+  "FormalizacionMonotile/Hat/P1_Kernel.lean": {
+   "intacto": true,
+   "lineas": 4539,
+   "rol": "P1: 77 sombreros, la misma disyuncion decidida por el kernel (sin native_decide)",
+   "sha256": "6b91e63de308fbafabc0b7a45f6f6503e3a04e8b8ac65973c43c57374b4ca40d"
+  },
+  "FormalizacionMonotile/Hat/P1_Reescala.lean": {
+   "lineas": 152,
+   "nuevo": true,
+   "rol": "cierre del puente (2x,2y) <-> Z[sqrt3]",
+   "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d"
+  },
+  "FormalizacionMonotile/Hat/P2_Sustitucion.lean": {
+   "lineas": 210,
+   "nuevo": true,
+   "rol": "P2: M, Cayley-Hamilton, Perron-Frobenius en Z[sqrt5]",
+   "sha256": "cae85cf3d9f09ace6a6f90493db38d9da375b1d2454fa7b4d64ba8c97e32a0cf"
+  },
+  "scripts/certificado_p1.py": {
+   "lineas": 363,
+   "rol": "emisor de P1_Kernel.lean",
+   "sha256": "37da87b2c25ae024f095e1e6438a8d0439f3e4abbe13ff9e02f1288bb66b8279"
+  },
+  "scripts/generar_p0_hat.py": {
+   "lineas": 289,
+   "rol": "emisor de P0.lean",
+   "sha256": "b3384976ae03ff8559b9fbd8c44b6130102e05c1a4ed20b0ea6cbf696a3f81de"
+  },
+  "scripts/generar_p2_sustitucion.py": {
+   "lineas": 591,
+   "nuevo": true,
+   "rol": "deriva M y emite P2_Sustitucion.lean",
+   "sha256": "a71a3d6386f8c8c35ad2411aabf8a48692f4e8c19719781a1bd38aee36055ff2"
+  },
+  "scripts/hat.py": {
+   "lineas": 194,
+   "rol": "geometria autoritativa del Hat",
+   "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
+  }
+ },
+ "axiomas": {
+  "HatP1b.bridge_en_el_parche": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "HatP1b.cross_sign_bridge": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "HatP1b.det_scale": [
+   "propext"
+  ],
+  "HatP1b.mul4_swap": [
+   "propext"
+  ],
+  "HatP1b.properCross_bridge": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "HatP2.M_sq_positive": [
+   "propext"
+  ],
+  "HatP2.cayley_hamilton_M": [
+   "propext"
+  ],
+  "HatP2.chi_factoriza": [
+   "propext"
+  ],
+  "HatP2.hats_0": [
+   "propext"
+  ],
+  "HatP2.hats_growth_10": [
+   "propext"
+  ],
+  "HatP2.perron_eigen": [
+   "propext"
+  ],
+  "HatP2.perron_lower": [
+   "propext",
+   "Quot.sound"
+  ],
+  "HatP2.perron_upper": [
+   "propext",
+   "Quot.sound"
+  ],
+  "HatP2.perron_w_pos": [
+   "propext"
+  ],
+  "declaracion": "ninguno de los teoremas nuevos depende de native_decide.ax_1_1 ni de sorryAx; el unico native_decide del arbol sigue siendo HatP0.patch_disjoint (P0, congelado)"
+ },
+ "fecha": "2026-12-02T01:33:41Z",
+ "huecos_declarados": [
+  "que el anulador lambda^4-7lambda^3+7lambda-1 sea el caracteristico lo calcula Faddeev-LeVerrier en Python; Lean certifica que aniquila a M y su factorizacion",
+  "el paso de Perron-Frobenius (autovector positivo + primitividad => radio espectral = phi^4) es el teorema clasico, no formalizado",
+  "la recurrencia escalar se verifica para k <= 10; el paso general exige matPow_add y distributividad"
+ ],
+ "matematica_medida": {
+  "M": [
+   [
+    3,
+    1,
+    2,
+    2
+   ],
+   [
+    1,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    0,
+    1,
+    1
+   ],
+   [
+    3,
+    0,
+    2,
+    3
+   ]
+  ],
+  "M2": [
+   [
+    22,
+    3,
+    12,
+    14
+   ],
+   [
+    3,
+    1,
+    2,
+    2
+   ],
+   [
+    15,
+    3,
+    9,
+    10
+   ],
+   [
+    24,
+    3,
+    14,
+    17
+   ]
+  ],
+  "autovector_verificado": true,
+  "autovector_w": [
+   [
+    3,
+    1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    6,
+    0
+   ]
+  ],
+  "chi_M_ascendente": [
+   -1,
+   7,
+   0,
+   -7,
+   1
+  ],
+  "division_por_lambda2_7lambda_1": {
+   "cociente": [
+    -1,
+    0,
+    1
+   ],
+   "resto": []
+  },
+  "h0": [
+   4,
+   1,
+   2,
+   2
+  ],
+  "hats_k0_a_10": [
+   77,
+   562,
+   3869,
+   26551,
+   182000,
+   1247479,
+   8550365,
+   58605106,
+   401685389,
+   2753192647,
+   18870663152
+  ],
+  "hijos_huerfanos_del_parche": {
+   "indices": [
+    5,
+    12,
+    13,
+    14,
+    17,
+    18,
+    19
+   ],
+   "nota": "construct_metatiles solo reclama 22 de los 29 hijos del parche; los 7 huerfanos no alteran M porque M se lee de las etiquetas de los 22 metatiles, no del recuento de hijos"
+  },
+  "phi4": 6.854101966249685,
+  "v0": [
+   10,
+   1,
+   8,
+   10
+  ]
+ },
+ "refutaciones": {
+  "aperiodicidad_por_factor_no_entero": "non sequitur: no se certifica aperiodicidad; se declara no probada",
+  "vector_(4,1,2,2)_no_es_autovector": "M*(4,1,2,2) = (21,4,16,22) frente a phi4*(4,1,2,2) ~ (27.42,6.85,13.71,13.71); solo el cociente converge"
+ },
+ "tiempos": {
+  "lake build P2 con olean borrado": "5.4 s lean / 5.67 s pared",
+  "lake build arbol completo": "6.98 s (todo cacheado salvo P2)"
+ }
+}
