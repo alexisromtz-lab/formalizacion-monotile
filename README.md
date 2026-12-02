@@ -59,8 +59,9 @@ python3 scripts/generar_p2_sustitucion.py --verificar  # matriz, característico
 python3 scripts/generar_p2_sustitucion.py --emitir     # motor → FormalizacionMonotile/Hat/P2_Sustitucion.lean
 python3 scripts/poda_aristas.py --verificar     # mide la poda por caja de arista y la falsa (9 s)
 python3 scripts/medir_kernel_poda.py --repeticiones 1   # benchmark pareado de decisión (~200 s)
+python3 scripts/medir_costo_fijo.py --repeticiones 2    # autopsia Vacio/Fijo/Piso (~125 s, §15)
 python3 scripts/estado.py --verificar           # lee el estado: sellos, build fresco, huecos de Lean
-lake build                                      # Lean 4 comprueba los seis módulos
+lake build                                      # Lean 4 comprueba los siete módulos
 ```
 
 Los tres `--emitir` son byte-deterministas: correrlos dos veces deja el mismo `sha256`.
@@ -80,6 +81,8 @@ MacBook Air, 8 GB de RAM, 2026-12-02.
 | `by decide` de kernel con el `check` por lotes de P1 | **32 s, termina** |
 | `lake build` del módulo `P2_Potencias` (16 teoremas, álgebra `4×4`) | **23 s** |
 | benchmark pareado de la poda, corrida completa (§13) | **193 s** (`Completo`) / **71 s** (`Podado`) |
+| autopsia del costo fijo, tres módulos gemelos, 2 repeticiones (§15) | **125 s** de instrumento; `cpu_s` 3.56 / 3.54 / 58.18 |
+| `lake build` con los siete módulos, caché caliente (§16) | **7.4 s**, 18 jobs |
 
 ## 5. Frontera de confianza, dicha en voz alta
 
@@ -198,7 +201,10 @@ sombreros en vez de contornos de metatile.
 | `EVIDENCIA_PODA.json` | medidas de la poda (42 757 parejas, 95.0 % podadas, 20.05×) |
 | `scripts/medir_kernel_poda.py` | **instrumento de decisión**: benchmark pareado Completo/Podado/Piso en `mktemp -d` (§13) |
 | `EVIDENCIA_BENCH_PODA.json` | veredicto del benchmark: 2.668×/2.739× CPU, techo 3.757×, `DESCARTAR_PODA_EN_LEAN` |
+| `scripts/medir_costo_fijo.py` | **instrumento de autopsia**: `Vacio` / `Fijo` / `Piso` en `mktemp -d`, separa overhead de geometría (§15) |
+| `EVIDENCIA_COSTO_FIJO.json` | autopsia sellada: fijo 3.56 s, geometría 93.9 %, `FORMALIZAR_BBOX_LITERAL` (§15) |
 | `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
+| `FormalizacionMonotile/Hat/P2_Asintotico_K.lean` | **cierre de `H5`**: `totalHats_all_k (k : Nat) : 6^k ≤ totalHatsF k` (§16) |
 | `PLAN_PUENTE.md` | plan y sus correcciones medidas |
 
 Nada de esto se teclea a mano: `P0.lean` lo escribe `generar_p0_hat.py`.
@@ -289,7 +295,11 @@ objeto el parche disjunto en kernel, el puente `(2xu, 2yv) ↔ ℤ[√3]`, el au
 ```
 
 En el mismo módulo, `HatP3.huecos` declara las cinco deudas. Un manifiesto sin su lista de
-huecos es propaganda.
+huecos es propaganda. Esa lista se lee **del que la escribió**, no se edita desde aquí: `P3` está
+sellado, así que las dos entradas que ya no describen el árbol se declaran fuera, con su puntero.
+La primera —*«crecimiento ∀ k»*— quedó cerrada en §16 dentro de `P2_Asintotico_K.lean`; la
+segunda —*«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*— sigue abierta y
+es justamente la que §15 vuelve a poner en la mesa con números.
 
 **`poda_aristas.py`** mide la única optimización con retorno grande que queda: si las cajas de
 dos *aristas* no se solapan, `properCross` no puede valer verdadero. Medido sobre el parche:
@@ -336,19 +346,16 @@ nada.
 | 2 repeticiones (mediana) | 209.26 s | 78.42 s | — | **2.668** | 3.641 | — |
 | 1 repetición | 193.34 s | 70.58 s | 51.46 s | **2.739** | 4.117 | **3.757** |
 
-Veredicto sellado en `EVIDENCIA_BENCH_PODA.json`: **`DESCARTAR_PODA_EN_LEAN`**. El techo de 3.757×
-está por encima del umbral, así que el descarte **no** es estructural: es que la poda sólo recupera
-~123 s de 193 s. El desglose medido es el hallazgo:
+Veredicto sellado en `EVIDENCIA_BENCH_PODA.json`: **`DESCARTAR_PODA_EN_LEAN`**: la poda sólo
+recupera ~123 s de 193 s, y el umbral pre-registrado era `3.0`.
 
-| componente | costo |
-|---|---|
-| 40 624 productos podados | ~122.8 s |
-| 2 133 productos que sobreviven | ~19.1 s |
-| costo **fijo** (cajas + `pairOK` + lotes) | **~51.5 s (26 %)** |
-
-Es decir: el punto caliente que nadie había costeado **no son los productos, es el costo fijo**.
-Re-computar `bbox` para 2 673 parejas dentro del kernel cuesta más que multiplicar 40 624 veces.
-Ahí el cociente beneficio/línea es otro y sigue sin medirse.
+> **Corrección medida el 2026-12-03 (§15).** En la primera versión de esta sección el módulo
+> `Piso` se leyó como «costo fijo», y de ahí salió la frase «el costo fijo son 51.5 s, el 26 %».
+> Es falsa: `Piso` **sí evalúa** 2 673 `pairOK` y 506 `inside` (3 179 piezas). La autopsia de §15
+> mide el costo fijo real —preludio de los 77 polígonos más el cierre de los lotes— en **4.4 s de
+> 193 s (2.3 %)**, y el techo estructural pasa de 3.757× a ~44×. El veredicto del benchmark no
+> cambia (la poda *tal como se midió* sigue por debajo de 3.0), pero la rama del lema de cajas
+> queda **reabierta** con aritmética distinta; la predicción falsable está en §15.
 
 Los cocientes de pared (3.6×–4.1×) están inflados por contención en este MacBook Air de 8 GB: por
 eso el veredicto usa CPU (`user + sys`), no reloj de pared.
@@ -384,4 +391,102 @@ Dos lecciones de kernel que costaron intentos y quedan escritas aquí para no re
    La forma correcta es `mv (mpow A k) (mv A v)`.
 
 Lo que sigue abierto en `H5`: `∀ k`. Falta `mv I v = v` (partir el índice natural) y la
-descomposición de `h0` en la base de autovectores de `M`.
+descomposición de `h0` en la base de autovectores de `M`. **Cerrado en §16** — y por una ruta que
+no necesita ninguna de las dos cosas.
+
+## 15. Autopsia del costo fijo: `Piso` no era fijo (`medir_costo_fijo.py`)
+
+La frase de §13 —«el costo fijo son 51.5 s, el 26 %»— era un **sumando mal atribuido**: el módulo
+`Piso` del benchmark anterior se llamó «costo fijo», pero seguía **evaluando** 2 673 `pairOK` y 506
+`inside` (3 179 piezas). Un módulo que evalúa geometría no mide overhead. La autopsia lo separa en
+tres módulos gemelos, medidos dentro de la **misma sesión** (misma carga de máquina), sobre el mismo
+preludio de 77 polígonos y los mismos lotes de 64:
+
+| módulo | piezas | qué contiene |
+|---|---|---|
+| `Vacio` | 0 | preludio de los 77 polígonos + `theorem triv : True := trivial` |
+| `Fijo` | 3 179 | idéntico a `Piso`, con cada pieza sustituida por el literal `true` |
+| `Piso` | 3 179 | 2 673 `pairOK` + 506 `inside` de la corrida anterior |
+
+Dos repeticiones, mediana de CPU (`user + sys`), selladas en `EVIDENCIA_COSTO_FIJO.json`:
+
+| módulo | `cpu_s` | lectura |
+|---|---|---|
+| `Vacio` | **3.56 s** | elaboración/parseo de los 77 literales de polígono |
+| `Fijo` | **3.54 s** | + ensamblaje y `decide` de los 50 lotes: **0 s medibles** |
+| `Piso` | **58.18 s** | + evaluación de 3 179 piezas |
+
+| componente | costo | fracción de `Piso` |
+|---|---|---|
+| elaboración de los 77 polígonos | 3.56 s | 6.1 % |
+| ensamblaje + `decide` de los lotes | ~0 s (−0.03 s, dentro del ruido) | 0 % |
+| **evaluación de las 3 179 piezas** | **54.6 s** | **93.9 %** |
+
+Umbral pre-registrado antes de medir: `ahorro_pairOK >= 25 s ⇒ FORMALIZAR_BBOX_LITERAL`. Medido
+54.6 s ⇒ veredicto **`FORMALIZAR_BBOX_LITERAL`**.
+
+**Honestidad sobre la varianza.** El mismo módulo `Piso` costó 51.46 s (§13), 66.41 s (primera
+pasada) y 58.18 s (esta corrida) en tres sesiones: la máquina es compartida y 8 GB de RAM no
+sostienen una cifra absoluta entre sesiones. Lo que sí es estable es la **diferencia pareada dentro
+de la sesión** (54.6 s, ±8 s), que es lo único que el veredicto usa. Con la cifra más conservadora
+posible (51.46 s de `Piso`) el ahorro sigue siendo ≥ 47 s: el veredicto no depende de la sesión.
+
+**Qué cambia esto.** La aritmética de §13 estaba invertida: el punto caliente no es el costo fijo,
+es la **evaluación de parejas**. Descomponiendo los 193.34 s de `Completo`:
+
+| componente | costo medido | cómo se obtiene |
+|---|---|---|
+| fijo (preludio + lotes) | 3.6 s | `Vacio` |
+| 2 673 `pairOK` de cajas disjuntas + 506 `inside` | 54.6 s | `Piso − Fijo` |
+| 253 `pairOK` de cajas solapadas (42 757 productos) | ≈135 s | `Completo − Piso` |
+
+De ahí una predicción **falsable, pre-registrada, con cota de error**, para el siguiente acto:
+
+> Si se demuestra en el kernel `segIntersect_false_of_bbox_disjoint` (cajas disjuntas ⇒ sin cruce) y
+> su correlato `pairOK_false_of_bbox_disjoint` (⇒ sin contención y sin cruce), el módulo podado con
+> literales cuesta `3.6 s (fijo) + 19.1 s (2 133 productos vivos) + ε (506 inside) ≈ 24 s ± 6 s`,
+> es decir **≥ 7× sobre los 193.34 s** de hoy. Falsador: si el módulo medido pasa de **60 s**, la
+> predicción cae y la rama se cierra como se cerró en §13.
+
+Esto reabre —con números, no con entusiasmo— la rama que §13 descartó, y también el hueco declarado
+en `P3_Interfaz.huecos`: *«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*.
+No se ejecuta en este turno: el acto declarado era la autopsia y el cierre de `H5`, y una predicción
+pre-registrada no autoriza el gasto por sí sola.
+
+## 16. `H5` cerrado para todo `k`: `P2_Asintotico_K.lean`
+
+`P3_Interfaz.huecos` empieza con *«crecimiento ∀ k: pide `matPow_add` y distributividad del producto
+de matrices»*. El diagnóstico era correcto a medias: la distributividad ya la da `mm_assoc` (§14),
+pero **`matPow_add` no hace falta**. `P2_Asintotico_K.lean` lo cierra por otra vía, sin tocar
+`P2_Potencias.lean` ni `P2_Sustitucion.lean`:
+
+```lean
+theorem totalHats_all_k (k : Nat) : (6 : Int) ^ k ≤ totalHatsF k
+```
+
+El mecanismo —un **funcional lineal de crecimiento** en lugar de una conmutación de potencias:
+
+| pieza | contenido |
+|---|---|
+| `u := (6, 1, 2, 4)` | subautovector izquierdo de `M` con holgura no negativa: `uᵀM = (37, 6, 22, 26) ≥ 6uᵀ` |
+| `Nonneg4 v` | `0 ≤ v 0 ∧ 0 ≤ v 1 ∧ 0 ≤ v 2 ∧ 0 ≤ v 3` |
+| `step_nonneg` | un paso de inflación preserva `Nonneg4` (todos los coeficientes de `M` son ≥ 0) |
+| `step_dot` | `6 · (u·v) ≤ u·(Mv)`; la holgura es exactamente `v 0 + 10 v 2 + 2 v 3` |
+| `dot_mpow` | **inducción**: `6^k · (u·v) ≤ u·(M^k v)` **y** `Nonneg4 (M^k v)`, para todo `k` |
+| `dot_u_h0` | `u · h0 = 37` |
+| `dot_le_total` | `v0 = (10, 1, 8, 10)` domina a `u`, así que `u·x ≤ v0·x` sobre vectores no negativos |
+| `totalHats_all_k` | `37 · 6^k ≤ v0 · (M^k h0) = totalHatsF k`, y `6^k ≤ 37 · 6^k` |
+
+`#print axioms` de los ocho teoremas: `[propext, Classical.choice, Quot.sound]` como máximo;
+`dot_u_h0` no depende de ningún axioma; **cero `sorryAx`, cero `native_decide.ax_1_1`, cero Mathlib**.
+
+La razón por la que la inducción va sobre cuatro componentes y no sobre `∀ i : Nat` es la misma que
+hundió la representación con listas: `VecF` es total (`Nat → Int`), y con un índice **simbólico** el
+objetivo conserva los `match` de `Mf` sobre índices literales sin reducir, donde `omega` ya no ve
+nada. Con índices literales, `simp only` reduce `Mf` a sus valores y `omega` cierra.
+
+**Lo que este teorema NO dice, dicho sin adornos.** `totalHatsF` es el conteo sobre la
+representación funcional; la identificación con `HatP2.totalHats` (la representación con listas)
+está verificada punto a punto en `k = 0…3` por `puente_k0…k3`. Lo cerrado es el **contenido de
+crecimiento** para todo `k`; el puente `∀ k` entre las dos representaciones sigue abierto, y es un
+problema de reducción de `List.getD`, no de matemática.

@@ -15,6 +15,11 @@
    "lineas": 152,
    "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d"
   },
+  "FormalizacionMonotile/Hat/P2_Asintotico_K.lean": {
+   "bytes": 5806,
+   "lineas": 146,
+   "sha256": "c0064ec427b1004925070f1108eccc5c1933e1cee57d60aff64305f1999e5110"
+  },
   "FormalizacionMonotile/Hat/P2_Potencias.lean": {
    "bytes": 7426,
    "lineas": 184,
@@ -54,6 +59,11 @@
    "bytes": 6134,
    "lineas": 194,
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
+  },
+  "scripts/medir_costo_fijo.py": {
+   "bytes": 6125,
+   "lineas": 147,
+   "sha256": "cad419edf4e3293b38ca049eac2b913349518835388ddeea6488bba28a27ea24"
   },
   "scripts/medir_kernel_poda.py": {
    "bytes": 11287,

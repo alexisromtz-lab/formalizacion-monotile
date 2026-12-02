@@ -1,0 +1,41 @@
+{
+ "ahorro_pairOK_s": 54.645,
+ "coordenadas_python_iguales_al_lean": true,
+ "costo_elaboracion_s": 3.56,
+ "costo_ensamblaje_s": -0.025,
+ "cpu_s": {
+  "Fijo": 3.535,
+  "Piso": 58.18,
+  "Vacio": 3.56
+ },
+ "fraccion_geometria_de_piso": 0.939,
+ "inside_en_piso": 506,
+ "lotes": 50,
+ "modulos": {
+  "Fijo": {
+   "bytes": 65313,
+   "lotes": 50
+  },
+  "Piso": {
+   "bytes": 106893,
+   "lotes": 50
+  },
+  "Vacio": {
+   "bytes": 29322,
+   "lotes": 50
+  }
+ },
+ "pairOK_en_piso": 2673,
+ "piezas_piso": 3179,
+ "rc_limpio_los_tres": true,
+ "repeticiones": 2,
+ "segundos_del_instrumento": 125.03,
+ "tiles": 77,
+ "umbral_s": 25.0,
+ "veredicto": "FORMALIZAR_BBOX_LITERAL",
+ "wall_s": {
+  "Fijo": 3.09,
+  "Piso": 48.795,
+  "Vacio": 9.49
+ }
+}
