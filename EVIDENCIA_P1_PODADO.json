@@ -1,0 +1,41 @@
+{
+ "adjudicacion": "REFUTADA",
+ "axiomas": {
+  "Kernel": [
+   "propext, Classical.choice, Quot.sound",
+   "propext, Classical.choice, Quot.sound"
+  ],
+  "Podado": [
+   "propext, Classical.choice, Quot.sound",
+   "propext, Classical.choice, Quot.sound"
+  ]
+ },
+ "banda_s": 6.0,
+ "bytes": 376154,
+ "cpu_import_rc": 0,
+ "cpu_import_s": 1.71,
+ "cpu_s": {
+  "Kernel": 168.54500000000002,
+  "Podado": 129.135
+ },
+ "eleboracion_propia_del_podado_s": 127.425,
+ "lotes": 46,
+ "nota_reloj_pared": "`wall_s` es la espera del proceso, no su duracion: la corrida pareada se ejecuto con la maquina saturada por otros procesos (cpu/wall ~ 0.06). La adjudicacion usa `cpu_s` = user + sys.",
+ "palanca_medida": "las 253 parejas con caja solapada conservan los 42 757 productos `properCross` del kernel: la poda por caja de sombrero no los toca. Bajarlos exige poda por caja de *arista* (`segIntersect_false_of_bbox_disjoint`), NO_MEDIDO en este turno.",
+ "pares_con_caja_disjunta": 2673,
+ "pares_con_caja_solapada": 253,
+ "pares_totales": 2926,
+ "prediccion_s": 24.0,
+ "productos_pareja_de_caja_solapada": 42757,
+ "rc_limpio_ambos": true,
+ "repeticiones": 2,
+ "segundos_del_instrumento": 11079.99,
+ "speedup_cpu": 1.305,
+ "speedup_wall": 0.973,
+ "tiles": 77,
+ "truncador_s": 60.0,
+ "wall_s": {
+  "Kernel": 2731.7999999999997,
+  "Podado": 2808.125
+ }
+}

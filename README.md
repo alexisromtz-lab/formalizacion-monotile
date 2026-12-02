@@ -83,6 +83,7 @@ MacBook Air, 8 GB de RAM, 2026-12-02.
 | benchmark pareado de la poda, corrida completa (§13) | **193 s** (`Completo`) / **71 s** (`Podado`) |
 | autopsia del costo fijo, tres módulos gemelos, 2 repeticiones (§15) | **125 s** de instrumento; `cpu_s` 3.56 / 3.54 / 58.18 |
 | `lake build` con los siete módulos, caché caliente (§16) | **7.4 s**, 18 jobs |
+| corrida pareada de la poda por caja, 2 repeticiones (§17) | `cpu_s` **168.5 s** (`Kernel`) / **129.1 s** (`Podado`); import solo **1.71 s**; `wall` no usable |
 
 ## 5. Frontera de confianza, dicha en voz alta
 
@@ -205,6 +206,10 @@ sombreros en vez de contornos de metatile.
 | `EVIDENCIA_COSTO_FIJO.json` | autopsia sellada: fijo 3.56 s, geometría 93.9 %, `FORMALIZAR_BBOX_LITERAL` (§15) |
 | `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
 | `FormalizacionMonotile/Hat/P2_Asintotico_K.lean` | **cierre de `H5`**: `totalHats_all_k (k : Nat) : 6^k ≤ totalHatsF k` (§16) |
+| `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`) (§17) |
+| `FormalizacionMonotile/Hat/P1_Podado.lean` | parche de 77 sombreros con las 2 673 parejas de caja disjunta cerradas por literal (§17) |
+| `scripts/generar_p1_podado.py` | **generador e instrumento**: emite el parche podado; `--verificar`, `--medir`, `--autopsia` (§17) |
+| `EVIDENCIA_P1_PODADO.json` | corrida pareada y adjudicación: `REFUTADA`, 129.1 s CPU, 1.305× (§17) |
 | `PLAN_PUENTE.md` | plan y sus correcciones medidas |
 
 Nada de esto se teclea a mano: `P0.lean` lo escribe `generar_p0_hat.py`.
@@ -490,3 +495,53 @@ representación funcional; la identificación con `HatP2.totalHats` (la represen
 está verificada punto a punto en `k = 0…3` por `puente_k0…k3`. Lo cerrado es el **contenido de
 crecimiento** para todo `k`; el puente `∀ k` entre las dos representaciones sigue abierto, y es un
 problema de reducción de `List.getD`, no de matemática.
+
+## 17. La poda por caja de sombrero, formalizada y **refutada como palanca** (`P1_Poda_BBox` · `P1_Podado`)
+
+`pairOK` ya traía el atajo: si las cajas envolventes de dos sombreros son disjuntas devuelve
+`true` antes de mirar una arista. Eso era **una definición**, no un teorema: no se podía citar ni
+usar para sustituir una pareja por `true` sin volver a evaluar `bbox`. `P1_Poda_BBox.lean` lo
+convierte en teoremas citables y `P1_Podado.lean` los consume:
+
+| lema | qué fija |
+|---|---|
+| `boxDisj` | el predicado de cajas disjuntas, con la forma exacta del `if` de `pairOK` |
+| `pairOK_of_boxDisj` | cajas disjuntas ⇒ `pairOK = true`, sin aristas ni testigos |
+| `box_eq_mk` | `Box` no tiene `DecidableEq`: la igualdad se arma por cuatro `Int` |
+| `pairOK_of_boxLits` | la forma que consume el generador: las dos cajas como literales |
+| `pairOK_of_edges` | parejas con caja solapada: sus 169 productos sobre aristas **literales** |
+
+`#print axioms` de los cinco: `[propext, Classical.choice, Quot.sound]`. El parche podado publica
+`HatP1.patch77_disjoint_podado` con los mismos axiomas y **cero `sorry`, cero `native_decide`**.
+
+**El censo medido, no el que se supuso.** Las parejas de 77 sombreros son `C(77,2) = 2 926`, no
+2 673: **2 673** tienen caja disjunta y **253** la tienen solapada. Esas 253 conservan los
+`253 × 169 = 42 757` productos `properCross` del kernel.
+
+**La predicción pre-registrada y su adjudicación (`EVIDENCIA_P1_PODADO.json`).** Se predijo `24 s
+± 6 s` con falsador en `60 s`. Corrida pareada intra-sesión, 2 repeticiones, mismo binario:
+
+| módulo | `cpu_s` (user+sys) | propio (sin import) |
+|---|---|---|
+| `P1_Kernel` (42 757 productos) | 168.5 | 166.8 |
+| `P1_Podado` (los mismos 42 757 productos, 2 673 cajas por literal) | **129.1** | 127.4 |
+| solo importar ambos módulos | 1.71 | — |
+
+`speedup_cpu = 1.305`; **adjudicación: `REFUTADA`** (129.1 s ≫ 60 s de truncador). Lo ahorrado
+—**39.4 s**— es exactamente lo que la autopsia de §15 atribuyó a los `fold` de `bbox` sobre las
+2 673 parejas disjuntas menos ~15 s de sobrecarga por pareja.
+
+**Por qué no podía dar 24 s, dicho sin adornos.** La poda por caja de *sombrero* solo toca las
+parejas disjuntas; el costo restante son los 42 757 productos de las 253 parejas solapadas, y ese
+número es idéntico en los dos módulos. Ninguna optimización de granularidad lo baja: bajar de ahí
+exige podar por caja de **arista** dentro del producto —`segIntersect_false_of_bbox_disjoint`—, que
+**no es `omega`**: el enunciado es «dos segmentos con proyecciones disjuntas no se cruzan», y su
+prueba es geometría de convexidad (interpolación), no aritmética lineal. Queda `NO_MEDIDO` y
+declarado en `P3_Interfaz.huecos`, no maquillado.
+
+**Higiene del reloj.** La corrida pareada consumió **11 080 s de instrumento** con `cpu/wall ≈ 0.06`:
+la máquina estaba saturada por otros procesos. `wall_s` se publica en el JSON pero **no adjudica**;
+la decisión usa `cpu_s` (§ doctrina `UN RELOJ DE PARED NO ES UN RELOJ DE DURACIÓN`). El primer
+intento de medir «solo importar» con `lake env lean` sobre `mktemp -d` **falló** (`must be contained
+in root directory`) y devolvió 0.47 s: un cero de instrumento roto no es una medida. La sonda ahora
+vive en `.lake/medicion_import/`, verifica `RC 0` y se borra al terminar.

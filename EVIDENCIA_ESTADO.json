@@ -10,6 +10,16 @@
    "lineas": 4539,
    "sha256": "6b91e63de308fbafabc0b7a45f6f6503e3a04e8b8ac65973c43c57374b4ca40d"
   },
+  "FormalizacionMonotile/Hat/P1_Poda_BBox.lean": {
+   "bytes": 3775,
+   "lineas": 81,
+   "sha256": "6f74a0a5e7ccee43d7a8266f510eab634c916dfcf559b2b78fa602d7b233d4ed"
+  },
+  "FormalizacionMonotile/Hat/P1_Podado.lean": {
+   "bytes": 376154,
+   "lineas": 13303,
+   "sha256": "5e2bf5b2983145500badcea2cbb92ba9c80e3d4506546ffccb0ec8fc8cb2c914"
+  },
   "FormalizacionMonotile/Hat/P1_Reescala.lean": {
    "bytes": 7329,
    "lineas": 152,
@@ -41,14 +51,19 @@
    "sha256": "37da87b2c25ae024f095e1e6438a8d0439f3e4abbe13ff9e02f1288bb66b8279"
   },
   "scripts/estado.py": {
-   "bytes": 8218,
-   "lineas": 222,
-   "sha256": "3a0c62fa7fc764cc01d359ddcef07e9eb0dc42797d7a46d13e3c9a3954a73cbc"
+   "bytes": 8289,
+   "lineas": 223,
+   "sha256": "e62563c7a697a03f5c602fc6cc1af5b5da042e1ed4ff54aa33fe42e63c2226f0"
   },
   "scripts/generar_p0_hat.py": {
    "bytes": 9665,
    "lineas": 289,
    "sha256": "b3384976ae03ff8559b9fbd8c44b6130102e05c1a4ed20b0ea6cbf696a3f81de"
+  },
+  "scripts/generar_p1_podado.py": {
+   "bytes": 13957,
+   "lineas": 330,
+   "sha256": "f875ba3cbbb1721bb2ed9c01095a71e76a3260971ca0cc168d08e8f4bf73ea0c"
   },
   "scripts/generar_p2_sustitucion.py": {
    "bytes": 21449,

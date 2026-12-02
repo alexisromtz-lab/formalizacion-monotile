@@ -154,7 +154,8 @@ def texto(e):
     L.append("reproducir   : python3 scripts/generar_p0_hat.py --verificar && "
              "python3 scripts/certificado_p1.py --verificar && "
              "python3 scripts/generar_p2_sustitucion.py --verificar && "
-             "python3 scripts/poda_aristas.py --verificar && lake build")
+             "python3 scripts/poda_aristas.py --verificar && "
+             "python3 -B scripts/generar_p1_podado.py --verificar && lake build")
     return "\n".join(L)
 
 

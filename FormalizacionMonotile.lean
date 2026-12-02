@@ -5,3 +5,5 @@ import FormalizacionMonotile.Hat.P2_Sustitucion
 import FormalizacionMonotile.Hat.P3_Interfaz
 import FormalizacionMonotile.Hat.P2_Potencias
 import FormalizacionMonotile.Hat.P2_Asintotico_K
+import FormalizacionMonotile.Hat.P1_Poda_BBox
+import FormalizacionMonotile.Hat.P1_Podado
