@@ -1,0 +1,84 @@
+{
+ "adjudicacion": "REFUTADA",
+ "cpu_por_pareja_k16_s": 0.413,
+ "exponente_loglog": 0.8,
+ "extrapolacion_2926_parejas_min": 20.1,
+ "extrapolacion_es_medicion": false,
+ "filas": [
+  {
+   "cpu_s": 0.58,
+   "error": null,
+   "maxrss_mb": 387.3,
+   "parejas": 0,
+   "rc": 0,
+   "rol": "base (import + un sombrero, 0 parejas)",
+   "sombreros": 1,
+   "wall_s": 3.79
+  },
+  {
+   "cpu_por_pareja_s": -0.08,
+   "cpu_propio_s": -0.08,
+   "cpu_s": 0.5,
+   "error": null,
+   "maxrss_mb": 393.5,
+   "parejas": 1,
+   "rc": 0,
+   "rol": "prefijo",
+   "rss_por_pareja_mb": 6.2,
+   "sombreros": 2,
+   "wall_s": 0.51
+  },
+  {
+   "cpu_por_pareja_s": 0.753,
+   "cpu_propio_s": 4.52,
+   "cpu_s": 5.1,
+   "error": null,
+   "maxrss_mb": 634.4,
+   "parejas": 6,
+   "rc": 0,
+   "rol": "prefijo",
+   "rss_por_pareja_mb": 41.18,
+   "sombreros": 4,
+   "wall_s": 4.89
+  },
+  {
+   "cpu_por_pareja_s": 0.535,
+   "cpu_propio_s": 14.97,
+   "cpu_s": 15.55,
+   "error": null,
+   "maxrss_mb": 1034.4,
+   "parejas": 28,
+   "rc": 0,
+   "rol": "prefijo",
+   "rss_por_pareja_mb": 23.11,
+   "sombreros": 8,
+   "wall_s": 15.18
+  },
+  {
+   "cpu_por_pareja_s": 0.413,
+   "cpu_propio_s": 49.62,
+   "cpu_s": 50.2,
+   "error": null,
+   "maxrss_mb": 2089.7,
+   "parejas": 120,
+   "rc": 0,
+   "rol": "prefijo",
+   "rss_por_pareja_mb": 14.19,
+   "sombreros": 16,
+   "wall_s": 48.88
+  }
+ ],
+ "nota_metodo": "Cada prefijo se compila solo con `lake env lean`, sin escribir olean. cpu = user+sys de /usr/bin/time -lp; el cap por corrida es 300 s y un timeout se reporta como TIMEOUT, no como exito.",
+ "prediccion": "exponente log-log >= 1.35 (copia de terminos)",
+ "pregunta": "¿el costo de `by decide` sobre `allOK` crece superlinealmente con la cantidad de parejas?",
+ "previo_no_repetido": {
+  "enunciado": "HatP0.check HatP0.tiles = true",
+  "fuente": "PLAN_PUENTE.md §7.3 y README.md §4 (medicion previa, no repetida aqui)",
+  "metodo": "by decide, maxHeartbeats 0, maxRecDepth 4000000",
+  "resultado": "no termina en 20 min 43 s; 333 MB de RSS"
+ },
+ "umbrales": {
+  "confirma": 1.35,
+  "refuta": 1.15
+ }
+}

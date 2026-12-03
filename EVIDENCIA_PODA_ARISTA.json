@@ -1,0 +1,51 @@
+{
+ "adjudicacion": "CONFIRMADA",
+ "axiomas": {
+  "completo": [
+   "propext, Classical.choice, Quot.sound",
+   "propext, Classical.choice, Quot.sound"
+  ],
+  "podado": [
+   "propext, Classical.choice, Quot.sound",
+   "propext, Classical.choice, Quot.sound"
+  ]
+ },
+ "banda": 0.15,
+ "cpu_s": {
+  "completo": 149.89499999999998,
+  "podado": 88.10499999999999
+ },
+ "nota_metodo": "Cada variante se compila sola con `lake env lean -o <temporal>` y su `cpu_s` (user+sys) se toma con `/usr/bin/time -p`. El olean va a un temporal: medir no escribe en el arbol. El archivo generado se borra al terminar; el JSON queda como evidencia.",
+ "prediccion_reduccion": 0.4,
+ "pregunta": "¿paga la poda por caja de arista dentro del producto 13x13?",
+ "rc_limpio_ambas": true,
+ "recorte_aritmetico": {
+  "cerrados_por_caja_de_arista": 40624,
+  "fraccion": 0.95011,
+  "productos": 42757,
+  "properCross_restantes": 2133
+ },
+ "reduccion_cpu": 0.4122,
+ "repeticiones": 2,
+ "speedup_cpu": 1.7013,
+ "umbrales": {
+  "confirma": 0.25,
+  "refuta": 0.1
+ },
+ "variantes": {
+  "completo": {
+   "bytes": 376158,
+   "lineas": 13303,
+   "ruta": ".lake/medir_poda_arista/P1_Podado_completo.lean"
+  },
+  "podado": {
+   "bytes": 377929,
+   "lineas": 13303,
+   "ruta": ".lake/medir_poda_arista/P1_Podado_podado.lean"
+  }
+ },
+ "wall_s": {
+  "completo": 56.985,
+  "podado": 33.31
+ }
+}

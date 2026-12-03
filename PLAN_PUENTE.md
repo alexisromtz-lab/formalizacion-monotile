@@ -257,8 +257,10 @@ estado copiado envejece sin lector; uno leído no.
 existencia de un punto de intersección por interpolación (dos condiciones de cambio de signo ⇒ dos
 puntos sobre las rectas) más la unicidad del corte de rectas no paralelas, en aritmética entera.
 Estimación: 150–250 líneas y varias rondas de compilación. La estimación **falló en el método**
-(ver §11): la prueba real no interpola ni divide. Retorno: bajar el coste del kernel de P1
-de 32–46 s a ~2 s (extrapolado del 20.05×, **no medido**). Antes de escribirlo, la decisión se
+(ver §11): la prueba real no interpola ni divide. Retorno esperado: bajar el coste del kernel de P1;
+la extrapolación de entonces («de 32–46 s a ~2 s», 20.05×) **falló**: medida después, la poda deja
+`P1_Podado` en **88.1 s** (1.70×, §11): el 95 % de productos recortado se traduce en 41 % de CPU
+porque el módulo también paga cajas, términos y elaboración, no solo determinantes. Antes de escribirlo, la decisión se
 toma con el número: si el tiempo del kernel no importa para publicar, la poda es optimización
 gratis de leer y cara de probar.
 
@@ -277,12 +279,52 @@ monotonía del producto entero. La geometría de convexidad se sustituye por ál
 signo-definida sobre `ℤ`: cero divisiones, cero racionales, cero Mathlib. Coste real: ~250 líneas
 de prueba, no 150–250 de interpolación.
 
-**Qué queda abierto, sin maquillar.** (a) El contacto degenerado —extremos, unión en T,
-colinealidad con `orient = 0` y proyecciones 1D solapadas— no está cubierto; `HatP3.huecos` lo
-declara y `H_contacto_entero` (README §18) es la hipótesis falsable para cerrarlo con un
-`segTouch` entero. (b) El **ahorro de tiempo** del módulo podado con esta poda sigue `NO_MEDIDO`:
-la sonoridad ya es teorema, la palanca temporal es otra pregunta.
+**Qué queda abierto, sin maquillar.** (a) El contacto degenerado está cubierto **para la poda**:
+`not_exists_onSeg_of_boxDisj` demuestra que cajas estrictamente disjuntas no dejan ningún punto en
+común (extremos, T, colinealidad incluidos), con `onSeg` sin divisiones y axiomas
+`[propext, Quot.sound]`. Lo que sigue abierto es otra cosa, y el README la tenía mal nombrada:
+`pairOK_sound`, la semántica del decisor —`pairOK = true` no implica interiores disjuntos en
+general; ver el contraejemplo de §18—. La hipótesis `H_contacto_entero` se descartó antes de
+gastarla porque su falsador no podía fallar (`boxDisj` es estricto: nada que se toque es podado).
+(b) El **ahorro de tiempo** ya está medido: la poda por caja de arista dentro del producto baja
+`P1_Podado` de 149.9 s a 88.1 s de CPU (**1.70×**, predicción 40 % → `CONFIRMADA`), con 40 624 de
+42 757 productos cerrados sin `properCross`. El piso siguiente son los 2 133 restantes.
+(c) El **`native_decide` de P0** no se retira en el mismo archivo, y ahora se sabe por qué: la sonda
+de prefijos (`EVIDENCIA_DECIDE_P0.json`) midió 0.413 s por pareja y un exponente log-log de **0.800**
+—casi lineal—; las 2 926 parejas extrapolan 20.1 min, que es el «> 20 min 43 s» observado. La
+predicción de crecimiento superlineal por copia de términos quedó **`REFUTADA`** en el rango
+medido (k ≤ 16). El costo unitario de `pairOK` sobre `(u, v·√3)` es la obstrucción; P1 la resuelve
+cambiando de encoding y batiendo, no domando la conjunción.
 
 **Índice de bajo consumo.** `INDICE_PROGRESIVO.json` (con `scripts/indice_progresivo.py
 --verificar`) sella por archivo hash, declaraciones e `#print axioms`, para que una sesión futura
 lea el mapa antes que los 14 000+ renglones de Lean.
+
+## 12. Hacia dónde hay probabilidad de avanzar (2026-12-03)
+
+Las tres deudas del corpus no tienen el mismo valor esperado. Se ordenan por *probabilidad de
+cerrarse* × *lo que sirve fuera*, con el falsador escrito antes de gastar la corrida:
+
+**H5 — empaquetar la separación exacta en `ℤ²` como pieza autónoma (probabilidad alta, valor alto).**
+`not_exists_onSeg_of_boxDisj` ya está probado con `omega` y axiomas `[propext, Quot.sound]`, sin
+racionales. El trabajo que falta no es matemático: extraer `onSeg`/`boxDisj`/separación a un módulo
+sin el parche, con su propio `#print axioms`, para que cualquier retículo exacto (`ℤ[ω]`,
+`ℤ[ζ₁₂]`, nesting CAD) lo cite sin arrastrar 14 000 líneas. **Falsador:** si extraerlo exige
+duplicar `Pt`, `Box` o `bbox`, la pieza no es autónoma y el empaquetado no paga.
+
+**H6 — el piso de 2 133 productos (probabilidad media, valor bajo).** Quedan 2 133 `properCross`
+tras la poda por arista. Un barrido por caja ordenada podría bajar ese número, pero el techo es el
+`P1_Podado` de 88.1 s y el corpus ya compila en 41 s de pared. **Falsador:** si la poda adicional no
+supera el 20 % de los 88.1 s, se revierte; no se formaliza nada antes de medirlo.
+
+**H7 — `pairOK_sound` por Jordan discreto (probabilidad baja, valor medio).** Cerrar la implicación
+«(2)+(3) ⇒ interiores disjuntos» exige Jordan para polígonos simples, o un argumento de número de
+vueltas igual de costoso. `Disjuntos` es una conjunción booleana: el parche queda certificado sin
+ese puente, y la lectura geométrica la sostiene geometría exacta en Python. **No se persigue ahora**;
+si se persigue, el falsador ya existe (`scripts/contraejemplo_pairOK.py`) y el refinamiento del
+decisor debe hacerlo fallar antes de escribir una línea de Lean.
+
+La lección que sí se exporta: cuando el consumidor necesita «estos dos conjuntos no se tocan», el
+enunciado correcto es sobre conjuntos y la prueba es `omega`; cuando necesita el valor de un decisor,
+hay que demostrar además que el decisor *significa* lo que se cree. La primera pieza ya viaja; la
+segunda es la deuda nombrada.

@@ -9423,765 +9423,765 @@ theorem par_74_75 : pairOK t74 t75 = true :=
 theorem par_74_76 : pairOK t74 t76 = true :=
   pairOK_of_boxLits bbox_t74 bbox_t76 (by decide)
 
--- las 253 parejas con caja solapada: 169 productos sobre aristas literales
+-- las 253 parejas con caja solapada: 169 productos, podados por caja de arista
 theorem par_0_2 : pairOK t0 t2 = true :=
-  pairOK_of_edges bbox_t0 bbox_t2 edges_t0 edges_t2 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t2 edges_t0 edges_t2 (by decide)
 
 theorem par_0_3 : pairOK t0 t3 = true :=
-  pairOK_of_edges bbox_t0 bbox_t3 edges_t0 edges_t3 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t3 edges_t0 edges_t3 (by decide)
 
 theorem par_0_4 : pairOK t0 t4 = true :=
-  pairOK_of_edges bbox_t0 bbox_t4 edges_t0 edges_t4 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t4 edges_t0 edges_t4 (by decide)
 
 theorem par_0_5 : pairOK t0 t5 = true :=
-  pairOK_of_edges bbox_t0 bbox_t5 edges_t0 edges_t5 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t5 edges_t0 edges_t5 (by decide)
 
 theorem par_0_18 : pairOK t0 t18 = true :=
-  pairOK_of_edges bbox_t0 bbox_t18 edges_t0 edges_t18 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t18 edges_t0 edges_t18 (by decide)
 
 theorem par_0_19 : pairOK t0 t19 = true :=
-  pairOK_of_edges bbox_t0 bbox_t19 edges_t0 edges_t19 (by decide)
+  pairOK_of_edges_pruned bbox_t0 bbox_t19 edges_t0 edges_t19 (by decide)
 
 theorem par_1_2 : pairOK t1 t2 = true :=
-  pairOK_of_edges bbox_t1 bbox_t2 edges_t1 edges_t2 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t2 edges_t1 edges_t2 (by decide)
 
 theorem par_1_3 : pairOK t1 t3 = true :=
-  pairOK_of_edges bbox_t1 bbox_t3 edges_t1 edges_t3 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t3 edges_t1 edges_t3 (by decide)
 
 theorem par_1_4 : pairOK t1 t4 = true :=
-  pairOK_of_edges bbox_t1 bbox_t4 edges_t1 edges_t4 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t4 edges_t1 edges_t4 (by decide)
 
 theorem par_1_5 : pairOK t1 t5 = true :=
-  pairOK_of_edges bbox_t1 bbox_t5 edges_t1 edges_t5 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t5 edges_t1 edges_t5 (by decide)
 
 theorem par_1_24 : pairOK t1 t24 = true :=
-  pairOK_of_edges bbox_t1 bbox_t24 edges_t1 edges_t24 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t24 edges_t1 edges_t24 (by decide)
 
 theorem par_1_74 : pairOK t1 t74 = true :=
-  pairOK_of_edges bbox_t1 bbox_t74 edges_t1 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t1 bbox_t74 edges_t1 edges_t74 (by decide)
 
 theorem par_2_3 : pairOK t2 t3 = true :=
-  pairOK_of_edges bbox_t2 bbox_t3 edges_t2 edges_t3 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t3 edges_t2 edges_t3 (by decide)
 
 theorem par_2_19 : pairOK t2 t19 = true :=
-  pairOK_of_edges bbox_t2 bbox_t19 edges_t2 edges_t19 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t19 edges_t2 edges_t19 (by decide)
 
 theorem par_2_45 : pairOK t2 t45 = true :=
-  pairOK_of_edges bbox_t2 bbox_t45 edges_t2 edges_t45 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t45 edges_t2 edges_t45 (by decide)
 
 theorem par_2_47 : pairOK t2 t47 = true :=
-  pairOK_of_edges bbox_t2 bbox_t47 edges_t2 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t47 edges_t2 edges_t47 (by decide)
 
 theorem par_2_72 : pairOK t2 t72 = true :=
-  pairOK_of_edges bbox_t2 bbox_t72 edges_t2 edges_t72 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t72 edges_t2 edges_t72 (by decide)
 
 theorem par_2_74 : pairOK t2 t74 = true :=
-  pairOK_of_edges bbox_t2 bbox_t74 edges_t2 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t2 bbox_t74 edges_t2 edges_t74 (by decide)
 
 theorem par_3_4 : pairOK t3 t4 = true :=
-  pairOK_of_edges bbox_t3 bbox_t4 edges_t3 edges_t4 (by decide)
+  pairOK_of_edges_pruned bbox_t3 bbox_t4 edges_t3 edges_t4 (by decide)
 
 theorem par_3_5 : pairOK t3 t5 = true :=
-  pairOK_of_edges bbox_t3 bbox_t5 edges_t3 edges_t5 (by decide)
+  pairOK_of_edges_pruned bbox_t3 bbox_t5 edges_t3 edges_t5 (by decide)
 
 theorem par_3_19 : pairOK t3 t19 = true :=
-  pairOK_of_edges bbox_t3 bbox_t19 edges_t3 edges_t19 (by decide)
+  pairOK_of_edges_pruned bbox_t3 bbox_t19 edges_t3 edges_t19 (by decide)
 
 theorem par_3_74 : pairOK t3 t74 = true :=
-  pairOK_of_edges bbox_t3 bbox_t74 edges_t3 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t3 bbox_t74 edges_t3 edges_t74 (by decide)
 
 theorem par_4_5 : pairOK t4 t5 = true :=
-  pairOK_of_edges bbox_t4 bbox_t5 edges_t4 edges_t5 (by decide)
+  pairOK_of_edges_pruned bbox_t4 bbox_t5 edges_t4 edges_t5 (by decide)
 
 theorem par_4_7 : pairOK t4 t7 = true :=
-  pairOK_of_edges bbox_t4 bbox_t7 edges_t4 edges_t7 (by decide)
+  pairOK_of_edges_pruned bbox_t4 bbox_t7 edges_t4 edges_t7 (by decide)
 
 theorem par_4_8 : pairOK t4 t8 = true :=
-  pairOK_of_edges bbox_t4 bbox_t8 edges_t4 edges_t8 (by decide)
+  pairOK_of_edges_pruned bbox_t4 bbox_t8 edges_t4 edges_t8 (by decide)
 
 theorem par_4_23 : pairOK t4 t23 = true :=
-  pairOK_of_edges bbox_t4 bbox_t23 edges_t4 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t4 bbox_t23 edges_t4 edges_t23 (by decide)
 
 theorem par_4_24 : pairOK t4 t24 = true :=
-  pairOK_of_edges bbox_t4 bbox_t24 edges_t4 edges_t24 (by decide)
+  pairOK_of_edges_pruned bbox_t4 bbox_t24 edges_t4 edges_t24 (by decide)
 
 theorem par_5_8 : pairOK t5 t8 = true :=
-  pairOK_of_edges bbox_t5 bbox_t8 edges_t5 edges_t8 (by decide)
+  pairOK_of_edges_pruned bbox_t5 bbox_t8 edges_t5 edges_t8 (by decide)
 
 theorem par_5_9 : pairOK t5 t9 = true :=
-  pairOK_of_edges bbox_t5 bbox_t9 edges_t5 edges_t9 (by decide)
+  pairOK_of_edges_pruned bbox_t5 bbox_t9 edges_t5 edges_t9 (by decide)
 
 theorem par_6_7 : pairOK t6 t7 = true :=
-  pairOK_of_edges bbox_t6 bbox_t7 edges_t6 edges_t7 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t7 edges_t6 edges_t7 (by decide)
 
 theorem par_6_8 : pairOK t6 t8 = true :=
-  pairOK_of_edges bbox_t6 bbox_t8 edges_t6 edges_t8 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t8 edges_t6 edges_t8 (by decide)
 
 theorem par_6_9 : pairOK t6 t9 = true :=
-  pairOK_of_edges bbox_t6 bbox_t9 edges_t6 edges_t9 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t9 edges_t6 edges_t9 (by decide)
 
 theorem par_6_11 : pairOK t6 t11 = true :=
-  pairOK_of_edges bbox_t6 bbox_t11 edges_t6 edges_t11 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t11 edges_t6 edges_t11 (by decide)
 
 theorem par_6_20 : pairOK t6 t20 = true :=
-  pairOK_of_edges bbox_t6 bbox_t20 edges_t6 edges_t20 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t20 edges_t6 edges_t20 (by decide)
 
 theorem par_6_21 : pairOK t6 t21 = true :=
-  pairOK_of_edges bbox_t6 bbox_t21 edges_t6 edges_t21 (by decide)
+  pairOK_of_edges_pruned bbox_t6 bbox_t21 edges_t6 edges_t21 (by decide)
 
 theorem par_7_8 : pairOK t7 t8 = true :=
-  pairOK_of_edges bbox_t7 bbox_t8 edges_t7 edges_t8 (by decide)
+  pairOK_of_edges_pruned bbox_t7 bbox_t8 edges_t7 edges_t8 (by decide)
 
 theorem par_7_9 : pairOK t7 t9 = true :=
-  pairOK_of_edges bbox_t7 bbox_t9 edges_t7 edges_t9 (by decide)
+  pairOK_of_edges_pruned bbox_t7 bbox_t9 edges_t7 edges_t9 (by decide)
 
 theorem par_7_10 : pairOK t7 t10 = true :=
-  pairOK_of_edges bbox_t7 bbox_t10 edges_t7 edges_t10 (by decide)
+  pairOK_of_edges_pruned bbox_t7 bbox_t10 edges_t7 edges_t10 (by decide)
 
 theorem par_7_11 : pairOK t7 t11 = true :=
-  pairOK_of_edges bbox_t7 bbox_t11 edges_t7 edges_t11 (by decide)
+  pairOK_of_edges_pruned bbox_t7 bbox_t11 edges_t7 edges_t11 (by decide)
 
 theorem par_7_23 : pairOK t7 t23 = true :=
-  pairOK_of_edges bbox_t7 bbox_t23 edges_t7 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t7 bbox_t23 edges_t7 edges_t23 (by decide)
 
 theorem par_8_9 : pairOK t8 t9 = true :=
-  pairOK_of_edges bbox_t8 bbox_t9 edges_t8 edges_t9 (by decide)
+  pairOK_of_edges_pruned bbox_t8 bbox_t9 edges_t8 edges_t9 (by decide)
 
 theorem par_8_11 : pairOK t8 t11 = true :=
-  pairOK_of_edges bbox_t8 bbox_t11 edges_t8 edges_t11 (by decide)
+  pairOK_of_edges_pruned bbox_t8 bbox_t11 edges_t8 edges_t11 (by decide)
 
 theorem par_8_21 : pairOK t8 t21 = true :=
-  pairOK_of_edges bbox_t8 bbox_t21 edges_t8 edges_t21 (by decide)
+  pairOK_of_edges_pruned bbox_t8 bbox_t21 edges_t8 edges_t21 (by decide)
 
 theorem par_9_10 : pairOK t9 t10 = true :=
-  pairOK_of_edges bbox_t9 bbox_t10 edges_t9 edges_t10 (by decide)
+  pairOK_of_edges_pruned bbox_t9 bbox_t10 edges_t9 edges_t10 (by decide)
 
 theorem par_9_11 : pairOK t9 t11 = true :=
-  pairOK_of_edges bbox_t9 bbox_t11 edges_t9 edges_t11 (by decide)
+  pairOK_of_edges_pruned bbox_t9 bbox_t11 edges_t9 edges_t11 (by decide)
 
 theorem par_9_21 : pairOK t9 t21 = true :=
-  pairOK_of_edges bbox_t9 bbox_t21 edges_t9 edges_t21 (by decide)
+  pairOK_of_edges_pruned bbox_t9 bbox_t21 edges_t9 edges_t21 (by decide)
 
 theorem par_9_23 : pairOK t9 t23 = true :=
-  pairOK_of_edges bbox_t9 bbox_t23 edges_t9 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t9 bbox_t23 edges_t9 edges_t23 (by decide)
 
 theorem par_10_11 : pairOK t10 t11 = true :=
-  pairOK_of_edges bbox_t10 bbox_t11 edges_t10 edges_t11 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t11 edges_t10 edges_t11 (by decide)
 
 theorem par_10_13 : pairOK t10 t13 = true :=
-  pairOK_of_edges bbox_t10 bbox_t13 edges_t10 edges_t13 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t13 edges_t10 edges_t13 (by decide)
 
 theorem par_10_14 : pairOK t10 t14 = true :=
-  pairOK_of_edges bbox_t10 bbox_t14 edges_t10 edges_t14 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t14 edges_t10 edges_t14 (by decide)
 
 theorem par_10_15 : pairOK t10 t15 = true :=
-  pairOK_of_edges bbox_t10 bbox_t15 edges_t10 edges_t15 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t15 edges_t10 edges_t15 (by decide)
 
 theorem par_10_22 : pairOK t10 t22 = true :=
-  pairOK_of_edges bbox_t10 bbox_t22 edges_t10 edges_t22 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t22 edges_t10 edges_t22 (by decide)
 
 theorem par_10_23 : pairOK t10 t23 = true :=
-  pairOK_of_edges bbox_t10 bbox_t23 edges_t10 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t10 bbox_t23 edges_t10 edges_t23 (by decide)
 
 theorem par_11_13 : pairOK t11 t13 = true :=
-  pairOK_of_edges bbox_t11 bbox_t13 edges_t11 edges_t13 (by decide)
+  pairOK_of_edges_pruned bbox_t11 bbox_t13 edges_t11 edges_t13 (by decide)
 
 theorem par_11_14 : pairOK t11 t14 = true :=
-  pairOK_of_edges bbox_t11 bbox_t14 edges_t11 edges_t14 (by decide)
+  pairOK_of_edges_pruned bbox_t11 bbox_t14 edges_t11 edges_t14 (by decide)
 
 theorem par_12_14 : pairOK t12 t14 = true :=
-  pairOK_of_edges bbox_t12 bbox_t14 edges_t12 edges_t14 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t14 edges_t12 edges_t14 (by decide)
 
 theorem par_12_15 : pairOK t12 t15 = true :=
-  pairOK_of_edges bbox_t12 bbox_t15 edges_t12 edges_t15 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t15 edges_t12 edges_t15 (by decide)
 
 theorem par_12_16 : pairOK t12 t16 = true :=
-  pairOK_of_edges bbox_t12 bbox_t16 edges_t12 edges_t16 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t16 edges_t12 edges_t16 (by decide)
 
 theorem par_12_17 : pairOK t12 t17 = true :=
-  pairOK_of_edges bbox_t12 bbox_t17 edges_t12 edges_t17 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t17 edges_t12 edges_t17 (by decide)
 
 theorem par_12_54 : pairOK t12 t54 = true :=
-  pairOK_of_edges bbox_t12 bbox_t54 edges_t12 edges_t54 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t54 edges_t12 edges_t54 (by decide)
 
 theorem par_12_58 : pairOK t12 t58 = true :=
-  pairOK_of_edges bbox_t12 bbox_t58 edges_t12 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t58 edges_t12 edges_t58 (by decide)
 
 theorem par_12_61 : pairOK t12 t61 = true :=
-  pairOK_of_edges bbox_t12 bbox_t61 edges_t12 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t61 edges_t12 edges_t61 (by decide)
 
 theorem par_12_76 : pairOK t12 t76 = true :=
-  pairOK_of_edges bbox_t12 bbox_t76 edges_t12 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t12 bbox_t76 edges_t12 edges_t76 (by decide)
 
 theorem par_13_14 : pairOK t13 t14 = true :=
-  pairOK_of_edges bbox_t13 bbox_t14 edges_t13 edges_t14 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t14 edges_t13 edges_t14 (by decide)
 
 theorem par_13_15 : pairOK t13 t15 = true :=
-  pairOK_of_edges bbox_t13 bbox_t15 edges_t13 edges_t15 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t15 edges_t13 edges_t15 (by decide)
 
 theorem par_13_22 : pairOK t13 t22 = true :=
-  pairOK_of_edges bbox_t13 bbox_t22 edges_t13 edges_t22 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t22 edges_t13 edges_t22 (by decide)
 
 theorem par_13_23 : pairOK t13 t23 = true :=
-  pairOK_of_edges bbox_t13 bbox_t23 edges_t13 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t23 edges_t13 edges_t23 (by decide)
 
 theorem par_13_75 : pairOK t13 t75 = true :=
-  pairOK_of_edges bbox_t13 bbox_t75 edges_t13 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t75 edges_t13 edges_t75 (by decide)
 
 theorem par_13_76 : pairOK t13 t76 = true :=
-  pairOK_of_edges bbox_t13 bbox_t76 edges_t13 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t13 bbox_t76 edges_t13 edges_t76 (by decide)
 
 theorem par_14_15 : pairOK t14 t15 = true :=
-  pairOK_of_edges bbox_t14 bbox_t15 edges_t14 edges_t15 (by decide)
+  pairOK_of_edges_pruned bbox_t14 bbox_t15 edges_t14 edges_t15 (by decide)
 
 theorem par_14_16 : pairOK t14 t16 = true :=
-  pairOK_of_edges bbox_t14 bbox_t16 edges_t14 edges_t16 (by decide)
+  pairOK_of_edges_pruned bbox_t14 bbox_t16 edges_t14 edges_t16 (by decide)
 
 theorem par_14_17 : pairOK t14 t17 = true :=
-  pairOK_of_edges bbox_t14 bbox_t17 edges_t14 edges_t17 (by decide)
+  pairOK_of_edges_pruned bbox_t14 bbox_t17 edges_t14 edges_t17 (by decide)
 
 theorem par_15_16 : pairOK t15 t16 = true :=
-  pairOK_of_edges bbox_t15 bbox_t16 edges_t15 edges_t16 (by decide)
+  pairOK_of_edges_pruned bbox_t15 bbox_t16 edges_t15 edges_t16 (by decide)
 
 theorem par_15_17 : pairOK t15 t17 = true :=
-  pairOK_of_edges bbox_t15 bbox_t17 edges_t15 edges_t17 (by decide)
+  pairOK_of_edges_pruned bbox_t15 bbox_t17 edges_t15 edges_t17 (by decide)
 
 theorem par_15_75 : pairOK t15 t75 = true :=
-  pairOK_of_edges bbox_t15 bbox_t75 edges_t15 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t15 bbox_t75 edges_t15 edges_t75 (by decide)
 
 theorem par_15_76 : pairOK t15 t76 = true :=
-  pairOK_of_edges bbox_t15 bbox_t76 edges_t15 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t15 bbox_t76 edges_t15 edges_t76 (by decide)
 
 theorem par_16_17 : pairOK t16 t17 = true :=
-  pairOK_of_edges bbox_t16 bbox_t17 edges_t16 edges_t17 (by decide)
+  pairOK_of_edges_pruned bbox_t16 bbox_t17 edges_t16 edges_t17 (by decide)
 
 theorem par_16_58 : pairOK t16 t58 = true :=
-  pairOK_of_edges bbox_t16 bbox_t58 edges_t16 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t16 bbox_t58 edges_t16 edges_t58 (by decide)
 
 theorem par_16_60 : pairOK t16 t60 = true :=
-  pairOK_of_edges bbox_t16 bbox_t60 edges_t16 edges_t60 (by decide)
+  pairOK_of_edges_pruned bbox_t16 bbox_t60 edges_t16 edges_t60 (by decide)
 
 theorem par_16_61 : pairOK t16 t61 = true :=
-  pairOK_of_edges bbox_t16 bbox_t61 edges_t16 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t16 bbox_t61 edges_t16 edges_t61 (by decide)
 
 theorem par_18_19 : pairOK t18 t19 = true :=
-  pairOK_of_edges bbox_t18 bbox_t19 edges_t18 edges_t19 (by decide)
+  pairOK_of_edges_pruned bbox_t18 bbox_t19 edges_t18 edges_t19 (by decide)
 
 theorem par_19_72 : pairOK t19 t72 = true :=
-  pairOK_of_edges bbox_t19 bbox_t72 edges_t19 edges_t72 (by decide)
+  pairOK_of_edges_pruned bbox_t19 bbox_t72 edges_t19 edges_t72 (by decide)
 
 theorem par_20_21 : pairOK t20 t21 = true :=
-  pairOK_of_edges bbox_t20 bbox_t21 edges_t20 edges_t21 (by decide)
+  pairOK_of_edges_pruned bbox_t20 bbox_t21 edges_t20 edges_t21 (by decide)
 
 theorem par_22_23 : pairOK t22 t23 = true :=
-  pairOK_of_edges bbox_t22 bbox_t23 edges_t22 edges_t23 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t23 edges_t22 edges_t23 (by decide)
 
 theorem par_22_24 : pairOK t22 t24 = true :=
-  pairOK_of_edges bbox_t22 bbox_t24 edges_t22 edges_t24 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t24 edges_t22 edges_t24 (by decide)
 
 theorem par_22_25 : pairOK t22 t25 = true :=
-  pairOK_of_edges bbox_t22 bbox_t25 edges_t22 edges_t25 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t25 edges_t22 edges_t25 (by decide)
 
 theorem par_22_27 : pairOK t22 t27 = true :=
-  pairOK_of_edges bbox_t22 bbox_t27 edges_t22 edges_t27 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t27 edges_t22 edges_t27 (by decide)
 
 theorem par_22_48 : pairOK t22 t48 = true :=
-  pairOK_of_edges bbox_t22 bbox_t48 edges_t22 edges_t48 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t48 edges_t22 edges_t48 (by decide)
 
 theorem par_22_49 : pairOK t22 t49 = true :=
-  pairOK_of_edges bbox_t22 bbox_t49 edges_t22 edges_t49 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t49 edges_t22 edges_t49 (by decide)
 
 theorem par_22_75 : pairOK t22 t75 = true :=
-  pairOK_of_edges bbox_t22 bbox_t75 edges_t22 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t22 bbox_t75 edges_t22 edges_t75 (by decide)
 
 theorem par_23_24 : pairOK t23 t24 = true :=
-  pairOK_of_edges bbox_t23 bbox_t24 edges_t23 edges_t24 (by decide)
+  pairOK_of_edges_pruned bbox_t23 bbox_t24 edges_t23 edges_t24 (by decide)
 
 theorem par_23_25 : pairOK t23 t25 = true :=
-  pairOK_of_edges bbox_t23 bbox_t25 edges_t23 edges_t25 (by decide)
+  pairOK_of_edges_pruned bbox_t23 bbox_t25 edges_t23 edges_t25 (by decide)
 
 theorem par_23_27 : pairOK t23 t27 = true :=
-  pairOK_of_edges bbox_t23 bbox_t27 edges_t23 edges_t27 (by decide)
+  pairOK_of_edges_pruned bbox_t23 bbox_t27 edges_t23 edges_t27 (by decide)
 
 theorem par_24_26 : pairOK t24 t26 = true :=
-  pairOK_of_edges bbox_t24 bbox_t26 edges_t24 edges_t26 (by decide)
+  pairOK_of_edges_pruned bbox_t24 bbox_t26 edges_t24 edges_t26 (by decide)
 
 theorem par_24_27 : pairOK t24 t27 = true :=
-  pairOK_of_edges bbox_t24 bbox_t27 edges_t24 edges_t27 (by decide)
+  pairOK_of_edges_pruned bbox_t24 bbox_t27 edges_t24 edges_t27 (by decide)
 
 theorem par_24_74 : pairOK t24 t74 = true :=
-  pairOK_of_edges bbox_t24 bbox_t74 edges_t24 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t24 bbox_t74 edges_t24 edges_t74 (by decide)
 
 theorem par_25_26 : pairOK t25 t26 = true :=
-  pairOK_of_edges bbox_t25 bbox_t26 edges_t25 edges_t26 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t26 edges_t25 edges_t26 (by decide)
 
 theorem par_25_27 : pairOK t25 t27 = true :=
-  pairOK_of_edges bbox_t25 bbox_t27 edges_t25 edges_t27 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t27 edges_t25 edges_t27 (by decide)
 
 theorem par_25_28 : pairOK t25 t28 = true :=
-  pairOK_of_edges bbox_t25 bbox_t28 edges_t25 edges_t28 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t28 edges_t25 edges_t28 (by decide)
 
 theorem par_25_31 : pairOK t25 t31 = true :=
-  pairOK_of_edges bbox_t25 bbox_t31 edges_t25 edges_t31 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t31 edges_t25 edges_t31 (by decide)
 
 theorem par_25_48 : pairOK t25 t48 = true :=
-  pairOK_of_edges bbox_t25 bbox_t48 edges_t25 edges_t48 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t48 edges_t25 edges_t48 (by decide)
 
 theorem par_25_49 : pairOK t25 t49 = true :=
-  pairOK_of_edges bbox_t25 bbox_t49 edges_t25 edges_t49 (by decide)
+  pairOK_of_edges_pruned bbox_t25 bbox_t49 edges_t25 edges_t49 (by decide)
 
 theorem par_26_27 : pairOK t26 t27 = true :=
-  pairOK_of_edges bbox_t26 bbox_t27 edges_t26 edges_t27 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t27 edges_t26 edges_t27 (by decide)
 
 theorem par_26_28 : pairOK t26 t28 = true :=
-  pairOK_of_edges bbox_t26 bbox_t28 edges_t26 edges_t28 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t28 edges_t26 edges_t28 (by decide)
 
 theorem par_26_29 : pairOK t26 t29 = true :=
-  pairOK_of_edges bbox_t26 bbox_t29 edges_t26 edges_t29 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t29 edges_t26 edges_t29 (by decide)
 
 theorem par_26_30 : pairOK t26 t30 = true :=
-  pairOK_of_edges bbox_t26 bbox_t30 edges_t26 edges_t30 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t30 edges_t26 edges_t30 (by decide)
 
 theorem par_26_46 : pairOK t26 t46 = true :=
-  pairOK_of_edges bbox_t26 bbox_t46 edges_t26 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t46 edges_t26 edges_t46 (by decide)
 
 theorem par_26_47 : pairOK t26 t47 = true :=
-  pairOK_of_edges bbox_t26 bbox_t47 edges_t26 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t47 edges_t26 edges_t47 (by decide)
 
 theorem par_26_74 : pairOK t26 t74 = true :=
-  pairOK_of_edges bbox_t26 bbox_t74 edges_t26 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t26 bbox_t74 edges_t26 edges_t74 (by decide)
 
 theorem par_27_28 : pairOK t27 t28 = true :=
-  pairOK_of_edges bbox_t27 bbox_t28 edges_t27 edges_t28 (by decide)
+  pairOK_of_edges_pruned bbox_t27 bbox_t28 edges_t27 edges_t28 (by decide)
 
 theorem par_27_74 : pairOK t27 t74 = true :=
-  pairOK_of_edges bbox_t27 bbox_t74 edges_t27 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t27 bbox_t74 edges_t27 edges_t74 (by decide)
 
 theorem par_28_29 : pairOK t28 t29 = true :=
-  pairOK_of_edges bbox_t28 bbox_t29 edges_t28 edges_t29 (by decide)
+  pairOK_of_edges_pruned bbox_t28 bbox_t29 edges_t28 edges_t29 (by decide)
 
 theorem par_28_31 : pairOK t28 t31 = true :=
-  pairOK_of_edges bbox_t28 bbox_t31 edges_t28 edges_t31 (by decide)
+  pairOK_of_edges_pruned bbox_t28 bbox_t31 edges_t28 edges_t31 (by decide)
 
 theorem par_28_33 : pairOK t28 t33 = true :=
-  pairOK_of_edges bbox_t28 bbox_t33 edges_t28 edges_t33 (by decide)
+  pairOK_of_edges_pruned bbox_t28 bbox_t33 edges_t28 edges_t33 (by decide)
 
 theorem par_28_48 : pairOK t28 t48 = true :=
-  pairOK_of_edges bbox_t28 bbox_t48 edges_t28 edges_t48 (by decide)
+  pairOK_of_edges_pruned bbox_t28 bbox_t48 edges_t28 edges_t48 (by decide)
 
 theorem par_28_49 : pairOK t28 t49 = true :=
-  pairOK_of_edges bbox_t28 bbox_t49 edges_t28 edges_t49 (by decide)
+  pairOK_of_edges_pruned bbox_t28 bbox_t49 edges_t28 edges_t49 (by decide)
 
 theorem par_29_30 : pairOK t29 t30 = true :=
-  pairOK_of_edges bbox_t29 bbox_t30 edges_t29 edges_t30 (by decide)
+  pairOK_of_edges_pruned bbox_t29 bbox_t30 edges_t29 edges_t30 (by decide)
 
 theorem par_29_31 : pairOK t29 t31 = true :=
-  pairOK_of_edges bbox_t29 bbox_t31 edges_t29 edges_t31 (by decide)
+  pairOK_of_edges_pruned bbox_t29 bbox_t31 edges_t29 edges_t31 (by decide)
 
 theorem par_29_33 : pairOK t29 t33 = true :=
-  pairOK_of_edges bbox_t29 bbox_t33 edges_t29 edges_t33 (by decide)
+  pairOK_of_edges_pruned bbox_t29 bbox_t33 edges_t29 edges_t33 (by decide)
 
 theorem par_29_43 : pairOK t29 t43 = true :=
-  pairOK_of_edges bbox_t29 bbox_t43 edges_t29 edges_t43 (by decide)
+  pairOK_of_edges_pruned bbox_t29 bbox_t43 edges_t29 edges_t43 (by decide)
 
 theorem par_29_46 : pairOK t29 t46 = true :=
-  pairOK_of_edges bbox_t29 bbox_t46 edges_t29 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t29 bbox_t46 edges_t29 edges_t46 (by decide)
 
 theorem par_30_32 : pairOK t30 t32 = true :=
-  pairOK_of_edges bbox_t30 bbox_t32 edges_t30 edges_t32 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t32 edges_t30 edges_t32 (by decide)
 
 theorem par_30_33 : pairOK t30 t33 = true :=
-  pairOK_of_edges bbox_t30 bbox_t33 edges_t30 edges_t33 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t33 edges_t30 edges_t33 (by decide)
 
 theorem par_30_34 : pairOK t30 t34 = true :=
-  pairOK_of_edges bbox_t30 bbox_t34 edges_t30 edges_t34 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t34 edges_t30 edges_t34 (by decide)
 
 theorem par_30_35 : pairOK t30 t35 = true :=
-  pairOK_of_edges bbox_t30 bbox_t35 edges_t30 edges_t35 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t35 edges_t30 edges_t35 (by decide)
 
 theorem par_30_43 : pairOK t30 t43 = true :=
-  pairOK_of_edges bbox_t30 bbox_t43 edges_t30 edges_t43 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t43 edges_t30 edges_t43 (by decide)
 
 theorem par_30_46 : pairOK t30 t46 = true :=
-  pairOK_of_edges bbox_t30 bbox_t46 edges_t30 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t30 bbox_t46 edges_t30 edges_t46 (by decide)
 
 theorem par_31_32 : pairOK t31 t32 = true :=
-  pairOK_of_edges bbox_t31 bbox_t32 edges_t31 edges_t32 (by decide)
+  pairOK_of_edges_pruned bbox_t31 bbox_t32 edges_t31 edges_t32 (by decide)
 
 theorem par_31_33 : pairOK t31 t33 = true :=
-  pairOK_of_edges bbox_t31 bbox_t33 edges_t31 edges_t33 (by decide)
+  pairOK_of_edges_pruned bbox_t31 bbox_t33 edges_t31 edges_t33 (by decide)
 
 theorem par_31_49 : pairOK t31 t49 = true :=
-  pairOK_of_edges bbox_t31 bbox_t49 edges_t31 edges_t49 (by decide)
+  pairOK_of_edges_pruned bbox_t31 bbox_t49 edges_t31 edges_t49 (by decide)
 
 theorem par_31_50 : pairOK t31 t50 = true :=
-  pairOK_of_edges bbox_t31 bbox_t50 edges_t31 edges_t50 (by decide)
+  pairOK_of_edges_pruned bbox_t31 bbox_t50 edges_t31 edges_t50 (by decide)
 
 theorem par_32_33 : pairOK t32 t33 = true :=
-  pairOK_of_edges bbox_t32 bbox_t33 edges_t32 edges_t33 (by decide)
+  pairOK_of_edges_pruned bbox_t32 bbox_t33 edges_t32 edges_t33 (by decide)
 
 theorem par_32_34 : pairOK t32 t34 = true :=
-  pairOK_of_edges bbox_t32 bbox_t34 edges_t32 edges_t34 (by decide)
+  pairOK_of_edges_pruned bbox_t32 bbox_t34 edges_t32 edges_t34 (by decide)
 
 theorem par_32_35 : pairOK t32 t35 = true :=
-  pairOK_of_edges bbox_t32 bbox_t35 edges_t32 edges_t35 (by decide)
+  pairOK_of_edges_pruned bbox_t32 bbox_t35 edges_t32 edges_t35 (by decide)
 
 theorem par_33_34 : pairOK t33 t34 = true :=
-  pairOK_of_edges bbox_t33 bbox_t34 edges_t33 edges_t34 (by decide)
+  pairOK_of_edges_pruned bbox_t33 bbox_t34 edges_t33 edges_t34 (by decide)
 
 theorem par_33_35 : pairOK t33 t35 = true :=
-  pairOK_of_edges bbox_t33 bbox_t35 edges_t33 edges_t35 (by decide)
+  pairOK_of_edges_pruned bbox_t33 bbox_t35 edges_t33 edges_t35 (by decide)
 
 theorem par_34_35 : pairOK t34 t35 = true :=
-  pairOK_of_edges bbox_t34 bbox_t35 edges_t34 edges_t35 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t35 edges_t34 edges_t35 (by decide)
 
 theorem par_34_37 : pairOK t34 t37 = true :=
-  pairOK_of_edges bbox_t34 bbox_t37 edges_t34 edges_t37 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t37 edges_t34 edges_t37 (by decide)
 
 theorem par_34_38 : pairOK t34 t38 = true :=
-  pairOK_of_edges bbox_t34 bbox_t38 edges_t34 edges_t38 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t38 edges_t34 edges_t38 (by decide)
 
 theorem par_34_42 : pairOK t34 t42 = true :=
-  pairOK_of_edges bbox_t34 bbox_t42 edges_t34 edges_t42 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t42 edges_t34 edges_t42 (by decide)
 
 theorem par_34_43 : pairOK t34 t43 = true :=
-  pairOK_of_edges bbox_t34 bbox_t43 edges_t34 edges_t43 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t43 edges_t34 edges_t43 (by decide)
 
 theorem par_34_46 : pairOK t34 t46 = true :=
-  pairOK_of_edges bbox_t34 bbox_t46 edges_t34 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t34 bbox_t46 edges_t34 edges_t46 (by decide)
 
 theorem par_35_38 : pairOK t35 t38 = true :=
-  pairOK_of_edges bbox_t35 bbox_t38 edges_t35 edges_t38 (by decide)
+  pairOK_of_edges_pruned bbox_t35 bbox_t38 edges_t35 edges_t38 (by decide)
 
 theorem par_35_39 : pairOK t35 t39 = true :=
-  pairOK_of_edges bbox_t35 bbox_t39 edges_t35 edges_t39 (by decide)
+  pairOK_of_edges_pruned bbox_t35 bbox_t39 edges_t35 edges_t39 (by decide)
 
 theorem par_36_37 : pairOK t36 t37 = true :=
-  pairOK_of_edges bbox_t36 bbox_t37 edges_t36 edges_t37 (by decide)
+  pairOK_of_edges_pruned bbox_t36 bbox_t37 edges_t36 edges_t37 (by decide)
 
 theorem par_36_38 : pairOK t36 t38 = true :=
-  pairOK_of_edges bbox_t36 bbox_t38 edges_t36 edges_t38 (by decide)
+  pairOK_of_edges_pruned bbox_t36 bbox_t38 edges_t36 edges_t38 (by decide)
 
 theorem par_36_39 : pairOK t36 t39 = true :=
-  pairOK_of_edges bbox_t36 bbox_t39 edges_t36 edges_t39 (by decide)
+  pairOK_of_edges_pruned bbox_t36 bbox_t39 edges_t36 edges_t39 (by decide)
 
 theorem par_36_41 : pairOK t36 t41 = true :=
-  pairOK_of_edges bbox_t36 bbox_t41 edges_t36 edges_t41 (by decide)
+  pairOK_of_edges_pruned bbox_t36 bbox_t41 edges_t36 edges_t41 (by decide)
 
 theorem par_37_38 : pairOK t37 t38 = true :=
-  pairOK_of_edges bbox_t37 bbox_t38 edges_t37 edges_t38 (by decide)
+  pairOK_of_edges_pruned bbox_t37 bbox_t38 edges_t37 edges_t38 (by decide)
 
 theorem par_37_39 : pairOK t37 t39 = true :=
-  pairOK_of_edges bbox_t37 bbox_t39 edges_t37 edges_t39 (by decide)
+  pairOK_of_edges_pruned bbox_t37 bbox_t39 edges_t37 edges_t39 (by decide)
 
 theorem par_37_40 : pairOK t37 t40 = true :=
-  pairOK_of_edges bbox_t37 bbox_t40 edges_t37 edges_t40 (by decide)
+  pairOK_of_edges_pruned bbox_t37 bbox_t40 edges_t37 edges_t40 (by decide)
 
 theorem par_37_41 : pairOK t37 t41 = true :=
-  pairOK_of_edges bbox_t37 bbox_t41 edges_t37 edges_t41 (by decide)
+  pairOK_of_edges_pruned bbox_t37 bbox_t41 edges_t37 edges_t41 (by decide)
 
 theorem par_37_42 : pairOK t37 t42 = true :=
-  pairOK_of_edges bbox_t37 bbox_t42 edges_t37 edges_t42 (by decide)
+  pairOK_of_edges_pruned bbox_t37 bbox_t42 edges_t37 edges_t42 (by decide)
 
 theorem par_38_39 : pairOK t38 t39 = true :=
-  pairOK_of_edges bbox_t38 bbox_t39 edges_t38 edges_t39 (by decide)
+  pairOK_of_edges_pruned bbox_t38 bbox_t39 edges_t38 edges_t39 (by decide)
 
 theorem par_38_41 : pairOK t38 t41 = true :=
-  pairOK_of_edges bbox_t38 bbox_t41 edges_t38 edges_t41 (by decide)
+  pairOK_of_edges_pruned bbox_t38 bbox_t41 edges_t38 edges_t41 (by decide)
 
 theorem par_39_40 : pairOK t39 t40 = true :=
-  pairOK_of_edges bbox_t39 bbox_t40 edges_t39 edges_t40 (by decide)
+  pairOK_of_edges_pruned bbox_t39 bbox_t40 edges_t39 edges_t40 (by decide)
 
 theorem par_39_41 : pairOK t39 t41 = true :=
-  pairOK_of_edges bbox_t39 bbox_t41 edges_t39 edges_t41 (by decide)
+  pairOK_of_edges_pruned bbox_t39 bbox_t41 edges_t39 edges_t41 (by decide)
 
 theorem par_39_42 : pairOK t39 t42 = true :=
-  pairOK_of_edges bbox_t39 bbox_t42 edges_t39 edges_t42 (by decide)
+  pairOK_of_edges_pruned bbox_t39 bbox_t42 edges_t39 edges_t42 (by decide)
 
 theorem par_40_41 : pairOK t40 t41 = true :=
-  pairOK_of_edges bbox_t40 bbox_t41 edges_t40 edges_t41 (by decide)
+  pairOK_of_edges_pruned bbox_t40 bbox_t41 edges_t40 edges_t41 (by decide)
 
 theorem par_40_42 : pairOK t40 t42 = true :=
-  pairOK_of_edges bbox_t40 bbox_t42 edges_t40 edges_t42 (by decide)
+  pairOK_of_edges_pruned bbox_t40 bbox_t42 edges_t40 edges_t42 (by decide)
 
 theorem par_42_43 : pairOK t42 t43 = true :=
-  pairOK_of_edges bbox_t42 bbox_t43 edges_t42 edges_t43 (by decide)
+  pairOK_of_edges_pruned bbox_t42 bbox_t43 edges_t42 edges_t43 (by decide)
 
 theorem par_42_44 : pairOK t42 t44 = true :=
-  pairOK_of_edges bbox_t42 bbox_t44 edges_t42 edges_t44 (by decide)
+  pairOK_of_edges_pruned bbox_t42 bbox_t44 edges_t42 edges_t44 (by decide)
 
 theorem par_43_44 : pairOK t43 t44 = true :=
-  pairOK_of_edges bbox_t43 bbox_t44 edges_t43 edges_t44 (by decide)
+  pairOK_of_edges_pruned bbox_t43 bbox_t44 edges_t43 edges_t44 (by decide)
 
 theorem par_43_46 : pairOK t43 t46 = true :=
-  pairOK_of_edges bbox_t43 bbox_t46 edges_t43 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t43 bbox_t46 edges_t43 edges_t46 (by decide)
 
 theorem par_43_47 : pairOK t43 t47 = true :=
-  pairOK_of_edges bbox_t43 bbox_t47 edges_t43 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t43 bbox_t47 edges_t43 edges_t47 (by decide)
 
 theorem par_44_45 : pairOK t44 t45 = true :=
-  pairOK_of_edges bbox_t44 bbox_t45 edges_t44 edges_t45 (by decide)
+  pairOK_of_edges_pruned bbox_t44 bbox_t45 edges_t44 edges_t45 (by decide)
 
 theorem par_44_46 : pairOK t44 t46 = true :=
-  pairOK_of_edges bbox_t44 bbox_t46 edges_t44 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t44 bbox_t46 edges_t44 edges_t46 (by decide)
 
 theorem par_44_47 : pairOK t44 t47 = true :=
-  pairOK_of_edges bbox_t44 bbox_t47 edges_t44 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t44 bbox_t47 edges_t44 edges_t47 (by decide)
 
 theorem par_44_73 : pairOK t44 t73 = true :=
-  pairOK_of_edges bbox_t44 bbox_t73 edges_t44 edges_t73 (by decide)
+  pairOK_of_edges_pruned bbox_t44 bbox_t73 edges_t44 edges_t73 (by decide)
 
 theorem par_45_46 : pairOK t45 t46 = true :=
-  pairOK_of_edges bbox_t45 bbox_t46 edges_t45 edges_t46 (by decide)
+  pairOK_of_edges_pruned bbox_t45 bbox_t46 edges_t45 edges_t46 (by decide)
 
 theorem par_45_47 : pairOK t45 t47 = true :=
-  pairOK_of_edges bbox_t45 bbox_t47 edges_t45 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t45 bbox_t47 edges_t45 edges_t47 (by decide)
 
 theorem par_45_72 : pairOK t45 t72 = true :=
-  pairOK_of_edges bbox_t45 bbox_t72 edges_t45 edges_t72 (by decide)
+  pairOK_of_edges_pruned bbox_t45 bbox_t72 edges_t45 edges_t72 (by decide)
 
 theorem par_45_73 : pairOK t45 t73 = true :=
-  pairOK_of_edges bbox_t45 bbox_t73 edges_t45 edges_t73 (by decide)
+  pairOK_of_edges_pruned bbox_t45 bbox_t73 edges_t45 edges_t73 (by decide)
 
 theorem par_45_74 : pairOK t45 t74 = true :=
-  pairOK_of_edges bbox_t45 bbox_t74 edges_t45 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t45 bbox_t74 edges_t45 edges_t74 (by decide)
 
 theorem par_46_47 : pairOK t46 t47 = true :=
-  pairOK_of_edges bbox_t46 bbox_t47 edges_t46 edges_t47 (by decide)
+  pairOK_of_edges_pruned bbox_t46 bbox_t47 edges_t46 edges_t47 (by decide)
 
 theorem par_46_73 : pairOK t46 t73 = true :=
-  pairOK_of_edges bbox_t46 bbox_t73 edges_t46 edges_t73 (by decide)
+  pairOK_of_edges_pruned bbox_t46 bbox_t73 edges_t46 edges_t73 (by decide)
 
 theorem par_46_74 : pairOK t46 t74 = true :=
-  pairOK_of_edges bbox_t46 bbox_t74 edges_t46 edges_t74 (by decide)
+  pairOK_of_edges_pruned bbox_t46 bbox_t74 edges_t46 edges_t74 (by decide)
 
 theorem par_47_72 : pairOK t47 t72 = true :=
-  pairOK_of_edges bbox_t47 bbox_t72 edges_t47 edges_t72 (by decide)
+  pairOK_of_edges_pruned bbox_t47 bbox_t72 edges_t47 edges_t72 (by decide)
 
 theorem par_47_73 : pairOK t47 t73 = true :=
-  pairOK_of_edges bbox_t47 bbox_t73 edges_t47 edges_t73 (by decide)
+  pairOK_of_edges_pruned bbox_t47 bbox_t73 edges_t47 edges_t73 (by decide)
 
 theorem par_48_49 : pairOK t48 t49 = true :=
-  pairOK_of_edges bbox_t48 bbox_t49 edges_t48 edges_t49 (by decide)
+  pairOK_of_edges_pruned bbox_t48 bbox_t49 edges_t48 edges_t49 (by decide)
 
 theorem par_48_51 : pairOK t48 t51 = true :=
-  pairOK_of_edges bbox_t48 bbox_t51 edges_t48 edges_t51 (by decide)
+  pairOK_of_edges_pruned bbox_t48 bbox_t51 edges_t48 edges_t51 (by decide)
 
 theorem par_48_53 : pairOK t48 t53 = true :=
-  pairOK_of_edges bbox_t48 bbox_t53 edges_t48 edges_t53 (by decide)
+  pairOK_of_edges_pruned bbox_t48 bbox_t53 edges_t48 edges_t53 (by decide)
 
 theorem par_48_75 : pairOK t48 t75 = true :=
-  pairOK_of_edges bbox_t48 bbox_t75 edges_t48 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t48 bbox_t75 edges_t48 edges_t75 (by decide)
 
 theorem par_49_50 : pairOK t49 t50 = true :=
-  pairOK_of_edges bbox_t49 bbox_t50 edges_t49 edges_t50 (by decide)
+  pairOK_of_edges_pruned bbox_t49 bbox_t50 edges_t49 edges_t50 (by decide)
 
 theorem par_49_51 : pairOK t49 t51 = true :=
-  pairOK_of_edges bbox_t49 bbox_t51 edges_t49 edges_t51 (by decide)
+  pairOK_of_edges_pruned bbox_t49 bbox_t51 edges_t49 edges_t51 (by decide)
 
 theorem par_49_52 : pairOK t49 t52 = true :=
-  pairOK_of_edges bbox_t49 bbox_t52 edges_t49 edges_t52 (by decide)
+  pairOK_of_edges_pruned bbox_t49 bbox_t52 edges_t49 edges_t52 (by decide)
 
 theorem par_49_53 : pairOK t49 t53 = true :=
-  pairOK_of_edges bbox_t49 bbox_t53 edges_t49 edges_t53 (by decide)
+  pairOK_of_edges_pruned bbox_t49 bbox_t53 edges_t49 edges_t53 (by decide)
 
 theorem par_50_51 : pairOK t50 t51 = true :=
-  pairOK_of_edges bbox_t50 bbox_t51 edges_t50 edges_t51 (by decide)
+  pairOK_of_edges_pruned bbox_t50 bbox_t51 edges_t50 edges_t51 (by decide)
 
 theorem par_50_52 : pairOK t50 t52 = true :=
-  pairOK_of_edges bbox_t50 bbox_t52 edges_t50 edges_t52 (by decide)
+  pairOK_of_edges_pruned bbox_t50 bbox_t52 edges_t50 edges_t52 (by decide)
 
 theorem par_50_53 : pairOK t50 t53 = true :=
-  pairOK_of_edges bbox_t50 bbox_t53 edges_t50 edges_t53 (by decide)
+  pairOK_of_edges_pruned bbox_t50 bbox_t53 edges_t50 edges_t53 (by decide)
 
 theorem par_51_52 : pairOK t51 t52 = true :=
-  pairOK_of_edges bbox_t51 bbox_t52 edges_t51 edges_t52 (by decide)
+  pairOK_of_edges_pruned bbox_t51 bbox_t52 edges_t51 edges_t52 (by decide)
 
 theorem par_51_53 : pairOK t51 t53 = true :=
-  pairOK_of_edges bbox_t51 bbox_t53 edges_t51 edges_t53 (by decide)
+  pairOK_of_edges_pruned bbox_t51 bbox_t53 edges_t51 edges_t53 (by decide)
 
 theorem par_51_54 : pairOK t51 t54 = true :=
-  pairOK_of_edges bbox_t51 bbox_t54 edges_t51 edges_t54 (by decide)
+  pairOK_of_edges_pruned bbox_t51 bbox_t54 edges_t51 edges_t54 (by decide)
 
 theorem par_51_75 : pairOK t51 t75 = true :=
-  pairOK_of_edges bbox_t51 bbox_t75 edges_t51 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t51 bbox_t75 edges_t51 edges_t75 (by decide)
 
 theorem par_52_53 : pairOK t52 t53 = true :=
-  pairOK_of_edges bbox_t52 bbox_t53 edges_t52 edges_t53 (by decide)
+  pairOK_of_edges_pruned bbox_t52 bbox_t53 edges_t52 edges_t53 (by decide)
 
 theorem par_52_54 : pairOK t52 t54 = true :=
-  pairOK_of_edges bbox_t52 bbox_t54 edges_t52 edges_t54 (by decide)
+  pairOK_of_edges_pruned bbox_t52 bbox_t54 edges_t52 edges_t54 (by decide)
 
 theorem par_52_55 : pairOK t52 t55 = true :=
-  pairOK_of_edges bbox_t52 bbox_t55 edges_t52 edges_t55 (by decide)
+  pairOK_of_edges_pruned bbox_t52 bbox_t55 edges_t52 edges_t55 (by decide)
 
 theorem par_53_55 : pairOK t53 t55 = true :=
-  pairOK_of_edges bbox_t53 bbox_t55 edges_t53 edges_t55 (by decide)
+  pairOK_of_edges_pruned bbox_t53 bbox_t55 edges_t53 edges_t55 (by decide)
 
 theorem par_53_75 : pairOK t53 t75 = true :=
-  pairOK_of_edges bbox_t53 bbox_t75 edges_t53 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t53 bbox_t75 edges_t53 edges_t75 (by decide)
 
 theorem par_54_55 : pairOK t54 t55 = true :=
-  pairOK_of_edges bbox_t54 bbox_t55 edges_t54 edges_t55 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t55 edges_t54 edges_t55 (by decide)
 
 theorem par_54_57 : pairOK t54 t57 = true :=
-  pairOK_of_edges bbox_t54 bbox_t57 edges_t54 edges_t57 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t57 edges_t54 edges_t57 (by decide)
 
 theorem par_54_58 : pairOK t54 t58 = true :=
-  pairOK_of_edges bbox_t54 bbox_t58 edges_t54 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t58 edges_t54 edges_t58 (by decide)
 
 theorem par_54_59 : pairOK t54 t59 = true :=
-  pairOK_of_edges bbox_t54 bbox_t59 edges_t54 edges_t59 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t59 edges_t54 edges_t59 (by decide)
 
 theorem par_54_75 : pairOK t54 t75 = true :=
-  pairOK_of_edges bbox_t54 bbox_t75 edges_t54 edges_t75 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t75 edges_t54 edges_t75 (by decide)
 
 theorem par_54_76 : pairOK t54 t76 = true :=
-  pairOK_of_edges bbox_t54 bbox_t76 edges_t54 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t54 bbox_t76 edges_t54 edges_t76 (by decide)
 
 theorem par_55_57 : pairOK t55 t57 = true :=
-  pairOK_of_edges bbox_t55 bbox_t57 edges_t55 edges_t57 (by decide)
+  pairOK_of_edges_pruned bbox_t55 bbox_t57 edges_t55 edges_t57 (by decide)
 
 theorem par_55_58 : pairOK t55 t58 = true :=
-  pairOK_of_edges bbox_t55 bbox_t58 edges_t55 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t55 bbox_t58 edges_t55 edges_t58 (by decide)
 
 theorem par_55_59 : pairOK t55 t59 = true :=
-  pairOK_of_edges bbox_t55 bbox_t59 edges_t55 edges_t59 (by decide)
+  pairOK_of_edges_pruned bbox_t55 bbox_t59 edges_t55 edges_t59 (by decide)
 
 theorem par_56_57 : pairOK t56 t57 = true :=
-  pairOK_of_edges bbox_t56 bbox_t57 edges_t56 edges_t57 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t57 edges_t56 edges_t57 (by decide)
 
 theorem par_56_58 : pairOK t56 t58 = true :=
-  pairOK_of_edges bbox_t56 bbox_t58 edges_t56 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t58 edges_t56 edges_t58 (by decide)
 
 theorem par_56_59 : pairOK t56 t59 = true :=
-  pairOK_of_edges bbox_t56 bbox_t59 edges_t56 edges_t59 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t59 edges_t56 edges_t59 (by decide)
 
 theorem par_56_60 : pairOK t56 t60 = true :=
-  pairOK_of_edges bbox_t56 bbox_t60 edges_t56 edges_t60 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t60 edges_t56 edges_t60 (by decide)
 
 theorem par_56_61 : pairOK t56 t61 = true :=
-  pairOK_of_edges bbox_t56 bbox_t61 edges_t56 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t61 edges_t56 edges_t61 (by decide)
 
 theorem par_56_63 : pairOK t56 t63 = true :=
-  pairOK_of_edges bbox_t56 bbox_t63 edges_t56 edges_t63 (by decide)
+  pairOK_of_edges_pruned bbox_t56 bbox_t63 edges_t56 edges_t63 (by decide)
 
 theorem par_57_58 : pairOK t57 t58 = true :=
-  pairOK_of_edges bbox_t57 bbox_t58 edges_t57 edges_t58 (by decide)
+  pairOK_of_edges_pruned bbox_t57 bbox_t58 edges_t57 edges_t58 (by decide)
 
 theorem par_57_59 : pairOK t57 t59 = true :=
-  pairOK_of_edges bbox_t57 bbox_t59 edges_t57 edges_t59 (by decide)
+  pairOK_of_edges_pruned bbox_t57 bbox_t59 edges_t57 edges_t59 (by decide)
 
 theorem par_57_62 : pairOK t57 t62 = true :=
-  pairOK_of_edges bbox_t57 bbox_t62 edges_t57 edges_t62 (by decide)
+  pairOK_of_edges_pruned bbox_t57 bbox_t62 edges_t57 edges_t62 (by decide)
 
 theorem par_57_63 : pairOK t57 t63 = true :=
-  pairOK_of_edges bbox_t57 bbox_t63 edges_t57 edges_t63 (by decide)
+  pairOK_of_edges_pruned bbox_t57 bbox_t63 edges_t57 edges_t63 (by decide)
 
 theorem par_58_59 : pairOK t58 t59 = true :=
-  pairOK_of_edges bbox_t58 bbox_t59 edges_t58 edges_t59 (by decide)
+  pairOK_of_edges_pruned bbox_t58 bbox_t59 edges_t58 edges_t59 (by decide)
 
 theorem par_58_61 : pairOK t58 t61 = true :=
-  pairOK_of_edges bbox_t58 bbox_t61 edges_t58 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t58 bbox_t61 edges_t58 edges_t61 (by decide)
 
 theorem par_58_63 : pairOK t58 t63 = true :=
-  pairOK_of_edges bbox_t58 bbox_t63 edges_t58 edges_t63 (by decide)
+  pairOK_of_edges_pruned bbox_t58 bbox_t63 edges_t58 edges_t63 (by decide)
 
 theorem par_58_76 : pairOK t58 t76 = true :=
-  pairOK_of_edges bbox_t58 bbox_t76 edges_t58 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t58 bbox_t76 edges_t58 edges_t76 (by decide)
 
 theorem par_59_61 : pairOK t59 t61 = true :=
-  pairOK_of_edges bbox_t59 bbox_t61 edges_t59 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t59 bbox_t61 edges_t59 edges_t61 (by decide)
 
 theorem par_59_62 : pairOK t59 t62 = true :=
-  pairOK_of_edges bbox_t59 bbox_t62 edges_t59 edges_t62 (by decide)
+  pairOK_of_edges_pruned bbox_t59 bbox_t62 edges_t59 edges_t62 (by decide)
 
 theorem par_59_63 : pairOK t59 t63 = true :=
-  pairOK_of_edges bbox_t59 bbox_t63 edges_t59 edges_t63 (by decide)
+  pairOK_of_edges_pruned bbox_t59 bbox_t63 edges_t59 edges_t63 (by decide)
 
 theorem par_60_61 : pairOK t60 t61 = true :=
-  pairOK_of_edges bbox_t60 bbox_t61 edges_t60 edges_t61 (by decide)
+  pairOK_of_edges_pruned bbox_t60 bbox_t61 edges_t60 edges_t61 (by decide)
 
 theorem par_61_76 : pairOK t61 t76 = true :=
-  pairOK_of_edges bbox_t61 bbox_t76 edges_t61 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t61 bbox_t76 edges_t61 edges_t76 (by decide)
 
 theorem par_62_63 : pairOK t62 t63 = true :=
-  pairOK_of_edges bbox_t62 bbox_t63 edges_t62 edges_t63 (by decide)
+  pairOK_of_edges_pruned bbox_t62 bbox_t63 edges_t62 edges_t63 (by decide)
 
 theorem par_62_65 : pairOK t62 t65 = true :=
-  pairOK_of_edges bbox_t62 bbox_t65 edges_t62 edges_t65 (by decide)
+  pairOK_of_edges_pruned bbox_t62 bbox_t65 edges_t62 edges_t65 (by decide)
 
 theorem par_62_66 : pairOK t62 t66 = true :=
-  pairOK_of_edges bbox_t62 bbox_t66 edges_t62 edges_t66 (by decide)
+  pairOK_of_edges_pruned bbox_t62 bbox_t66 edges_t62 edges_t66 (by decide)
 
 theorem par_62_67 : pairOK t62 t67 = true :=
-  pairOK_of_edges bbox_t62 bbox_t67 edges_t62 edges_t67 (by decide)
+  pairOK_of_edges_pruned bbox_t62 bbox_t67 edges_t62 edges_t67 (by decide)
 
 theorem par_63_65 : pairOK t63 t65 = true :=
-  pairOK_of_edges bbox_t63 bbox_t65 edges_t63 edges_t65 (by decide)
+  pairOK_of_edges_pruned bbox_t63 bbox_t65 edges_t63 edges_t65 (by decide)
 
 theorem par_63_66 : pairOK t63 t66 = true :=
-  pairOK_of_edges bbox_t63 bbox_t66 edges_t63 edges_t66 (by decide)
+  pairOK_of_edges_pruned bbox_t63 bbox_t66 edges_t63 edges_t66 (by decide)
 
 theorem par_64_66 : pairOK t64 t66 = true :=
-  pairOK_of_edges bbox_t64 bbox_t66 edges_t64 edges_t66 (by decide)
+  pairOK_of_edges_pruned bbox_t64 bbox_t66 edges_t64 edges_t66 (by decide)
 
 theorem par_64_67 : pairOK t64 t67 = true :=
-  pairOK_of_edges bbox_t64 bbox_t67 edges_t64 edges_t67 (by decide)
+  pairOK_of_edges_pruned bbox_t64 bbox_t67 edges_t64 edges_t67 (by decide)
 
 theorem par_64_68 : pairOK t64 t68 = true :=
-  pairOK_of_edges bbox_t64 bbox_t68 edges_t64 edges_t68 (by decide)
+  pairOK_of_edges_pruned bbox_t64 bbox_t68 edges_t64 edges_t68 (by decide)
 
 theorem par_64_69 : pairOK t64 t69 = true :=
-  pairOK_of_edges bbox_t64 bbox_t69 edges_t64 edges_t69 (by decide)
+  pairOK_of_edges_pruned bbox_t64 bbox_t69 edges_t64 edges_t69 (by decide)
 
 theorem par_64_71 : pairOK t64 t71 = true :=
-  pairOK_of_edges bbox_t64 bbox_t71 edges_t64 edges_t71 (by decide)
+  pairOK_of_edges_pruned bbox_t64 bbox_t71 edges_t64 edges_t71 (by decide)
 
 theorem par_65_66 : pairOK t65 t66 = true :=
-  pairOK_of_edges bbox_t65 bbox_t66 edges_t65 edges_t66 (by decide)
+  pairOK_of_edges_pruned bbox_t65 bbox_t66 edges_t65 edges_t66 (by decide)
 
 theorem par_65_67 : pairOK t65 t67 = true :=
-  pairOK_of_edges bbox_t65 bbox_t67 edges_t65 edges_t67 (by decide)
+  pairOK_of_edges_pruned bbox_t65 bbox_t67 edges_t65 edges_t67 (by decide)
 
 theorem par_65_70 : pairOK t65 t70 = true :=
-  pairOK_of_edges bbox_t65 bbox_t70 edges_t65 edges_t70 (by decide)
+  pairOK_of_edges_pruned bbox_t65 bbox_t70 edges_t65 edges_t70 (by decide)
 
 theorem par_65_71 : pairOK t65 t71 = true :=
-  pairOK_of_edges bbox_t65 bbox_t71 edges_t65 edges_t71 (by decide)
+  pairOK_of_edges_pruned bbox_t65 bbox_t71 edges_t65 edges_t71 (by decide)
 
 theorem par_66_67 : pairOK t66 t67 = true :=
-  pairOK_of_edges bbox_t66 bbox_t67 edges_t66 edges_t67 (by decide)
+  pairOK_of_edges_pruned bbox_t66 bbox_t67 edges_t66 edges_t67 (by decide)
 
 theorem par_66_68 : pairOK t66 t68 = true :=
-  pairOK_of_edges bbox_t66 bbox_t68 edges_t66 edges_t68 (by decide)
+  pairOK_of_edges_pruned bbox_t66 bbox_t68 edges_t66 edges_t68 (by decide)
 
 theorem par_66_69 : pairOK t66 t69 = true :=
-  pairOK_of_edges bbox_t66 bbox_t69 edges_t66 edges_t69 (by decide)
+  pairOK_of_edges_pruned bbox_t66 bbox_t69 edges_t66 edges_t69 (by decide)
 
 theorem par_67_68 : pairOK t67 t68 = true :=
-  pairOK_of_edges bbox_t67 bbox_t68 edges_t67 edges_t68 (by decide)
+  pairOK_of_edges_pruned bbox_t67 bbox_t68 edges_t67 edges_t68 (by decide)
 
 theorem par_67_69 : pairOK t67 t69 = true :=
-  pairOK_of_edges bbox_t67 bbox_t69 edges_t67 edges_t69 (by decide)
+  pairOK_of_edges_pruned bbox_t67 bbox_t69 edges_t67 edges_t69 (by decide)
 
 theorem par_67_70 : pairOK t67 t70 = true :=
-  pairOK_of_edges bbox_t67 bbox_t70 edges_t67 edges_t70 (by decide)
+  pairOK_of_edges_pruned bbox_t67 bbox_t70 edges_t67 edges_t70 (by decide)
 
 theorem par_67_71 : pairOK t67 t71 = true :=
-  pairOK_of_edges bbox_t67 bbox_t71 edges_t67 edges_t71 (by decide)
+  pairOK_of_edges_pruned bbox_t67 bbox_t71 edges_t67 edges_t71 (by decide)
 
 theorem par_68_69 : pairOK t68 t69 = true :=
-  pairOK_of_edges bbox_t68 bbox_t69 edges_t68 edges_t69 (by decide)
+  pairOK_of_edges_pruned bbox_t68 bbox_t69 edges_t68 edges_t69 (by decide)
 
 theorem par_70_71 : pairOK t70 t71 = true :=
-  pairOK_of_edges bbox_t70 bbox_t71 edges_t70 edges_t71 (by decide)
+  pairOK_of_edges_pruned bbox_t70 bbox_t71 edges_t70 edges_t71 (by decide)
 
 theorem par_72_73 : pairOK t72 t73 = true :=
-  pairOK_of_edges bbox_t72 bbox_t73 edges_t72 edges_t73 (by decide)
+  pairOK_of_edges_pruned bbox_t72 bbox_t73 edges_t72 edges_t73 (by decide)
 
 theorem par_75_76 : pairOK t75 t76 = true :=
-  pairOK_of_edges bbox_t75 bbox_t76 edges_t75 edges_t76 (by decide)
+  pairOK_of_edges_pruned bbox_t75 bbox_t76 edges_t75 edges_t76 (by decide)
 
 -- los 46 lotes, rearmados por reescritura sobre las parejas ya probadas
 theorem q0_podado : Q0 := by

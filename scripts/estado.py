@@ -156,6 +156,7 @@ def texto(e):
         L.append(f"fuera de la raiz (no compilan): {e['no_importados']}")
     L.append("reproducir   : python3 scripts/generar_p0_hat.py --verificar && "
              "python3 scripts/certificado_p1.py --verificar && "
+             "python3 scripts/contraejemplo_pairOK.py && "
              "python3 scripts/generar_p2_sustitucion.py --verificar && "
              "python3 scripts/poda_aristas.py --verificar && "
              "python3 -B scripts/generar_p1_podado.py --verificar && lake build")

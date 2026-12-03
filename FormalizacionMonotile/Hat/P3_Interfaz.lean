@@ -26,6 +26,10 @@ Lo que `certificado` reúne, con su procedencia:
 * `poda_arista` — P1_Poda_BBox: si las cajas envolventes de dos aristas son
   disjuntas, `properCross` es falso. La poda por caja de arista deja de ser una
   medición de Python y pasa a ser un teorema del kernel, sin racionales.
+* `separacion_cerrada` — P1_Poda_BBox: cajas estrictamente disjuntas ⇒ los dos
+  segmentos cerrados no comparten ningún punto. Es más fuerte que `poda_arista`
+  (cubre extremos, uniones en T y colinealidad) y se prueba con `omega`: la poda
+  no puede esconder una intersección de ningún tipo.
 * `sustitucion_*`, `autovector_*`, `cota_*`, `crecimiento` — P2: álgebra de
   sustitución de los cuatro metatiles, autovector exacto en ℤ[√5], y las cotas
   racionales de `φ⁴`.
@@ -61,6 +65,18 @@ theorem poda_arista : PodaArista :=
   fun a b c d h =>
     HatP1.properCross_false_of_boxDisj (a := a) (b := b) (c := c) (d := d) h
 
+/-- Separación de conjuntos **cerrados**: cajas estrictamente disjuntas implican que
+los segmentos `[a,b]` y `[c,d]` no comparten ningún punto. Cubre el contacto en
+extremos, la unión en T y la colinealidad, que `properCross` no mira. -/
+def SeparacionCerrada : Prop :=
+  ∀ (a b c d : HatP1.Pt),
+    HatP1.boxDisj (HatP1.bbox [a, b]) (HatP1.bbox [c, d]) = true →
+      ¬ ∃ p : HatP1.Pt, HatP1.onSeg a b p ∧ HatP1.onSeg c d p
+
+theorem separacion_cerrada : SeparacionCerrada :=
+  fun a b c d h =>
+    HatP1.not_exists_onSeg_of_boxDisj (a := a) (b := b) (c := c) (d := d) h
+
 /-- El autovector de `φ⁴` es estrictamente positivo en ℤ[√5]. -/
 def AutovectorPos : Prop :=
   HatP2.z5sign (HatP2.w.getD 0 HatP2.z50) = 1 ∧
@@ -83,6 +99,7 @@ structure Certificado where
   puente_xy : HatP1.Mapeo ∧ HatP1.Cero
   signo_en_zsqrt3 : DisjuntosZSqrt3
   poda_arista : PodaArista
+  separacion_cerrada : SeparacionCerrada
   autovector_perron : HatP2.Eigen
   autovector_positivo : AutovectorPos
   cota_inferior : HatP2.z5sign (⟨-67, 30⟩ : HatP2.Z5) = 1
@@ -96,6 +113,7 @@ def certificado : Certificado where
   puente_xy := HatP1.puente
   signo_en_zsqrt3 := disjuntos_zsqrt3
   poda_arista := HatP3.poda_arista
+  separacion_cerrada := HatP3.separacion_cerrada
   autovector_perron := HatP2.perron_eigen
   autovector_positivo := autovector_pos
   cota_inferior := HatP2.perron_lower
@@ -105,7 +123,7 @@ def certificado : Certificado where
 /-- Lo que **no** está certificado, por nombre. No son teoremas: son deudas. -/
 def huecos : List String :=
   [ "crecimiento ∀ k: pide matPow_add y distributividad del producto de matrices",
-    "contacto degenerado en ℚ² (extremos, T, colinealidad con `orient = 0`): `segTouch` entero no está definido; lo certificado es el cruce transversal `properCross`",
+    "semántica del decisor `pairOK`: que `pairOK = true` implique interiores disjuntos no está demostrado en Lean (necesita Jordan para polígonos; el testigo interno no delata el solapamiento con contacto colineal y sin cruce propio). En el parche lo verifica geometría exacta en Python. La poda por caja NO tiene este hueco: `not_exists_onSeg_of_boxDisj` la cierra para toda noción de intersección",
     "Perron–Frobenius como teorema: se certifican sus hipótesis, no el teorema",
     "aperiodicidad del parche: no se afirma; el factor de inflación no entero no la implica",
     "que la tabla de sustitucion de hatviz este completa: reclama 22 de 29 hijos" ]
@@ -113,6 +131,7 @@ def huecos : List String :=
 #print axioms HatP3.certificado
 #print axioms HatP3.disjuntos_zsqrt3
 #print axioms HatP3.poda_arista
+#print axioms HatP3.separacion_cerrada
 #print axioms HatP3.autovector_pos
 
 end HatP3

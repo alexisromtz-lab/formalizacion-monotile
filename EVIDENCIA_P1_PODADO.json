@@ -20,6 +20,7 @@
  },
  "eleboracion_propia_del_podado_s": 127.425,
  "lotes": 46,
+ "nota_posterior": "Actualizacion 2026-12-03: el ahorro de tiempo de la poda por caja de arista, que aqui figuraba como NO_MEDIDO, quedo medido en EVIDENCIA_PODA_ARISTA.json (149.9 s -> 88.1 s CPU, 1.70x, 40 624/42 757 productos cerrados; adjudicacion CONFIRMADA). Esta corrida y su adjudicacion REFUTADA se conservan intactas: juzgan la palanca de caja de sombrero, no la de arista.",
  "nota_reloj_pared": "`wall_s` es la espera del proceso, no su duracion: la corrida pareada se ejecuto con la maquina saturada por otros procesos (cpu/wall ~ 0.06). La adjudicacion usa `cpu_s` = user + sys.",
  "palanca_medida": "las 253 parejas con caja solapada conservan los 42 757 productos `properCross` del kernel: la poda por caja de sombrero no los toca. La poda por caja de *arista* (`segIntersect_false_of_bbox_disjoint`) ya esta demostrada en el kernel como `HatP1.properCross_false_of_boxDisj`; lo NO_MEDIDO es su ahorro de tiempo en el modulo podado.",
  "pares_con_caja_disjunta": 2673,

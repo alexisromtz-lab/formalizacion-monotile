@@ -4,6 +4,12 @@
 con el kernel** (32 s, sin `native_decide`). Misma proposición, mismos 77 sombreros, dos
 fronteras de confianza distintas — y un puente en Lean que prueba que hablan del mismo objeto.
 
+La proposición que ambos demuestran es una conjunción **booleana**, `check tiles = true`. Su lectura
+geométrica —«los interiores son disjuntos»— se apoya además en el teorema de Jordan para polígonos,
+que **no** está formalizado aquí: §1 lo dice sin adornos y `HatP3.huecos` lo nombra
+(`pairOK_sound`). Lo que sí es teorema de kernel es que la poda por cajas no puede esconder una
+intersección de ningún tipo (`not_exists_onSeg_of_boxDisj`, §18).
+
 Un motor determinista propio emite el certificado; Lean 4 lo comprueba. Lean no busca nada
 aquí: si un solo dato está mal, el build es rojo.
 
@@ -30,9 +36,17 @@ del sistema de metatiles del Hat en el parche de nivel 1. `check` es la conjunci
 3. **Disjunción dos a dos.** Para todo par cuyas cajas envolventes se solapan (253 de 2926),
    ninguna arista de uno cruza propiamente una arista del otro y ningún testigo cae dentro del otro.
 
-La conjunción (2)+(3) es lo que implica *interiores disjuntos*: dos polígonos simples con
-interiores no disjuntos o bien tienen aristas que se cruzan propiamente, o bien uno está
-contenido en el otro — y eso lo delata un testigo interno.
+La conjunción (2)+(3) *implica* interiores disjuntos, pero esa implicación **no es un teorema de
+Lean ni es cierta para `pairOK` en general**: es el teorema de Jordan para polígonos, y el decisor
+booleano deja pasar el contacto colineal sin cruce propio. Contraejemplo exacto: el cuadrado
+unitario con testigo `(½,½)` y el triángulo `(0,½), (0,3/2), (½,1)` con testigo `(1/6,7/6)`
+solapan interiores —el punto `(¼,⅘)` está en ambos—, sus fronteras **no** se cruzan propiamente
+(todos los contactos caen en vértices o en el tramo colineal `x = 0`) y ningún testigo cae dentro
+del otro. Lo que sí está certificado en el kernel es (1), (3) y la poda: la
+separación estricta de cajas implica que los segmentos cerrados no comparten ningún punto
+(`not_exists_onSeg_of_boxDisj`, §18). Que *este* parche no tenga el caso degenerado lo verifica
+geometría exacta en Python —`v_hats.py`, `certificar_p1`—, no Lean. La deuda está nombrada en
+`HatP3.huecos` y no se maquilla: se llama `pairOK_sound`.
 
 **Comprobación adicional, fuera de Lean:** la suma de áreas de los 77 sombreros es exactamente
 `77 · A_hat/4 = 533.471649` (en unidades de `area2`), y la quiralidad se reparte en 67 directos
@@ -88,7 +102,10 @@ MacBook Air, 8 GB de RAM, 2026-12-02.
 | benchmark pareado de la poda, corrida completa (§13) | **193 s** (`Completo`) / **71 s** (`Podado`) |
 | autopsia del costo fijo, tres módulos gemelos, 2 repeticiones (§15) | **125 s** de instrumento; `cpu_s` 3.56 / 3.54 / 58.18 |
 | `lake build` con los siete módulos, caché caliente (§16) | **7.4 s**, 18 jobs |
-| corrida pareada de la poda por caja, 2 repeticiones (§17) | `cpu_s` **168.5 s** (`Kernel`) / **129.1 s** (`Podado`); import solo **1.71 s**; `wall` no usable |
+| corrida pareada de la poda por caja, 2 repeticiones (§17) | `cpu_s` **168.5 s** (`Kernel`) / **129.1 s** (`Podado` solo-caja); import solo **1.71 s**; `wall` no usable |
+| `lake build` completo con el módulo podado por arista, 22 jobs (§17) | **40.8 s** real, `user+sys` **88.0 s** |
+| corrida pareada de la poda por arista, 2 repeticiones, ABBA (§17) | `cpu_s` **149.9 s** (`completo`) / **88.1 s** (`podado`); **1.70×** |
+| sonda de prefijos `allOK` de P0, `by decide`, 5 corridas (§5) | **0.413 s/pareja** en k=16, exponente log-log **0.800**, extrapolación 20.1 min |
 
 ## 5. Frontera de confianza, dicha en voz alta
 
@@ -122,6 +139,27 @@ falta, y las dos se midieron:
 
 El precio es honesto: entre 32 y 46 s según carga de máquina, en vez de 8 s, y un archivo de
 4 539 líneas. La contrapartida es que `P1` no exige confiar en el compilador.
+
+**Por qué `native_decide` no se retira *in situ* (`EVIDENCIA_DECIDE_P0.json`).** La pregunta no era
+«¿puede el kernel con el mismo `check`?» —ya se sabía que no—, sino **dónde** se va el tiempo.
+`scripts/sonda_decide_p0.py` compila prefijos reales de `allOK` con `by decide`, `maxHeartbeats 0`,
+`maxRecDepth 4000000`, y descuenta el costo fijo de importar `P0`:
+
+| k sombreros | parejas | `cpu` propio | `cpu`/pareja | RSS |
+|---|---|---|---|---|
+| 1 (base) | 0 | 0.00 | — | 388 MB |
+| 4 | 6 | 4.5 s | 0.753 s | 634 MB |
+| 8 | 28 | 15.0 s | 0.535 s | 1 034 MB |
+| 16 | 120 | 49.6 s | **0.413 s** | 2 090 MB |
+
+Predicción pre-registrada antes de correr: costo total **superlineal** en parejas (exponente
+log-log ≥ 1.35, «copia de términos»). Medido: exponente **0.800**, o sea ~lineal; adjudicación
+**`REFUTADA`**. Con 0.413 s/pareja, las 2 926 parejas del parche extrapolan **20.1 min** — que es
+el «> 20 min 43 s» observado, sin invocar ninguna patología de la conjunción. La obstrucción en ese
+rango es el costo unitario de `pairOK` sobre coordenadas `(u, v·√3)`, no la forma del `&&`. La
+sonda no mide cadenas de 600 parejas: donde la copia de términos sí se midió fue en el benchmark de
+§8, y por eso la frase «O(profundidad²)» sigue apoyada allí, no aquí. (k=2 queda dentro del ruido
+del costo fijo —su costo propio sale negativo en una corrida— y por eso el ajuste empieza en k=4.)
 
 
 ## 6. Falsabilidad
@@ -214,7 +252,13 @@ sombreros en vez de contornos de metatile.
 | `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`, `properCross_false_of_boxDisj`) (§17) |
 | `FormalizacionMonotile/Hat/P1_Podado.lean` | parche de 77 sombreros con las 2 673 parejas de caja disjunta cerradas por literal (§17) |
 | `scripts/generar_p1_podado.py` | **generador e instrumento**: emite el parche podado; `--verificar`, `--medir`, `--autopsia` (§17) |
-| `EVIDENCIA_P1_PODADO.json` | corrida pareada y adjudicación: `REFUTADA`, 129.1 s CPU, 1.305× (§17) |
+| `EVIDENCIA_P1_PODADO.json` | corrida pareada **histórica** de la emisión solo-caja: `REFUTADA`, 129.1 s CPU, 1.305× (§17) |
+| `scripts/medir_poda_arista.py` | **A/B de la poda de arista**: dos emisiones del mismo módulo, predicción pre-registrada, `--json` (§17) |
+| `EVIDENCIA_PODA_ARISTA.json` | adjudicación `CONFIRMADA`: 149.9 → 88.1 s CPU, **1.70×**, 40 624/42 757 productos cerrados (§17) |
+| `scripts/sonda_decide_p0.py` | sonda de prefijos de `allOK` con `by decide`: exponente log-log, extrapolación declarada, `--json` (§5) |
+| `EVIDENCIA_DECIDE_P0.json` | adjudicación `REFUTADA` de la hipótesis de copia de términos: 0.413 s/pareja, exponente **0.800** (§5) |
+| `scripts/contraejemplo_pairOK.py` | falsificador exacto de `pairOK ⇒ interiores disjuntos`: 0 cruces propios, solape `(¼,⅘)` (§18) |
+| `EVIDENCIA_CONTRAEJEMPLO_PAIRK.json` | el contraejemplo verificado en `Fraction`, con testigos explícitos (§18) |
 | `INDICE_PROGRESIVO.json` | **mapa de bajo consumo**: por archivo, bytes/líneas/`sha256[:16]`, declaraciones, `import`s y axiomas exactos (§18) |
 | `scripts/indice_progresivo.py` | **emisor y guardián** del índice; `--emitir` y `--verificar` preguntan los axiomas a Lean (§18) |
 | `EVIDENCIA_ESTADO.json` | sellos de integridad de fuentes, scripts e índice (§12) |
@@ -525,13 +569,18 @@ convierte en teoremas citables y `P1_Podado.lean` los consume:
 | `box_eq_mk` | `Box` no tiene `DecidableEq`: la igualdad se arma por cuatro `Int` |
 | `pairOK_of_boxLits` | la forma que consume el generador: las dos cajas como literales |
 | `pairOK_of_edges` | parejas con caja solapada: sus 169 productos sobre aristas **literales** |
+| `edgeOK` | atajo de arista: caja de dos puntos disjunta, o `properCross` ya falso |
+| `edgeOK_sound` | sonoridad del atajo: `edgeOK = true` ⇒ no hay cruce propio |
+| `pairOK_of_edges_pruned` | la forma que consume el generador tras la poda de arista (la que paga 1.70×) |
+| `onSeg` / `not_exists_onSeg_of_boxDisj` | clausura a conjuntos cerrados: cajas disjuntas ⇒ ningún punto común |
 
-`#print axioms` de los cinco: `[propext, Classical.choice, Quot.sound]`. El parche podado publica
+`#print axioms` de los teoremas de la tabla: `[propext, Classical.choice, Quot.sound]` como máximo. El parche podado publica
 `HatP1.patch77_disjoint_podado` con los mismos axiomas y **cero `sorry`, cero `native_decide`**.
 
 **El censo medido, no el que se supuso.** Las parejas de 77 sombreros son `C(77,2) = 2 926`, no
-2 673: **2 673** tienen caja disjunta y **253** la tienen solapada. Esas 253 conservan los
-`253 × 169 = 42 757` productos `properCross` del kernel.
+2 673: **2 673** tienen caja disjunta y **253** la tienen solapada. Esas 253 conservaban los
+`253 × 169 = 42 757` productos `properCross` en la variante que se midió aquí (hoy, con la poda de
+arista, solo 2 133 llegan a `properCross`).
 
 **La predicción pre-registrada y su adjudicación (`EVIDENCIA_P1_PODADO.json`).** Se predijo `24 s
 ± 6 s` con falsador en `60 s`. Corrida pareada intra-sesión, 2 repeticiones, mismo binario:
@@ -539,8 +588,12 @@ convierte en teoremas citables y `P1_Podado.lean` los consume:
 | módulo | `cpu_s` (user+sys) | propio (sin import) |
 |---|---|---|
 | `P1_Kernel` (42 757 productos) | 168.5 | 166.8 |
-| `P1_Podado` (los mismos 42 757 productos, 2 673 cajas por literal) | **129.1** | 127.4 |
+| `P1_Podado` (emisión solo-caja, 376 154 B: los mismos 42 757 productos, 2 673 cajas por literal) | **129.1** | 127.4 |
 | solo importar ambos módulos | 1.71 | — |
+
+Esa emisión es la que adjudica la predicción de `24 s`; **no** es el `P1_Podado.lean` actual, que
+añade la poda por arista y se mide en la tabla siguiente. El histórico se conserva porque el
+experimento y su falsador se registraron antes de saber el resultado.
 
 `speedup_cpu = 1.305`; **adjudicación: `REFUTADA`** (129.1 s ≫ 60 s de truncador). Lo ahorrado
 —**39.4 s**— es exactamente lo que la autopsia de §15 atribuyó a los `fold` de `bbox` sobre las
@@ -548,16 +601,36 @@ convierte en teoremas citables y `P1_Podado.lean` los consume:
 
 **Por qué no podía dar 24 s, dicho sin adornos.** La poda por caja de *sombrero* solo toca las
 parejas disjuntas; el costo restante son los 42 757 productos de las 253 parejas solapadas, y ese
-número es idéntico en los dos módulos. Ninguna optimización de granularidad lo baja: bajar de ahí
+número es idéntico en los dos módulos. La granularidad de pareja ya estaba agotada: bajar de ahí
 exige podar por caja de **arista** dentro del producto —`properCross_false_of_boxDisj`, alias
 `segIntersect_false_of_bbox_disjoint`—. El
 enunciado es «dos segmentos con proyecciones disjuntas no se cruzan»; su prueba **sí** puede ser
 algebraica y exacta sobre `Int` —una identidad bilineal de determinantes y un análisis de signos
 cerrado con `omega`—, sin convexidad ni interpolación, y así quedó demostrado en el kernel como
-`HatP1.properCross_false_of_boxDisj`. Lo que sigue `NO_MEDIDO` es el ahorro de tiempo del módulo
-podado con esa poda, no la sonoridad del lema.
+`HatP1.properCross_false_of_boxDisj`. El mismo módulo lleva la clausura a **conjuntos cerrados**,
+que cubre el contacto en extremo, la unión en T y la colinealidad con la misma aritmética entera
+(`not_exists_onSeg_of_boxDisj`, §18).
 
-**Higiene del reloj.** La corrida pareada consumió **11 080 s de instrumento** con `cpu/wall ≈ 0.06`:
+**La palanca que sí paga: caja de arista dentro del producto (`EVIDENCIA_PODA_ARISTA.json`).** Con
+la poda por caja de sombrero el costo restante eran los 42 757 productos `properCross` de las 253
+parejas solapadas. La poda por caja de *arista* cierra **40 624 de esos 42 757 productos (95.01 %)**
+sin evaluar un solo determinante: solo cuatro comparaciones enteras por arista. Predicción
+pre-registrada antes de cronometrar: reducción del **40 % ± 15** puntos (falsador: < 10 %, señal de
+que el costo lo domina la estructura de términos y no la aritmética). Dos emisiones del mismo
+módulo, alternancia ABBA, 2 repeticiones, `lean -o` a temporal para no escribir en el árbol:
+
+| variante | `cpu_s` (user+sys) | `wall_s` |
+|---|---|---|
+| `completo` — `pairOK_of_edges` | 149.9 | 57.0 |
+| `podado` — `pairOK_of_edges_pruned` | **88.1** | 33.3 |
+
+`reduccion_cpu = 41.2 %`, `speedup = 1.70×`; **adjudicación: `CONFIRMADA`**. Las dos variantes
+publican el mismo `Disjuntos` con axiomas `[propext, Classical.choice, Quot.sound]`, y la sonoridad
+del atajo es `HatP1.edgeOK_sound` (`[propext, Quot.sound]`). El piso siguiente son los 2 133
+productos que aún se evalúan; la predicción, si alguien la quiere gastar, ya no se extrapola de
+esta: se mide.
+
+**Higiene del reloj.** La corrida pareada de la palanca anterior consumió **11 080 s de instrumento** con `cpu/wall ≈ 0.06`:
 la máquina estaba saturada por otros procesos. `wall_s` se publica en el JSON pero **no adjudica**;
 la decisión usa `cpu_s` (§ doctrina `UN RELOJ DE PARED NO ES UN RELOJ DE DURACIÓN`). El primer
 intento de medir «solo importar» con `lake env lean` sobre `mktemp -d` **falló** (`must be contained
@@ -589,16 +662,51 @@ theorem properCross_false_of_boxDisj {a b c d : Pt}
 existe sólo para que el nombre del README se pueda citar, y su docstring advierte que el
 predicado real del kernel es `properCross` (cruce transversal estricto).
 
-**Hipótesis falsable siguiente — `H_contacto_entero`.** El caso degenerado (contacto en
-extremos, unión en T, o colinealidad con `orient = 0` y proyecciones 1D solapadas) **no** está
-cubierto. La hipótesis es que también puede formalizarse sin `ℚ²`: un predicado entero
-`segTouch a b c d` definido con productos cruzados y escalares acotados al retículo
-(`0 ≤ u, v` y `u + v = D` con `D > 0` entero) bastaría para enunciar
-`segTouch_false_of_boxDisj`, la clausura de `boxDisj` a intersección cerrada. **Falsador
-pre-registrado:** si al evaluar `segTouch` sobre los 40 624 pares que hoy poda `boxDisj`
-aparece un solo `true`, la hipótesis cae y el caso degenerado exige racionales. Hoy el parche
-tiene **0 cruces propios** y 40 624 pares podados; la comprobación es barata y determinista,
-y no se ha ejecutado todavía. Se declara en `HatP3.huecos` como deuda, no se maquilla.
+**La hipótesis que se cayó antes de gastarse — `H_contacto_entero`.** La hipótesis era: «el caso
+degenerado también puede formalizarse sin `ℚ²` con un `segTouch` entero, y bastará
+`segTouch_false_of_boxDisj`». Al escribirla se vio que el falsador propuesto —evaluar `segTouch`
+sobre los 40 624 pares podados— **no podía fallar**: `boxDisj` usa `<` estricto, así que hay un
+hueco positivo entre las proyecciones y *ninguna* pareja que se toque puede ser podada. Un falsador
+que no puede fallar no es un falsador; el enunciado era cierto y vacuo como cierre. Se descartó
+antes de gastar la corrida.
+
+Lo que el algoritmo necesita no es un predicado de «toque» sino la separación de **conjuntos
+cerrados**, y eso sí es un teorema barato:
+
+```lean
+def onSeg (a b p : Pt) : Prop :=
+  cross a b p = 0 ∧ (bbox [a,b]).x0 ≤ p.x ∧ p.x ≤ (bbox [a,b]).x1 ∧
+    (bbox [a,b]).y0 ≤ p.y ∧ p.y ≤ (bbox [a,b]).y1
+
+theorem not_exists_onSeg_of_boxDisj (h : boxDisj (bbox [a,b]) (bbox [c,d]) = true) :
+    ¬ ∃ p : Pt, onSeg a b p ∧ onSeg c d p
+```
+
+`onSeg` no divide: colinealidad más caja. Para puntos enteros equivale a `p = a + t·(b−a)` con
+`0 ≤ t ≤ 1`, y sigue valiendo si `a = b` (la caja es un punto). La prueba son cuatro casos de
+`omega`; `#print axioms` da `[propext, Quot.sound]`. Entra en `Certificado` como
+`separacion_cerrada`: la poda por caja no puede esconder una intersección de **ningún** tipo, no
+solo un cruce transversal.
+
+**El hueco real, que el README tenía mal nombrado — `pairOK_sound`.** Lo que no está certificado es
+la semántica del decisor: `pairOK = true` **no implica** interiores disjuntos como enunciado
+general. Contraejemplo: el cuadrado unitario (testigo `(½,½)`) y el triángulo
+`(0,½), (0,3/2), (½,1)` (testigo `(1/6,7/6)`) solapan interiores —`(¼,⅘)` está en ambos—, sus
+fronteras no se cruzan propiamente (todos los contactos caen en vértices o en el tramo colineal
+`x = 0`) y ningún testigo cae dentro del otro. Para cerrarlo haría falta
+Jordan para polígonos, o reforzar el decisor con un test exacto de contacto colineal. Que *este*
+parche no tenga ese caso lo verifica geometría exacta en Python; el kernel certifica
+`pairOK = true` y la poda, no la implicación geométrica. `HatP3.huecos` lo declara con ese nombre
+desde ahora, y el par exacto está mecanizado como falsificador en
+`scripts/contraejemplo_pairOK.py` (`EVIDENCIA_CONTRAEJEMPLO_PAIRK.json`): 0 cruces propios,
+cada testigo fuera del otro, y `(¼,⅘)` estrictamente en ambos interiores.
+
+**Transporte.** La lección es de forma, no de una tecla: cuando el consumidor solo necesita «estos
+dos conjuntos no se tocan», el enunciado correcto es sobre conjuntos y la prueba es `omega`; cuando
+necesita el valor de un decisor booleano, hay que demostrar además que el decisor *significa* lo que
+se cree. Confundir ambos produce teoremas caros que no cierran el hueco que se quería cerrar. Esa
+distinción es la que se exporta a cualquier retículo exacto —`ℤ[ω]`, `ℤ[ζ₁₂]`, nesting CAD— donde
+la separación estricta de cajas ya es certificable sin salir de los enteros.
 
 **Herramienta derivada.** `INDICE_PROGRESIVO.json` sella por archivo `bytes`, `lineas`,
 `sha256[:16]`, declaraciones públicas, `import`s y la salida exacta de `#print axioms` de los

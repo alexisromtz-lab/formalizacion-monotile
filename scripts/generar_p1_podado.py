@@ -22,9 +22,11 @@ teorema citable:
 
 Las 2 673 parejas con cajas disjuntas se cierran **sin tocar una arista**: solo citan
 `bbox_t{i}` y `bbox_t{j}` y el kernel reduce el `if` de `pairOK`. Las 253 parejas con
-caja solapada citan ademas `edges_t`, de modo que el `rfl` final evalua `properCross`
-sobre literales en vez de reconstruir las aristas. Los 46 lotes `Q_i` se rearman por
-reescritura sobre `par_i_j`, y `patch77_disjoint_podado` cierra el mismo `Disjuntos`.
+caja solapada citan ademas `edges_t`, pero el producto 13 × 13 se decide con `edgeOK`:
+cada arista mira primero su caja de dos puntos y solo evalua `properCross` cuando las
+cajas se solapan (`properCross_false_of_boxDisj` hace sonora esa poda). Los 46 lotes
+`Q_i` se rearman por reescritura sobre `par_i_j`, y `patch77_disjoint_podado` cierra
+el mismo `Disjuntos`.
 
 El modulo no toca `P1_Kernel.lean` ni ninguno de los siete modulos sellados.
 """
@@ -92,7 +94,7 @@ def aristas(verts):
 
 
 # ----------------------------------------------------------------------- generador
-def generar(limite=None):
+def generar(limite=None, podar_aristas=True):
     pts, _ws = M.geometria()
     disjuntas, solapadas = clasificar(pts)
     grupos = lotes()
@@ -127,10 +129,11 @@ def generar(limite=None):
         A(f"theorem par_{i}_{j} : pairOK t{i} t{j} = true :=\n")
         A(f"  pairOK_of_boxLits bbox_t{i} bbox_t{j} (by decide)\n\n")
 
-    A("-- las 253 parejas con caja solapada: 169 productos sobre aristas literales\n")
+    A("-- las 253 parejas con caja solapada: 169 productos, podados por caja de arista\n")
     for i, j in solapadas:
         A(f"theorem par_{i}_{j} : pairOK t{i} t{j} = true :=\n")
-        A(f"  pairOK_of_edges bbox_t{i} bbox_t{j} edges_t{i} edges_t{j} (by decide)\n\n")
+        forma = "pairOK_of_edges_pruned" if podar_aristas else "pairOK_of_edges"
+        A(f"  {forma} bbox_t{i} bbox_t{j} edges_t{i} edges_t{j} (by decide)\n\n")
 
     A("-- los 46 lotes, rearmados por reescritura sobre las parejas ya probadas\n")
     for k, pares in grupos:
@@ -156,27 +159,35 @@ def generar(limite=None):
 
 
 # ----------------------------------------------------------------------- medicion
-def correr(ruta_rel):
+def correr(ruta_rel, reintentos=1):
     """Un pase de `lean` bajo `lake env` (el modulo importa) con `/usr/bin/time -p`.
 
-    `-o` manda el olean a un temporal: medir no debe escribir dentro del arbol."""
+    `-o` manda el olean a un temporal: medir no debe escribir dentro del arbol.
+    Un rc distinto de 0 se reintenta una vez: la maquina puede matar el proceso
+    por presion de memoria sin que el modulo tenga un error de prueba."""
     entorno = dict(os.environ)
     entorno["PATH"] = os.path.expanduser("~/.elan/bin") + ":" + entorno.get("PATH", "")
-    with tempfile.TemporaryDirectory() as tmp:
-        t = subprocess.run(["/usr/bin/time", "-p", "lake", "env", "lean",
-                            "-o", os.path.join(tmp, "out.olean"), ruta_rel],
-                           cwd=ROOT, capture_output=True, text=True, env=entorno)
-    salida = t.stdout + t.stderr
-    nums = dict(re.findall(r"(real|user|sys) (-?[\d.]+)", salida))
-    cpu = float(nums.get("user", 0)) + float(nums.get("sys", 0))
-    axiomas = re.search(r"depends on axioms: \[(.*?)\]", salida)
-    return {
-        "rc": t.returncode,
-        "wall_s": float(nums.get("real", 0)),
-        "cpu_s": round(cpu, 3),
-        "axiomas": axiomas.group(1) if axiomas else None,
-        "salida": salida,
-    }
+    res = None
+    for intento in range(reintentos + 1):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = subprocess.run(["/usr/bin/time", "-p", "lake", "env", "lean",
+                                "-o", os.path.join(tmp, "out.olean"), ruta_rel],
+                               cwd=ROOT, capture_output=True, text=True, env=entorno)
+        salida = t.stdout + t.stderr
+        nums = dict(re.findall(r"(real|user|sys) (-?[\d.]+)", salida))
+        cpu = float(nums.get("user", 0)) + float(nums.get("sys", 0))
+        axiomas = re.search(r"depends on axioms: \[(.*?)\]", salida)
+        res = {
+            "rc": t.returncode,
+            "wall_s": float(nums.get("real", 0)),
+            "cpu_s": round(cpu, 3),
+            "axiomas": axiomas.group(1) if axiomas else None,
+            "salida": salida,
+            "intentos": intento + 1,
+        }
+        if t.returncode == 0:
+            break
+    return res
 
 
 def limpio(res):
@@ -207,8 +218,12 @@ def medir(repeticiones=2):
     cpu = {n: statistics.median(r["cpu_s"] for r in corridas[n]) for n in corridas}
     wall = {n: statistics.median(r["wall_s"] for r in corridas[n]) for n in corridas}
     _, cifras = generar()
+    pts, _ws = M.geometria()
+    poda = P.medir(pts)
     return {
         **cifras,
+        "poda_arista": poda,
+        "variante_del_podado": "poda por caja de arista (`pairOK_of_edges_pruned`)",
         "rc_limpio_ambos": ok,
         "cpu_s": cpu,
         "wall_s": wall,
@@ -249,22 +264,35 @@ def autopsia():
     cpu_imp = res["cpu_s"]
     cpu_pod = previo.get("cpu_s", {}).get("Podado")
     _, cifras = generar()
+    pts, _ws = M.geometria()
+    poda = P.medir(pts)
     datos = {
         **previo,
         **cifras,
+        "poda_arista": poda,
         "cpu_import_s": cpu_imp,
         "cpu_import_rc": res["rc"],
         "productos_pareja_de_caja_solapada": cifras["pares_con_caja_solapada"] * 169,
+        "productos_tras_poda_arista": poda["evaluados_por_el_kernel_si_poda"],
         "eleboracion_propia_del_podado_s": round(cpu_pod - cpu_imp, 3) if cpu_pod else None,
-        "nota_reloj_pared": ("`wall_s` es la espera del proceso, no su duracion: la corrida pareada "
-                             "se ejecuto con la maquina saturada por otros procesos (cpu/wall ~ 0.06). "
-                             "La adjudicacion usa `cpu_s` = user + sys."),
-        "palanca_medida": ("las 253 parejas con caja solapada conservan los 42 757 productos "
-                           "`properCross` del kernel: la poda por caja de sombrero no los toca. "
-                           "La poda por caja de *arista* (`segIntersect_false_of_bbox_disjoint`) "
-                           "ya esta demostrada en el kernel como "
-                           "`HatP1.properCross_false_of_boxDisj`; lo NO_MEDIDO es su ahorro de "
-                           "tiempo en el modulo podado."),
+        "nota_reloj_pared": ("`wall_s` es la espera del proceso, no su duracion: la maquina comparte "
+                             "nucleos y el reloj de pared varia con la carga. La adjudicacion usa "
+                             "`cpu_s` = user + sys, que es lo que el instrumento mide de forma estable."),
+        "palanca_medida": ("de los %d productos arista x arista de las %d parejas con caja solapada, "
+                           "la poda por caja de arista deja %d con cajas solapadas: `edgeOK` cierra "
+                           "los otros %d citando `properCross_false_of_boxDisj`. Medido en la misma "
+                           "corrida: el modulo podado cuesta %.1f s CPU frente a %.1f s del kernel "
+                           "(%.2fx). La prediccion de %.0f s sigue REFUTADA: su reloj de pared baja a "
+                           "%.1f s, pero la adjudicacion usa CPU."
+                           % (poda["productos_arista"],
+                              cifras["pares_con_caja_solapada"],
+                              poda["evaluados_por_el_kernel_si_poda"],
+                              poda["podados_por_caja_de_arista"],
+                              cpu_pod or 0.0,
+                              (previo.get("cpu_s") or {}).get("Kernel") or 0.0,
+                              previo.get("speedup_cpu") or 0.0,
+                              PREDICHO_S,
+                              (previo.get("wall_s") or {}).get("Podado") or 0.0)),
     }
     with open(TARGET_JSON, "w", encoding="utf-8") as fh:
         json.dump(datos, fh, indent=1, sort_keys=True, ensure_ascii=False)
@@ -315,8 +343,9 @@ def main():
               "speedup_cpu", "speedup_wall", "adjudicacion", "segundos_del_instrumento"):
         print(f"{k:26s}: {m[k]}")
     for n in ("Kernel", "Podado"):
+        axs = sorted(set(a if a is not None else "SIN_AXIOMAS" for a in m["axiomas"][n]))
         print(f"  {n:7s} cpu={m['cpu_s'][n]:>7.2f}s wall={m['wall_s'][n]:>7.2f}s "
-              f"axiomas={sorted(set(m['axiomas'][n]))}")
+              f"axiomas={axs}")
     with open(TARGET_JSON, "w", encoding="utf-8") as fh:
         json.dump({k: v for k, v in m.items()}, fh, indent=1, ensure_ascii=False, sort_keys=True)
         fh.write("\n")

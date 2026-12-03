@@ -119,6 +119,50 @@ theorem bbox2_y0_le (a b : Pt) : (bbox [a,b]).y0 ≤ a.y := by
 theorem bbox2_y0_le_r (a b : Pt) : (bbox [a,b]).y0 ≤ b.y := by
   rw [bbox2_eq]; dsimp only; split <;> omega
 
+/-! ### Separacion de conjuntos cerrados
+
+`properCross` es un predicado *booleano*: dice si hay un cruce transversal estricto.
+La poda necesita algo mas fuerte y mas barato de enunciar: que los dos segmentos
+**cerrados** no compartan ni un punto. Con `boxDisj` estricto (`<`, no `≤`) eso es
+cierto para *cualquier* nocion de interseccion —cruce, contacto en extremo, union en T,
+colinealidad— y se prueba con `omega`, sin las identidades bilineales de §"poda por
+caja de arista".
+
+La definicion de pertenencia evita divisiones: un punto entero `p` esta en `[a,b]` si es
+colineal con los extremos y cae en la caja de los dos. Para segmentos no degenerados eso
+equivale a `p = a + t·(b-a)` con `0 ≤ t ≤ 1`; si `a = b`, la caja es un punto y la
+equivalencia sigue valiendo. -/
+
+/-- Pertenencia al segmento cerrado `[a,b]`, sin divisiones: colinealidad mas caja. -/
+def onSeg (a b p : Pt) : Prop :=
+  cross a b p = 0 ∧
+    (bbox [a,b]).x0 ≤ p.x ∧ p.x ≤ (bbox [a,b]).x1 ∧
+    (bbox [a,b]).y0 ≤ p.y ∧ p.y ≤ (bbox [a,b]).y1
+
+/-- La definicion no es vacua: cada extremo pertenece a su segmento. -/
+theorem onSeg_left (a b : Pt) : onSeg a b a := by
+  refine ⟨?_, bbox2_x0_le a b, bbox2_x1_ge a b, bbox2_y0_le a b, bbox2_y1_ge a b⟩
+  unfold cross
+  simp only [Int.sub_self, Int.mul_zero]
+
+theorem onSeg_right (a b : Pt) : onSeg a b b := by
+  refine ⟨?_, bbox2_x0_le_r a b, bbox2_x1_ge_r a b, bbox2_y0_le_r a b, bbox2_y1_ge_r a b⟩
+  unfold cross
+  rw [Int.mul_comm (b.x - a.x) (b.y - a.y)]
+  simp only [Int.sub_self]
+
+/-- **Separacion cerrada**: si las cajas de `[a,b]` y `[c,d]` son disjuntas, los dos
+segmentos cerrados no tienen ningun punto en comun. Cubre el contacto degenerado
+(extremos, T, colinealidad) que `properCross` no mira, y por tanto certifica que la poda
+por caja no puede esconder una interseccion de ningun tipo. -/
+theorem not_exists_onSeg_of_boxDisj {a b c d : Pt}
+    (h : boxDisj (bbox [a,b]) (bbox [c,d]) = true) :
+    ¬ ∃ p : Pt, onSeg a b p ∧ onSeg c d p := by
+  rintro ⟨p, ⟨_, hx0, hx1, hy0, hy1⟩, ⟨_, kx0, kx1, ky0, ky1⟩⟩
+  unfold boxDisj at h
+  simp only [Bool.or_eq_true, decide_eq_true_iff] at h
+  rcases h with ((h1 | h2) | h3) | h4 <;> omega
+
 /-- Invertir los dos extremos de un segmento niega su `cross`. -/
 theorem cross_swap (a b c : Pt) : cross b a c = - cross a b c := by
   unfold cross
@@ -387,5 +431,53 @@ theorem segIntersect_false_of_bbox_disjoint {a b c d : Pt}
     (h : boxDisj (bbox [a,b]) (bbox [c,d]) = true) :
     properCross a b c d = false :=
   properCross_false_of_boxDisj h
+
+/-! ### Poda por caja de arista dentro de `pairOK`
+
+`pairOK` evalua los 13 × 13 productos `properCross` de una pareja con caja
+solapada. Este bloque lleva la granularidad fina al producto: cada arista se
+decide con `edgeOK`, que primero mira su caja de dos puntos y solo evalua
+`properCross` si las cajas se solapan. La sonoridad la da el teorema anterior,
+asi que el `decide` del generador no cambia de significado: solo deja de hacer
+trabajo que el kernel ya sabe que es inutil. -/
+
+/-- Version podada del producto arista × arista: o las cajas de los dos
+segmentos son disjuntas (teorema anterior), o el cruce propio ya es falso. -/
+def edgeOK (e1 e2 : Pt × Pt) : Bool :=
+  boxDisj (bbox [e1.1, e1.2]) (bbox [e2.1, e2.2]) ||
+    (properCross e1.1 e1.2 e2.1 e2.2 == false)
+
+/-- `edgeOK` es sonoro: si devuelve `true`, no hay cruce propio. -/
+theorem edgeOK_sound {e1 e2 : Pt × Pt} (h : edgeOK e1 e2 = true) :
+    properCross e1.1 e1.2 e2.1 e2.2 = false := by
+  unfold edgeOK at h
+  rw [Bool.or_eq_true] at h
+  rcases h with h | h
+  · exact properCross_false_of_boxDisj h
+  · simpa using h
+
+/-- La forma que consume el generador para las parejas con caja solapada: el
+`decide` recorre el producto 13 × 13 con `edgeOK`, de modo que las aristas con
+caja disjunta se cierran sin evaluar `properCross`. -/
+theorem pairOK_of_edges_pruned {t s : Tile} {A B : Box} {e1 e2 : List (Pt × Pt)}
+    (hA : bbox t.verts = A) (hB : bbox s.verts = B)
+    (hE1 : edgesOf t.verts = e1) (hE2 : edgesOf s.verts = e2)
+    (h : (e1.all (fun x => e2.all (fun y => edgeOK x y))
+        && (inside t.wit s.verts == false) && (inside s.wit t.verts == false)) = true) :
+    pairOK t s = true := by
+  unfold pairOK
+  dsimp only
+  rw [hA, hB, hE1, hE2]
+  split
+  · rfl
+  · rw [Bool.and_eq_true, Bool.and_eq_true] at h ⊢
+    obtain ⟨⟨hEdge, h1⟩, h2⟩ := h
+    refine ⟨⟨?_, h1⟩, h2⟩
+    rw [List.all_eq_true]
+    intro x hx
+    rw [List.all_eq_true]
+    intro y hy
+    exact beq_iff_eq.mpr
+      (edgeOK_sound ((List.all_eq_true.mp (List.all_eq_true.mp hEdge x hx)) y hy))
 
 end HatP1

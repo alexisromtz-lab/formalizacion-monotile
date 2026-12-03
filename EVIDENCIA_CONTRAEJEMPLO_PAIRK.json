@@ -1,0 +1,56 @@
+{
+ "Q": [
+  [
+   "0/1",
+   "0/1"
+  ],
+  [
+   "1/1",
+   "0/1"
+  ],
+  [
+   "1/1",
+   "1/1"
+  ],
+  [
+   "0/1",
+   "1/1"
+  ]
+ ],
+ "T": [
+  [
+   "0/1",
+   "1/2"
+  ],
+  [
+   "0/1",
+   "3/2"
+  ],
+  [
+   "1/2",
+   "1/1"
+  ]
+ ],
+ "contraejemplo_valido": true,
+ "cruces_propios": 0,
+ "interiores_se_solapan": true,
+ "nota": "Aritmetica racional exacta con las mismas definiciones que el kernel (determinantes y numero de vueltas). No es una prueba Lean: es el falsador de la afirmacion semantica y la razon por la que `pairOK_sound` figura como deuda en `HatP3.huecos`.",
+ "pairOK_diria_true": true,
+ "pregunta": "¿hay un par con `pairOK = true` cuyos interiores se solapan?",
+ "punto_en_ambos_interiores": [
+  "1/4",
+  "4/5"
+ ],
+ "testigo_Q": [
+  "1/2",
+  "1/2"
+ ],
+ "testigo_Q_dentro_de_Q": true,
+ "testigo_Q_dentro_de_T": false,
+ "testigo_T": [
+  "1/6",
+  "7/6"
+ ],
+ "testigo_T_dentro_de_Q": false,
+ "testigo_T_dentro_de_T": true
+}

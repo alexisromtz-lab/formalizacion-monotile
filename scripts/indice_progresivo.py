@@ -49,6 +49,9 @@ AXIOMAS = {
         "HatP1.pairOK_of_boxDisj",
         "HatP1.properCross_false_of_boxDisj",
         "HatP1.segIntersect_false_of_bbox_disjoint",
+        "HatP1.edgeOK_sound",
+        "HatP1.pairOK_of_edges_pruned",
+        "HatP1.not_exists_onSeg_of_boxDisj",
     ],
     "FormalizacionMonotile/Hat/P1_Podado.lean": [
         "HatP1.patch77_disjoint_podado",
