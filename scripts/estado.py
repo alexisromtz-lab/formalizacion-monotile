@@ -15,6 +15,9 @@ huecos declara Lean** (`HatP3.huecos`), que se lee del propio Lean para no
 duplicar la lista.
 
 La lista de huecos no se copia aqui a proposito: una copia envejece sin lector.
+Junto a este lector vive `INDICE_PROGRESIVO.json`: el mapa compacto por archivo
+(declaraciones, dependencias, hash y axiomas). Aqui solo se comprueba que no
+envejecio; quien lo regenera es `scripts/indice_progresivo.py --emitir`.
 """
 import argparse
 import hashlib
@@ -171,6 +174,9 @@ def sellar():
     rutas += [os.path.join(ROOT, "scripts", f)
               for f in sorted(os.listdir(os.path.join(ROOT, "scripts")))
               if f.endswith(".py")]
+    indice = os.path.join(ROOT, "INDICE_PROGRESIVO.json")
+    if os.path.exists(indice):
+        rutas.append(indice)
     sellos = {}
     for r in sorted(rutas):
         rel = os.path.relpath(r, ROOT)

@@ -9,6 +9,11 @@ aquí: si un solo dato está mal, el build es rojo.
 
 Sin Mathlib. Sin red. Sin `sorry`. Aritmética exacta sobre `ℤ[√3]`, cero coma flotante.
 
+> **Antes de abrir un `.lean`:** lee `INDICE_PROGRESIVO.json` (módulos, declaraciones públicas,
+> dependencias, `sha256[:16]` y `#print axioms`) y `EVIDENCIA_ESTADO.json` (sellos de integridad).
+> Con esos dos archivos se decide qué abrir; `python3 scripts/estado.py` resume el árbol en pantalla
+> y `python3 scripts/indice_progresivo.py --verificar` comprueba que el índice no envejeció.
+
 ---
 
 ## 1. Qué certifica exactamente
@@ -206,10 +211,13 @@ sombreros en vez de contornos de metatile.
 | `EVIDENCIA_COSTO_FIJO.json` | autopsia sellada: fijo 3.56 s, geometría 93.9 %, `FORMALIZAR_BBOX_LITERAL` (§15) |
 | `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
 | `FormalizacionMonotile/Hat/P2_Asintotico_K.lean` | **cierre de `H5`**: `totalHats_all_k (k : Nat) : 6^k ≤ totalHatsF k` (§16) |
-| `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`) (§17) |
+| `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`, `properCross_false_of_boxDisj`) (§17) |
 | `FormalizacionMonotile/Hat/P1_Podado.lean` | parche de 77 sombreros con las 2 673 parejas de caja disjunta cerradas por literal (§17) |
 | `scripts/generar_p1_podado.py` | **generador e instrumento**: emite el parche podado; `--verificar`, `--medir`, `--autopsia` (§17) |
 | `EVIDENCIA_P1_PODADO.json` | corrida pareada y adjudicación: `REFUTADA`, 129.1 s CPU, 1.305× (§17) |
+| `INDICE_PROGRESIVO.json` | **mapa de bajo consumo**: por archivo, bytes/líneas/`sha256[:16]`, declaraciones, `import`s y axiomas exactos (§18) |
+| `scripts/indice_progresivo.py` | **emisor y guardián** del índice; `--emitir` y `--verificar` preguntan los axiomas a Lean (§18) |
+| `EVIDENCIA_ESTADO.json` | sellos de integridad de fuentes, scripts e índice (§12) |
 | `PLAN_PUENTE.md` | plan y sus correcciones medidas |
 
 Nada de esto se teclea a mano: `P0.lean` lo escribe `generar_p0_hat.py`.
@@ -292,21 +300,25 @@ Mathlib, sin red y sin `native_decide`.
 
 **`P3_Interfaz.lean`** no demuestra nada nuevo: ensambla. `HatP3.certificado` reúne en un solo
 objeto el parche disjunto en kernel, el puente `(2xu, 2yv) ↔ ℤ[√3]`, el autovector exacto en
-ℤ[√5] y las cotas de `φ⁴`. P0 queda **fuera** del bundle, como `referencia_p0`, para que el
-`#print axioms` del objeto público no arrastre `native_decide.ax_1_1`:
+ℤ[√5], las cotas de `φ⁴` y la sonoridad de la poda por caja de arista (`poda_arista`). P0 queda
+**fuera** del bundle, como `referencia_p0`, para que el `#print axioms` del objeto público no
+arrastre `native_decide.ax_1_1`:
 
 ```
 'HatP3.certificado' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HatP3.poda_arista' depends on axioms: [propext, Quot.sound]
 ```
 
 En el mismo módulo, `HatP3.huecos` declara las deudas. Un manifiesto sin su lista de
 huecos es propaganda. Esa lista se lee **del que la escribió**, no se edita desde aquí: `P3` está
-sellado, así que las dos entradas que ya no describen el árbol se declaran fuera, con su puntero.
+sellado, así que las entradas que ya no describen el árbol se declaran fuera, con su puntero.
 La primera —*«crecimiento ∀ k»*— quedó cerrada en §16 dentro de `P2_Asintotico_K.lean`; la
-segunda —*«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*— quedó cerrada
-después en el kernel: `HatP1.properCross_false_of_boxDisj` (alias
+segunda —*«sonoridad de la poda por caja de arista»*— quedó cerrada en el kernel y **entró** en
+`Certificado` como `poda_arista`: `HatP1.properCross_false_of_boxDisj` (alias
 `segIntersect_false_of_bbox_disjoint`) demuestra cajas disjuntas ⇒ sin cruce propio en
-`P1_Poda_BBox.lean`, con axiomas `[propext, Quot.sound]` y sin `sorry`.
+`P1_Poda_BBox.lean`, con axiomas `[propext, Quot.sound]` y sin `sorry`. En su lugar, `huecos`
+declara ahora el caso degenerado que **no** se toca: contacto en extremos, T o colinealidad, que
+pediría un `segTouch` entero sobre ℚ² y no lo usa ninguna ruta de poda actual.
 
 **`poda_aristas.py`** mide la única optimización con retorno grande que queda: si las cajas de
 dos *aristas* no se solapan, `properCross` no puede valer verdadero. Medido sobre el parche:
@@ -537,7 +549,8 @@ convierte en teoremas citables y `P1_Podado.lean` los consume:
 **Por qué no podía dar 24 s, dicho sin adornos.** La poda por caja de *sombrero* solo toca las
 parejas disjuntas; el costo restante son los 42 757 productos de las 253 parejas solapadas, y ese
 número es idéntico en los dos módulos. Ninguna optimización de granularidad lo baja: bajar de ahí
-exige podar por caja de **arista** dentro del producto —`segIntersect_false_of_bbox_disjoint`—. El
+exige podar por caja de **arista** dentro del producto —`properCross_false_of_boxDisj`, alias
+`segIntersect_false_of_bbox_disjoint`—. El
 enunciado es «dos segmentos con proyecciones disjuntas no se cruzan»; su prueba **sí** puede ser
 algebraica y exacta sobre `Int` —una identidad bilineal de determinantes y un análisis de signos
 cerrado con `omega`—, sin convexidad ni interpolación, y así quedó demostrado en el kernel como
@@ -550,3 +563,47 @@ la decisión usa `cpu_s` (§ doctrina `UN RELOJ DE PARED NO ES UN RELOJ DE DURAC
 intento de medir «solo importar» con `lake env lean` sobre `mktemp -d` **falló** (`must be contained
 in root directory`) y devolvió 0.47 s: un cero de instrumento roto no es una medida. La sonda ahora
 vive en `.lake/medicion_import/`, verifica `RC 0` y se borra al terminar.
+
+## 18. Arquitectura algebraica y expansión
+
+**Conexión algebraica.** `P1_Poda_BBox.lean` no demuestra la poda con geometría de convexidad:
+la reduce a dos identidades de grado 3 sobre `Int` — `cross_bilinear_id` /
+`cross_bilinear_id_y` — y a un núcleo de signos, `core_no_cross`, que sólo usa monotonía del
+producto (`Int.mul_pos_of_neg_of_neg`, `Int.mul_le_mul_of_nonneg_right`,
+`Int.le_of_mul_le_mul_left`). El resultado es una forma polinomial signo-definida sobre `ℤ`
+**sin una sola división racional ni interpolación**: exactamente el tipo de aritmética que
+sostiene el reticulado `ℤ[ω]` (Hat/Spectre) y `exact-lattice-quantiles`, que verifica
+cuantiles sobre retículos exactos sin coma flotante. La
+prueba es, por tanto, transportable: cualquier retículo exacto puede reutilizar el par
+`(identidad bilineal, análisis de signos)` sin arrastrar `ℝ` ni `ℚ²`.
+
+Concretamente, el teorema certificado es
+
+```lean
+theorem properCross_false_of_boxDisj {a b c d : Pt}
+    (h : boxDisj (bbox [a,b]) (bbox [c,d]) = true) :
+    properCross a b c d = false
+```
+
+`#print axioms` da `[propext, Quot.sound]`; el alias `segIntersect_false_of_bbox_disjoint`
+existe sólo para que el nombre del README se pueda citar, y su docstring advierte que el
+predicado real del kernel es `properCross` (cruce transversal estricto).
+
+**Hipótesis falsable siguiente — `H_contacto_entero`.** El caso degenerado (contacto en
+extremos, unión en T, o colinealidad con `orient = 0` y proyecciones 1D solapadas) **no** está
+cubierto. La hipótesis es que también puede formalizarse sin `ℚ²`: un predicado entero
+`segTouch a b c d` definido con productos cruzados y escalares acotados al retículo
+(`0 ≤ u, v` y `u + v = D` con `D > 0` entero) bastaría para enunciar
+`segTouch_false_of_boxDisj`, la clausura de `boxDisj` a intersección cerrada. **Falsador
+pre-registrado:** si al evaluar `segTouch` sobre los 40 624 pares que hoy poda `boxDisj`
+aparece un solo `true`, la hipótesis cae y el caso degenerado exige racionales. Hoy el parche
+tiene **0 cruces propios** y 40 624 pares podados; la comprobación es barata y determinista,
+y no se ha ejecutado todavía. Se declara en `HatP3.huecos` como deuda, no se maquilla.
+
+**Herramienta derivada.** `INDICE_PROGRESIVO.json` sella por archivo `bytes`, `lineas`,
+`sha256[:16]`, declaraciones públicas, `import`s y la salida exacta de `#print axioms` de los
+teoremas principales. Cruzado con `custodia-toolkit`, ese índice permite emitir un recibo
+Merkle de «este repositorio Lean 4 certifica estas proposiciones con estos axiomas» **sin
+recompilar** y sin confiar en el `.olean`: el recibo se ancla en el `sha256` del fuente y en
+la lista de axiomas, que es lo único que un tercero necesita auditar. `scripts/indice_progresivo.py
+--verificar` reproduce el índice y falla si el árbol se movió.

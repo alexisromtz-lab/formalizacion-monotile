@@ -244,18 +244,45 @@ arrastra `native_decide.ax_1_1`; incluirlo habría contaminado justo la propieda
 **Decisión 2 — la poda se mide antes de formalizarse.** Hipótesis H4: *si dos segmentos se cruzan,
 sus cajas envolventes se solapan*, luego podar por caja no pierde cruces. Medida: 40 624 de
 42 757 parejas arista × arista (95.0 %, **20.05×**), y las 40 624 se evalúan igualmente para
-comprobar que dan falso. La poda **es sonora en el parche**; el lema general **no está probado**.
-Se declara en `HatP3.huecos` y no se usa para emitir nada: `P1_Kernel.lean` sigue congelado.
+comprobar que dan falso. La poda **es sonora en el parche**. El lema general —en la forma del
+predicado real del kernel, `properCross_false_of_boxDisj`— quedó demostrado después (§11);
+`P1_Kernel.lean` sigue congelado y `P3_Interfaz.huecos` ya no lo declara como deuda.
 
 **Decisión 3 — el ahorro se institucionaliza.** `scripts/estado.py` imprime en una invocación lo
 que antes costaba abrir seis archivos, y lee la lista de huecos de Lean en vez de copiarla. Un
 estado copiado envejece sin lector; uno leído no.
 
 **Siguiente acto, con su coste declarado.** Formalizar la sonoridad de la poda
-(`properCross_bbox_disjunto`). El enunciado es corto pero la prueba **no**: exige la existencia de
-un punto de intersección por interpolación (dos condiciones de cambio de signo ⇒ dos puntos sobre
-las rectas) más la unicidad del corte de rectas no paralelas, en aritmética entera. Estimación
-honesta: 150–250 líneas y varias rondas de compilación. Retorno: bajar el coste del kernel de P1
+(`properCross_bbox_disjunto`). El enunciado es corto pero la prueba **no**: se estimó que exigía la
+existencia de un punto de intersección por interpolación (dos condiciones de cambio de signo ⇒ dos
+puntos sobre las rectas) más la unicidad del corte de rectas no paralelas, en aritmética entera.
+Estimación: 150–250 líneas y varias rondas de compilación. La estimación **falló en el método**
+(ver §11): la prueba real no interpola ni divide. Retorno: bajar el coste del kernel de P1
 de 32–46 s a ~2 s (extrapolado del 20.05×, **no medido**). Antes de escribirlo, la decisión se
 toma con el número: si el tiempo del kernel no importa para publicar, la poda es optimización
 gratis de leer y cara de probar.
+
+## 11. Actualización — la poda ya es teorema, sin interpolación
+
+`properCross_false_of_boxDisj` (en `P1_Poda_BBox.lean`) demuestra
+*cajas de arista disjuntas ⇒ `properCross = false`* con `#print axioms` igual a
+`[propext, Quot.sound]`. El nombre del README, `segIntersect_false_of_bbox_disjoint`, queda como
+alias explícito con un docstring que advierte que el kernel no define `segIntersect`: el predicado
+de arista es `properCross`.
+
+**El método no fue el previsto.** No hizo falta construir el punto de intersección ni demostrar
+unicidad del corte. Bastaron dos identidades bilineales de grado 3
+(`cross_bilinear_id`, `cross_bilinear_id_y`) y un núcleo de signos (`core_no_cross`) que sólo usa
+monotonía del producto entero. La geometría de convexidad se sustituye por álgebra polinomial
+signo-definida sobre `ℤ`: cero divisiones, cero racionales, cero Mathlib. Coste real: ~250 líneas
+de prueba, no 150–250 de interpolación.
+
+**Qué queda abierto, sin maquillar.** (a) El contacto degenerado —extremos, unión en T,
+colinealidad con `orient = 0` y proyecciones 1D solapadas— no está cubierto; `HatP3.huecos` lo
+declara y `H_contacto_entero` (README §18) es la hipótesis falsable para cerrarlo con un
+`segTouch` entero. (b) El **ahorro de tiempo** del módulo podado con esta poda sigue `NO_MEDIDO`:
+la sonoridad ya es teorema, la palanca temporal es otra pregunta.
+
+**Índice de bajo consumo.** `INDICE_PROGRESIVO.json` (con `scripts/indice_progresivo.py
+--verificar`) sella por archivo hash, declaraciones e `#print axioms`, para que una sesión futura
+lea el mapa antes que los 14 000+ renglones de Lean.
