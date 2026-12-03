@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Indice progresivo del arbol: leer ~18 KB antes que 14 000 lineas de Lean.
 
-  python3 scripts/indice_progresivo.py --emitir      # escribe INDICE_PROGRESIVO.json
-  python3 scripts/indice_progresivo.py --verificar   # RC 0 si el indice no envejecio
+  python3 scripts/indice_progresivo.py --emitir          # escribe INDICE_PROGRESIVO.json
+  python3 scripts/indice_progresivo.py --verificar       # RC 0 si el indice no envejecio
+  python3 scripts/indice_progresivo.py --recibo-merkle   # recibo Merkle determinista a stdout
 
 Por que existe
 --------------
@@ -35,6 +36,16 @@ PROBE_DIR = os.path.join(ROOT, ".lake", "indice_probe")
 # Teoremas principales por archivo. La lista es corta a proposito: el indice
 # sirve para decidir que abrir, no para duplicar el arbol de pruebas.
 AXIOMAS = {
+    "FormalizacionMonotile/Geometria/SeparacionZ2.lean": [
+        "HatP1.properCross_false_of_boxDisj",
+        "HatP1.segIntersect_false_of_bbox_disjoint",
+        "HatP1.not_exists_onSeg_of_boxDisj",
+    ],
+    "FormalizacionMonotile/Spectre/ContactoZ12.lean": [
+        "ContactoZ12.no_contact_of_edgeDisj",
+        "ContactoZ12.aristas_horizontales_separadas",
+        "ContactoZ12.aristas_verticales_separadas",
+    ],
     "FormalizacionMonotile/Hat/P0.lean": [
         "HatP0.patch_disjoint",
     ],
@@ -47,11 +58,8 @@ AXIOMAS = {
     ],
     "FormalizacionMonotile/Hat/P1_Poda_BBox.lean": [
         "HatP1.pairOK_of_boxDisj",
-        "HatP1.properCross_false_of_boxDisj",
-        "HatP1.segIntersect_false_of_bbox_disjoint",
         "HatP1.edgeOK_sound",
         "HatP1.pairOK_of_edges_pruned",
-        "HatP1.not_exists_onSeg_of_boxDisj",
     ],
     "FormalizacionMonotile/Hat/P1_Podado.lean": [
         "HatP1.patch77_disjoint_podado",
@@ -243,6 +251,100 @@ def construir():
     }
 
 
+PERMITIDOS = ("propext", "Quot.sound", "Classical.choice")
+
+
+def _canon(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode("utf-8")
+
+
+def _hash_hoja(hoja):
+    return hashlib.sha256(_canon(hoja)).hexdigest()
+
+
+def _raiz_merkle(hashes):
+    """Raiz de un arbol binario: pares con `sha256(izq||der)`; impar se promueve."""
+    nivel = list(hashes)
+    if not nivel:
+        return hashlib.sha256(b"").hexdigest()
+    while len(nivel) > 1:
+        siguiente = []
+        for i in range(0, len(nivel), 2):
+            if i + 1 < len(nivel):
+                siguiente.append(
+                    hashlib.sha256(bytes.fromhex(nivel[i]) + bytes.fromhex(nivel[i + 1])).hexdigest())
+            else:
+                siguiente.append(nivel[i])
+        nivel = siguiente
+    return nivel[0]
+
+
+def _axiomas_de(linea):
+    """Conjunto de axiomas de una salida de `#print axioms`; vacio si es pura."""
+    m = re.search(r"\[(.*?)\]", linea)
+    if m:
+        return [a.strip() for a in m.group(1).split(",") if a.strip()]
+    return []
+
+
+def _commit_head():
+    """Commit que el recibo ancla; el sha256 de cada fuente cubre el arbol sucio."""
+    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("recibo: no se pudo leer HEAD con git rev-parse")
+    return r.stdout.strip()
+
+
+def recibo_merkle():
+    """Recibo deterministico: hash por modulo, axiomas pedidos a Lean y raiz Merkle.
+
+    No escribe nada por si mismo: el llamador decide si va a stdout o a un archivo.
+    Las hojas se ordenan por ruta, de modo que dos ejecuciones sobre el mismo arbol
+    producen el mismo JSON y la misma raiz. El campo `algoritmo` deja escrito como
+    recalcular la raiz sin Lean: basta sha256 sobre JSON canonico por hoja y sobre
+    la concatenacion de bytes de los dos hijos.
+    """
+    axs = axiomas()
+    mapa, verificados, sucios = [], [], []
+    for ruta in fuentes():
+        rel = os.path.relpath(ruta, ROOT)
+        lineas = axs.get(rel, [])
+        hoja = {
+            "ruta": rel,
+            "sha256": sha256(ruta),
+            "teoremas_y_axiomas": lineas,
+        }
+        mapa.append(hoja)
+        for linea in lineas:
+            nombre = linea.split("'")[1] if "'" in linea else "?"
+            conjunto = _axiomas_de(linea)
+            limpio = set(conjunto) <= set(PERMITIDOS)
+            verificados.append({"teorema": nombre, "axiomas": conjunto, "limpio": limpio})
+            if not limpio:
+                sucios.append(nombre)
+    hashes = [_hash_hoja(h) for h in mapa]
+    return {
+        "esquema": "recibo-merkle-v2",
+        "arbol": os.path.basename(ROOT),
+        "commit": _commit_head(),
+        "conteo_modulos": len(mapa),
+        "mapa": mapa,
+        "algoritmo": {
+            "hoja": "sha256(utf8(json_canonico({ruta,sha256,teoremas_y_axiomas})))",
+            "nodo": "sha256(bytes_del_hex_izquierdo || bytes_del_hex_derecho)",
+            "desbalance": "si un nivel tiene cardinalidad impar, el ultimo nodo sube sin cambios",
+            "orden": "hojas ordenadas por ruta; sin timestamps",
+        },
+        "hojas_merkle": hashes,
+        "axiomas_verificados": verificados,
+        "axiomas_fuera_de_permitidos": sorted(sucios),
+        "permitidos": list(PERMITIDOS),
+        "raiz_merkle": _raiz_merkle(hashes),
+    }
+
+
 def diferencias(viejo, nuevo):
     out = []
     vm, nm = viejo.get("modulos", {}), nuevo.get("modulos", {})
@@ -263,9 +365,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--emitir", action="store_true")
     ap.add_argument("--verificar", action="store_true")
+    ap.add_argument("--recibo-merkle", action="store_true",
+                    help="emite un recibo Merkle determinista (stdout por defecto)")
+    ap.add_argument("--recibo-salida", metavar="RUTA", default=None,
+                    help="con --recibo-merkle, escribe el recibo en RUTA en vez de stdout")
     a = ap.parse_args()
+    if a.recibo_merkle:
+        recibo = recibo_merkle()
+        texto = json.dumps(recibo, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+        if a.recibo_salida:
+            with open(a.recibo_salida, "w", encoding="utf-8") as fh:
+                fh.write(texto)
+            print(f"recibo: {a.recibo_salida} "
+                  f"({recibo['conteo_modulos']} hojas, raiz {recibo['raiz_merkle']})")
+        else:
+            sys.stdout.write(texto)
+        return 0
     if not (a.emitir or a.verificar):
-        ap.error("usa --emitir o --verificar")
+        ap.error("usa --emitir, --verificar o --recibo-merkle")
     nuevo = construir()
     if a.emitir:
         with open(DESTINO, "w") as fh:

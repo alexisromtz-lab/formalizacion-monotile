@@ -298,19 +298,25 @@ cambiando de encoding y batiendo, no domando la conjunción.
 
 **Índice de bajo consumo.** `INDICE_PROGRESIVO.json` (con `scripts/indice_progresivo.py
 --verificar`) sella por archivo hash, declaraciones e `#print axioms`, para que una sesión futura
-lea el mapa antes que los 14 000+ renglones de Lean.
+lea el mapa antes que los 14 000+ renglones de Lean. El mismo emisor, con `--recibo-merkle`, produce
+un recibo determinista a stdout: `sha256` por módulo, axiomas verificados y raíz Merkle, sin
+recompilar y sin escribir archivos salvo que se pida.
 
 ## 12. Hacia dónde hay probabilidad de avanzar (2026-12-03)
 
 Las tres deudas del corpus no tienen el mismo valor esperado. Se ordenan por *probabilidad de
 cerrarse* × *lo que sirve fuera*, con el falsador escrito antes de gastar la corrida:
 
-**H5 — empaquetar la separación exacta en `ℤ²` como pieza autónoma (probabilidad alta, valor alto).**
-`not_exists_onSeg_of_boxDisj` ya está probado con `omega` y axiomas `[propext, Quot.sound]`, sin
-racionales. El trabajo que falta no es matemático: extraer `onSeg`/`boxDisj`/separación a un módulo
-sin el parche, con su propio `#print axioms`, para que cualquier retículo exacto (`ℤ[ω]`,
-`ℤ[ζ₁₂]`, nesting CAD) lo cite sin arrastrar 14 000 líneas. **Falsador:** si extraerlo exige
-duplicar `Pt`, `Box` o `bbox`, la pieza no es autónoma y el empaquetado no paga.
+**H5 — empaquetar la separación exacta en `ℤ²` como pieza autónoma (`CONFIRMADA`).**
+`not_exists_onSeg_of_boxDisj` ya estaba probado con `omega` y axiomas `[propext, Quot.sound]`, sin
+racionales. El trabajo no era matemático sino de extracción: `Geometria/SeparacionZ2.lean` declara
+`Pt`/`Box`/`bbox`/`onSeg`/`properCross` sin importar nada de `Hat/*`, `P1_Poda_BBox.lean` sólo lo
+importa, y `P1_Kernel.lean` se regeneró desde su generador. **Falsador ejecutado:** la extracción no
+añade una segunda copia de `Pt`, `Box` ni `bbox` para P1 (única en `Geometria`; la de `HatP0` es
+previa y de otro `namespace`) y `HatP3.certificado` conserva sus axiomas. La portabilidad se probó en `Spectre/ContactoZ12.lean`: `ℤ[ζ₁₂]` con cuatro enteros, giro
+de 30° exacto, sombra hexagonal en `ℤ²` y dos teoremas de separación con testigos no vacuos
+(`aristas_horizontales_separadas`, `aristas_verticales_separadas`) en `[propext, Quot.sound]`,
+importando sólo `Geometria.SeparacionZ2`.
 
 **H6 — el piso de 2 133 productos (probabilidad media, valor bajo).** Quedan 2 133 `properCross`
 tras la poda por arista. Un barrido por caja ordenada podría bajar ese número, pero el techo es el

@@ -42,6 +42,7 @@ TARGET = os.path.join(ROOT, "FormalizacionMonotile", "Hat", "P1_Kernel.lean")
 BATCH = 64
 
 PRELUDE = r'''import FormalizacionMonotile.Hat.P0
+import FormalizacionMonotile.Geometria.SeparacionZ2
 
 /-! # P1 — la misma disjuncion, decidida solo por el kernel
 
@@ -57,26 +58,14 @@ vertices es exactamente esa imagen.
 En (X, Y) el producto cruz es un determinante entero. Su signo coincide con el
 del cruz cartesiano porque X = 104*x e Y = 104*y/sqrt3 son reescalas positivas
 fijas: el area queda multiplicada por una constante positiva.
+
+La geometria (`Pt`, `Box`, `cross`, `properCross`, `bbox`) ya no vive aqui: se
+extrajo a `Geometria.SeparacionZ2`, que no importa nada de `Hat/`. Este modulo la
+consume con los mismos nombres (`HatP1.*`), de modo que `P1_Reescala` y
+`P3_Interfaz` no cambian.
 -/
 
 namespace HatP1
-
-structure Pt where
-  x : Int
-  y : Int
-deriving DecidableEq, Repr
-
-def P (x y : Int) : Pt := ⟨x, y⟩
-
-def cross (o a b : Pt) : Int :=
-  (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-
-def properCross (a b c d : Pt) : Bool :=
-  let s1 := (cross a b c).sign
-  let s2 := (cross a b d).sign
-  let s3 := (cross c d a).sign
-  let s4 := (cross c d b).sign
-  s1 * s2 < 0 && s3 * s4 < 0
 
 /-- Aristas de un poligono cerrado. `first` y `prev` se hilan para no perder la
 arista de cierre al agotar la lista (perderla deja el area y el winding sobre una
@@ -103,24 +92,6 @@ def windStep (p : Pt) (e : Pt × Pt) : Int :=
 
 def inside (p : Pt) (l : List Pt) : Bool :=
   (edgesOf l).foldl (fun acc e => acc + windStep p e) 0 != 0
-
-structure Box where
-  x0 : Int
-  x1 : Int
-  y0 : Int
-  y1 : Int
-
-def bbox (l : List Pt) : Box :=
-  match l with
-  | [] => ⟨0, 0, 0, 0⟩
-  | p :: rest =>
-    rest.foldl
-      (fun (b : Box) q =>
-        { x0 := if q.x < b.x0 then q.x else b.x0
-          x1 := if b.x1 < q.x then q.x else b.x1
-          y0 := if q.y < b.y0 then q.y else b.y0
-          y1 := if b.y1 < q.y then q.y else b.y1 })
-      { x0 := p.x, x1 := p.x, y0 := p.y, y1 := p.y }
 
 structure Tile where
   verts : List Pt

@@ -80,7 +80,8 @@ python3 scripts/poda_aristas.py --verificar     # mide la poda por caja de arist
 python3 scripts/medir_kernel_poda.py --repeticiones 1   # benchmark pareado de decisión (~200 s)
 python3 scripts/medir_costo_fijo.py --repeticiones 2    # autopsia Vacio/Fijo/Piso (~125 s, §15)
 python3 scripts/estado.py --verificar           # lee el estado: sellos, build fresco, huecos de Lean
-lake build                                      # Lean 4 comprueba los siete módulos
+python3 scripts/indice_progresivo.py --recibo-merkle   # recibo Merkle determinista a stdout
+lake build                                      # Lean 4 comprueba los once módulos
 ```
 
 Los tres `--emitir` son byte-deterministas: correrlos dos veces deja el mismo `sha256`.
@@ -249,7 +250,9 @@ sombreros en vez de contornos de metatile.
 | `EVIDENCIA_COSTO_FIJO.json` | autopsia sellada: fijo 3.56 s, geometría 93.9 %, `FORMALIZAR_BBOX_LITERAL` (§15) |
 | `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
 | `FormalizacionMonotile/Hat/P2_Asintotico_K.lean` | **cierre de `H5`**: `totalHats_all_k (k : Nat) : 6^k ≤ totalHatsF k` (§16) |
-| `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`, `properCross_false_of_boxDisj`) (§17) |
+| `FormalizacionMonotile/Geometria/SeparacionZ2.lean` | **kernel geométrico autónomo** en `ℤ²`: `Pt`, `Box`, `bbox`, `onSeg`, `properCross`, `boxDisj` y la separación cerrada, sin importar `Hat/*` (§19) |
+| `FormalizacionMonotile/Spectre/ContactoZ12.lean` | el retículo de 12 pliegues `ℤ[ζ₁₂]`: giro de 30° exacto, sombra hexagonal en `ℤ²` y separación heredada sólo de `Geometria` (§19) |
+| `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`, `pairOK_of_edges_pruned`); la geometría viene de `Geometria.SeparacionZ2` (§17, §19) |
 | `FormalizacionMonotile/Hat/P1_Podado.lean` | parche de 77 sombreros con las 2 673 parejas de caja disjunta cerradas por literal (§17) |
 | `scripts/generar_p1_podado.py` | **generador e instrumento**: emite el parche podado; `--verificar`, `--medir`, `--autopsia` (§17) |
 | `EVIDENCIA_P1_PODADO.json` | corrida pareada **histórica** de la emisión solo-caja: `REFUTADA`, 129.1 s CPU, 1.305× (§17) |
@@ -260,7 +263,7 @@ sombreros en vez de contornos de metatile.
 | `scripts/contraejemplo_pairOK.py` | falsificador exacto de `pairOK ⇒ interiores disjuntos`: 0 cruces propios, solape `(¼,⅘)` (§18) |
 | `EVIDENCIA_CONTRAEJEMPLO_PAIRK.json` | el contraejemplo verificado en `Fraction`, con testigos explícitos (§18) |
 | `INDICE_PROGRESIVO.json` | **mapa de bajo consumo**: por archivo, bytes/líneas/`sha256[:16]`, declaraciones, `import`s y axiomas exactos (§18) |
-| `scripts/indice_progresivo.py` | **emisor y guardián** del índice; `--emitir` y `--verificar` preguntan los axiomas a Lean (§18) |
+| `scripts/indice_progresivo.py` | **emisor y guardián** del índice; `--emitir`, `--verificar` y `--recibo-merkle` preguntan los axiomas a Lean (§18, §19) |
 | `EVIDENCIA_ESTADO.json` | sellos de integridad de fuentes, scripts e índice (§12) |
 | `PLAN_PUENTE.md` | plan y sus correcciones medidas |
 
@@ -715,3 +718,47 @@ Merkle de «este repositorio Lean 4 certifica estas proposiciones con estos axio
 recompilar** y sin confiar en el `.olean`: el recibo se ancla en el `sha256` del fuente y en
 la lista de axiomas, que es lo único que un tercero necesita auditar. `scripts/indice_progresivo.py
 --verificar` reproduce el índice y falla si el árbol se movió.
+
+## 19. `H5` ejecutada: el kernel geométrico viaja, y el recibo se puede auditar
+
+`H5` pedía empaquetar la separación exacta en `ℤ²` como pieza autónoma. Su falsador estaba escrito
+antes de la corrida: **si extraerla exige duplicar `Pt`, `Box` o `bbox`, el empaquetado no paga.**
+El resultado es `CONFIRMADA` sin duplicación:
+
+* `FormalizacionMonotile/Geometria/SeparacionZ2.lean` declara `Pt`, `Box`, `bbox`, `boxDisj`,
+  `onSeg` y `properCross` y demuestra `not_exists_onSeg_of_boxDisj`, `properCross_false_of_boxDisj`
+  y `segIntersect_false_of_bbox_disjoint`. **No importa nada de `Hat/*`** y no usa Mathlib.
+  Para no romper los `simp only [HatP1.cross, …]` y los `HatP1.*` ya citados en `P1_Reescala` y
+  `P3_Interfaz`, la geometría se declara verbatim en `namespace HatP1` y una fachada
+  `SeparacionZ2` (`abbrev` + `export`) da los nombres neutros al consumidor nuevo.
+* `Hat/P1_Poda_BBox.lean` quedó reducido a los teoremas de nivel `pairOK`/`edgeOK`; los nombres
+  públicos siguen ahí, pero su geometría es un `import`. `Hat/P1_Kernel.lean` se regeneró desde
+  `scripts/certificado_p1.py` (su dueño), no se editó a mano.
+* El falsador de no-duplicación se cumple en la pieza extraída: `Pt`/`Box`/`bbox` de P1 aparecen
+  **una sola vez**, en `Geometria/SeparacionZ2.lean`; `P1_Kernel` y `P1_Poda_BBox` sólo la importan
+  (la copia de `HatP0` es anterior, vive en su propio `namespace` y no la creó `H5`). Y
+  `HatP3.certificado` conserva exactamente sus axiomas anteriores
+  (`[propext, Classical.choice, Quot.sound]`).
+
+**Portabilidad probada en el retículo de 12 pliegues.** `Spectre/ContactoZ12.lean` importa *sólo*
+`Geometria.SeparacionZ2` y modela `ℤ[ζ₁₂]` con cuatro componentes enteras (`a + bζ + cζ² + dζ³`,
+relación `ζ⁴ = ζ² − 1`). El giro de 30° (`rot30`) tiene orden 12 y el de 60° (`rot60`) baja a la
+sombra hexagonal `ℤ²` por una proyección entera exacta, compatible con la matriz unimodular
+`(x, y) ↦ (−y, x + y)` de orden 6. La separación no se re-demuestra: `no_contact_of_edgeDisj` es
+`not_exists_onSeg_of_boxDisj` aplicado a la sombra, y `aristas_horizontales_separadas` /
+`aristas_verticales_separadas` lo instancian en dos pares de aristas con testigos no vacuos
+(coordenadas enteras separadas). Sus axiomas son `[propext, Quot.sound]`; `hexagono_sin_cruces` no
+depende de ninguno. Es la prueba de que el kernel no estaba casado con `ℤ[√3]`: viaja a un retículo
+que **no cabe en `ℤ²`** sin arrastrar el parche.
+
+**Recibo Merkle.** `python3 scripts/indice_progresivo.py --recibo-merkle` emite a stdout un JSON
+determinista (`--recibo-salida RUTA` si se quiere archivo): una hoja por módulo `.lean` con su
+`sha256` y su lista de axiomas, la lista plana de teoremas verificados con `limpio: true/false`, y
+la `raiz_merkle` del árbol binario de hojas ordenadas por ruta. Dos ejecuciones seguidas son byte a
+byte iguales, así que un tercero puede anclar el `sha256` del recibo en otra cadena sin recompilar
+Lean. `axiomas_fuera_de_permitidos` no se maquilla: hoy lista `HatP0.patch_disjoint`, el
+`native_decide` de P0 que ya era deuda declarada, no un axioma nuevo.
+
+Que el kernel sea autónomo no cierra `pairOK_sound`: sigue siendo el hueco semántico de §18. Lo que
+`H5` compra es que ese hueco, y la separación que sí está probada, ya se pueden citar desde fuera
+del parche.

@@ -1,3 +1,5 @@
+import FormalizacionMonotile.Geometria.SeparacionZ2
+import FormalizacionMonotile.Spectre.ContactoZ12
 import FormalizacionMonotile.Hat.P0
 import FormalizacionMonotile.Hat.P1_Kernel
 import FormalizacionMonotile.Hat.P1_Reescala

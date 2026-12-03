@@ -60,11 +60,15 @@ UMBRAL = 3.0
 
 
 def preludio():
-    """Definiciones y los 77 sombreros de P1_Kernel, sin su `import`."""
+    """Geometria importada y los 77 sombreros de P1_Kernel, listos para un modulo
+    autonomo. La geometria ya no se copia en `P1_Kernel.lean`: vive en
+    `Geometria.SeparacionZ2`, que se importa aqui. Asi el benchmark mide el mismo
+    codigo que el proyecto y no una copia que pueda envejecer."""
     src = open(FUENTE, encoding="utf-8").read().splitlines(True)
     ini = next(i for i, l in enumerate(src) if l.startswith("namespace HatP1"))
     fin = next(i for i, l in enumerate(src) if l.startswith("def toXY"))
-    return "".join(src[ini:fin])
+    return ("import FormalizacionMonotile.Geometria.SeparacionZ2\n\n"
+            + "".join(src[ini:fin]))
 
 
 def bloques_lean(texto):

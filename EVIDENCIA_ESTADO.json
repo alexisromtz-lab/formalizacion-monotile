@@ -1,19 +1,24 @@
 {
  "artefactos": {
+  "FormalizacionMonotile/Geometria/SeparacionZ2.lean": {
+   "bytes": 19006,
+   "lineas": 452,
+   "sha256": "da21f3c0d73ddb02fb47739fed5ef7980975e51eae67092460da5022c928e85f"
+  },
   "FormalizacionMonotile/Hat/P0.lean": {
    "bytes": 39572,
    "lineas": 1462,
    "sha256": "6f57850c60c56605ec83bc071383033aa4b70be6605e8170bbcdddef21b8d972"
   },
   "FormalizacionMonotile/Hat/P1_Kernel.lean": {
-   "bytes": 93620,
-   "lineas": 4539,
-   "sha256": "6b91e63de308fbafabc0b7a45f6f6503e3a04e8b8ac65973c43c57374b4ca40d"
+   "bytes": 93093,
+   "lineas": 4510,
+   "sha256": "dea3ce596ebe130735ee5fe80021745cfefd46ed33a3cb4272c40b83ecd29a58"
   },
   "FormalizacionMonotile/Hat/P1_Poda_BBox.lean": {
-   "bytes": 21132,
-   "lineas": 483,
-   "sha256": "87192977aee0abcc23f4b5f6b1f8a065adc60f2b12ea36d16092efa4cc858c6f"
+   "bytes": 5832,
+   "lineas": 129,
+   "sha256": "5ba2a52f1dac9b1f9000bbf1a5487453632c7704eac467c84d3750ef3e1aa97e"
   },
   "FormalizacionMonotile/Hat/P1_Podado.lean": {
    "bytes": 377929,
@@ -45,15 +50,20 @@
    "lineas": 137,
    "sha256": "fe6f02d7b72a74720cada4442aa7f30676a9393d761c143b77ebd5f68c3f5f34"
   },
+  "FormalizacionMonotile/Spectre/ContactoZ12.lean": {
+   "bytes": 7885,
+   "lineas": 195,
+   "sha256": "ce232726013cc78247c865cc753ba12565a5051fb7d21f374a87c1940036c57e"
+  },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 18164,
+   "bytes": 19882,
    "lineas": 1,
-   "sha256": "0323ff6aa7c991fbc9394eddae62360ed2c191c1ff9e97819cc87797cf5455dc"
+   "sha256": "45b9b02813d3c2b8067ee6e7834d4d5ba9915c984e7be825f16e83a15642a2d8"
   },
   "scripts/certificado_p1.py": {
-   "bytes": 12567,
-   "lineas": 363,
-   "sha256": "37da87b2c25ae024f095e1e6438a8d0439f3e4abbe13ff9e02f1288bb66b8279"
+   "bytes": 12040,
+   "lineas": 334,
+   "sha256": "c48a540020f3f5ebcc3f8dd88f89e15da65918b1af86120bc9ad7f5f66c2ff72"
   },
   "scripts/contraejemplo_pairOK.py": {
    "bytes": 5030,
@@ -86,9 +96,9 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 10029,
-   "lineas": 293,
-   "sha256": "4291670116b08e9d3232b298fc0109ea927251af0887690a8ded6e2d52ca9aea"
+   "bytes": 13715,
+   "lineas": 392,
+   "sha256": "422059480740304ded6abb4ddcf66e66eb1971e10d2d4978cd9fcaf81456eb2e"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,
@@ -96,9 +106,9 @@
    "sha256": "cad419edf4e3293b38ca049eac2b913349518835388ddeea6488bba28a27ea24"
   },
   "scripts/medir_kernel_poda.py": {
-   "bytes": 11287,
-   "lineas": 256,
-   "sha256": "1546db2332d2b189c372e5dec49db1308570b355ce85a0129885cf32c2368986"
+   "bytes": 11589,
+   "lineas": 260,
+   "sha256": "a0ea9c5ead8aea02b61b288d990acfa9ea4d79b3e2c08d715f4f339277f3a8ee"
   },
   "scripts/medir_poda_arista.py": {
    "bytes": 6006,
