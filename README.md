@@ -786,7 +786,7 @@ copia transformada— resuelto sin `ε`.
 
 **Motor exportable.** `scripts/kernel_separacion_exacta.py` replica esa decisión en stdlib pura,
 `int` exacto y cero `float` en la geometría. `--self-test` verifica **paridad** contra los casos
-del módulo Lean (1 680 869 casos, ~17 s, RC 0), incluida la pertenencia exacta `onSegZ` contra
+del módulo Lean (1 693 938 casos, ~17 s, RC 0), incluida la pertenencia exacta `onSegZ` contra
 `Fraction` y la conclusión de no contacto sobre las parejas separadas. `--benchmark` mide la poda
 sobre cinco familias del contorno: **4 648 / 4 900 = 94.85 %** de parejas podadas y **2.4–2.8×**
 frente al decisor completo en cinco corridas, con **0 error de redondeo**. No es la cifra del
@@ -825,3 +825,12 @@ Lo que `H9` compra es una medición reproducible de que `proj2` no es decorativa
 de pares que una sola sombra no puede cerrar. Lo que **no** compra: es una familia determinista,
 no una prueba de que `proj2` cierre todo parche, y no cierra `H7` ni el puente semántico
 `pairOK_sound`.
+
+**H9a (medida, no teorema).** `scripts/testigos_h9.py` busca el atajo lineal para cerrar
+`pairOK_sound`: una de las 12 direcciones de 30° y un vértice exterior, para cada pareja. Se
+confirma en las 5 852 parejas ordenadas del parche y en las dos orientaciones del par Spectre
+(`EVIDENCIA_H9_TESTIGOS.json`), pero el propio script muestra el par cuadrado/triángulo donde el
+testigo existe y los interiores se solapan. El testigo prueba no contención de un vértice, no
+disjunción de interiores; el salto sigue siendo Jordan. En su lugar se entrega el **recibo B2B**
+(`--recibo-b2b` / `--verificar-recibo`): 12 936 pares, poda `12936/12936`, 0 contactos,
+`SIN_COLISION`, `sha256 1480c27f…`, verificable sin Lean y sin red.

@@ -330,7 +330,7 @@ segmentos (`[propext, Quot.sound]`). `spectreVert` fija los **14 vértices** del
 (`[propext, Quot.sound]`), y `spectre_par_sin_contacto` cierra las **196** parejas entre el contorno
 y su copia girada 30° + traslación `ζ` (`[propext, Quot.sound]`). **Falsador ejecutado:** el motor
 `scripts/kernel_separacion_exacta.py` reproduce la decisión en stdlib pura y verifica paridad en
-1 680 869 casos (`--self-test`, RC 0), con 0 `float` en geometría; su `--benchmark` mide 94.85 %
+1 693 938 casos (`--self-test`, RC 0), con 0 `float` en geometría; su `--benchmark` mide 94.85 %
 de poda y 2.4–2.8× sobre cinco familias del contorno, mientras el parche real conserva 95.01 % y
 1.70× (`EVIDENCIA_PODA_ARISTA.json`). La portabilidad comercial se documenta en
 `APLICACIONES_EXTERNAS.md` (gate Merkle y verificador sin `ε`). **No** cierra `pairOK_sound`: la
@@ -349,6 +349,20 @@ copias de `Tile(1,1)`: la copia `k` es el contorno girado `ζ₁₂^k` y traslad
 recalcula y compara la evidencia byte a byte; dos corridas dan el mismo `sha256` y el script no
 usa reloj, red ni `float`. Límite escrito: mide una familia determinista, no demuestra que `proj2`
 cierre todo parche, y **no** cierra `H7`.
+
+**H9a — testigo extremo de no-contención (`MEDIDA`, no teorema).**
+`scripts/testigos_h9.py` ataca la idea de cerrar `pairOK_sound` con un funcional lineal: para cada
+pareja ordenada busca una de las 12 direcciones de 30° y un vértice de una pieza con proyección
+mayor o igual que todo el otro polígono. Se confirma sin fallos en las **5 852** parejas ordenadas
+del parche de 77 fichas y en las dos orientaciones del par Spectre
+(`EVIDENCIA_H9_TESTIGOS.json`, `sha256 a4562e02…`). Pero el testigo es **condición necesaria de no
+contención, no certificado de interiores disjuntos**: el mismo script exhibe el par cuadrado /
+triángulo de `contraejemplo_pairOK.py`, donde el testigo existe en ambas direcciones y los
+interiores se solapan en `(¼, ⅘)`. El salto que falta es exactamente Jordan para polígonos; por eso
+`pairOK_sound` **no** se declara cerrado y no se añaden axiomas. Lo que sí se entrega es el
+**recibo B2B** de `scripts/kernel_separacion_exacta.py`: una línea canónica con 12 936 pares,
+poda exacta `12936/12936`, 0 contactos, veredicto `SIN_COLISION` y `sha256 1480c27f…`, verificable
+sin Lean y sin red con `--verificar-recibo`.
 
 **H6 — el piso de 2 133 productos (probabilidad media, valor bajo).** Quedan 2 133 `properCross`
 tras la poda por arista. Un barrido por caja ordenada podría bajar ese número, pero el techo es el

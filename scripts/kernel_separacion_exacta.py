@@ -3,6 +3,8 @@
 
   python3 scripts/kernel_separacion_exacta.py --self-test   # RC 0 si el motor y Lean dicen lo mismo
   python3 scripts/kernel_separacion_exacta.py --benchmark   # poda por doble sombra medida
+  python3 scripts/kernel_separacion_exacta.py --recibo-b2b  # recibo canonico de un caso de nesting
+  python3 scripts/kernel_separacion_exacta.py --verificar-recibo [ARCHIVO]
 
 Por que existe
 --------------
@@ -24,12 +26,24 @@ No re-demuestra nada: verifica **paridad** contra los casos del modulo Lean.
 * `onSegZ`: paridad con la pertenencia racional exacta al segmento cerrado.
 * `no_contact_of_either_shadow_boxDisj`: sobre las parejas separadas, ningun
   punto entero de la caja comun cae en ambos segmentos.
+* `testigo de no-contencion`: cada baldosa del anillo tiene un vertice
+  estrictamente fuera de la otra; el bloque Q/T recuerda que ese testigo **no**
+  implica interiores disjuntos.
+* `recibo B2B`: el recibo canonico del anillo (12 936 pares) se reparsea y su
+  `sha256` se comprueba.
+
+`--recibo-b2b` escribe `RECIBO_B2B.json`: una sola linea JSON con el caso, los
+pares, la poda exacta como enteros, el veredicto `SIN_COLISION`/`COLISION` y un
+`sha256` del contenido. `--verificar-recibo` recalcula el caso desde cero y
+compara hash y todos los campos, sin Lean, sin red y sin `float`.
 
 Cero `float` en la geometria. El benchmark usa nanosegundos enteros y
 `fractions.Fraction` para el porcentaje y el cociente de tiempos.
 """
 import argparse
+import hashlib
 import json
+import os
 import sys
 import time
 from fractions import Fraction
@@ -331,6 +345,288 @@ def prueba_no_contacto():
     return casos
 
 
+# ---------------------------------------------------------------------------
+# Geometria exacta en el plano Q(sqrt3), para el testigo y el recibo.
+#
+# Los puntos del reticulo se escriben `(2a+c, b) + (2d+b, c)*sqrt3` en cada
+# coordenada (doblado comun para no salir de `int`). El signo de `z0 + z1*sqrt3`
+# se decide comparando `z0*z0` con `3*z1*z1`: cero `float`.
+# ---------------------------------------------------------------------------
+
+
+def _mul2(u, v):
+    return (u[0] * v[0] + 3 * u[1] * v[1], u[0] * v[1] + u[1] * v[0])
+
+
+def _sub2(u, v):
+    return (u[0] - v[0], u[1] - v[1])
+
+
+def _sgn2(z):
+    z0, z1 = z
+    if z1 == 0:
+        return (z0 > 0) - (z0 < 0)
+    t = z0 * z0 - 3 * z1 * z1
+    if z1 > 0:
+        if z0 >= 0:
+            return 1
+        return -1 if t > 0 else (1 if t < 0 else 0)
+    if z0 <= 0:
+        return -1
+    return 1 if t > 0 else (-1 if t < 0 else 0)
+
+
+def _coords(p):
+    a, b, c, d = p
+    return ((2 * a + c, b), (2 * d + b, c))
+
+
+def _orient_p(p, q, r):
+    px, py = _coords(p)
+    qx, qy = _coords(q)
+    rx, ry = _coords(r)
+    u = (_sub2(qx, px), _sub2(qy, py))
+    v = (_sub2(rx, px), _sub2(ry, py))
+    return _sgn2(_sub2(_mul2(u[0], v[1]), _mul2(u[1], v[0])))
+
+
+def _le2(u, v):
+    return _sgn2(_sub2(v, u)) >= 0
+
+
+def _between2(a, b, t):
+    return (_le2(a, t) and _le2(t, b)) or (_le2(b, t) and _le2(t, a))
+
+
+def _on_seg_p(p, q, r):
+    if _orient_p(p, q, r) != 0:
+        return False
+    px, py = _coords(p)
+    qx, qy = _coords(q)
+    rx, ry = _coords(r)
+    return _between2(px, qx, rx) and _between2(py, qy, ry)
+
+
+def _inside_p(p, poly):
+    """Winding exacto de `p` en `poly`, con el mismo criterio que `inside`."""
+    w = 0
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        ya = _sgn2(_sub2(_coords(a)[1], _coords(p)[1]))
+        yb = _sgn2(_sub2(_coords(b)[1], _coords(p)[1]))
+        if ya <= 0:
+            if yb > 0 and _orient_p(a, b, p) > 0:
+                w += 1
+        else:
+            if yb <= 0 and _orient_p(a, b, p) < 0:
+                w -= 1
+    return w != 0
+
+
+def _fuera_estricto(p, poly):
+    """`p` no esta en el interior ni en la frontera de `poly`."""
+    if _inside_p(p, poly):
+        return False
+    n = len(poly)
+    return not any(_on_seg_p(poly[i], poly[(i + 1) % n], p) for i in range(n))
+
+
+# ---------------------------------------------------------------------------
+# Recibo B2B: un caso concreto de nesting, sin epsilon y sin dependencias.
+#
+# Caso: el anillo de 12 copias quirales del Spectre de radio 5 (el mismo de
+# `EVIDENCIA_PODA_SPECTRE_Z12.json`). Se cuentan todos los pares de aristas
+# entre baldosas distintas, cuantos cierra `proj1`, cuantos cierra
+# `proj1 || proj2`, y cuantos comparten de verdad un punto entero del reticulo.
+# El veredicto es `SIN_COLISION` si ese ultimo recuento es cero.
+# ---------------------------------------------------------------------------
+
+RADIO_B2B = 5
+BALDOSAS_B2B = 12
+RECIBO_B2B = "RECIBO_B2B.json"
+
+
+def _zeta_pow(k, radio=1):
+    p = (radio, 0, 0, 0)
+    for _ in range(k % 12):
+        p = rot30(p)
+    return p
+
+
+def _baldosa(k):
+    """Copia k: contorno girado zeta^k y trasladado RADIO*zeta^k."""
+    verts = SPECTRE_VERTS
+    for _ in range(k % 12):
+        verts = [rot30(v) for v in verts]
+    t = _zeta_pow(k, RADIO_B2B)
+    return [add(v, t) for v in verts]
+
+
+def _aristas(t):
+    return [(t[i], t[(i + 1) % len(t)]) for i in range(len(t))]
+
+
+def _contacto_reticulo(e1, e2):
+    """Comparten `e1` y `e2` algun punto entero de Z[zeta12]?
+
+    Si `edge_disj_either` los separa, el teorema de `ContactoZ12.lean` dice que
+    no. Si no, se enumeran solo las dos cajas 2D comunes de cada sombra.
+    """
+    if edge_disj_either(e1, e2):
+        return False
+    for x, y in _puntos_caja(edge_box(e1), edge_box(e2)):
+        for u, v in _puntos_caja(edge_box2(e1), edge_box2(e2)):
+            q = (x, u, y, v)
+            if on_seg_z(e1[0], e1[1], q) and on_seg_z(e2[0], e2[1], q):
+                return True
+    return False
+
+
+def _caso_b2b():
+    baldosas = [_baldosa(k) for k in range(BALDOSAS_B2B)]
+    aristas = [_aristas(t) for t in baldosas]
+    pares = poda_proj1 = poda_doble = contactos = 0
+    for i in range(len(baldosas)):
+        for j in range(i + 1, len(baldosas)):
+            for e1 in aristas[i]:
+                for e2 in aristas[j]:
+                    pares += 1
+                    if edge_disj(e1, e2):
+                        poda_proj1 += 1
+                    if edge_disj_either(e1, e2):
+                        poda_doble += 1
+                    elif _contacto_reticulo(e1, e2):
+                        contactos += 1
+    return (pares, poda_proj1, poda_doble, contactos)
+
+
+def recibo_payload():
+    pares, poda_proj1, poda_doble, contactos = _caso_b2b()
+    return {
+        "aritmetica": "int exacto en Z[zeta12]; sin float; sin red",
+        "baldosas": BALDOSAS_B2B,
+        "caso": "anillo-spectre-z12-radio-5",
+        "contactos": contactos,
+        "esquema": "recibo-b2b-v1",
+        "pares": pares,
+        "poda": f"{poda_doble}/{pares}",
+        "poda_den": pares,
+        "poda_num": poda_doble,
+        "poda_proj1": poda_proj1,
+        "poda_proj1_den": pares,
+        "veredicto": "SIN_COLISION" if contactos == 0 else "COLISION",
+    }
+
+
+def canonico(d):
+    return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def recibo_b2b(ruta=None):
+    """Emite el recibo canonico de una linea y lo escribe en `ruta`."""
+    d = recibo_payload()
+    d["sha256"] = hashlib.sha256(canonico(d).encode("utf-8")).hexdigest()
+    linea = canonico(d)
+    if ruta:
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(linea + "\n")
+    print(linea)
+    return 0
+
+
+def verificar_recibo(ruta):
+    """Recalcula el caso y comprueba el hash y todos los campos del recibo."""
+    with open(ruta, "r", encoding="utf-8") as fh:
+        texto = fh.read().strip()
+    if "\n" in texto:
+        raise Falla("recibo", "el recibo debe ser una sola linea")
+    obj = json.loads(texto)
+    sha = obj.pop("sha256", None)
+    _check(sha is not None, "recibo", "falta sha256")
+    _check(sha == hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest(),
+           "recibo", "sha256 no coincide con el contenido")
+    esperado = recibo_payload()
+    _check(set(obj) == set(esperado), "recibo",
+           f"campos distintos: {sorted(set(obj) ^ set(esperado))}")
+    for k, v in esperado.items():
+        _check(obj[k] == v, "recibo", f"{k}: {obj[k]!r} != {v!r}")
+    print(f"recibo valido: {obj['caso']} ({obj['pares']} pares, "
+          f"poda {obj['poda']}, veredicto {obj['veredicto']})")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Testigo extremo de no-contencion.
+# ---------------------------------------------------------------------------
+
+
+def prueba_testigo_no_contencion():
+    """Cada baldosa del anillo tiene un vertice estrictamente fuera de la otra.
+
+    Es la forma debil y comprobable de H9a: un vertice exterior es un testigo de
+    que una pieza **no** esta contenida en la otra. NO prueba interiores
+    disjuntos; el ultimo bloque lo deja escrito con el contraejemplo Q/T.
+    """
+    baldosas = [_baldosa(k) for k in range(BALDOSAS_B2B)]
+    casos = 0
+    for i in range(len(baldosas)):
+        for j in range(len(baldosas)):
+            if i == j:
+                continue
+            casos += 1
+            if not any(_fuera_estricto(v, baldosas[j]) for v in baldosas[i]):
+                raise Falla("testigo_no_contencion",
+                            f"baldosa {i} sin vertice fuera de la {j}")
+
+    Q = [(Fraction(0), Fraction(0)), (Fraction(2), Fraction(0)), (Fraction(2), Fraction(2)), (Fraction(0), Fraction(2))]
+    T = [(Fraction(0), Fraction(1)), (Fraction(0), Fraction(3)), (Fraction(1), Fraction(2))]
+    solape = (Fraction(1, 2), Fraction(8, 5))
+
+    def cruce(a, b, p):
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+    def dentro(p, poli):
+        w = 0
+        n = len(poli)
+        for k in range(n):
+            a, b = poli[k], poli[(k + 1) % n]
+            if a[1] <= p[1]:
+                if b[1] > p[1] and cruce(a, b, p) > 0:
+                    w += 1
+            else:
+                if b[1] <= p[1] and cruce(a, b, p) < 0:
+                    w -= 1
+        return w != 0
+
+    def testigo(p1, p2):
+        for n in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
+            m = max(n[0] * w[0] + n[1] * w[1] for w in p2)
+            if any(n[0] * v[0] + n[1] * v[1] >= m for v in p1):
+                return True
+        return False
+
+    _check(dentro(solape, Q) and dentro(solape, T),
+           "testigo_no_contencion", "el solape Q/T no cae en ambos interiores")
+    _check(testigo(Q, T) and testigo(T, Q),
+           "testigo_no_contencion", "el par Q/T deberia tener testigo en ambas direcciones")
+    return casos + 1
+
+
+def prueba_recibo_b2b():
+    d = recibo_payload()
+    _check(d["veredicto"] == "SIN_COLISION", "recibo_b2b", "hay contactos en el anillo")
+    _check(d["poda_num"] == d["pares"], "recibo_b2b",
+           f"poda incompleta: {d['poda']}")
+    _check(d["poda_proj1"] < d["pares"], "recibo_b2b",
+           "proj1 sola ya cerraria todo; el caso no mide proj2")
+    h = hashlib.sha256(canonico(d).encode("utf-8")).hexdigest()
+    obj = json.loads(canonico({**d, "sha256": h}))
+    _check(obj.pop("sha256") == h, "recibo_b2b", "hash perdido al reparsear")
+    _check(canonico(obj) == canonico(d), "recibo_b2b", "canonico no es estable")
+    return d["pares"]
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -340,6 +636,8 @@ def self_test():
         ("spectre_par_sin_contacto (196 pares)", prueba_par),
         ("onSegZ (paridad racional)", prueba_on_seg_z),
         ("no_contact_of_either_shadow_boxDisj", prueba_no_contacto),
+        ("testigo de no-contencion (anillo + Q/T)", prueba_testigo_no_contencion),
+        ("recibo B2B (anillo radio 5)", prueba_recibo_b2b),
     ]
     total = 0
     for nombre, fn in pruebas:
@@ -443,12 +741,23 @@ def main():
                     help="paridad con los casos de ContactoZ12.lean")
     ap.add_argument("--benchmark", action="store_true",
                     help="mide poda por doble sombra y coste frente al test exacto")
+    ap.add_argument("--recibo-b2b", action="store_true",
+                    help="emite el recibo canonico del caso de nesting, una linea")
+    ap.add_argument("--verificar-recibo", nargs="?", const=RECIBO_B2B,
+                    metavar="ARCHIVO",
+                    help=f"verifica un recibo B2B (por defecto {RECIBO_B2B})")
+    ap.add_argument("--recibo-salida", default=RECIBO_B2B,
+                    help=f"ruta del recibo a escribir (por defecto {RECIBO_B2B})")
     a = ap.parse_args()
     if a.benchmark:
         return benchmark()
     if a.self_test:
         return self_test()
-    ap.error("usa --self-test o --benchmark")
+    if a.recibo_b2b:
+        return recibo_b2b(a.recibo_salida)
+    if a.verificar_recibo:
+        return verificar_recibo(a.verificar_recibo)
+    ap.error("usa --self-test, --benchmark, --recibo-b2b o --verificar-recibo")
 
 
 if __name__ == "__main__":

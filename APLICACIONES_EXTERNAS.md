@@ -86,6 +86,9 @@ del módulo Lean.
 | error de redondeo | **0** (todo `int`; porcentajes y cocientes en `Fraction`) | `--benchmark` |
 | contorno del Spectre | 14 vértices, **77** parejas no adyacentes sin contacto | `--self-test` |
 | par Spectre / copia girada 30° + traslación | **196** parejas sin contacto | `--self-test` |
+| recibo B2B sobre el anillo de radio 5 | **12 936 / 12 936** pares podados, **0** contactos, `SIN_COLISION` | `--recibo-b2b` |
+| `proj1` sola frente a `proj1 ∥ proj2` en ese anillo | **12 044** vs **12 936** (los 892 falsos solapamientos se resuelven) | `--recibo-b2b` |
+| testigo extremo H9a sobre el parche | **5 852** casos ordenados sin fallo | `scripts/testigos_h9.py` |
 | paridad `onSegZ` contra pertenencia racional | **1 679 616** casos | `--self-test` |
 
 El benchmark usa cinco familias del contorno (original, copia girada 30° y tres traslaciones
@@ -99,11 +102,42 @@ antes de tocar el decisor caro; y, cuando la poda no basta, un certificado Lean 
 justifica. El motor se puede incrustar en un pipeline de Python sin dependencias; el certificado
 queda como anexo auditable.
 
+### Recibo B2B: una línea que un tercero puede verificar solo
+
+Para que la oferta no dependa de leer este documento, el motor emite un **recibo canónico de una
+sola línea** sobre un caso concreto de nesting: el anillo de 12 copias quirales del Spectre de
+radio 5 (el mismo de `EVIDENCIA_PODA_SPECTRE_Z12.json`). El recibo contiene el caso, las 12
+baldosas, los **12 936** pares de aristas entre baldosas distintas, la poda exacta como dos enteros
+(`poda_num / poda_den`, sin porcentaje redondeado), cuántos cierra `proj1` sola (**12 044**),
+cuántos comparten de verdad un punto entero del retículo (**0**) y el veredicto
+`SIN_COLISION`/`COLISION`. El campo `sha256` cubre el resto del JSON serializado con claves
+ordenadas y sin espacios, así que dos emisiones son byte a byte iguales.
+
+```bash
+python3 -B scripts/kernel_separacion_exacta.py --recibo-b2b
+python3 -B scripts/kernel_separacion_exacta.py --verificar-recibo RECIBO_B2B.json
+```
+
+`--verificar-recibo` no confía en el archivo: recalcula el anillo entero desde los 14 vértices,
+comprueba el `sha256` y exige que **todos** los campos coincidan con la recalculación. No importa
+Lean, no usa red y no toca `float` en la geometría. La verificación es autónoma en el sentido
+fuerte: si el caso o el recuento cambian, el RC deja de ser 0.
+
 **Qué NO promete.** No decide «interiores disjuntos»: decide separación de cajas y ausencia de
 punto entero común en los segmentos. La implicación completa sigue siendo el hueco `pairOK_sound`
 (§18 del README), y `boxDisj` es estricto, así que un contacto colineal degenerado **no** se poda.
 Un integrador que necesite el decisor semántico completo debe añadir el test exacto de contacto
 colineal; el falsificador de ese hueco está en `scripts/contraejemplo_pairOK.py`.
+
+**Testigo extremo (H9a), medido y no vendido como prueba.** `scripts/testigos_h9.py` comprueba
+sobre el par Spectre y sobre las 77 fichas del parche que, para toda pareja ordenada, existe una de
+las 12 direcciones de 30° y un vértice exterior con proyección máxima. Se confirma en **5 852**
+casos ordenados del parche y en las dos orientaciones del par Spectre, sin fallos
+(`EVIDENCIA_H9_TESTIGOS.json`). Ese testigo demuestra **no contención** de un vértice, no
+disjunción de interiores; el mismo script incluye el par cuadrado/triángulo donde el testigo existe
+en ambas direcciones y los interiores se solapan. Es la razón por la que `pairOK_sound` sigue
+abierto y no se declara cerrado.
+
 
 ---
 
@@ -114,13 +148,20 @@ colineal; el falsificador de ese hueco está en `scripts/contraejemplo_pairOK.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --self-test
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --benchmark
 
+# recibo B2B y su verificacion autonoma
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --recibo-b2b
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --verificar-recibo
+
+# testigo extremo H9a (mide, no prueba)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h9.py
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~17 s y cubre 1 680 869 casos; el `--benchmark` es determinista en sus
+El `--self-test` tarda ~17 s y cubre 1 693 938 casos; el `--benchmark` es determinista en sus
 conteos (la raíz no cambia), aunque los milisegundos dependen de la máquina, por eso el cociente
 se calcula dentro de la misma corrida.
 

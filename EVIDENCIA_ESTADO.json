@@ -101,9 +101,9 @@
    "sha256": "d9152f2d820346210aa2f0e4f76ecc0563e3fabe3dc0dac6dfdf3721d08ae98a"
   },
   "scripts/kernel_separacion_exacta.py": {
-   "bytes": 15173,
-   "lineas": 459,
-   "sha256": "f19574578edcc72c0c998beafb4fcc9d50f797021ce6916c19b1ed447d499fc8"
+   "bytes": 26351,
+   "lineas": 768,
+   "sha256": "c34c918ea612ab17a2aec694bdb71c0d7843166d90f56380bb3e898cd2b5d214"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,
@@ -139,6 +139,11 @@
    "bytes": 7858,
    "lineas": 193,
    "sha256": "740372c3901cf8d7123d82a918eb3876e6352aae8ff1ecb6ac8c87ecf19063d1"
+  },
+  "scripts/testigos_h9.py": {
+   "bytes": 10249,
+   "lineas": 307,
+   "sha256": "87ce65181742f54b0beed7493c22ccf36cf0ce37e055035aa33c8a85f94f90e9"
   },
   "scripts/v_base.py": {
    "bytes": 1593,
