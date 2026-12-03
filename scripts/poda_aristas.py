@@ -20,7 +20,9 @@ Por que se puede falsificar aqui y no en Lean
 `properCross` es una funcion total: se puede *evaluar* la pareja podada y
 comprobar que da falso. Eso no demuestra el lema, pero si lo refuta en cuanto un
 solo caso lo incumpla. Ausencia de refutacion en 40 624 casos acotados es
-evidencia, no prueba: el lema sigue siendo deuda (ver `huecos` de P3).
+evidencia, no prueba: el lema está demostrado en el kernel
+(`HatP1.properCross_false_of_boxDisj`), y esta sonda lo falsifica empiricamente
+sobre el parche antes/despues de esa demostracion.
 """
 import argparse
 import json

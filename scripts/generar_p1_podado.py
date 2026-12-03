@@ -261,8 +261,10 @@ def autopsia():
                              "La adjudicacion usa `cpu_s` = user + sys."),
         "palanca_medida": ("las 253 parejas con caja solapada conservan los 42 757 productos "
                            "`properCross` del kernel: la poda por caja de sombrero no los toca. "
-                           "Bajarlos exige poda por caja de *arista* "
-                           "(`segIntersect_false_of_bbox_disjoint`), NO_MEDIDO en este turno."),
+                           "La poda por caja de *arista* (`segIntersect_false_of_bbox_disjoint`) "
+                           "ya esta demostrada en el kernel como "
+                           "`HatP1.properCross_false_of_boxDisj`; lo NO_MEDIDO es su ahorro de "
+                           "tiempo en el modulo podado."),
     }
     with open(TARGET_JSON, "w", encoding="utf-8") as fh:
         json.dump(datos, fh, indent=1, sort_keys=True, ensure_ascii=False)

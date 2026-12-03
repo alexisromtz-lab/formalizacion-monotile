@@ -87,7 +87,6 @@ def certificado : Certificado where
 /-- Lo que **no** está certificado, por nombre. No son teoremas: son deudas. -/
 def huecos : List String :=
   [ "crecimiento ∀ k: pide matPow_add y distributividad del producto de matrices",
-    "sonoridad de la poda por caja de arista: la mide Python, no el kernel",
     "Perron–Frobenius como teorema: se certifican sus hipótesis, no el teorema",
     "aperiodicidad del parche: no se afirma; el factor de inflación no entero no la implica",
     "que la tabla de sustitucion de hatviz este completa: reclama 22 de 29 hijos" ]

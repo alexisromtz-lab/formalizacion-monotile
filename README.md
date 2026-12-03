@@ -299,12 +299,14 @@ objeto el parche disjunto en kernel, el puente `(2xu, 2yv) ↔ ℤ[√3]`, el au
 'HatP3.certificado' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-En el mismo módulo, `HatP3.huecos` declara las cinco deudas. Un manifiesto sin su lista de
+En el mismo módulo, `HatP3.huecos` declara las deudas. Un manifiesto sin su lista de
 huecos es propaganda. Esa lista se lee **del que la escribió**, no se edita desde aquí: `P3` está
 sellado, así que las dos entradas que ya no describen el árbol se declaran fuera, con su puntero.
 La primera —*«crecimiento ∀ k»*— quedó cerrada en §16 dentro de `P2_Asintotico_K.lean`; la
-segunda —*«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*— sigue abierta y
-es justamente la que §15 vuelve a poner en la mesa con números.
+segunda —*«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*— quedó cerrada
+después en el kernel: `HatP1.properCross_false_of_boxDisj` (alias
+`segIntersect_false_of_bbox_disjoint`) demuestra cajas disjuntas ⇒ sin cruce propio en
+`P1_Poda_BBox.lean`, con axiomas `[propext, Quot.sound]` y sin `sorry`.
 
 **`poda_aristas.py`** mide la única optimización con retorno grande que queda: si las cajas de
 dos *aristas* no se solapan, `properCross` no puede valer verdadero. Medido sobre el parche:
@@ -455,8 +457,9 @@ De ahí una predicción **falsable, pre-registrada, con cota de error**, para el
 
 Esto reabre —con números, no con entusiasmo— la rama que §13 descartó, y también el hueco declarado
 en `P3_Interfaz.huecos`: *«sonoridad de la poda por caja de arista: la mide Python, no el kernel»*.
-No se ejecuta en este turno: el acto declarado era la autopsia y el cierre de `H5`, y una predicción
-pre-registrada no autoriza el gasto por sí sola.
+Ese hueco está cerrado en Lean desde la formalización de
+`HatP1.properCross_false_of_boxDisj` (en `P1_Poda_BBox.lean`), pero su efecto medido sobre el tiempo del módulo
+podado sigue sin ejecutarse: una predicción pre-registrada no autoriza el gasto por sí sola.
 
 ## 16. `H5` cerrado para todo `k`: `P2_Asintotico_K.lean`
 
@@ -534,10 +537,12 @@ convierte en teoremas citables y `P1_Podado.lean` los consume:
 **Por qué no podía dar 24 s, dicho sin adornos.** La poda por caja de *sombrero* solo toca las
 parejas disjuntas; el costo restante son los 42 757 productos de las 253 parejas solapadas, y ese
 número es idéntico en los dos módulos. Ninguna optimización de granularidad lo baja: bajar de ahí
-exige podar por caja de **arista** dentro del producto —`segIntersect_false_of_bbox_disjoint`—, que
-**no es `omega`**: el enunciado es «dos segmentos con proyecciones disjuntas no se cruzan», y su
-prueba es geometría de convexidad (interpolación), no aritmética lineal. Queda `NO_MEDIDO` y
-declarado en `P3_Interfaz.huecos`, no maquillado.
+exige podar por caja de **arista** dentro del producto —`segIntersect_false_of_bbox_disjoint`—. El
+enunciado es «dos segmentos con proyecciones disjuntas no se cruzan»; su prueba **sí** puede ser
+algebraica y exacta sobre `Int` —una identidad bilineal de determinantes y un análisis de signos
+cerrado con `omega`—, sin convexidad ni interpolación, y así quedó demostrado en el kernel como
+`HatP1.properCross_false_of_boxDisj`. Lo que sigue `NO_MEDIDO` es el ahorro de tiempo del módulo
+podado con esa poda, no la sonoridad del lema.
 
 **Higiene del reloj.** La corrida pareada consumió **11 080 s de instrumento** con `cpu/wall ≈ 0.06`:
 la máquina estaba saturada por otros procesos. `wall_s` se publica en el JSON pero **no adjudica**;
