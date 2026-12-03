@@ -159,6 +159,7 @@ def texto(e):
              "python3 scripts/contraejemplo_pairOK.py && "
              "python3 scripts/generar_p2_sustitucion.py --verificar && "
              "python3 scripts/poda_aristas.py --verificar && "
+             "python3 -B scripts/poda_spectre_z12.py --verificar && "
              "python3 -B scripts/generar_p1_podado.py --verificar && lake build")
     return "\n".join(L)
 

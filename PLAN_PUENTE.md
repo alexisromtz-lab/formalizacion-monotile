@@ -336,6 +336,20 @@ de poda y 2.4–2.8× sobre cinco familias del contorno, mientras el parche real
 `APLICACIONES_EXTERNAS.md` (gate Merkle y verificador sin `ε`). **No** cierra `pairOK_sound`: la
 separación de cajas no es la implicación de interiores disjuntos.
 
+**H9 — poda bi-sombra medida sobre 12 copias quirales del Spectre (`CONFIRMADA`).**
+`H8` probó que cajas disjuntas en **cualquiera** de las dos sombras excluyen contacto, pero dejó
+abierto si `proj2` paga como poda sobre un parche real. `scripts/poda_spectre_z12.py` toma 12
+copias de `Tile(1,1)`: la copia `k` es el contorno girado `ζ₁₂^k` y trasladado `5·ζ₁₂^k`, con
+`k = 0…11`. El anillo de radio 5 es el primero sin contacto (radios 2, 3 y 4 sí tocan). Sobre sus
+**12 936** pares de aristas (66 parejas de baldosas × 196), la intersección exacta de segmentos en
+`Q(√3)²` con sólo `int` da **0 contactos**; `proj1` sola cierra **12 044** pares (93.10 %) y deja
+**892** falsos solapamientos; `proj1 || proj2` cierra **12 936** (100 %) y resuelve los **892**
+(100 %), con 0 sin resolver. `CONFIRMADA` según el criterio preregistrado: cierre doble estricto
+> 95 % y resolución del 100 % de los falsos de `proj1`. **Falsador ejecutado:** `--verificar`
+recalcula y compara la evidencia byte a byte; dos corridas dan el mismo `sha256` y el script no
+usa reloj, red ni `float`. Límite escrito: mide una familia determinista, no demuestra que `proj2`
+cierre todo parche, y **no** cierra `H7`.
+
 **H6 — el piso de 2 133 productos (probabilidad media, valor bajo).** Quedan 2 133 `properCross`
 tras la poda por arista. Un barrido por caja ordenada podría bajar ese número, pero el techo es el
 `P1_Podado` de 88.1 s y el corpus ya compila en 41 s de pared. **Falsador:** si la poda adicional no

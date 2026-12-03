@@ -802,3 +802,26 @@ entero común, **no** «interiores disjuntos» —`pairOK_sound` sigue abierto y
 Lo que `H8` compra es que el retículo de 12 pliegues ya tiene su propio certificado de contorno y
 su motor reproducible; lo que no compra es el puente semántico de `H7`, que sigue siendo la deuda
 nombrada.
+
+## 21. `H9` ejecutada y `CONFIRMADA`: poda bi-sombra sobre 12 copias quirales del Spectre
+
+`H8` dejó probado que la sombra doble nunca esconde un contacto; faltaba medir si además **poda**
+sobre un parche real. `scripts/poda_spectre_z12.py` toma 12 copias de `Tile(1,1)`: la copia `k`
+es el contorno girado `ζ₁₂^k` y trasladado `5·ζ₁₂^k`, con `k = 0…11`. El anillo de radio 5 es el
+primero que deja las 12 copias sin contacto; los radios 2, 3 y 4 sí producen toques.
+
+Sobre las 66 parejas de baldosas se deciden sus **12 936** pares de aristas con intersección
+exacta de segmentos en `Q(√3)²`, representada con enteros doblados y sin un solo `float`. El
+recuento es: **0 contactos**; `proj1 (a,b,c,d) = (a,c)` sola cierra **12 044** pares (93.10 %) y
+deja **892** falsos solapamientos; `proj1 || proj2` con `proj2 (a,b,c,d) = (b,d)` cierra
+**12 936** pares (100 %) y resuelve los **892** falsos (100 %), con **0 sin resolver**.
+
+El criterio estaba escrito antes de correr: `CONFIRMADA` si el cierre doble es estrictamente mayor
+que 95/100 de los pares disjuntos **y** resuelve el 100/100 de los falsos solapamientos de `proj1`.
+Se cumple con margen. La evidencia vive en `EVIDENCIA_PODA_SPECTRE_Z12.json` y es determinista:
+`--verificar` recalcula y compara byte a byte (`sha256 a113efa2…`), sin reloj, red ni `float`.
+
+Lo que `H9` compra es una medición reproducible de que `proj2` no es decorativa: rescata el 6.90 %
+de pares que una sola sombra no puede cerrar. Lo que **no** compra: es una familia determinista,
+no una prueba de que `proj2` cierre todo parche, y no cierra `H7` ni el puente semántico
+`pairOK_sound`.

@@ -71,9 +71,9 @@
    "sha256": "4c0cd21fef3887388200ac589cd79239a5dc161aa52c65929afae3c1a5db48d3"
   },
   "scripts/estado.py": {
-   "bytes": 8696,
-   "lineas": 230,
-   "sha256": "49931761ec96abb20f95d48afdedc3433dc5936c01639ca405f3e4457b257f50"
+   "bytes": 8766,
+   "lineas": 231,
+   "sha256": "b9d1615530c3bc2de2a1f47bef25c4f903173933e43226bfbcd2d0e9f0240114"
   },
   "scripts/generar_p0_hat.py": {
    "bytes": 9665,
@@ -124,6 +124,11 @@
    "bytes": 6839,
    "lineas": 176,
    "sha256": "4c574464041485fbd6aa05c1fde94ad9ed9f61a317669b2eaf37300c8157c7ca"
+  },
+  "scripts/poda_spectre_z12.py": {
+   "bytes": 12721,
+   "lineas": 407,
+   "sha256": "b68642e8df8bf670077ff691f1cbd0d2633d30fd43a0259ab940b5a692f1a068"
   },
   "scripts/q3.py": {
    "bytes": 6701,

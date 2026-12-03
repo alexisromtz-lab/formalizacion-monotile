@@ -1,0 +1,55 @@
+{
+ "adjudicacion": "CONFIRMADA",
+ "contacto_exacto": {
+  "con_contacto": 0,
+  "disjuntos": 12936,
+  "método": "intersección cerrada de segmentos en Q(sqrt3)^2, solo int",
+  "pares": 12936
+ },
+ "criterio": {
+  "cierre_doble_mayor_que": [
+   95,
+   100
+  ],
+  "resolucion_falsos": [
+   1,
+   1
+  ],
+  "supera_95": true
+ },
+ "nota_metodo": "El anillo de radio 5 es el primero con las 12 copias sin contacto. La evidencia es determinista: no hay reloj, red ni float; dos corridas producen el mismo archivo byte a byte.",
+ "parche": {
+  "aristas_por_baldosa": 14,
+  "baldosas": 12,
+  "pares_de_aristas": 12936,
+  "radio": 5,
+  "rotaciones": "zeta^k, k=0..11",
+  "sha256_contorno": "1ab53f02983d8d1902b1999e49a8830f0cad1ae884b72a57f5eb4270edaffdd6",
+  "traslaciones": "5*zeta^k"
+ },
+ "pregunta": "¿La sombra doble (proj1, proj2) cierra los falsos solapamientos de proj1 sobre 12 copias quirales del Spectre, sin ocultar contactos reales?",
+ "sanity": {
+  "baldosas": 12,
+  "casos": 5,
+  "fallos": []
+ },
+ "sombra_doble": {
+  "cerrados": 12936,
+  "cierre_sobre_disjuntos": [
+   1,
+   1
+  ],
+  "resueltos_por_proj2": 892,
+  "sin_resolver": [],
+  "todos_los_falsos_resueltos": true
+ },
+ "sombra_proj1": {
+  "cerrados": 12044,
+  "cierre_sobre_disjuntos": [
+   3011,
+   3234
+  ],
+  "falsos_solapamientos": 892
+ },
+ "version": 1
+}
