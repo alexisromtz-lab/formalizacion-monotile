@@ -51,14 +51,14 @@
    "sha256": "fe6f02d7b72a74720cada4442aa7f30676a9393d761c143b77ebd5f68c3f5f34"
   },
   "FormalizacionMonotile/Spectre/ContactoZ12.lean": {
-   "bytes": 7885,
-   "lineas": 195,
-   "sha256": "ce232726013cc78247c865cc753ba12565a5051fb7d21f374a87c1940036c57e"
+   "bytes": 17234,
+   "lineas": 401,
+   "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 19882,
+   "bytes": 20899,
    "lineas": 1,
-   "sha256": "45b9b02813d3c2b8067ee6e7834d4d5ba9915c984e7be825f16e83a15642a2d8"
+   "sha256": "330d9bb9c6d7ea56b9a6ec8ab16648e2f517f9d9bf9b1d362d80b8793b3d3a98"
   },
   "scripts/certificado_p1.py": {
    "bytes": 12040,
@@ -96,9 +96,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 13715,
-   "lineas": 392,
-   "sha256": "422059480740304ded6abb4ddcf66e66eb1971e10d2d4978cd9fcaf81456eb2e"
+   "bytes": 14835,
+   "lineas": 414,
+   "sha256": "d9152f2d820346210aa2f0e4f76ecc0563e3fabe3dc0dac6dfdf3721d08ae98a"
+  },
+  "scripts/kernel_separacion_exacta.py": {
+   "bytes": 15173,
+   "lineas": 459,
+   "sha256": "f19574578edcc72c0c998beafb4fcc9d50f797021ce6916c19b1ed447d499fc8"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,

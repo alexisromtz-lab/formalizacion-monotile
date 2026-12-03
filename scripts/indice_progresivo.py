@@ -45,6 +45,10 @@ AXIOMAS = {
         "ContactoZ12.no_contact_of_edgeDisj",
         "ContactoZ12.aristas_horizontales_separadas",
         "ContactoZ12.aristas_verticales_separadas",
+        "ContactoZ12.proj_injective",
+        "ContactoZ12.no_contact_of_either_shadow_boxDisj",
+        "ContactoZ12.spectre_contorno_simple",
+        "ContactoZ12.spectre_par_sin_contacto",
     ],
     "FormalizacionMonotile/Hat/P0.lean": [
         "HatP0.patch_disjoint",

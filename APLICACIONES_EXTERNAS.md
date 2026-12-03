@@ -1,0 +1,138 @@
+# Aplicaciones externas del kernel exacto
+
+Este árbol nació para certificar un parche de 77 sombreros. Al cerrar `H8` quedaron dos piezas
+que sirven **fuera** del problema original, y este documento las describe sin adornos: qué se
+entrega, qué se mide, qué **no** se promete y cómo se reproduce cada cifra.
+
+Ninguna de las dos exige confiar en quien las escribió: la primera se audita con `sha256` y la
+segunda con aritmética entera que cualquiera puede repetir.
+
+---
+
+## A. Gate de CI para certificados Lean 4: el recibo Merkle
+
+**Problema.** Un repositorio Lean 4 que crece acumula teoremas con axiomas distintos. Revisar a
+mano «¿este módulo sigue limpio?» no escala, y un `#print axioms` copiado a un README envejece a
+la semana. Lo que falta es un artefacto pequeño, determinista y verificable que diga *qué contiene
+el árbol y con qué axiomas se demuestra*, sin recompilar para leerlo.
+
+**Entrega.** `scripts/indice_progresivo.py` emite dos artefactos:
+
+| artefacto | contenido | tamaño |
+|---|---|---|
+| `INDICE_PROGRESIVO.json` | por módulo: bytes, líneas, `sha256[:16]`, declaraciones públicas, `import`s y `#print axioms` exactos | ~18 KB |
+| `--recibo-merkle` | una hoja `sha256` por módulo (ruta + `sha256` + teoremas/axiomas), la lista plana de teoremas con `limpio: true/false` y la `raiz_merkle` | ~8 KB |
+
+Cifras del cierre de `H8` (medidas, no estimadas):
+
+* **12 módulos** `.lean`, **12 hojas** Merkle, **27 teoremas** con axiomas preguntados a Lean.
+* Raíz Merkle: `12a8e69aaf75ce2bb8c373dc1865e1baecb73553a12ed55e2b6aa922dc8fc8b5`.
+* Axiomas permitidos declarados: `propext`, `Quot.sound`, `Classical.choice`.
+* Único teorema fuera de esa lista: `HatP0.patch_disjoint`, el `native_decide` de P0 que ya era
+  deuda declarada. **No** hay axioma nuevo introducido por `H5` ni por `H8`.
+* Dos emisiones seguidas son **byte a byte iguales**: no hay timestamps ni orden de `dict` en el
+  hash. La raíz no depende del commit (las hojas sólo mezclan ruta, `sha256` y axiomas), así que
+  se puede anclar en otra cadena sin que el simple avance del repositorio la invalide.
+
+**Uso como gate.** El paso de CI es una comparación, no una compilación:
+
+```bash
+python3 scripts/indice_progresivo.py --verificar   # RC 0 si fuentes y axiomas no envejecieron
+python3 scripts/indice_progresivo.py --recibo-merkle --recibo-salida recibo.json
+```
+
+`--verificar` recalcula el índice desde las fuentes y lo compara con el sellado; si un `.lean`
+cambió sin re-emitir, o si un teorema ganó un axioma, el RC es distinto de cero. El recibo se
+publica como artefacto del build: un tercero comprueba la raíz sin tener Lean instalado y sin
+red.
+
+**Qué compra el cliente.** Un gate que falla por *contenido* (axioma nuevo, módulo cambiado), no
+por *tiempo de build*; y un recibo que se puede firmar o anclar fuera del repositorio. El coste de
+mantenerlo es el de un generador de ~400 líneas, no el de una suite de tests.
+
+---
+
+## B. Verificador geométrico sin ε para nesting textil y CAD
+
+**Problema.** Los motores de nesting y los CAD trabajan con tolerancias (`ε`) porque comparan
+puntos flotantes. Una tolerancia resuelve el ruido de la máquina y a la vez **introduce** el
+error que dice evitar: dos piezas que se tocan dentro de `ε` se declaran separadas, y el fallo
+aparece en la cutter o en el render, no en el test. Cambiar `ε` mueve el fallo; no lo elimina.
+
+**Entrega.** `scripts/kernel_separacion_exacta.py`: stdlib pura, sin Lean, sin red, sin `float`
+en la geometría. Modela el retículo de 12 pliegues `ℤ[ζ₁₂]` con cuatro enteros
+(`a + bζ + cζ² + dζ³`) y decide separación con **dos sombras enteras**:
+
+* `proj(a,b,c,d) = (a, c)` y `proj2(a,b,c,d) = (b, d)`;
+* `edgeDisjEither` poda una pareja de aristas si sus cajas se separan de forma estricta en
+  **cualquiera** de las dos sombras;
+* `proj_injective` (probado en Lean, `[propext]`) garantiza que las dos sombras juntas no
+  colapsan puntos distintos del retículo.
+
+La lógica es espejo de `FormalizacionMonotile/Spectre/ContactoZ12.lean`, que certifica con
+`omega` y sin `sorry` que **cajas disjuntas en alguna sombra ⇒ ningún punto entero pertenece a
+ambos segmentos** (`no_contact_of_either_shadow_boxDisj`, `[propext, Quot.sound]`). El motor
+Python no re-demuestra el teorema: reproduce la decisión y verifica **paridad** contra los casos
+del módulo Lean.
+
+**Cifras medidas.**
+
+| medida | valor | fuente |
+|---|---|---|
+| poda por caja de arista en el parche real | **40 624 / 42 757 = 95.01 %** productos cerrados | `EVIDENCIA_PODA_ARISTA.json` |
+| CPU del parche completo → podado | **149.9 s → 88.1 s = 1.70×** (2 repeticiones, ABBA) | `EVIDENCIA_PODA_ARISTA.json` |
+| poda del motor sobre 4 900 parejas sintéticas | **4 648 = 94.85 %** | `--benchmark` |
+| coste frente al decisor completo en esas parejas | **2.4–2.8×** (5 corridas) | `--benchmark` |
+| error de redondeo | **0** (todo `int`; porcentajes y cocientes en `Fraction`) | `--benchmark` |
+| contorno del Spectre | 14 vértices, **77** parejas no adyacentes sin contacto | `--self-test` |
+| par Spectre / copia girada 30° + traslación | **196** parejas sin contacto | `--self-test` |
+| paridad `onSegZ` contra pertenencia racional | **1 679 616** casos | `--self-test` |
+
+El benchmark usa cinco familias del contorno (original, copia girada 30° y tres traslaciones
+enteras) para que la poda vea cajas que a veces se solapan; no es una malla arbitraria. Las
+2.4–2.8× son el cociente entre decidir todas las parejas con `properCross` y decidir primero la
+caja, calculada **en la misma corrida**. La cifra de 1.70× es la del parche Lean real, no la del
+juguete: por eso se citan las dos, cada una con su fuente.
+
+**Qué compra el cliente.** Un prefiltro que descarta el ~95 % de parejas con enteros y sin `ε`,
+antes de tocar el decisor caro; y, cuando la poda no basta, un certificado Lean del lema que la
+justifica. El motor se puede incrustar en un pipeline de Python sin dependencias; el certificado
+queda como anexo auditable.
+
+**Qué NO promete.** No decide «interiores disjuntos»: decide separación de cajas y ausencia de
+punto entero común en los segmentos. La implicación completa sigue siendo el hueco `pairOK_sound`
+(§18 del README), y `boxDisj` es estricto, así que un contacto colineal degenerado **no** se poda.
+Un integrador que necesite el decisor semántico completo debe añadir el test exacto de contacto
+colineal; el falsificador de ese hueco está en `scripts/contraejemplo_pairOK.py`.
+
+---
+
+## Cómo reproducir
+
+```bash
+# motor: paridad con Lean y benchmark, sin instalar Lean
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --self-test
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --benchmark
+
+# recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
+export PATH="$HOME/.elan/bin:$PATH"
+python3 scripts/indice_progresivo.py --verificar
+python3 scripts/indice_progresivo.py --recibo-merkle
+```
+
+El `--self-test` tarda ~17 s y cubre 1 680 869 casos; el `--benchmark` es determinista en sus
+conteos (la raíz no cambia), aunque los milisegundos dependen de la máquina, por eso el cociente
+se calcula dentro de la misma corrida.
+
+---
+
+## Resumen en una tabla
+
+| oferta | quién la usa | qué se lleva | cifra que la sostiene |
+|---|---|---|---|
+| **A. Gate Merkle Lean 4** | equipos con CI de Lean 4 | índice + recibo determinista, RC por contenido | 12 módulos, 27 teoremas, raíz `12a8e69a…`, 0 axiomas nuevos |
+| **B. Verificador sin ε** | nesting textil, CAD, prensa de corte | prefiltro entero de separación en `ℤ[ζ₁₂]` | 95.01 % en el parche real, 1.70× CPU; 94.85 % y 2.4–2.8× en benchmark; 0 error de redondeo |
+
+Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
+nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el
+producto, no un detalle de presentación.

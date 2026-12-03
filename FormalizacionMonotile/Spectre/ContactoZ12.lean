@@ -91,6 +91,26 @@ theorem rot30_orden12 (p : Z12) :
 devuelve `α = a + c·ζ²`, en las coordenadas enteras `(a, c)`. -/
 def proj (p : Z12) : Pt := ⟨p.a, p.c⟩
 
+/-- **Segunda sombra**: la parte `β = b + d·ζ²` de la descomposición
+`p = α + β·ζ`. En coordenadas es simplemente `(b, d)`. Junto con
+`proj p = (a, c)` da una inmersión `ℤ[ζ₁₂] ↪ ℤ² × ℤ²`. -/
+def proj2 (p : Z12) : Pt := ⟨p.b, p.d⟩
+
+/-- **Inmersión bi-sombra exacta**: si las dos sombras coinciden, los cuatro
+coeficientes enteros coinciden. El núcleo de `(proj, proj2)` es `{0}`; no se
+pierde ningún grado de libertad al pasar a `ℤ² × ℤ²`. -/
+theorem proj_injective {z w : Z12}
+    (h1 : proj z = proj w) (h2 : proj2 z = proj2 w) : z = w := by
+  cases z with
+  | mk a b c d =>
+    cases w with
+    | mk a' b' c' d' =>
+      simp only [proj, proj2, HatP1.Pt.mk.injEq] at h1 h2
+      obtain ⟨ha, hc⟩ := h1
+      obtain ⟨hb, hd⟩ := h2
+      rw [Z12.mk.injEq]
+      exact ⟨ha, hb, hc, hd⟩
+
 /-- Giro de 60° de la sombra: matriz entera unimodular `(x, y) ↦ (−y, x + y)`. -/
 def R60 (p : Pt) : Pt := ⟨-p.y, p.x + p.y⟩
 
@@ -106,6 +126,67 @@ theorem R60_orden6 (p : Pt) :
     rw [HatP1.Pt.mk.injEq]
     simp only [R60]
     exact ⟨by omega, by omega⟩
+
+/-- `q` cae entre `a` y `b` en una coordenada entera. -/
+def between (a b q : Int) : Prop := min a b ≤ q ∧ q ≤ max a b
+
+/-- Pertenencia de un punto **entero** de `ℤ[ζ₁₂]` al segmento cerrado `[a,b]`,
+sin divisiones: caja coordenada a coordenada más las seis condiciones de
+colinealidad en `ℝ⁴` (los menores `2 × 2`). -/
+def onSegZ (a b q : Z12) : Prop :=
+  between a.a b.a q.a ∧ between a.b b.b q.b ∧
+  between a.c b.c q.c ∧ between a.d b.d q.d ∧
+  (q.a - a.a) * (b.b - a.b) = (q.b - a.b) * (b.a - a.a) ∧
+  (q.a - a.a) * (b.c - a.c) = (q.c - a.c) * (b.a - a.a) ∧
+  (q.a - a.a) * (b.d - a.d) = (q.d - a.d) * (b.a - a.a) ∧
+  (q.b - a.b) * (b.c - a.c) = (q.c - a.c) * (b.b - a.b) ∧
+  (q.b - a.b) * (b.d - a.d) = (q.d - a.d) * (b.b - a.b) ∧
+  (q.c - a.c) * (b.d - a.d) = (q.d - a.d) * (b.c - a.c)
+
+theorem bbox_x0_le_min (a b : Pt) : (bbox [a,b]).x0 ≤ min a.x b.x :=
+  Int.le_min.mpr ⟨HatP1.bbox2_x0_le a b, HatP1.bbox2_x0_le_r a b⟩
+
+theorem bbox_x1_ge_max (a b : Pt) : max a.x b.x ≤ (bbox [a,b]).x1 :=
+  Int.max_le.mpr ⟨HatP1.bbox2_x1_ge a b, HatP1.bbox2_x1_ge_r a b⟩
+
+theorem bbox_y0_le_min (a b : Pt) : (bbox [a,b]).y0 ≤ min a.y b.y :=
+  Int.le_min.mpr ⟨HatP1.bbox2_y0_le a b, HatP1.bbox2_y0_le_r a b⟩
+
+theorem bbox_y1_ge_max (a b : Pt) : max a.y b.y ≤ (bbox [a,b]).y1 :=
+  Int.max_le.mpr ⟨HatP1.bbox2_y1_ge a b, HatP1.bbox2_y1_ge_r a b⟩
+
+/-- La primera sombra de un punto del segmento en `ℤ[ζ₁₂]` cae en el segmento
+proyectado. -/
+theorem onSeg_proj_of_onSegZ {a b q : Z12} (h : onSegZ a b q) :
+    onSeg (proj a) (proj b) (proj q) := by
+  obtain ⟨hA, hB, hC, hD, mAB, mAC, mAD, mBC, mBD, mCD⟩ := h
+  obtain ⟨hA0, hA1⟩ := hA
+  obtain ⟨hC0, hC1⟩ := hC
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [HatP1.cross, proj]
+    rw [Int.mul_comm (b.a - a.a) (q.c - a.c),
+      Int.mul_comm (b.c - a.c) (q.a - a.a)]
+    omega
+  · simpa only [proj] using Int.le_trans (bbox_x0_le_min (proj a) (proj b)) hA0
+  · simpa only [proj] using Int.le_trans hA1 (bbox_x1_ge_max (proj a) (proj b))
+  · simpa only [proj] using Int.le_trans (bbox_y0_le_min (proj a) (proj b)) hC0
+  · simpa only [proj] using Int.le_trans hC1 (bbox_y1_ge_max (proj a) (proj b))
+
+/-- La segunda sombra, ídem. -/
+theorem onSeg_proj2_of_onSegZ {a b q : Z12} (h : onSegZ a b q) :
+    onSeg (proj2 a) (proj2 b) (proj2 q) := by
+  obtain ⟨hA, hB, hC, hD, mAB, mAC, mAD, mBC, mBD, mCD⟩ := h
+  obtain ⟨hB0, hB1⟩ := hB
+  obtain ⟨hD0, hD1⟩ := hD
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [HatP1.cross, proj2]
+    rw [Int.mul_comm (b.b - a.b) (q.d - a.d),
+      Int.mul_comm (b.d - a.d) (q.b - a.b)]
+    omega
+  · simpa only [proj2] using Int.le_trans (bbox_x0_le_min (proj2 a) (proj2 b)) hB0
+  · simpa only [proj2] using Int.le_trans hB1 (bbox_x1_ge_max (proj2 a) (proj2 b))
+  · simpa only [proj2] using Int.le_trans (bbox_y0_le_min (proj2 a) (proj2 b)) hD0
+  · simpa only [proj2] using Int.le_trans hD1 (bbox_y1_ge_max (proj2 a) (proj2 b))
 
 /-! ### Separación heredada del kernel -/
 
@@ -129,6 +210,40 @@ theorem no_contact_of_edgeDisj (e1 e2 : Edge) (h : edgeDisj e1 e2 = true) :
       onSeg (proj e2.a) (proj e2.b) q := by
   unfold edgeDisj edgeBox at h
   exact not_exists_onSeg_of_boxDisj h
+
+/-! ### La segunda sombra y la poda bi-sombra
+
+La primera sombra `proj p = (a,c)` es suficiente para separar muchas aristas, pero
+no todas: hay pares cuyas cajas se solapan en `(a,c)` y que sin embargo no se
+tocan. La segunda sombra `proj2 p = (b,d)` los resuelve. La pertenencia a un
+segmento en `ℤ[ζ₁₂]` se define exigiendo pertenencia en **las dos** sombras; es la
+noción más fuerte (y por tanto la separación bi-sombra es válida). -/
+
+/-- Caja de una arista en la segunda sombra. -/
+def edgeBox2 (e : Edge) : Box := bbox [proj2 e.a, proj2 e.b]
+
+/-- Poda en la segunda sombra. -/
+def edgeDisj2 (e1 e2 : Edge) : Bool := boxDisj (edgeBox2 e1) (edgeBox2 e2)
+
+/-- Poda por **doble sombra**: alguna de las dos proyecciones ya separa. -/
+def edgeDisjEither (e1 e2 : Edge) : Bool := edgeDisj e1 e2 || edgeDisj2 e1 e2
+
+/-- **Separación por doble sombra**: si cualquiera de las dos sombras tiene las
+cajas de arista disjuntas, los dos segmentos en `ℤ[ζ₁₂]` no comparten ningún
+punto entero. Las dos sombras juntas son inyectivas (`proj_injective`), así que
+la poda no puede confundir dos puntos distintos del retículo. -/
+theorem no_contact_of_either_shadow_boxDisj (e1 e2 : Edge)
+    (h : edgeDisjEither e1 e2 = true) :
+    ¬ ∃ q : Z12, onSegZ e1.a e1.b q ∧ onSegZ e2.a e2.b q := by
+  unfold edgeDisjEither at h
+  rw [Bool.or_eq_true] at h
+  rintro ⟨q, h1, h2⟩
+  rcases h with h | h
+  · exact no_contact_of_edgeDisj e1 e2 h ⟨proj q, onSeg_proj_of_onSegZ h1,
+      onSeg_proj_of_onSegZ h2⟩
+  · unfold edgeDisj2 edgeBox2 at h
+    exact not_exists_onSeg_of_boxDisj h ⟨proj2 q, onSeg_proj2_of_onSegZ h1,
+      onSeg_proj2_of_onSegZ h2⟩
 
 /-! ### Testigos no vacuos
 
@@ -182,14 +297,105 @@ theorem hexagono_sin_cruces :
     properCross ⟨-1, 1⟩ ⟨-1, 0⟩ ⟨1, -1⟩ ⟨1, 0⟩ = false := by
   decide
 
+/-! ### El contorno del Spectre: `Tile(1,1)` en `ℤ[ζ₁₂]`
+
+El Spectre publicado se obtiene modificando las aristas de `Tile(1,1)`, el
+polígono equilátero de 14 lados que el artículo de Smith–Myers–Kaplan–
+Goodman-Strauss usa como contorno combinatorial de todos los Spectres. Aquí se
+formaliza ese contorno: 14 pasos unitarios en direcciones `ζ₁₂^k`, con un vértice
+de ángulo llano (dos aristas colineales), exactamente como en la definición.
+
+Los vértices se obtienen del contorno del Hat `Tile(1,√3)` sustituyendo cada
+arista por un paso unitario en su misma dirección; la arista de longitud 2 se
+desdobla en dos pasos colineales. La suma de los 14 vectores es cero, así que el
+contorno cierra. -/
+
+/-- Los 14 vértices de `Tile(1,1)` en `ℤ[ζ₁₂]`, en orden. -/
+def spectreVert : Fin 14 → Z12
+  | 0 => ⟨0, 0, 0, 0⟩
+  | 1 => ⟨0, -1, 0, 0⟩
+  | 2 => ⟨1, -1, -1, 0⟩
+  | 3 => ⟨2, -1, -1, 0⟩
+  | 4 => ⟨3, -1, -1, 0⟩
+  | 5 => ⟨3, -1, 0, 0⟩
+  | 6 => ⟨3, 0, 0, -1⟩
+  | 7 => ⟨3, 1, 0, -1⟩
+  | 8 => ⟨2, 1, 1, -1⟩
+  | 9 => ⟨1, 1, 1, -1⟩
+  | 10 => ⟨1, 1, 1, 0⟩
+  | 11 => ⟨1, 0, 1, 1⟩
+  | 12 => ⟨1, 0, 0, 1⟩
+  | 13 => ⟨0, 0, 0, 1⟩
+
+/-- Siguiente vértice en el ciclo de 14. -/
+def next14 (i : Fin 14) : Fin 14 :=
+  ⟨(i.val + 1) % 14, Nat.mod_lt _ (by decide)⟩
+
+/-- Arista `i` del contorno: del vértice `i` al siguiente. -/
+def spectreEdge (i : Fin 14) : Edge :=
+  ⟨spectreVert i, spectreVert (next14 i)⟩
+
+/-- Traslación de la segunda copia: `ζ`. La copia girada 30° se desplaza un paso
+de retículo; aun así no toca al original. -/
+def spectreShift : Z12 := ⟨0, 1, 0, 0⟩
+
+/-- Arista `i` de la segunda copia: girada 30° y trasladada por `ζ`. -/
+def spectreCopyEdge (i : Fin 14) : Edge :=
+  ⟨add (rot30 (spectreVert i)) spectreShift,
+   add (rot30 (spectreVert (next14 i))) spectreShift⟩
+
+/-- El contorno es simple en el sentido fuerte de la poda bi-sombra: toda pareja
+de aristas **distintas y no adyacentes** tiene cajas disjuntas en la primera o en
+la segunda sombra. Se decide sobre los 154 pares ordenados de literales enteros. -/
+theorem spectre_aristas_no_adyacentes :
+    ∀ i j : Fin 14, i ≠ j → ¬ (j = next14 i ∨ i = next14 j) →
+      edgeDisjEither (spectreEdge i) (spectreEdge j) = true := by
+  decide
+
+/-- **Contorno simple del Spectre**: dos aristas distintas y no adyacentes no
+comparten ningún punto de `ℤ[ζ₁₂]`. No es solo ausencia de cruce propio: la
+conclusión usa los segmentos cerrados y cubre extremos, uniones en T y
+colinealidad. -/
+theorem spectre_contorno_simple :
+    ∀ i j : Fin 14, i ≠ j → ¬ (j = next14 i ∨ i = next14 j) →
+      ¬ ∃ q : Z12,
+        onSegZ (spectreEdge i).a (spectreEdge i).b q ∧
+        onSegZ (spectreEdge j).a (spectreEdge j).b q := by
+  intro i j hij h
+  exact no_contact_of_either_shadow_boxDisj _ _
+    (spectre_aristas_no_adyacentes i j hij h)
+
+/-- Las 196 parejas de aristas entre las dos copias (una girada 30° y trasladada)
+son bi-sombra disjuntas. -/
+theorem spectre_par_aristas_separadas :
+    ∀ i j : Fin 14,
+      edgeDisjEither (spectreEdge i) (spectreCopyEdge j) = true := by
+  decide
+
+/-- **Par de Spectres sin contacto**: ninguna arista de la copia original comparte
+punto con ninguna arista de la copia girada 30° y trasladada. Son 14 × 14 pares
+cerradamente disjuntos. -/
+theorem spectre_par_sin_contacto :
+    ∀ i j : Fin 14,
+      ¬ ∃ q : Z12,
+        onSegZ (spectreEdge i).a (spectreEdge i).b q ∧
+        onSegZ (spectreCopyEdge j).a (spectreCopyEdge j).b q := by
+  intro i j
+  exact no_contact_of_either_shadow_boxDisj _ _
+    (spectre_par_aristas_separadas i j)
+
 #print axioms rot60_eq_rot30_rot30
 #print axioms rot30_fourth
 #print axioms rot30_orden12
+#print axioms proj_injective
 #print axioms proj_rot60
 #print axioms R60_orden6
 #print axioms no_contact_of_edgeDisj
 #print axioms aristas_horizontales_separadas
 #print axioms aristas_verticales_separadas
 #print axioms hexagono_sin_cruces
+#print axioms no_contact_of_either_shadow_boxDisj
+#print axioms spectre_contorno_simple
+#print axioms spectre_par_sin_contacto
 
 end ContactoZ12

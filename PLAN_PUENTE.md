@@ -304,7 +304,7 @@ recompilar y sin escribir archivos salvo que se pida.
 
 ## 12. Hacia dónde hay probabilidad de avanzar (2026-12-03)
 
-Las tres deudas del corpus no tienen el mismo valor esperado. Se ordenan por *probabilidad de
+Las deudas del corpus no tienen el mismo valor esperado. Se ordenan por *probabilidad de
 cerrarse* × *lo que sirve fuera*, con el falsador escrito antes de gastar la corrida:
 
 **H5 — empaquetar la separación exacta en `ℤ²` como pieza autónoma (`CONFIRMADA`).**
@@ -317,6 +317,24 @@ previa y de otro `namespace`) y `HatP3.certificado` conserva sus axiomas. La por
 de 30° exacto, sombra hexagonal en `ℤ²` y dos teoremas de separación con testigos no vacuos
 (`aristas_horizontales_separadas`, `aristas_verticales_separadas`) en `[propext, Quot.sound]`,
 importando sólo `Geometria.SeparacionZ2`.
+
+**H8 — doble sombra entera en `ℤ[ζ₁₂]` y contorno del Spectre (`CONFIRMADA`).**
+`H5` dejó probado que una sola sombra basta para separar dos aristas, pero una sombra puede
+colapsar puntos distintos del retículo. `H8` añade la segunda proyección `proj2 (a,b,c,d) = (b,d)`
+y demuestra `proj_injective`: `(proj, proj2)` recupera el punto, con axiomas `[propext]`. Sobre
+`edgeDisjEither = edgeDisj || edgeDisj2`, `no_contact_of_either_shadow_boxDisj` prueba que cajas
+disjuntas en **cualquiera** de las dos sombras implican que ningún punto entero cae en ambos
+segmentos (`[propext, Quot.sound]`). `spectreVert` fija los **14 vértices** del Spectre en
+`ℤ[ζ₁₂]` sin trigonometría; `spectre_aristas_no_adyacentes` decide las **77** parejas no adyacentes
+(154 pares ordenados) y `spectre_contorno_simple` las levanta a segmentos cerrados
+(`[propext, Quot.sound]`), y `spectre_par_sin_contacto` cierra las **196** parejas entre el contorno
+y su copia girada 30° + traslación `ζ` (`[propext, Quot.sound]`). **Falsador ejecutado:** el motor
+`scripts/kernel_separacion_exacta.py` reproduce la decisión en stdlib pura y verifica paridad en
+1 680 869 casos (`--self-test`, RC 0), con 0 `float` en geometría; su `--benchmark` mide 94.85 %
+de poda y 2.4–2.8× sobre cinco familias del contorno, mientras el parche real conserva 95.01 % y
+1.70× (`EVIDENCIA_PODA_ARISTA.json`). La portabilidad comercial se documenta en
+`APLICACIONES_EXTERNAS.md` (gate Merkle y verificador sin `ε`). **No** cierra `pairOK_sound`: la
+separación de cajas no es la implicación de interiores disjuntos.
 
 **H6 — el piso de 2 133 productos (probabilidad media, valor bajo).** Quedan 2 133 `properCross`
 tras la poda por arista. Un barrido por caja ordenada podría bajar ese número, pero el techo es el

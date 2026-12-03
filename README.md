@@ -251,7 +251,9 @@ sombreros en vez de contornos de metatile.
 | `FormalizacionMonotile/Hat/P2_Potencias.lean` | álgebra `4×4` en representación funcional: `mm_assoc`, linealidad, iteración (§14) |
 | `FormalizacionMonotile/Hat/P2_Asintotico_K.lean` | **cierre de `H5`**: `totalHats_all_k (k : Nat) : 6^k ≤ totalHatsF k` (§16) |
 | `FormalizacionMonotile/Geometria/SeparacionZ2.lean` | **kernel geométrico autónomo** en `ℤ²`: `Pt`, `Box`, `bbox`, `onSeg`, `properCross`, `boxDisj` y la separación cerrada, sin importar `Hat/*` (§19) |
-| `FormalizacionMonotile/Spectre/ContactoZ12.lean` | el retículo de 12 pliegues `ℤ[ζ₁₂]`: giro de 30° exacto, sombra hexagonal en `ℤ²` y separación heredada sólo de `Geometria` (§19) |
+| `FormalizacionMonotile/Spectre/ContactoZ12.lean` | el retículo de 12 pliegues `ℤ[ζ₁₂]`: giro de 30° exacto, sombra hexagonal en `ℤ²`, doble sombra y contorno del Spectre sin contacto (§19, §20) |
+| `scripts/kernel_separacion_exacta.py` | **motor exportable**: misma decisión que `ContactoZ12` en stdlib pura, `--self-test` de paridad y `--benchmark` de la poda (§20) |
+| `APLICACIONES_EXTERNAS.md` | las dos ofertas comerciales medidas: gate Merkle para CI de Lean 4 y verificador geométrico sin `ε` (§20) |
 | `FormalizacionMonotile/Hat/P1_Poda_BBox.lean` | sonoridad de la poda por caja, como teoremas **citables** (`pairOK_of_boxDisj`, `pairOK_of_boxLits`, `pairOK_of_edges`, `pairOK_of_edges_pruned`); la geometría viene de `Geometria.SeparacionZ2` (§17, §19) |
 | `FormalizacionMonotile/Hat/P1_Podado.lean` | parche de 77 sombreros con las 2 673 parejas de caja disjunta cerradas por literal (§17) |
 | `scripts/generar_p1_podado.py` | **generador e instrumento**: emite el parche podado; `--verificar`, `--medir`, `--autopsia` (§17) |
@@ -762,3 +764,41 @@ Lean. `axiomas_fuera_de_permitidos` no se maquilla: hoy lista `HatP0.patch_disjo
 Que el kernel sea autónomo no cierra `pairOK_sound`: sigue siendo el hueco semántico de §18. Lo que
 `H5` compra es que ese hueco, y la separación que sí está probada, ya se pueden citar desde fuera
 del parche.
+
+## 20. `H8` ejecutada y `CONFIRMADA`: doble sombra en `ℤ[ζ₁₂]`, contorno del Spectre y motor exportable
+
+`H8` pedía decidir contacto en el retículo de 12 pliegues sin volver a `ℤ²` y sin Mathlib. La
+pieza que faltaba era una **segunda** proyección entera. `ContactoZ12.proj2 (a,b,c,d) = (b,d)`
+junto a `proj (a,b,c,d) = (a,c)`; `proj_injective` demuestra que el par `(proj, proj2)` recupera
+el punto, así que ninguna de las dos sombras puede confundir dos vértices distintos. Sobre esa
+base, `edgeDisjEither = edgeDisj || edgeDisj2` poda una pareja si **alguna** de las dos cajas se
+separa, y `no_contact_of_either_shadow_boxDisj` prueba que la poda no esconde contacto:
+cajas disjuntas en cualquiera de las sombras ⇒ ningún punto entero cae en ambos segmentos.
+Axiomas: `[propext, Quot.sound]`. `proj_injective` queda en `[propext]`.
+
+**Contorno y par medidos.** `spectreVert` fija los **14 vértices** del Spectre en `ℤ[ζ₁₂]`
+(coordenadas enteras, sin trigonometría). `spectre_aristas_no_adyacentes` decide las **77** parejas no adyacentes
+(154 pares ordenados) y `spectre_contorno_simple` las levanta a segmentos cerrados, con axiomas
+`[propext, Quot.sound]`; `spectre_par_sin_contacto` cierra las **196**
+parejas entre el contorno y su copia girada 30° más la traslación `ζ = (0,1,0,0)`, con
+`[propext, Quot.sound]`. El par no es decorativo: es el caso de uso de nesting —una pieza y su
+copia transformada— resuelto sin `ε`.
+
+**Motor exportable.** `scripts/kernel_separacion_exacta.py` replica esa decisión en stdlib pura,
+`int` exacto y cero `float` en la geometría. `--self-test` verifica **paridad** contra los casos
+del módulo Lean (1 680 869 casos, ~17 s, RC 0), incluida la pertenencia exacta `onSegZ` contra
+`Fraction` y la conclusión de no contacto sobre las parejas separadas. `--benchmark` mide la poda
+sobre cinco familias del contorno: **4 648 / 4 900 = 94.85 %** de parejas podadas y **2.4–2.8×**
+frente al decisor completo en cinco corridas, con **0 error de redondeo**. No es la cifra del
+parche real: allí la poda por arista cierra **40 624 / 42 757 = 95.01 %** y baja el CPU de
+**149.9 s a 88.1 s (1.70×)** (`EVIDENCIA_PODA_ARISTA.json`). Cada número se cita con su fuente.
+
+**Aplicaciones externas.** `APLICACIONES_EXTERNAS.md` traduce lo anterior a dos ofertas medidas:
+(A) el recibo Merkle determinista como gate de CI para un repositorio Lean 4 (12 módulos, 27
+teoremas, raíz `12a8e69a…`, ningún axioma nuevo); (B) el verificador geométrico sin `ε` para
+nesting textil y CAD, con la frontera escrita: decide separación de cajas y ausencia de punto
+entero común, **no** «interiores disjuntos» —`pairOK_sound` sigue abierto y con falsador.
+
+Lo que `H8` compra es que el retículo de 12 pliegues ya tiene su propio certificado de contorno y
+su motor reproducible; lo que no compra es el puente semántico de `H7`, que sigue siendo la deuda
+nombrada.
