@@ -1102,3 +1102,65 @@ recibos nuevos. El índice se reemite con **15 módulos / 39 teoremas** y `estad
 **Lo que no se afirma.** El encaje es el mejor de la ventana explorada, no un óptimo global. La
 holgura mide fronteras, no interiores de polígonos no convexos. El paquete certifica las cuatro
 cláusulas B2B, no una disjunción métrica de interiores.
+
+## 27. `H15`: la topología del layout de 77 fichas, certificada término a término
+
+H14 dejó el layout de 77 fichas con el encaje de la 57 por arista, 5 852 pares separados y una
+holgura exacta, pero ninguna de esas piezas decía **qué forma tiene** el layout. H15 construye el
+2-complejo celular en `ℤ[ζ₁₂]` y lo certifica en Lean, y lleva `(V, E, F, χ, componentes)` al
+paquete B2B con un flag que no toca ninguna salida anterior.
+
+**El complejo.** `scripts/generar_topologia_z12.py` decodifica cada layout a puntos enteros (escala
+26) y **subdivide toda arista original por los vértices que caen estrictamente dentro**. El layout
+no es edge-to-edge, así que sin subdividir `E` contaría tramos, no aristas:
+
+| layout | V | E | F | χ | frontera | ciclos | T-junctions |
+|---|---|---|---|---|---|---|---|
+| H14 (ficha 57 = `ref0`) | 526 | 603 | 77 | **0** | 167 | 157 + 10 | 38 |
+| H14 sin la ficha 57 | 519 | 594 | 76 | 1 | 163 | 163 | 37 |
+| H15 (ficha 57 = `rot6`) | 530 | 606 | 77 | **1** | 174 | 174 | 37 |
+
+Dos hallazgos que el recibo B2B no decía y ahora son teorema: el layout H14 **no es edge-to-edge**
+(38 vértices dentro de la arista de otra ficha) y **no es un disco**: `V + F = E`, `χ = 0`, con dos
+componentes de frontera (157 aristas exteriores y 10 del hueco de área sombra 16). Es un **anillo**.
+La reparación `rot6` sí da `χ = 1` con una sola frontera, pero sólo 1 contacto con la ficha 62; con
+`ref0` (4 aristas completas) el disco es imposible en esta familia. H15 no elige en silencio:
+certifica el anillo de H14 en `TopologiaH14` y el disco de `rot6` en `TopologiaH15`.
+
+**Qué certifica cada módulo** (mismo guion, `decide` sobre tablas literales): `V_eq`, `E_eq`,
+`F_eq`; `coords_nodup` (monotonía estricta, no `Nodup` cuadrático); `incidencias_histograma`;
+`incidencia_acotada` (toda arista 1 o 2); `euler` en forma `V + F = E + χ`; `frontera_exacta`;
+`ciclo1_simple`/`ciclo2_simple`/`ciclos_disjuntos` (o `ciclo2_vacio` si hay una sola frontera);
+`cadenas_conteo` (`Σ |∂f| = 77·13 + T`); `conexo` con árbol BFS explícito (`padre_hechos`);
+`dual_conexo`; `tj_sonoras`. Axiomas `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0
+`native_decide`. Compilan en **85 s** y **70 s** con `lake build` secuencial.
+
+**Coste del kernel, medido.** El primer diseño era inviable: `Nodup` sobre 526 `(Nat × Nat)` pasó de
+12 minutos y `List.range` ni siquiera reduce (`maxRecDepth`). `Topologia/Base.lean` aporta `iota`
+(recursión estructural), `crecientePP` + `nodup_of_crecientePP`, `cadena_de_padre` con niveles BFS,
+y `histograma` con sus lemas de concatenación: la tabla de incidencias se certifica **una vez** y
+después es una lectura. Las coordenadas se emiten en unidades de 26 y desplazadas a un marco no
+negativo (`MX`, `MY` en `Int`); `coordDe` las devuelve a `Pt`, así que `onSeg` sigue siendo la
+geometría exacta de `SeparacionZ2`.
+
+**El flag `--topologia`.** `verificar_geometria_b2b.py` e `ingestar_layout_b2b.py` añaden al recibo
+`{"V": 526, "E": 603, "F": 77, "chi": 0, "ciclos": [157, 10], "componentes": 1,
+"componentes_dual": 1, "componentes_frontera": 2, "frontera": 167, "t_junctions": 38}`. Tres
+garantías verificadas: sin el flag la salida es
+**byte a byte** la de `HEAD` (layout, `recibo_layout.json` y `DICTAMEN_GEOMETRICO.md`; `cmp`
+idéntico); dos corridas con el flag son idénticas; un byte mutado en el recibo da **RC 1**. El
+self-test gana `prueba_topologia`: disco (`V=6, E=7, F=2, χ=1`), anillo 3×3 sin centro
+(`V=16, E=24, F=8, χ=0`, ciclos `[12, 4]`), islas (`V=8, E=8, F=2, χ=2`), la identidad de Euler en
+cada caso, ausencia de la clave sin el flag, rechazo de vértice fuera de rejilla y mutación de 1
+byte: **15 grupos / 1 694 010 casos**, RC 0.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; índice reemitido con los cuatro módulos nuevos;
+`estado.py` resellado; los verificadores de H9–H14 y `generar_p1_h14_edge.py --verificar` siguen en
+RC 0; `LAYOUT_H15_77_Z12.json` da `SIN_COLISION` con 1 970 contactos.
+
+**Lo que no se afirma.** `χ` y el número de componentes son **invariantes combinatorios** del
+complejo subdividido que construimos, no un teorema de clasificación de superficies: «anillo» es la
+lectura de `(χ = 0, dos fronteras, 1-esqueleto y dual conexos)`, no `H₁ ≅ ℤ`. La subdivisión es
+nuestra; el complejo no es el pegado literal de las fichas. `conexo` es conectividad del
+1-esqueleto, no del espacio subyacente; `dual_conexo` usa adyacencia por arista compartida. Nada de
+esto decide si el layout es físicamente fabricable.

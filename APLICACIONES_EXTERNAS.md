@@ -323,6 +323,50 @@ certificado en Lean es el valor del entero de enrollamiento (`HatP1I.winding_sel
 
 ---
 
+## F. Auditoría topológica exacta de un layout
+
+H15 responde una pregunta anterior a cualquier métrica: **¿qué forma tiene el layout?** Un nesting
+que se entrega como lista de polígonos puede ser un disco, un anillo o varias islas, y hasta H14 el
+recibo no lo decía. `--topologia` añade al recibo un bloque de enteros calculado sobre el
+2-complejo **subdividido** (toda arista original se parte por los vértices que caen estrictamente
+dentro, porque el layout no es edge-to-edge):
+
+```json
+{"topologia": {"V": 526, "E": 603, "F": 77, "chi": 0, "ciclos": [157, 10],
+               "componentes": 1, "componentes_dual": 1,
+               "componentes_frontera": 2, "frontera": 167, "t_junctions": 38}}
+```
+
+Los dos layouts de referencia:
+
+| layout | V | E | F | χ | frontera | ciclos | T | lectura |
+|---|---|---|---|---|---|---|---|---|
+| H14 (57 = `ref0`) | 526 | 603 | 77 | 0 | 167 | 157 + 10 | 38 | anillo con hueco |
+| H14 sin la 57 | 519 | 594 | 76 | 1 | 163 | 163 | 37 | disco |
+| H15 (57 = `rot6`) | 530 | 606 | 77 | 1 | 174 | 174 | 37 | disco |
+
+El flag es **aditivo**: sin él, el payload, `recibo_layout.json` y `DICTAMEN_GEOMETRICO.md` son
+byte a byte los de H9–H14 (`cmp` idéntico contra `HEAD`), dos corridas con el flag son idénticas y
+un byte mutado en el recibo da RC 1. En Lean, `TopologiaH14` y `TopologiaH15` certifican cardinales,
+`euler` en forma `V + F = E + χ` (sin resta truncada), incidencia 1 o 2, frontera exacta, ciclos
+simples disjuntos, conectividad del 1-esqueleto por árbol BFS explícito, conectividad del dual y
+que cada T-junction es un vértice estrictamente dentro del segmento de una ficha. Axiomas
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `native_decide`.
+
+El self-test del kernel añade `prueba_topologia` con tres casos de verdad conocida —disco
+(`V=6, E=7, F=2, χ=1`), anillo 3×3 sin centro (`V=16, E=24, F=8, χ=0`, ciclos `[12, 4]`) e islas
+(`V=8, E=8, F=2, χ=2`)—, la identidad de Euler en cada uno, ausencia de la clave sin el flag,
+rechazo de un vértice fuera de rejilla y mutación de 1 byte con restauración.
+
+**Frontera de confianza.** `χ` y el número de componentes son invariantes **combinatorios** del
+complejo que construimos, no un teorema de clasificación de superficies: «anillo» es la lectura de
+`(χ = 0, dos fronteras, 1-esqueleto y dual conexos)`, no `H₁ ≅ ℤ`. La subdivisión es nuestra: el
+complejo no es el pegado literal de las fichas. `conexo` es conectividad del 1-esqueleto, no del
+espacio subyacente, y `dual_conexo` usa adyacencia por arista compartida. Nada de esto decide si el
+layout es físicamente fabricable.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -369,15 +413,25 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_p1_interiores.py --verifica
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --comparar-contra LAYOUT_H12_77_Z12.json
 
+# H15: topologia exacta del layout (complejo subdividido) y su certificado
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_topologia_z12.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_p1_h14_edge.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --topologia
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H15_77_Z12.json --caso h15-rot6-disco \
+    --topologia --salida-dir PAQUETE_B2B_H15
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~58 s y cubre 1 693 997 casos (14 grupos, incluidos los tres recibos de
-layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG, el paquete B2B de cuatro ficheros y
-holgura/diff con sus dos mutaciones); el `--benchmark` es determinista en sus conteos (la raíz no
+El `--self-test` tarda ~30 s y cubre 1 694 010 casos (15 grupos, incluidos los tres recibos de
+layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG, el paquete B2B de cuatro ficheros,
+holgura/diff con sus dos mutaciones y la topología exacta de disco, anillo e islas con su mutación);
+el `--benchmark` es determinista en sus conteos (la raíz no
 cambia), aunque los milisegundos dependen de la máquina, por eso el cociente se calcula dentro de la
 misma corrida.
 
@@ -396,6 +450,7 @@ misma corrida.
 | **B'''. Paquete B2B autónomo** | auditoría externa sin acceso al repositorio | recibo + verificador + dictamen + manifiesto, deterministas | 4 ficheros, 0 rutas absolutas, RC 1 a 1 byte |
 | **A'''. Entero de enrollamiento** | quien necesita el `Int`, no el `Bool`, en el kernel | `winding2Z12` + 77 enteros propios y 5 852 cruces nulos, probados | 67 `+1`, 10 `−1`, 5 852 `0`; `[propext, Classical.choice, Quot.sound]` |
 | **B''''. Holgura y diff de revisiones** | CAD/nesting que exige separación mínima y trazabilidad | veredicto de holgura en `Q(√3)` + recibo `b2b-comparacion-v1` autónomo | 3 veredictos, holgura 0 en contacto, v1→v2 `[57]`, `308√3` |
+| **B'''''. Topología exacta del layout** | CAD/nesting que necesita saber si el resultado es un disco, un anillo o islas | `(V, E, F, χ, componentes, ciclos, T)` sobre el complejo subdividido, aditivo al recibo | H14 anillo `χ=0` (157+10, 38 T) vs H15 disco `χ=1` (174, 37 T); 0 `sorry` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

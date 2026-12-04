@@ -863,3 +863,131 @@ optimalidad global. (2) `winding2Z12` certifica el entero, no la equivalencia co
 holgura es una distancia entre **fronteras**: no mide interiores de polígonos no convexos. (4) El
 paquete sigue certificando las cuatro cláusulas del esquema B2B, no una disjunción métrica de
 interiores.
+
+## 18. H15: la topología del layout de 77 fichas, certificada término a término (2026-12-04)
+
+H14 dejó dos cosas fuera: el encaje de la ficha 57 era un enunciado sobre 5 852 pares ordenados, no
+sobre un complejo, y el paquete B2B no decía nada sobre la forma del layout. H15 añade la pieza que
+faltaba —la geometría y la topología de H14 como **complejo celular exacto en `ℤ[ζ₁₂]`**— y la lleva
+al verificador con un flag que no toca ninguna salida anterior.
+
+### 18.1 `H15_1`: la ficha 57 encaja, en Lean
+
+`scripts/generar_p1_h14_edge.py` emite `FormalizacionMonotile/Hat/P1_H14_Edge.lean` (545 341 B,
+generado; `--verificar` lo regenera y compara byte a byte):
+
+| teorema | qué dice |
+|---|---|
+| `HatP1H14.winding_self_H14` | las 77 fichas del layout adoptado dan enrollamiento entero no nulo (66 con `+1`, 11 con `−1`) |
+| `HatP1H14.winding_disjoint_H14` | los 5 852 pares ordenados `i ≠ j` dan enrollamiento `0` |
+| `HatP1H14.separacion_H14` | los dos hechos anteriores, juntos |
+| `HatP1H14.aristas_57_62_cuatro` | la ficha 57 comparte **cuatro aristas completas** con la 62 (`arista_57_62_0..3`) |
+
+Axiomas `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `native_decide`; compila en 1 min
+28 s (`lake build` secuencial). El alcance sigue siendo el del entero: `winding = 0` **no** es «fuera» (faltan Jordan y
+simplicidad).
+
+### 18.2 `H15_2`: el complejo, y el hallazgo incómodo
+
+`scripts/generar_topologia_z12.py` decodifica cada layout a puntos enteros (escala 26) y **subdivide
+toda arista original por los vértices que caen estrictamente dentro**. El resultado es un 2-complejo
+celular con aristas de incidencia 1 (frontera) o 2 (interiores):
+
+| layout | V | E | F | χ | aristas de frontera | ciclos | T-junctions | 1-esqueleto | dual |
+|---|---|---|---|---|---|---|---|---|---|
+| H14 (ficha 57 = `ref0`) | 526 | 603 | 77 | **0** | 167 | 157 + 10 | 38 | conexo | conexo |
+| H14 sin la ficha 57 | 519 | 594 | 76 | 1 | 163 | 163 | 37 | conexo | conexo |
+| H15 (ficha 57 = `rot6`) | 530 | 606 | 77 | **1** | 174 | 174 | 37 | conexo | conexo |
+| H12 (referencia) | 532 | 607 | 77 | 2 | — | — | — | — | — |
+| `LAYOUT_LIMPIO_Z12` | 519 | 594 | 76 | 1 | — | — | — | — | — |
+
+Dos hechos que el recibo B2B no decía y ahora son teorema:
+
+1. **el layout H14 no es edge-to-edge**: 38 vértices caen estrictamente dentro de la arista de otra
+   ficha. Por eso el complejo se **subdivide**; sin subdividir, `E` no contaría aristas sino tramos.
+2. **el layout H14 no es un disco**: `V + F = E`, es decir `χ = 0`, y la frontera tiene **dos**
+   componentes (157 aristas exteriores y 10 del hueco de área sombra 16). Es un **anillo**.
+
+Y un compromiso de diseño que conviene dejar escrito: `rot6` (1 contacto con la ficha 62) da `χ = 1`
+con una sola frontera; `ref0` (4 aristas completas) da `χ = 0`. En esta familia **las cuatro aristas
+completas con `t62` y el disco son incompatibles**. H15 no elige en silencio: certifica el anillo
+`χ = 0` de H14 y el disco `χ = 1` de la reparación `rot6`, en dos módulos separados.
+
+Teoremas de cada módulo (mismo guion en `TopologiaH14` y `TopologiaH15`):
+
+| teorema | qué dice |
+|---|---|
+| `V_eq`, `E_eq`, `F_eq` | los cardinales, por `decide` |
+| `coords_nodup` | las `V` coordenadas son dos a dos distintas (vía monotonía estricta, no `Nodup`) |
+| `incidencias_histograma` | la tabla de incidencias es el histograma de las aristas de cara |
+| `incidencia_acotada` | toda arista tiene incidencia 1 o 2 |
+| `euler` | `V + F = E + χ`, en forma sin resta truncada |
+| `frontera_exacta` | la frontera marcada por los ciclos es exactamente la de incidencia 1 |
+| `ciclo1_simple`, `ciclo2_simple`, `ciclos_disjuntos` | cada componente de frontera es un ciclo simple cerrado, y no se tocan (con una sola componente, `ciclo2_vacio`) |
+| `cadenas_conteo` | `Σ |∂f| = 77·13 + T` (H14: 1 039 = 1 001 + 38) |
+| `conexo` | el 1-esqueleto es conexo, con un árbol BFS explícito y testigo de arista por vértice |
+| `dual_conexo` | el grafo dual por aristas compartidas es conexo |
+| `tj_sonoras` | cada T-junction es un vértice estrictamente dentro del segmento original de una ficha |
+
+**Coste del kernel, medido.** El primer diseño era inviable: `coords.Nodup` sobre 526 puntos superó
+los 12 minutos y `List.range` ni siquiera reduce (agota `maxRecDepth` a 526 elementos). El módulo
+final evita las tres trampas con infraestructura reutilizable en `Topologia/Base.lean`:
+
+* `iota n k` (recursión estructural) en lugar de `List.range`;
+* `crecientePP` (una pasada de comparaciones consecutivas) más el lema
+  `nodup_of_crecientePP` en lugar de un `decide` cuadrático de `Nodup`;
+* conectividad del 1-esqueleto con un **árbol BFS explícito** que guarda `padre`, `nivel` y
+  `aristaPadre`, certificado por `cadena_de_padre` (niveles estrictamente decrecientes). Las
+  coordenadas se conservan ordenadas porque `coords_nodup` se apoya en `nodup_of_crecientePP`; por
+  eso no se renumeran los vértices y `cadena_de_padre_lt` queda disponible pero sin usar. La
+  renumeración BFS se evaluó y se descartó: con el orden de coordenadas `par i < i` es falso;
+* la tabla de incidencias se certifica **una vez** con una identidad de histograma
+  (`incidencias_histograma`) y después es una lectura; las propiedades universales sobre aristas se
+  enuncian con `List.zip` sobre las tablas literales.
+
+Las coordenadas se emiten en unidades de 26 y desplazadas a un marco no negativo (`MX`, `MY` en
+`Int`); `coordDe` las devuelve a `Pt`, así que `onSeg` sigue siendo la geometría exacta de
+`SeparacionZ2`.
+
+### 18.3 `H15_3`: el flag `--topologia` en el paquete B2B
+
+`verificar_geometria_b2b.py` y `ingestar_layout_b2b.py` aceptan `--topologia`. Añaden al recibo un
+bloque con enteros:
+
+```json
+{"topologia": {"V": 526, "E": 603, "F": 77, "chi": 0, "ciclos": [157, 10],
+               "componentes": 1, "componentes_dual": 1,
+               "componentes_frontera": 2, "frontera": 167, "t_junctions": 38}}
+```
+
+Tres garantías verificadas:
+
+1. **sin el flag, la salida es byte a byte la anterior**: `cmp` contra la versión de `HEAD` sobre
+   `LAYOUT_H14_77_Z12.json` da idéntico, y el `recibo_layout.json` y el `DICTAMEN_GEOMETRICO.md`
+   del paquete también;
+2. **dos corridas con el flag son idénticas** (no hay reloj ni orden de `dict` en el hash);
+3. **un byte mutado en el recibo da RC 1** (`sha256 no coincide con el contenido`).
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --topologia
+python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b --entrada LAYOUT_H15_77_Z12.json \
+    --caso h15-rot6-disco --topologia --salida-dir PAQUETE_B2B_H15
+```
+
+El self-test del kernel gana `prueba_topologia`: disco (dominó `V=6, E=7, F=2, χ=1`), anillo 3×3 sin
+centro (`V=16, E=24, F=8, χ=0`, ciclos `[12, 4]`), islas (`V=8, E=8, F=2, χ=2`), la identidad
+`V − E + F = χ` en cada caso, ausencia de la clave sin el flag, rechazo de un vértice fuera de
+rejilla y mutación de 1 byte con restauración.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py` reemitido con los módulos nuevos;
+`estado.py` resellado; `kernel_separacion_exacta.py --self-test` RC 0 con los grupos anteriores
+intactos.
+
+**Lo que no se afirma.** (1) `χ` y el número de componentes de frontera son **invariantes
+combinatorios** del complejo subdividido que construimos, no un teorema de clasificación de
+superficies: «anillo» es la lectura de `(χ = 0, dos fronteras, 1-esqueleto y dual conexos)`, no
+`H₁ ≅ ℤ`. (2) La subdivisión es nuestra: el layout no es edge-to-edge y el complejo no es el pegado
+literal de las fichas. (3) `conexo` es conectividad del 1-esqueleto, no del espacio subyacente.
+(4) `dual_conexo` usa adyacencia por arista compartida, no por vecindad de interiores. (5) Nada de
+esto decide si el layout es físicamente fabricable: certifica su combinatoria y su geometría de
+vértices, no huecos interiores ni espesores.

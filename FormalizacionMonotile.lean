@@ -12,3 +12,7 @@ import FormalizacionMonotile.Hat.P1_Podado
 import FormalizacionMonotile.Hat.P1_Exacto
 import FormalizacionMonotile.Hat.P1_Reparado
 import FormalizacionMonotile.Hat.P1_Interiores
+import FormalizacionMonotile.Hat.P1_H14_Edge
+import FormalizacionMonotile.Topologia.Base
+import FormalizacionMonotile.Topologia.TopologiaH14
+import FormalizacionMonotile.Topologia.TopologiaH15

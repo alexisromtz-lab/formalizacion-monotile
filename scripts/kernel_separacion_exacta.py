@@ -1122,6 +1122,135 @@ def prueba_holgura_y_comparacion():
     return casos
 
 
+def _z12(X, Y):
+    """Punto entero de la rejilla afin -> vertice `[a, 0, c, 0]` de Z[zeta12].
+
+    La rejilla de la topologia es `(a, c) -> (2a + c, c)`. La inversa exige
+    `X - Y` par: `c = Y`, `a = (X - Y) / 2`. Asi los fixtures se escriben en
+    coordenadas de rejilla (donde se ve el complejo) sin perder exactitud.
+    """
+    if (X - Y) % 2 != 0:
+        raise ValueError(f"({X}, {Y}) no es imagen de un vertice Z[zeta12]")
+    return [(X - Y) // 2, 0, Y, 0]
+
+
+def _celda(i, j):
+    """Celda unidad `[2i+1, 2i+3] x [2j+1, 2j+3]` de la rejilla, en Z[zeta12]."""
+    x, y = 2 * i + 1, 2 * j + 1
+    return [_z12(x, y), _z12(x + 2, y), _z12(x + 2, y + 2), _z12(x, y + 2)]
+
+
+def prueba_topologia():
+    """Topologia exacta del 2-complejo subdividido (`--topologia`).
+
+    Tres fixtures disenados en la rejilla afin de la topologia, con invariantes
+    contables a mano:
+
+    * disco: dos celdas contiguas -> `V=6, E=7, F=2, chi=1`, una frontera de
+      6 aristas;
+    * anillo: las 8 celdas de una rejilla 3x3 sin la central -> `V=16, E=24,
+      F=8, chi=0`, dos fronteras de 12 y 4 aristas;
+    * islas: dos celdas separadas -> `V=8, E=8, F=2, chi=2`, dos componentes.
+
+    Ademas: sin el flag el payload no lleva `topologia` (compatibilidad byte a
+    byte), un vertice fuera de la rejilla se rechaza, y un recibo topologico
+    sella, verifica y rechaza una mutacion de 1 byte.
+    """
+    V = _verificador()
+    escala = 1
+    disco = [_celda(0, 0), _celda(1, 0)]
+    anillo = [_celda(i, j) for i in range(3) for j in range(3)
+              if (i, j) != (1, 1)]
+    islas = [_celda(0, 0), _celda(5, 0)]
+    casos = 0
+
+    d = V.calcular(disco, escala, "disco", None, None, True)
+    tp = d["topologia"]
+    _check((tp["V"], tp["E"], tp["F"], tp["chi"]) == (6, 7, 2, 1), "topologia",
+           f"disco: V={tp['V']} E={tp['E']} F={tp['F']} chi={tp['chi']}")
+    _check(tp["componentes"] == 1 and tp["componentes_frontera"] == 1
+           and tp["frontera"] == 6 and tp["ciclos"] == [6]
+           and tp["componentes_dual"] == 1 and tp["t_junctions"] == 0,
+           "topologia", f"disco: {tp}")
+    casos += 2
+
+    d = V.calcular(anillo, escala, "anillo", None, None, True)
+    tp = d["topologia"]
+    _check((tp["V"], tp["E"], tp["F"], tp["chi"]) == (16, 24, 8, 0), "topologia",
+           f"anillo: V={tp['V']} E={tp['E']} F={tp['F']} chi={tp['chi']}")
+    _check(tp["componentes"] == 1 and tp["componentes_frontera"] == 2
+           and tp["frontera"] == 16 and tp["ciclos"] == [12, 4]
+           and tp["componentes_dual"] == 1 and tp["t_junctions"] == 0,
+           "topologia", f"anillo: {tp}")
+    casos += 2
+
+    d = V.calcular(islas, escala, "islas", None, None, True)
+    tp = d["topologia"]
+    _check((tp["V"], tp["E"], tp["F"], tp["chi"]) == (8, 8, 2, 2), "topologia",
+           f"islas: V={tp['V']} E={tp['E']} F={tp['F']} chi={tp['chi']}")
+    _check(tp["componentes"] == 2 and tp["componentes_frontera"] == 2
+           and tp["ciclos"] == [4, 4] and tp["componentes_dual"] == 2,
+           "topologia", f"islas: {tp}")
+    casos += 2
+
+    # Euler entero: chi = V - E + F en los tres casos, sin `float`.
+    _check(all(c["topologia"]["chi"] == c["topologia"]["V"]
+               - c["topologia"]["E"] + c["topologia"]["F"]
+               for c in (V.calcular(disco, escala, "d", None, None, True),
+                         V.calcular(anillo, escala, "a", None, None, True),
+                         V.calcular(islas, escala, "i", None, None, True))),
+           "topologia", "chi != V - E + F en algun fixture")
+    casos += 1
+
+    # Sin el flag el payload es el de antes: no hay clave `topologia`.
+    _check("topologia" not in V.calcular(disco, escala, "disco"), "topologia",
+           "el payload sin flag lleva `topologia`")
+    casos += 1
+
+    # Fuera de la rejilla afin no hay certificado posible.
+    try:
+        V.calcular([_cuadrado(0, 0, 2, 10)], 10, "fuera", None, None, True)
+        _check(False, "topologia", "acepto un vertice con b o d no nulos")
+    except ValueError:
+        casos += 1
+
+    # Recibo topologico sellado: verifica y rechaza una mutacion de 1 byte.
+    import contextlib
+    import io
+
+    def _rc_silencioso(ruta):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return V.verificar(ruta)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = os.path.join(tmp, "topologia.json")
+        recibo = V.sellar(V.calcular(anillo, escala, "recibo-topologia",
+                                     None, None, True))
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(recibo) + "\n")
+        _check(_rc_silencioso(ruta) == 0, "topologia",
+               "el recibo con topologia no verifica")
+        casos += 1
+        if recibo["topologia"]["chi"] != 0:
+            _check(False, "topologia", "el recibo del anillo no da chi=0")
+        casos += 1
+        with open(ruta, "rb") as fh:
+            original = fh.read()
+        mutado = bytearray(original)
+        mutado[len(mutado) // 2] ^= 1
+        with open(ruta, "wb") as fh:
+            fh.write(bytes(mutado))
+        _check(_rc_silencioso(ruta) == 1, "topologia",
+               "mutacion de 1 byte en recibo topologico aceptada")
+        casos += 1
+        with open(ruta, "wb") as fh:
+            fh.write(original)
+        _check(_rc_silencioso(ruta) == 0, "topologia",
+               "el recibo restaurado no verifica")
+        casos += 1
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -1138,6 +1267,7 @@ def self_test():
         ("ingesta JSON/SVG -> recibo -> mutacion", prueba_ingesta_b2b),
         ("paquete B2B autonomo (4 ficheros)", prueba_paquete_b2b),
         ("holgura exacta y comparacion de revisiones", prueba_holgura_y_comparacion),
+        ("topologia exacta (disco, anillo, islas)", prueba_topologia),
     ]
     total = 0
     for nombre, fn in pruebas:

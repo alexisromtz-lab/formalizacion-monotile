@@ -339,8 +339,9 @@ def preparar(formato, texto, escala=None):
 # ---------------------------------------------------------------------------
 
 
-def _layout(poligonos, escala, caso, holgura_minima=None):
-    recibo = V.sellar(V.calcular(poligonos, escala, caso, None, holgura_minima))
+def _layout(poligonos, escala, caso, holgura_minima=None, topologia=False):
+    recibo = V.sellar(V.calcular(poligonos, escala, caso, None, holgura_minima,
+                                 topologia))
     layout = {
         "caso": recibo["caso"],
         "escala": recibo["escala"],
@@ -357,11 +358,11 @@ def _texto(obj):
 
 
 def ingestar(ruta, formato, caso, escala, ruta_layout, ruta_recibo,
-             holgura_minima=None):
+             holgura_minima=None, topologia=False):
     with open(ruta, "r", encoding="utf-8") as fh:
         texto = fh.read()
     poligonos, escala, z = preparar(formato, texto, escala)
-    layout, recibo = _layout(z, escala, caso, holgura_minima)
+    layout, recibo = _layout(z, escala, caso, holgura_minima, topologia)
     with open(ruta_layout, "w", encoding="utf-8") as fh:
         fh.write(_texto(layout))
     with open(ruta_recibo, "w", encoding="utf-8") as fh:
@@ -370,11 +371,11 @@ def ingestar(ruta, formato, caso, escala, ruta_layout, ruta_recibo,
 
 
 def verificar(ruta, formato, caso, escala, ruta_layout, ruta_recibo,
-              holgura_minima=None):
+              holgura_minima=None, topologia=False):
     with open(ruta, "r", encoding="utf-8") as fh:
         texto = fh.read()
     poligonos, escala, z = preparar(formato, texto, escala)
-    layout, recibo = _layout(z, escala, caso, holgura_minima)
+    layout, recibo = _layout(z, escala, caso, holgura_minima, topologia)
     if not os.path.exists(ruta_layout):
         print(f"RC 1: falta {os.path.basename(ruta_layout)}")
         return 1
@@ -559,7 +560,7 @@ NOMBRE_COMPARACION = "comparacion_revisiones.json"
 
 
 def paquete_b2b(entrada, salida_dir, caso=None, holgura_minima=None,
-                comparar_contra=None):
+                comparar_contra=None, topologia=False):
     """Escribe el paquete autonomo. Devuelve (recibo, rutas).
 
     Con `comparar_contra` anade `comparacion_revisiones.json`, un recibo
@@ -583,7 +584,8 @@ def paquete_b2b(entrada, salida_dir, caso=None, holgura_minima=None,
             raise ValueError("el sha256 de la entrada no coincide con su contenido")
     nombre = caso or obj.get("caso") or "layout"
     recibo = V.sellar(V.calcular(obj.get("poligonos"), obj.get("escala"),
-                                 nombre, obj.get("testigo"), holgura_minima))
+                                 nombre, obj.get("testigo"), holgura_minima,
+                                 topologia))
     comparacion = None
     if comparar_contra is not None:
         base = V.cargar_layout(comparar_contra)
@@ -637,6 +639,7 @@ def main(argv=None):
     ap.add_argument("--verificar", action="store_true")
     ap.add_argument("--holgura-minima", default=None, metavar="NUM/DEN")
     ap.add_argument("--comparar-contra", default=None, metavar="BASE.json")
+    ap.add_argument("--topologia", action="store_true")
     a = ap.parse_args(argv)
     try:
         hm = (None if a.holgura_minima is None
@@ -653,7 +656,7 @@ def main(argv=None):
             return 1
         try:
             recibo, rutas = paquete_b2b(a.entrada, a.salida_dir, a.caso, hm,
-                                        a.comparar_contra)
+                                        a.comparar_contra, a.topologia)
         except (ValueError, OSError) as e:
             print(f"RC 1: {e}")
             return 1
@@ -692,12 +695,13 @@ def main(argv=None):
     try:
         if a.verificar:
             rc = verificar(a.entrada, a.formato, caso, a.escala, a.salida,
-                           a.recibo, hm)
+                           a.recibo, hm, a.topologia)
             if rc == 0:
                 print("RC 0")
             return rc
         poligonos, escala, layout, recibo = ingestar(
-            a.entrada, a.formato, caso, a.escala, a.salida, a.recibo, hm)
+            a.entrada, a.formato, caso, a.escala, a.salida, a.recibo, hm,
+            a.topologia)
     except (ValueError, OSError) as e:
         print(f"RC 1: {e}")
         return 1
