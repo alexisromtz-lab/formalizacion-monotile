@@ -42,6 +42,11 @@ imports internos), `DICTAMEN_GEOMETRICO.md` y `MANIFIESTO_SHA256.txt`. El
 paquete no contiene rutas absolutas ni marcas de tiempo: dos ejecuciones
 producen bytes identicos. RC 0 si el veredicto es `SIN_COLISION`; el paquete se
 escribe igualmente cuando hay colision, con RC 1.
+
+Con `--holgura-minima NUM/DEN` el veredicto puede ser `HOLGURA_INSUFICIENTE`
+(tambien RC 1). Con `--comparar-contra BASE.json` el paquete pasa a cinco
+ficheros: anade `comparacion_revisiones.json` (`b2b-comparacion-v1`) y una
+seccion de diff al dictamen; el manifiesto se recalcula.
 """
 import argparse
 import hashlib
@@ -334,8 +339,8 @@ def preparar(formato, texto, escala=None):
 # ---------------------------------------------------------------------------
 
 
-def _layout(poligonos, escala, caso):
-    recibo = V.sellar(V.calcular(poligonos, escala, caso))
+def _layout(poligonos, escala, caso, holgura_minima=None):
+    recibo = V.sellar(V.calcular(poligonos, escala, caso, None, holgura_minima))
     layout = {
         "caso": recibo["caso"],
         "escala": recibo["escala"],
@@ -351,11 +356,12 @@ def _texto(obj):
     return V.canonico(obj) + "\n"
 
 
-def ingestar(ruta, formato, caso, escala, ruta_layout, ruta_recibo):
+def ingestar(ruta, formato, caso, escala, ruta_layout, ruta_recibo,
+             holgura_minima=None):
     with open(ruta, "r", encoding="utf-8") as fh:
         texto = fh.read()
     poligonos, escala, z = preparar(formato, texto, escala)
-    layout, recibo = _layout(z, escala, caso)
+    layout, recibo = _layout(z, escala, caso, holgura_minima)
     with open(ruta_layout, "w", encoding="utf-8") as fh:
         fh.write(_texto(layout))
     with open(ruta_recibo, "w", encoding="utf-8") as fh:
@@ -363,11 +369,12 @@ def ingestar(ruta, formato, caso, escala, ruta_layout, ruta_recibo):
     return poligonos, escala, layout, recibo
 
 
-def verificar(ruta, formato, caso, escala, ruta_layout, ruta_recibo):
+def verificar(ruta, formato, caso, escala, ruta_layout, ruta_recibo,
+              holgura_minima=None):
     with open(ruta, "r", encoding="utf-8") as fh:
         texto = fh.read()
     poligonos, escala, z = preparar(formato, texto, escala)
-    layout, recibo = _layout(z, escala, caso)
+    layout, recibo = _layout(z, escala, caso, holgura_minima)
     if not os.path.exists(ruta_layout):
         print(f"RC 1: falta {os.path.basename(ruta_layout)}")
         return 1
@@ -394,6 +401,10 @@ def resumen(poligonos, escala, layout, recibo):
     print(f"{'vertices Z[zeta12]':24s}: {r['vertices']}")
     print(f"{'pares ordenados':24s}: {r['pares_ordenados']}")
     print(f"{'clasificacion':24s}: {r['conteo']}")
+    if r.get("holgura_minima") is not None:
+        print(f"{'holgura minima':24s}: {r['holgura_minima'][0]}/"
+              f"{r['holgura_minima'][1]}")
+        print(f"{'holgura2 (diseno)':24s}: {r['holgura2']}")
     print(f"{'veredicto':24s}: {r['veredicto']}")
     print(f"{'sha256 recibo':24s}: {r['sha256']}")
 
@@ -411,7 +422,33 @@ def _leer_una_linea(ruta):
     return texto
 
 
-def _dictamen(recibo):
+def _comparacion_md(c):
+    base, nuevo = c["base"], c["nuevo"]
+    lineas = [
+        "## Comparacion con la revision base",
+        "",
+        f"- base: `{base['caso']}` (huella `{base['sha256_layout']}`)",
+        f"- revision: `{nuevo['caso']}` (huella `{nuevo['sha256_layout']}`)",
+        f"- poligonos: {c['n']} en ambas revisiones",
+        f"- cambios exactos: {len(c['cambios'])} {c['cambios']}",
+        f"- area doblada (diseno): base {base['area2']}, revision {nuevo['area2']}",
+        f"- veredictos: base `{base['veredicto']}`, revision `{nuevo['veredicto']}`",
+    ]
+    if c.get("holgura_minima") is not None:
+        lineas.append(
+            f"- holgura minima {c['holgura_minima'][0]}/{c['holgura_minima'][1]}: "
+            f"base {base['holgura2']}, revision {nuevo['holgura2']}")
+    lineas += [
+        "",
+        "Un cambio es un indice cuya lista de vertices difiere exactamente; el",
+        "diff es reproducible desde `comparacion_revisiones.json`, que embebe",
+        "las dos revisiones completas.",
+        "",
+    ]
+    return lineas
+
+
+def _dictamen(recibo, comparacion=None):
     """Markdown deterministico: sin rutas, sin reloj, sin `float`."""
     c = recibo["conteo"]
     ar = recibo["aristas"]
@@ -438,6 +475,18 @@ def _dictamen(recibo):
         "",
         f"- `SIN_SOLAPE`: {c['SIN_SOLAPE']}",
         f"- `COLISION_INTERIOR`: {c['COLISION_INTERIOR']}",
+    ]
+    if recibo.get("holgura_minima") is not None:
+        lineas += [
+            "",
+            f"Holgura minima exigida: `{recibo['holgura_minima'][0]}/"
+            f"{recibo['holgura_minima'][1]}` (unidades de diseno). Distancia",
+            f"minima exacta al cuadrado entre fronteras: `{recibo['holgura2']}`",
+            "en `Q(sqrt3)`. `HOLGURA_INSUFICIENTE` no es colision: las fichas",
+            "no se solapan pero su separacion es menor que el minimo exigido",
+            "(un contacto de frontera da holgura 0).",
+        ]
+    lineas += [
         "",
         "## Auditoria de aristas",
         "",
@@ -463,17 +512,35 @@ def _dictamen(recibo):
         "no por area. Un consumidor que necesite interiores metricamente",
         "disjuntos para poligonos no convexos debe anadir esa prueba.",
         "",
+    ]
+    if comparacion is not None:
+        lineas += _comparacion_md(comparacion)
+    lineas += [
         "## Reproducir",
         "",
         "```",
         "python3 -B verificar_geometria_b2b.py recibo_layout.json",
         "python3 -B verificar_geometria_b2b.py --layout recibo_layout.json",
+    ]
+    if recibo.get("holgura_minima") is not None:
+        h = recibo["holgura_minima"]
+        lineas.append(
+            f"python3 -B verificar_geometria_b2b.py --layout recibo_layout.json "
+            f"--holgura-minima {h[0]}/{h[1]}")
+    if comparacion is not None:
+        lineas.append(
+            "python3 -B verificar_geometria_b2b.py comparacion_revisiones.json")
+    lineas += [
         "```",
         "",
         "## Sello",
         "",
         f"- `sha256` del recibo: `{recibo['sha256']}`",
-        f"- manifiesto: `MANIFIESTO_SHA256.txt`",
+    ]
+    if comparacion is not None:
+        lineas.append(f"- `sha256` del diff: `{comparacion['sha256']}`")
+    lineas += [
+        "- manifiesto: `MANIFIESTO_SHA256.txt`",
         "",
     ]
     return "\n".join(lineas)
@@ -488,8 +555,17 @@ def _manifiesto(salida_dir, nombres):
     return "\n".join(lineas) + "\n"
 
 
-def paquete_b2b(entrada, salida_dir, caso=None):
-    """Escribe los cuatro ficheros del paquete. Devuelve (recibo, rutas)."""
+NOMBRE_COMPARACION = "comparacion_revisiones.json"
+
+
+def paquete_b2b(entrada, salida_dir, caso=None, holgura_minima=None,
+                comparar_contra=None):
+    """Escribe el paquete autonomo. Devuelve (recibo, rutas).
+
+    Con `comparar_contra` anade `comparacion_revisiones.json`, un recibo
+    `b2b-comparacion-v1` que embebe las dos revisiones completas: un tercero
+    puede recalcular el diff y los veredictos sin tener el fichero base.
+    """
     texto = _leer_una_linea(entrada)
     try:
         obj = json.loads(texto)
@@ -505,18 +581,25 @@ def paquete_b2b(entrada, salida_dir, caso=None):
         sin_sello.pop("sha256")
         if sha != hashlib.sha256(V.canonico(sin_sello).encode("utf-8")).hexdigest():
             raise ValueError("el sha256 de la entrada no coincide con su contenido")
+    nombre = caso or obj.get("caso") or "layout"
     recibo = V.sellar(V.calcular(obj.get("poligonos"), obj.get("escala"),
-                                 caso or obj.get("caso") or "layout",
-                                 obj.get("testigo")))
+                                 nombre, obj.get("testigo"), holgura_minima))
+    comparacion = None
+    if comparar_contra is not None:
+        base = V.cargar_layout(comparar_contra)
+        nuevo = {"caso": nombre, "escala": obj.get("escala"),
+                 "poligonos": obj.get("poligonos")}
+        comparacion = V.sellar(V.calcular_comparacion(base, nuevo,
+                                                      holgura_minima))
     os.makedirs(salida_dir, exist_ok=True)
     rutas = {}
-    for nombre, copia in PAQUETE:
-        ruta = os.path.join(salida_dir, nombre)
+    for nombre_fichero, copia in PAQUETE:
+        ruta = os.path.join(salida_dir, nombre_fichero)
         if copia is None:
-            if nombre == "recibo_layout.json":
+            if nombre_fichero == "recibo_layout.json":
                 contenido = V.canonico(recibo) + "\n"
-            elif nombre == "DICTAMEN_GEOMETRICO.md":
-                contenido = _dictamen(recibo)
+            elif nombre_fichero == "DICTAMEN_GEOMETRICO.md":
+                contenido = _dictamen(recibo, comparacion)
             else:
                 contenido = None
         else:
@@ -525,10 +608,17 @@ def paquete_b2b(entrada, salida_dir, caso=None):
         if contenido is not None:
             with open(ruta, "w", encoding="utf-8") as fh:
                 fh.write(contenido)
-        rutas[nombre] = ruta
-    manifiesto = _manifiesto(salida_dir, ("recibo_layout.json",
-                                          "verificar_geometria_b2b.py",
-                                          "DICTAMEN_GEOMETRICO.md"))
+        rutas[nombre_fichero] = ruta
+    if comparacion is not None:
+        ruta = os.path.join(salida_dir, NOMBRE_COMPARACION)
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(comparacion) + "\n")
+        rutas[NOMBRE_COMPARACION] = ruta
+    nombres = ["recibo_layout.json", "verificar_geometria_b2b.py",
+               "DICTAMEN_GEOMETRICO.md"]
+    if comparacion is not None:
+        nombres.append(NOMBRE_COMPARACION)
+    manifiesto = _manifiesto(salida_dir, nombres)
     with open(rutas["MANIFIESTO_SHA256.txt"], "w", encoding="utf-8") as fh:
         fh.write(manifiesto)
     return recibo, rutas
@@ -545,7 +635,15 @@ def main(argv=None):
     ap.add_argument("--paquete-b2b", action="store_true")
     ap.add_argument("--salida-dir", default=None)
     ap.add_argument("--verificar", action="store_true")
+    ap.add_argument("--holgura-minima", default=None, metavar="NUM/DEN")
+    ap.add_argument("--comparar-contra", default=None, metavar="BASE.json")
     a = ap.parse_args(argv)
+    try:
+        hm = (None if a.holgura_minima is None
+              else V.holgura_desde_texto(a.holgura_minima))
+    except ValueError as e:
+        print(f"RC 1: {e}")
+        return 1
     if a.paquete_b2b:
         if not a.salida_dir:
             print("RC 1: --paquete-b2b requiere --salida-dir")
@@ -554,40 +652,73 @@ def main(argv=None):
             print("RC 1: --paquete-b2b no combina con --verificar")
             return 1
         try:
-            recibo, rutas = paquete_b2b(a.entrada, a.salida_dir, a.caso)
+            recibo, rutas = paquete_b2b(a.entrada, a.salida_dir, a.caso, hm,
+                                        a.comparar_contra)
         except (ValueError, OSError) as e:
             print(f"RC 1: {e}")
             return 1
         print(f"{'caso':24s}: {recibo['caso']}")
         print(f"{'poligonos':24s}: {recibo['n']}")
         print(f"{'pares ordenados':24s}: {recibo['pares_ordenados']}")
+        if recibo.get("holgura_minima") is not None:
+            print(f"{'holgura minima':24s}: {recibo['holgura_minima'][0]}/"
+                  f"{recibo['holgura_minima'][1]}")
+            print(f"{'holgura2 (diseno)':24s}: {recibo['holgura2']}")
         print(f"{'veredicto':24s}: {recibo['veredicto']}")
         print(f"{'sha256 recibo':24s}: {recibo['sha256']}")
+        if NOMBRE_COMPARACION in rutas:
+            with open(rutas[NOMBRE_COMPARACION], encoding="utf-8") as fh:
+                c = json.loads(fh.read())
+            print(f"{'comparacion':24s}: {len(c['cambios'])} cambios "
+                  f"{c['cambios']} ({c['base']['caso']} -> "
+                  f"{c['nuevo']['caso']})")
+            print(f"{'sha256 diff':24s}: {c['sha256']}")
         print("escrito: " + ", ".join(sorted(rutas)))
-        if recibo["veredicto"] != "SIN_COLISION":
+        if recibo["veredicto"] == "COLISION_DETECTADA":
             print("RC 1: el layout tiene colisiones; el dictamen lo declara")
+            return 1
+        if recibo["veredicto"] == "HOLGURA_INSUFICIENTE":
+            print("RC 1: el layout no alcanza la holgura minima; el dictamen lo declara")
             return 1
         print("RC 0")
         return 0
     if not a.formato:
         print("RC 1: hace falta --formato o --paquete-b2b")
         return 1
+    if a.verificar and a.comparar_contra is not None:
+        print("RC 1: --comparar-contra no combina con --verificar")
+        return 1
     caso = a.caso or os.path.splitext(os.path.basename(a.entrada))[0]
     try:
         if a.verificar:
-            rc = verificar(a.entrada, a.formato, caso, a.escala, a.salida, a.recibo)
+            rc = verificar(a.entrada, a.formato, caso, a.escala, a.salida,
+                           a.recibo, hm)
             if rc == 0:
                 print("RC 0")
             return rc
         poligonos, escala, layout, recibo = ingestar(
-            a.entrada, a.formato, caso, a.escala, a.salida, a.recibo)
+            a.entrada, a.formato, caso, a.escala, a.salida, a.recibo, hm)
     except (ValueError, OSError) as e:
         print(f"RC 1: {e}")
         return 1
     resumen(poligonos, escala, layout, recibo)
     print(f"escrito: {os.path.basename(a.salida)}, {os.path.basename(a.recibo)}")
-    if recibo["veredicto"] != "SIN_COLISION":
+    if a.comparar_contra is not None:
+        try:
+            base = V.cargar_layout(a.comparar_contra)
+            c = V.calcular_comparacion(
+                base, {"caso": caso, "escala": escala,
+                       "poligonos": layout["poligonos"]}, hm)
+        except (ValueError, KeyError, TypeError, OSError) as e:
+            print(f"RC 1: comparacion invalida ({e})")
+            return 1
+        print(f"{'comparacion':24s}: {len(c['cambios'])} cambios {c['cambios']} "
+              f"({c['base']['caso']} -> {c['nuevo']['caso']})")
+    if recibo["veredicto"] == "COLISION_DETECTADA":
         print("RC 1: el dibujo tiene colisiones; el layout no es utilizable")
+        return 1
+    if recibo["veredicto"] == "HOLGURA_INSUFICIENTE":
+        print("RC 1: el dibujo no alcanza la holgura minima")
         return 1
     print("RC 0")
     return 0

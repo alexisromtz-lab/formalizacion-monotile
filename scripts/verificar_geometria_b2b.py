@@ -22,6 +22,19 @@ dictamen de las cuatro clausulas de H10:
 comprueba que sea un punto racional exacto estrictamente interior a los dos
 poligonos del primer par en colision.
 
+Holgura exacta. Con `--holgura-minima NUM/DEN` (unidades de diseno) se calcula
+la distancia minima al cuadrado entre fronteras en Q(sqrt3), sin raices ni
+`float`, y el veredicto distingue `SIN_COLISION`, `HOLGURA_INSUFICIENTE` (sin
+colision pero por debajo del minimo; dos fichas que se tocan dan holgura 0) y
+`COLISION_DETECTADA` (con `holgura2: null`). Sin la opcion el payload es el de
+H9-H13, byte a byte.
+
+Comparacion de revisiones. `--comparar-contra BASE.json` anade un recibo
+`b2b-comparacion-v1` que embebe las dos revisiones: `sha256_layout` por lado,
+`cambios` (indices con lista de vertices distinta, orden incluido), `area2` en
+unidades de diseno y el veredicto de cada lado. Se verifica solo, sin el
+fichero base.
+
 Un recibo es una sola linea JSON con `sha256` del contenido canonico. Un byte
 cambiado, un veredicto manipulado, un campo de menos o un testigo falso dan
 RC 1. La geometria de las aristas (`contactos`, `poda_num`, `poda_proj1`) usa
@@ -34,6 +47,7 @@ from fractions import Fraction
 from itertools import product
 
 ESQUEMA = "b2b-layout-v1"
+ESQUEMA_COMPARACION = "b2b-comparacion-v1"
 ARITMETICA = ("int exacto en Z[zeta12] y Fraction en Q(sqrt3); "
               "sin float; sin red")
 
@@ -202,6 +216,162 @@ def _interior_point(poly):
             if _point_in_poly(m, poly):
                 return m
     raise ValueError("no se encontro punto interior exacto")
+
+
+# ---------------------------------------------------------------------------
+# Holgura exacta: distancia minima entre fronteras, al cuadrado.
+# ---------------------------------------------------------------------------
+
+
+def _div(x, y):
+    """Division exacta en Q(sqrt3): (u+v*sqrt3)/(a+b*sqrt3)."""
+    a, b = y
+    den = a * a - 3 * b * b
+    if den == 0:
+        raise ValueError("division por cero en Q(sqrt3)")
+    u, v = x
+    return ((u * a - 3 * v * b) / den, (v * a - u * b) / den)
+
+
+def _vsub(p, q):
+    """Resta de puntos en `Q(sqrt3)^2`."""
+    return (_sub(p[0], q[0]), _sub(p[1], q[1]))
+
+
+def _vadd(p, q):
+    """Suma de puntos en `Q(sqrt3)^2`."""
+    return (_add(p[0], q[0]), _add(p[1], q[1]))
+
+
+def _vscale(p, c):
+    """Escala un punto por un escalar de `Q(sqrt3)`."""
+    return (_mul(p[0], c), _mul(p[1], c))
+
+
+def _dist2_punto_segmento(p, c, d):
+    """Distancia al cuadrado de `p` al segmento cerrado `[c,d]`, en Q(sqrt3).
+
+    El punto mas cercano se obtiene proyectando y recortando el parametro a
+    `[0,1]`; todo es `Fraction`, sin raices ni `float`.
+    """
+    e = _vsub(d, c)
+    ee = _dot(e, e)
+    pc = _vsub(p, c)
+    if _sign(ee) == 0:
+        return _dot(pc, pc)
+    t = _div(_dot(pc, e), ee)
+    if _sign(t) <= 0:
+        q = c
+    elif _sign(_sub(t, q3(Fraction(1), 0))) >= 0:
+        q = d
+    else:
+        q = _vadd(c, _vscale(e, t))
+    w = _vsub(p, q)
+    return _dot(w, w)
+
+
+def _dist2_poligonos(A, B):
+    """Distancia al cuadrado entre dos poligonos cerrados y disjuntos.
+
+    El minimo entre dos compactos disjuntos se alcanza en un par
+    vertice-arista (o vertice-vertice, que es el caso `t = 0` de la
+    proyeccion), asi que basta recorrer las dos direcciones.
+    """
+    mejor = None
+    for p in A:
+        for c, d in _aristas(B):
+            x = _dist2_punto_segmento(p, c, d)
+            if mejor is None or _lt(x, mejor):
+                mejor = x
+    for p in B:
+        for c, d in _aristas(A):
+            x = _dist2_punto_segmento(p, c, d)
+            if mejor is None or _lt(x, mejor):
+                mejor = x
+    return mejor
+
+
+def _gap2_cajas(A, B):
+    """Cota inferior al cuadrado de la distancia entre dos poligonos."""
+    gx = q3(Fraction(0), 0)
+    gy = q3(Fraction(0), 0)
+    if _lt(A[1], B[0]):
+        gx = _sub(B[0], A[1])
+    elif _lt(B[1], A[0]):
+        gx = _sub(A[0], B[1])
+    if _lt(A[3], B[2]):
+        gy = _sub(B[2], A[3])
+    elif _lt(B[3], A[2]):
+        gy = _sub(A[2], B[3])
+    return _add(_mul(gx, gx), _mul(gy, gy))
+
+
+def _holgura2(polys, cajas):
+    """Minimo exacto de `distancia^2` entre todo par de fronteras.
+
+    Ramifica y poda: si la cota por cajas ya no mejora el minimo corriente, la
+    pareja no puede bajarlo y se salta. El resultado es el minimo verdadero,
+    no una aproximacion: la cota es inferior y el minimo solo decrece.
+    """
+    mejor = None
+    for i in range(len(polys)):
+        for j in range(i + 1, len(polys)):
+            cota = _gap2_cajas(cajas[i], cajas[j])
+            if mejor is not None and not _lt(cota, mejor):
+                continue
+            x = _dist2_poligonos(polys[i], polys[j])
+            if mejor is None or _lt(x, mejor):
+                mejor = x
+    return mejor
+
+
+def _q3_json(x):
+    """`Q(sqrt3)` a `[u_num, u_den, v_num, v_den]` (sin `float`)."""
+    return [x[0].numerator, x[0].denominator, x[1].numerator, x[1].denominator]
+
+
+def _holgura_minima(valor):
+    """Canoniza `None` o `[num, den]` a una fraccion positiva reducida."""
+    if valor is None:
+        return None
+    if (not isinstance(valor, (list, tuple)) or len(valor) != 2
+            or not all(isinstance(x, int) and not isinstance(x, bool)
+                       for x in valor)):
+        raise ValueError("`holgura_minima` debe ser [num, den] entero")
+    n, d = valor
+    if d == 0:
+        raise ValueError("`holgura_minima` con denominador cero")
+    f = Fraction(n, d)
+    if f <= 0:
+        raise ValueError("`holgura_minima` debe ser positiva")
+    if (f.numerator, f.denominator) != (n, d):
+        raise ValueError(f"`holgura_minima` no canonica: {list(valor)}")
+    return [n, d]
+
+
+def holgura_desde_texto(texto):
+    """`"NUM/DEN"` (tambien un entero) -> `[num, den]` canonico."""
+    try:
+        f = Fraction(str(texto).strip())
+    except (ValueError, ZeroDivisionError):
+        raise ValueError(f"holgura minima no exacta: {texto!r}")
+    if f <= 0:
+        raise ValueError("la holgura minima debe ser positiva")
+    return [f.numerator, f.denominator]
+
+
+def _holgura2_layout(polys, escala, cajas):
+    """Holgura al cuadrado en unidades de diseno, o `None`.
+
+    Las coordenadas internas son `2 * escala` veces las de diseno (ver
+    `_decodificar`), asi que la distancia al cuadrado se divide por
+    `(2 * escala)^2`. El resultado sigue en `Q(sqrt3)` exacto.
+    """
+    h2 = _holgura2(polys, cajas)
+    if h2 is None:
+        return None
+    factor = Fraction(1, 2 * escala)
+    return _scale(h2, factor * factor)
 
 
 def _intervalo(a, b):
@@ -430,12 +600,20 @@ def _testigo_normalizado(testigo):
             "punto": [[x.numerator, x.denominator], [y.numerator, y.denominator]]}
 
 
-def calcular(poligonos, escala, caso, testigo=None):
-    """Payload canonico completo de un layout, recalculado desde cero."""
+def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None):
+    """Payload canonico completo de un layout, recalculado desde cero.
+
+    Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
+    (distancia minima al cuadrado entre fronteras, exacta en `Q(sqrt3)`) y
+    distingue `SIN_COLISION` de `HOLGURA_INSUFICIENTE`. Sin ese argumento el
+    payload y el veredicto son los de siempre: los recibos H9-H13 siguen
+    validos byte a byte.
+    """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
         raise ValueError("`caso` debe ser texto no vacio")
     testigo = _testigo_normalizado(testigo)
+    holgura_minima = _holgura_minima(holgura_minima)
 
     verts = _decodificar(poligonos, escala)
     polys = [_ccw(p) for p in verts]
@@ -455,10 +633,19 @@ def calcular(poligonos, escala, caso, testigo=None):
             if v != "SIN_SOLAPE" and primero is None:
                 primero, primero_motivo = (i, j), m
 
-    veredicto = ("SIN_COLISION" if conteo["COLISION_INTERIOR"] == 0
-                 else "COLISION_DETECTADA")
+    sin_colision = conteo["COLISION_INTERIOR"] == 0
+    holgura2 = None
+    if sin_colision and holgura_minima is not None:
+        holgura2 = _holgura2_layout(polys, escala, cajas)
+        t = Fraction(holgura_minima[0], holgura_minima[1])
+        if _lt(holgura2, q3(t * t)):
+            veredicto = "HOLGURA_INSUFICIENTE"
+        else:
+            veredicto = "SIN_COLISION"
+    else:
+        veredicto = "SIN_COLISION" if sin_colision else "COLISION_DETECTADA"
 
-    if veredicto == "SIN_COLISION":
+    if sin_colision:
         if testigo is not None:
             raise ValueError("un layout sin colision no puede declarar testigo")
     else:
@@ -480,7 +667,7 @@ def calcular(poligonos, escala, caso, testigo=None):
                 raise ValueError("el testigo no esta estrictamente dentro de ambos poligonos")
 
     aristas = _auditoria_aristas(poligonos)
-    return {
+    d = {
         "aritmetica": ARITMETICA,
         "aristas": aristas,
         "caso": caso,
@@ -494,10 +681,103 @@ def calcular(poligonos, escala, caso, testigo=None):
         "veredicto": veredicto,
         "vertices": sum(len(p) for p in poligonos),
     }
+    if holgura_minima is not None:
+        d["holgura_minima"] = holgura_minima
+        d["holgura2"] = None if holgura2 is None else _q3_json(holgura2)
+    return d
 
 
 def canonico(d):
     return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _huella_layout(poligonos, escala):
+    """Huella estable de la geometria, independiente del `caso`."""
+    cuerpo = {"escala": escala, "poligonos": poligonos}
+    return hashlib.sha256(canonico(cuerpo).encode("utf-8")).hexdigest()
+
+
+def _area2_diseno(polys, escala):
+    """Area doblada total en unidades de diseno, exacta en `Q(sqrt3)`."""
+    s = q3(0)
+    for p in polys:
+        s = _add(s, _area2(p))
+    factor = Fraction(1, 2 * escala)
+    return _scale(s, factor * factor)
+
+
+def _lado_comparacion(layout, holgura_minima):
+    caso = layout.get("caso")
+    poligonos = layout.get("poligonos")
+    escala = layout.get("escala")
+    _validar_layout(poligonos, escala)
+    if not isinstance(caso, str) or not caso:
+        raise ValueError("`caso` debe ser texto no vacio en cada revision")
+    poligonos = [[list(v) for v in poly] for poly in poligonos]
+    d = calcular(poligonos, escala, caso, None, holgura_minima)
+    verts = _decodificar(poligonos, escala)
+    polys = [_ccw(p) for p in verts]
+    lado = {
+        "area2": _q3_json(_area2_diseno(polys, escala)),
+        "caso": caso,
+        "escala": escala,
+        "n": d["n"],
+        "poligonos": poligonos,
+        "sha256_layout": _huella_layout(poligonos, escala),
+        "veredicto": d["veredicto"],
+    }
+    if holgura_minima is not None:
+        lado["holgura2"] = d["holgura2"]
+    return lado
+
+
+def calcular_comparacion(base, nuevo, holgura_minima=None):
+    """Diff exacto entre dos revisiones del mismo layout.
+
+    `base` y `nuevo` son dicts con `caso`, `poligonos` y `escala`. El payload
+    embebe los poligonos de ambas revisiones, de modo que un verificador
+    autonomo puede recalcularlo entero sin el fichero base. `cambios` es la
+    lista de indices cuya lista de vertices difiere exactamente (incluido el
+    orden); `area2` es el area doblada total en unidades de diseno.
+    """
+    holgura_minima = _holgura_minima(holgura_minima)
+    b = _lado_comparacion(base, holgura_minima)
+    n = _lado_comparacion(nuevo, holgura_minima)
+    if b["escala"] != n["escala"]:
+        raise ValueError(
+            f"escalas distintas: {b['escala']} != {n['escala']}; no son comparables")
+    if b["n"] != n["n"]:
+        raise ValueError(f"numero de poligonos distinto: {b['n']} != {n['n']}")
+    cambios = [i for i in range(b["n"])
+               if b["poligonos"][i] != n["poligonos"][i]]
+    out = {
+        "aritmetica": ARITMETICA,
+        "base": b,
+        "cambios": cambios,
+        "escala": b["escala"],
+        "esquema": ESQUEMA_COMPARACION,
+        "n": b["n"],
+        "nuevo": n,
+    }
+    if holgura_minima is not None:
+        out["holgura_minima"] = holgura_minima
+    return out
+
+
+def cargar_layout(ruta):
+    """Lee un layout o un recibo (una linea) y comprueba su sello si lo lleva."""
+    obj = json.loads(_leer_una_linea(ruta))
+    if not isinstance(obj, dict):
+        raise ValueError("el layout debe ser un objeto JSON")
+    sha = obj.get("sha256")
+    if sha is not None:
+        sin_sello = dict(obj)
+        sin_sello.pop("sha256")
+        if sha != hashlib.sha256(canonico(sin_sello).encode("utf-8")).hexdigest():
+            raise ValueError("el sha256 de la entrada no coincide con su contenido")
+    caso = obj.get("caso") or "layout"
+    return {"caso": caso, "poligonos": obj.get("poligonos"),
+            "escala": obj.get("escala")}
 
 
 def sellar(d):
@@ -530,6 +810,8 @@ def verificar(ruta):
     if not isinstance(obj, dict):
         print("RECHAZADO: el recibo debe ser un objeto JSON")
         return 1
+    if obj.get("esquema") == ESQUEMA_COMPARACION:
+        return _verificar_comparacion(obj)
     sha = obj.pop("sha256", None)
     if sha is None:
         print("RECHAZADO: falta sha256")
@@ -539,7 +821,8 @@ def verificar(ruta):
         return 1
     try:
         esperado = calcular(obj.get("poligonos"), obj.get("escala"),
-                            obj.get("caso"), obj.get("testigo"))
+                            obj.get("caso"), obj.get("testigo"),
+                            obj.get("holgura_minima"))
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -552,35 +835,115 @@ def verificar(ruta):
             return 1
     t = obj.get("testigo")
     extra = "" if t is None else f", testigo {t['punto']} en {t['par']}"
+    h = ""
+    if obj.get("holgura_minima") is not None:
+        h = (f", holgura minima {obj['holgura_minima'][0]}/"
+             f"{obj['holgura_minima'][1]} = {obj['holgura2']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
-          f"aristas, veredicto {obj['veredicto']}{extra})")
+          f"aristas, veredicto {obj['veredicto']}{h}{extra})")
     print(f"sha256 {sha}")
     return 0
 
 
-def verificar_layout(ruta):
+def _verificar_comparacion(obj):
+    sha = obj.pop("sha256", None)
+    if sha is None:
+        print("RECHAZADO: falta sha256")
+        return 1
+    if sha != hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest():
+        print("RECHAZADO: sha256 no coincide con el contenido")
+        return 1
+    base = obj.get("base")
+    nuevo = obj.get("nuevo")
+    if not isinstance(base, dict) or not isinstance(nuevo, dict):
+        print("RECHAZADO: faltan las dos revisiones (`base`/`nuevo`)")
+        return 1
+    try:
+        esperado = calcular_comparacion(base, nuevo, obj.get("holgura_minima"))
+    except (ValueError, KeyError, TypeError) as e:
+        print(f"RECHAZADO: comparacion invalida ({e})")
+        return 1
+    if set(obj) != set(esperado):
+        print(f"RECHAZADO: campos distintos {sorted(set(obj) ^ set(esperado))}")
+        return 1
+    for k, v in esperado.items():
+        if obj[k] != v:
+            print(f"RECHAZADO: {k}: {obj[k]!r} != {v!r}")
+            return 1
+    print(f"COMPARACION VALIDA: {obj['base']['caso']} -> {obj['nuevo']['caso']} "
+          f"({obj['n']} poligonos, {len(obj['cambios'])} cambios, "
+          f"{obj['base']['veredicto']} -> {obj['nuevo']['veredicto']})")
+    print(f"sha256 {sha}")
+    return 0
+
+
+def verificar_layout(ruta, holgura_minima=None):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         d = calcular(obj.get("poligonos"), obj.get("escala"),
-                     obj.get("caso", "layout"), obj.get("testigo"))
+                     obj.get("caso", "layout"), obj.get("testigo"),
+                     holgura_minima)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
+    h = ""
+    if d.get("holgura_minima") is not None:
+        h = (f", holgura minima {d['holgura_minima'][0]}/"
+             f"{d['holgura_minima'][1]}, holgura2 {d['holgura2']}")
     print(f"LAYOUT VALIDO: {d['caso']} ({d['n']} poligonos, "
-          f"{d['pares_ordenados']} pares, veredicto {d['veredicto']})")
+          f"{d['pares_ordenados']} pares, veredicto {d['veredicto']}{h})")
+    print(canonico(sellar(d)))
+    return 0
+
+
+def comparar_layouts(ruta_nueva, ruta_base, holgura_minima=None):
+    try:
+        nuevo = cargar_layout(ruta_nueva)
+        base = cargar_layout(ruta_base)
+        d = calcular_comparacion(base, nuevo, holgura_minima)
+    except (ValueError, KeyError, TypeError, OSError) as e:
+        print(f"RECHAZADO: comparacion invalida ({e})")
+        return 1
+    print(f"COMPARACION: {d['base']['caso']} -> {d['nuevo']['caso']} "
+          f"({d['n']} poligonos, {len(d['cambios'])} cambios: {d['cambios']})")
+    print(f"  area2: {d['base']['area2']} -> {d['nuevo']['area2']}")
+    print(f"  veredictos: {d['base']['veredicto']} -> "
+          f"{d['nuevo']['veredicto']}")
+    if holgura_minima is not None:
+        print(f"  holgura minima {holgura_minima[0]}/{holgura_minima[1]}: "
+              f"{d['base']['holgura2']} -> {d['nuevo']['holgura2']}")
     print(canonico(sellar(d)))
     return 0
 
 
 def main(argv):
-    if len(argv) > 1 and argv[1] == "--layout":
-        if len(argv) != 3:
-            print("uso: verificar_geometria_b2b.py --layout LAYOUT.json")
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("recibo", nargs="?", default=None)
+    ap.add_argument("--layout", metavar="LAYOUT.json")
+    ap.add_argument("--comparar-contra", metavar="BASE.json")
+    ap.add_argument("--holgura-minima", metavar="NUM/DEN")
+    a = ap.parse_args(argv[1:])
+    try:
+        hm = (None if a.holgura_minima is None
+              else holgura_desde_texto(a.holgura_minima))
+    except ValueError as e:
+        print(f"RECHAZADO: {e}")
+        return 2
+    if a.recibo is not None and (a.layout is not None
+                                 or a.comparar_contra is not None
+                                 or a.holgura_minima is not None):
+        print("uso: el recibo se verifica solo; usa --layout para dictaminar")
+        return 2
+    if a.comparar_contra is not None:
+        if a.layout is None:
+            print("uso: --comparar-contra requiere --layout LAYOUT.json")
             return 2
-        return verificar_layout(argv[2])
-    ruta = argv[1] if len(argv) > 1 else "RECIBO_B2B.json"
-    return verificar(ruta)
+        return comparar_layouts(a.layout, a.comparar_contra, hm)
+    if a.layout is not None:
+        return verificar_layout(a.layout, hm)
+    return verificar(a.recibo or "RECIBO_B2B.json")
 
 
 if __name__ == "__main__":

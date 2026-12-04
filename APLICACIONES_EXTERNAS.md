@@ -281,6 +281,48 @@ P1) no sustituye a Jordan; y la no-contención se certifica con testigos, no por
 
 ---
 
+## E. Holgura exacta y comparación de revisiones
+
+H14 amplía el contrato B2B con dos preguntas que un nesting o un CAD hacen de verdad: «¿cuánto se
+separan las piezas?» y «¿qué cambió respecto de la revisión anterior?». Las dos se responden sin
+`float` y sin red.
+
+```bash
+# veredicto con holgura minima (unidades de diseno)
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json \
+    --holgura-minima 1/10
+
+# diff autonomo contra la revision base
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json \
+    --comparar-contra LAYOUT_H12_77_Z12.json
+```
+
+La holgura es la **distancia mínima exacta al cuadrado entre fronteras**, en `Q(√3)` con
+`Fraction`, dividida por `(2·escala)²` para expresarla en unidades de diseño. El veredicto tiene
+tres valores: `SIN_COLISION` (sin cláusulas y holgura ≥ mínimo), `HOLGURA_INSUFICIENTE` (sin
+colisión pero demasiado cerca) y `COLISION_DETECTADA`. Fichas que se tocan dan holgura 0: el parche
+H14, con 1 988 contactos, es `HOLGURA_INSUFICIENTE` para cualquier umbral positivo. Si hay colisión
+no se emite holgura (`holgura2: null`), porque la distancia sólo se afirma entre fronteras
+disjuntas. Sin `--holgura-minima` el payload es idéntico a H9–H13: los recibos viejos no cambian.
+
+El diff es un recibo `b2b-comparacion-v1` que **embebe las dos revisiones completas**, de modo que
+se verifica sin el fichero base. `sha256_layout` es una huella de `{escala, poligonos}`; `cambios`
+es la lista exacta de índices con lista de vértices distinta; `area2` es el área doblada por lado en
+unidades de diseño. En el caso real, v1→v2 da `cambios = [57]`, la misma `n = 77`, la misma
+`escala = 2` y el mismo `area2 = [0, 1, 308, 1]` (`308√3`).
+
+`--comparar-contra` también funciona al empaquetar: el paquete pasa a cinco ficheros (añade
+`comparacion_revisiones.json`) y el dictamen gana una sección con huellas, cambios, áreas y
+veredictos. El RC es 1 si el veredicto es `COLISION_DETECTADA` o `HOLGURA_INSUFICIENTE`; el
+dictamen se escribe igualmente para que el rechazo sea auditable.
+
+La frontera de confianza es la misma que en D: la holgura mide **fronteras**, no interiores de
+polígonos no convexos, y `winding2Z12 = 0` no significa «fuera» (faltan Jordan y simplicidad). Lo
+certificado en Lean es el valor del entero de enrollamiento (`HatP1I.winding_self`,
+`HatP1I.winding_disjoint`), no esa equivalencia.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -321,16 +363,23 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py --paquete-b2
     --entrada LAYOUT_H12_77_Z12.json --caso h13-parche-reparado-77 \
     --salida-dir PAQUETE_B2B
 
+# H14: encaje por arista, enteros de enrollamiento, holgura y diff de revisiones
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/buscar_encaje_arista_t57.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_p1_interiores.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --comparar-contra LAYOUT_H12_77_Z12.json
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~27 s y cubre 1 693 977 casos (13 grupos, incluidos los tres recibos de
-layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG y el paquete B2B de cuatro
-ficheros); el `--benchmark` es determinista en sus conteos (la raíz no cambia), aunque los
-milisegundos dependen de la máquina, por eso el cociente se calcula dentro de la misma corrida.
+El `--self-test` tarda ~58 s y cubre 1 693 997 casos (14 grupos, incluidos los tres recibos de
+layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG, el paquete B2B de cuatro ficheros y
+holgura/diff con sus dos mutaciones); el `--benchmark` es determinista en sus conteos (la raíz no
+cambia), aunque los milisegundos dependen de la máquina, por eso el cociente se calcula dentro de la
+misma corrida.
 
 ---
 
@@ -345,6 +394,8 @@ milisegundos dependen de la máquina, por eso el cociente se calcula dentro de l
 | **A'. `pairOK_exacto` en Lean** | auditoría formal del predicado geométrico | teorema de las 5 852 parejas, `false` en `(55,57)` y `(57,55)` | `[propext, Classical.choice, Quot.sound]`, 0 `sorry`, 0 `native_decide` |
 | **A''. Parche reparado formalizado** | quien necesita el layout de 77 sin colisión, probado | `pairOK_exacto` para las 5 852 parejas ordenadas y área doblada constante | 2 926 parejas, `10816·√3` en P0 / `43 264` en P1, 0 `sorry`, 0 `native_decide` |
 | **B'''. Paquete B2B autónomo** | auditoría externa sin acceso al repositorio | recibo + verificador + dictamen + manifiesto, deterministas | 4 ficheros, 0 rutas absolutas, RC 1 a 1 byte |
+| **A'''. Entero de enrollamiento** | quien necesita el `Int`, no el `Bool`, en el kernel | `winding2Z12` + 77 enteros propios y 5 852 cruces nulos, probados | 67 `+1`, 10 `−1`, 5 852 `0`; `[propext, Classical.choice, Quot.sound]` |
+| **B''''. Holgura y diff de revisiones** | CAD/nesting que exige separación mínima y trazabilidad | veredicto de holgura en `Q(√3)` + recibo `b2b-comparacion-v1` autónomo | 3 veredictos, holgura 0 en contacto, v1→v2 `[57]`, `308√3` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

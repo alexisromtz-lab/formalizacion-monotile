@@ -40,6 +40,7 @@ AXIOMAS = {
         "HatP1.properCross_false_of_boxDisj",
         "HatP1.segIntersect_false_of_bbox_disjoint",
         "HatP1.not_exists_onSeg_of_boxDisj",
+        "HatP1.winding2Z12_nil",
     ],
     "FormalizacionMonotile/Spectre/ContactoZ12.lean": [
         "ContactoZ12.no_contact_of_edgeDisj",
@@ -79,6 +80,11 @@ AXIOMAS = {
         "HatP1R.parche_reparado",
         "HatP1R.parche_selfs",
         "HatP1R.parche_area",
+    ],
+    "FormalizacionMonotile/Hat/P1_Interiores.lean": [
+        "HatP1I.winding_self",
+        "HatP1I.winding_disjoint",
+        "HatP1I.paresOrdenados_eq",
     ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",

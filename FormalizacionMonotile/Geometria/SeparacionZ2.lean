@@ -189,6 +189,53 @@ theorem onSeg_right (a b : Pt) : onSeg a b b := by
   rw [Int.mul_comm (b.x - a.x) (b.y - a.y)]
   simp only [Int.sub_self]
 
+/-! ### Enrollamiento entero (`winding2Z12`)
+
+`windStep`/`inside` de `P1_Kernel` devuelven un booleano. Para un consumidor
+externo (nesting, CAD, PCB) el booleano no basta: interesa el **entero**. Aquí
+se expone la misma suma de cruces como un `Int`, con nombres propios, sin
+depender de `Hat/`.
+
+El sufijo `2Z12` recuerda la convención de coordenadas: un vértice de
+`Z[ζ₁₂]` se guarda en `P1` como `X = 2·x_u`, `Y = 2·y_v`; el retículo es
+`2ℤ[ζ₁₂]`. El entero es un invariante calculado, no un teorema de Jordan: leer
+`winding2Z12 p l = 0` como «`p` está fuera» exige la equivalencia
+enrollamiento/cruces, que no se demuestra aquí. Lo que sí es exacto y se
+certifica ficha a ficha es el valor: `±1` para un testigo interior a su propia
+frontera, `0` para el testigo de una ficha respecto de otra que no lo contiene.
+
+Estas definiciones duplican a propósito la fórmula de `HatP1.windStep`: este
+módulo no importa `Hat/` y no puede citarla. La duplicación es de cuatro líneas
+y el generador de `P1_Interiores` comprueba fuera de Lean que ambos enteros
+coinciden para las 77 fichas. -/
+
+/-- Aristas de un polígono cerrado, incluida la de cierre. -/
+def edgesGoZ12 (first prev : Pt) : List Pt → List (Pt × Pt)
+  | [] => [(prev, first)]
+  | q :: rest => (prev, q) :: edgesGoZ12 first q rest
+
+def edgesOfZ12 (l : List Pt) : List (Pt × Pt) :=
+  match l with
+  | [] => []
+  | p :: rest => edgesGoZ12 p p rest
+
+/-- Un paso entero del número de cruces de la semirrecta horizontal que sale de
+`p`: `+1` si una arista sube cruzando la altura de `p` con `p` a su izquierda,
+`-1` si baja en la misma situación, `0` en otro caso. -/
+def windStepZ12 (p : Pt) (e : Pt × Pt) : Int :=
+  if e.1.y - p.y ≤ 0 then
+    (if e.2.y - p.y > 0 then (if (cross e.1 e.2 p).sign > 0 then 1 else 0) else 0)
+  else
+    (if e.2.y - p.y ≤ 0 then (if (cross e.1 e.2 p).sign < 0 then -1 else 0) else 0)
+
+/-- Entero de enrollamiento de `p` respecto del polígono cerrado `verts`:
+la suma de `windStepZ12` sobre sus aristas. -/
+def winding2Z12 (p : Pt) (verts : List Pt) : Int :=
+  (edgesOfZ12 verts).foldl (fun acc e => acc + windStepZ12 p e) 0
+
+/-- Un polígono vacío no enlaza: el caso base del pliegue, citable. -/
+theorem winding2Z12_nil (p : Pt) : winding2Z12 p [] = 0 := rfl
+
 /-- **Separación cerrada**: si las cajas de `[a,b]` y `[c,d]` son disjuntas, los dos
 segmentos cerrados no tienen ningún punto en común. Cubre el contacto degenerado
 (extremos, T, colinealidad) que `properCross` no mira, y por tanto certifica que la
@@ -490,8 +537,11 @@ abbrev properCross := @HatP1.properCross
 abbrev bbox := @HatP1.bbox
 abbrev boxDisj := @HatP1.boxDisj
 abbrev onSeg := @HatP1.onSeg
+abbrev edgesOfZ12 := @HatP1.edgesOfZ12
+abbrev windStepZ12 := @HatP1.windStepZ12
+abbrev winding2Z12 := @HatP1.winding2Z12
 
 export HatP1 (P not_exists_onSeg_of_boxDisj properCross_false_of_boxDisj
-  segIntersect_false_of_bbox_disjoint onSeg_left onSeg_right)
+  segIntersect_false_of_bbox_disjoint onSeg_left onSeg_right winding2Z12_nil)
 
 end SeparacionZ2

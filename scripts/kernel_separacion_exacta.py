@@ -976,6 +976,152 @@ def prueba_paquete_b2b():
     return casos
 
 
+def _cuadrado(x, y, lado, escala=10):
+    """Cuadrado de lado `lado` (diseno) con esquina `(x,y)`, en `[a,b,c,d]`.
+
+    Sobre el eje racional el vertice de diseno `(x,y)` se codifica como
+    `[escala*x, 0, 0, escala*y]`, de modo que un desplazamiento de `1/escala`
+    en diseno es exactamente una unidad entera de `a` (o de `d`).
+    """
+    ax, dy = escala * x, escala * y
+    al, dl = escala * (x + lado), escala * (y + lado)
+    return [[ax, 0, 0, dy], [al, 0, 0, dy], [al, 0, 0, dl], [ax, 0, 0, dl]]
+
+
+def prueba_holgura_y_comparacion():
+    """Holgura exacta en unidades de diseno y diff entre revisiones.
+
+    Los tres fixtures son cuadrados de lado 2 con `escala=10` y huecos
+    disenados de 0.1, 1.0 y 0: la holgura al cuadrado es 1/100, 1 y 0, sin
+    ninguna aproximacion. Se comprueba que el umbral distingue
+    `SIN_COLISION` de `HOLGURA_INSUFICIENTE`, que un contacto da holgura 0 y
+    que el recibo `b2b-comparacion-v1` es reproducible y rechaza un byte
+    cambiado.
+    """
+    V = _verificador()
+    escala = 10
+    # Cuadrado 0..2 y cuadrado 2.1..4.1: hueco 1/10 en unidades de diseno.
+    cerca = [_cuadrado(0, 0, 2, escala),
+             [[21, 0, 0, 0], [41, 0, 0, 0], [41, 0, 0, 20],
+              [21, 0, 0, 20]]]
+    lejos = [_cuadrado(0, 0, 2, escala), _cuadrado(3, 0, 2, escala)]
+    tocan = [_cuadrado(0, 0, 2, escala), _cuadrado(2, 0, 2, escala)]
+
+    casos = 0
+    d = V.calcular(cerca, escala, "holgura-pasa", None, [1, 10])
+    _check(d["veredicto"] == "SIN_COLISION", "holgura",
+           f"holgura 0.1 con minimo 0.1: {d['veredicto']}")
+    _check(d["holgura2"] == [1, 100, 0, 1], "holgura",
+           f"holgura2 de 0.1: {d['holgura2']}")
+    casos += 2
+
+    d = V.calcular(cerca, escala, "holgura-falla", None, [1, 2])
+    _check(d["veredicto"] == "HOLGURA_INSUFICIENTE", "holgura",
+           f"holgura 0.1 con minimo 0.5: {d['veredicto']}")
+    _check(d["holgura2"] == [1, 100, 0, 1], "holgura",
+           f"holgura2 no cambia con el umbral: {d['holgura2']}")
+    casos += 2
+
+    d = V.calcular(lejos, escala, "holgura-holada", None, [1, 1])
+    _check(d["veredicto"] == "SIN_COLISION" and d["holgura2"] == [1, 1, 0, 1],
+           "holgura", f"holgura 1.0 con minimo 1.0: {d['veredicto']} {d['holgura2']}")
+    casos += 1
+
+    d = V.calcular(tocan, escala, "holgura-contacto", None, [1, 100])
+    _check(d["veredicto"] == "HOLGURA_INSUFICIENTE", "holgura",
+           f"contacto con minimo positivo: {d['veredicto']}")
+    _check(d["holgura2"] == [0, 1, 0, 1], "holgura",
+           f"holgura de dos fronteras que se tocan: {d['holgura2']}")
+    casos += 2
+
+    # Sin umbral el payload es el de H9-H13: ni `holgura_minima` ni `holgura2`.
+    d = V.calcular(lejos, escala, "holgura-sin-umbral")
+    _check("holgura2" not in d and "holgura_minima" not in d, "holgura",
+           f"campos de holgura sin umbral: {sorted(d)}")
+    casos += 1
+
+    # Comparacion de revisiones: v1 (hueco 0.1) -> v2 (hueco 1.0).
+    base = {"caso": "v1", "escala": escala, "poligonos": cerca}
+    nuevo = {"caso": "v2", "escala": escala, "poligonos": lejos}
+    c = V.calcular_comparacion(base, nuevo)
+    _check(c["cambios"] == [1], "comparacion", f"cambios: {c['cambios']}")
+    _check(c["n"] == 2 and c["escala"] == escala, "comparacion",
+           f"identidad: n={c['n']} escala={c['escala']}")
+    _check(c["base"]["sha256_layout"] != c["nuevo"]["sha256_layout"],
+           "comparacion", "las huellas de dos revisiones distintas coinciden")
+    _check(c["base"]["area2"] == c["nuevo"]["area2"], "comparacion",
+           f"area2 deberia conservarse: {c['base']['area2']} {c['nuevo']['area2']}")
+    _check(c["base"]["veredicto"] == "SIN_COLISION"
+           and c["nuevo"]["veredicto"] == "SIN_COLISION", "comparacion",
+           f"veredictos: {c['base']['veredicto']} {c['nuevo']['veredicto']}")
+    casos += 5
+
+    c2 = V.calcular_comparacion(base, dict(nuevo, poligonos=cerca))
+    _check(c2["cambios"] == [], "comparacion",
+           f"revision identica con cambios: {c2['cambios']}")
+    casos += 1
+
+    # Distinta `escala` o distinto numero de poligonos no son comparables.
+    try:
+        V.calcular_comparacion(base, {"caso": "v2", "escala": 4,
+                                      "poligonos": lejos})
+        _check(False, "comparacion", "acepto escalas distintas")
+    except ValueError:
+        casos += 1
+    try:
+        V.calcular_comparacion(base, {"caso": "v2", "escala": escala,
+                                      "poligonos": lejos + [tocan[0]]})
+        _check(False, "comparacion", "acepto distinto numero de poligonos")
+    except ValueError:
+        casos += 1
+
+    # Recibos sellados: verifican y rechazan una mutacion de un byte.
+    import contextlib
+    import io
+
+    def _rc_silencioso(ruta):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return V.verificar(ruta)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta_h = os.path.join(tmp, "holgura.json")
+        with open(ruta_h, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(V.sellar(
+                V.calcular(cerca, escala, "recibo-holgura", None, [1, 10])))
+                + "\n")
+        _check(_rc_silencioso(ruta_h) == 0, "holgura",
+               "el recibo con holgura no verifica")
+        casos += 1
+        with open(ruta_h, "rb") as fh:
+            original = fh.read()
+        mutado = bytearray(original)
+        mutado[len(mutado) // 2] ^= 1
+        with open(ruta_h, "wb") as fh:
+            fh.write(bytes(mutado))
+        _check(_rc_silencioso(ruta_h) == 1, "holgura",
+               "mutacion de 1 byte en recibo de holgura aceptada")
+        casos += 1
+        with open(ruta_h, "wb") as fh:
+            fh.write(original)
+
+        ruta_c = os.path.join(tmp, "comparacion.json")
+        with open(ruta_c, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(V.sellar(c)) + "\n")
+        _check(_rc_silencioso(ruta_c) == 0, "comparacion",
+               "el recibo de comparacion no verifica")
+        casos += 1
+        with open(ruta_c, "rb") as fh:
+            original = fh.read()
+        mutado = bytearray(original)
+        mutado[len(mutado) // 2] ^= 1
+        with open(ruta_c, "wb") as fh:
+            fh.write(bytes(mutado))
+        _check(_rc_silencioso(ruta_c) == 1, "comparacion",
+               "mutacion de 1 byte en recibo de comparacion aceptada")
+        casos += 1
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -991,6 +1137,7 @@ def self_test():
         ("recibos de layout H11 (anillo, parche, limpio)", prueba_layouts_h11),
         ("ingesta JSON/SVG -> recibo -> mutacion", prueba_ingesta_b2b),
         ("paquete B2B autonomo (4 ficheros)", prueba_paquete_b2b),
+        ("holgura exacta y comparacion de revisiones", prueba_holgura_y_comparacion),
     ]
     total = 0
     for nombre, fn in pruebas:

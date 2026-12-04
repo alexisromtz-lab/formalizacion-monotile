@@ -742,3 +742,124 @@ flota, y H12 ya demostró que no hay reinserción con contacto en la ventana exp
 igual no implica interiores disjuntos sin monotonía del área; la contención se descarta con los
 testigos, no con Jordan. (3) El paquete certifica las cuatro cláusulas del esquema B2B, no una
 disjunción métrica de interiores para polígonos no convexos.
+
+## 17. H14: la ficha 57 encaja por arista, el entero de enrollamiento y la holgura exacta (2026-12-03)
+
+H13 cerró el parche de 77 fichas sin colisión y dejó dos fronteras explícitas: la ficha 57 flotaba
+(sin arista completa compartida) y el certificado `pairOK` usaba el `Bool` `inside`, no el entero de
+enrollamiento. H14 ataca las dos y amplía el paquete B2B con una decisión métrica que antes no
+existía: la **holgura mínima exacta** entre fronteras y la **comparación de revisiones**.
+
+**`H14_1` — la ficha 57 sí tiene encaje de arista, y se adopta.**
+
+`scripts/buscar_encaje_arista_t57.py` enumera las aristas **frontera expuestas** del parche de 76
+(arista que ninguna otra ficha cubre con un tramo colineal de longitud positiva): **160 aristas en 38
+fichas**. Contra ellas prueba las 24 orientaciones del grupo dihedral de orden 12 (12 giros ×
+reflexión) y, para cada orientación, la traslación entera que hace coincidir la arista de la ficha 57
+con una arista frontera, con solape de área positiva sobre el hueco retirado. Son **2 427
+candidatos únicos**, **190 con solape de hueco** y **5 encajes** que además pasan el oráculo de cuatro
+cláusulas contra las 76 fichas.
+
+El mejor encaje es `ref0` —reflexión, giro 0, traslación `T = [14, −6, −17, 1]` en `ℤ[ζ₁₂]`—, que
+comparte **4 aristas completas** con la ficha 62 (aristas 62:6, 62:7, 62:8 y 62:9). La mejor
+alternativa **sólo con rotación** es `rot6`, `T = [69, 6, −16, −5]`, con **1 contacto**. No se fuerza
+la rotación: se adopta la reflexión porque duplica la continuidad de borde y sigue siendo una
+isometría del retículo.
+
+`--adoptar` escribe `LAYOUT_H14_77_Z12.json` (la ficha 57 pasa a ser el polígono ganador; las otras
+76 se copian literalmente) y guarda la procedencia con el `sha256` de la evidencia. `--verificar`
+recalcula la evidencia desde `LAYOUT_H12_77_Z12.json` y comprueba que el layout adoptado deriva del
+mejor encaje, sin mirar el reloj ni la red:
+
+```bash
+python3 -B scripts/buscar_encaje_arista_t57.py --generar
+python3 -B scripts/buscar_encaje_arista_t57.py --adoptar
+python3 -B scripts/buscar_encaje_arista_t57.py --verificar
+```
+
+La evidencia reproducible es `EVIDENCIA_H14_EDGE_T57.json` (RC 0, veredicto
+`ENCAJE_EDGE_ENCONTRADO`) y el layout adoptado da `SIN_COLISION` con 5 852 pares ordenados y
+**1 988 contactos** de arista (frente a los 1 963 de H13); el delta son contactos de la ficha
+movida y, entre ellos, 4 son aristas completas compartidas con la 62.
+
+**`H14_2` — el entero de enrollamiento, no sólo el `Bool`.**
+
+`FormalizacionMonotile/Geometria/SeparacionZ2.lean` gana `edgesGoZ12`, `windStepZ12`,
+`winding2Z12` y `winding2Z12_nil` dentro de `HatP1`, con fachada en `SeparacionZ2`. El entero de
+cruces se calcula igual que `inside`, pero se devuelve como `Int` en vez de colapsarse a «distinto
+de cero». `scripts/generar_p1_interiores.py` emite entonces
+`FormalizacionMonotile/Hat/P1_Interiores.lean` (239 líneas, generado, no editable a mano):
+77 teoremas `winding_t*`, 77 `disjRow_t*`, `selfRow_all`, `disjRow_all` y los tres agregados
+
+| teorema | qué dice |
+|---|---|
+| `HatP1I.winding_self` | cada testigo propio tiene enrollamiento `+1` o `−1` |
+| `HatP1I.winding_disjoint` | los 5 852 pares ordenados `i ≠ j` dan enrollamiento `0` |
+| `HatP1I.paresOrdenados_eq` | la lista tiene longitud 5 852 |
+
+El reparto propio es **67 fichas con `+1` y 10 con `−1`** (3, 9, 15, 27, 33, 39, 47, 53, 59, 67).
+Los axiomas son `[propext, Classical.choice, Quot.sound]` y `paresOrdenados_eq` no depende de
+ninguno. `--verificar` regenera el fichero y lo compara byte a byte; la cabecera sella el `sha256` de
+`P1_Kernel.lean` usado al generar.
+
+El alcance está escrito en el propio módulo: se ejecuta sobre el parche entero de `P1_Kernel`
+(`2ℤ[ζ₁₂]`), no sobre el layout H14, porque la ficha 57 de H12/H14 tiene `c ≠ 0` y sale de
+`Q(√3)²`. Además, `winding2Z12 p l = 0` **no** significa «`p` está fuera de `l`»: faltan Jordan y
+simplicidad. Lo certificado es el **valor del entero**, no esa equivalencia; el parche satisface el
+predicado débil `pairOK` y puede tener interiores solapados, porque un solape no obliga al testigo a
+caer dentro.
+
+**`H14_3` — holgura exacta y diff de revisiones en el paquete B2B.**
+
+`verificar_geometria_b2b.py` acepta `--holgura-minima NUM/DEN`. La holgura es la **distancia mínima
+exacta al cuadrado entre fronteras**, calculada en `Q(√3)` con `Fraction` y expresada en **unidades
+de diseño** (las coordenadas internas son `2·escala` veces las de diseño). No hay `float` ni
+raíces: se compara el cuadrado. El veredicto pasa a tener tres valores:
+
+| veredicto | significado |
+|---|---|
+| `SIN_COLISION` | ninguna de las cuatro cláusulas y holgura ≥ mínimo |
+| `HOLGURA_INSUFICIENTE` | sin colisión, pero la separación es menor que el mínimo |
+| `COLISION_DETECTADA` | alguna pareja incurre en una cláusula de colisión |
+
+Dos fichas que se tocan tienen holgura 0, así que cualquier umbral positivo las declara
+`HOLGURA_INSUFICIENTE`: **el parche H14 lo es** (1 988 contactos), y eso no es un defecto del
+verificador sino el hecho geométrico. Con colisión no se emite holgura (`holgura2: null`): la
+distancia sólo se afirma entre fronteras disjuntas. Sin `--holgura-minima` el payload y el veredicto
+son idénticos a H9–H13, de modo que los recibos anteriores siguen valiendo byte a byte.
+
+`--comparar-contra BASE.json` emite un recibo propio, `b2b-comparacion-v1`, que **embebe las dos
+revisiones completas** (polígonos y escala) para ser autónomo:
+
+- `sha256_layout` es una huella de `{escala, poligonos}` independiente del `caso`;
+- `cambios` es la lista de índices cuya lista de vértices difiere exactamente, orden incluido;
+- `area2` es el área doblada total en unidades de diseño, por lado;
+- `veredicto` (y `holgura2` si hay umbral) se recalcula por lado.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json \
+    --comparar-contra LAYOUT_H12_77_Z12.json
+python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H14_77_Z12.json --caso h14-encaje-arista-t57 \
+    --comparar-contra LAYOUT_H12_77_Z12.json --holgura-minima 1/10 \
+    --salida-dir PAQUETE_B2B
+```
+
+El diff v1→v2 da `cambios = [57]`, misma `n = 77` y misma `escala = 2`, `area2` idéntica
+(`[0, 1, 308, 1]`, es decir `308√3` en unidades de diseño) y ambos veredictos `SIN_COLISION`. Con
+`--comparar-contra` el paquete pasa de cuatro a cinco ficheros: añade
+`comparacion_revisiones.json` y una sección al dictamen; el manifiesto se recalcula.
+
+**Cierre.** `lake build` RC 0 y 0 warnings con 32 trabajos (`P1_Interiores` entra en la raíz). El
+self-test del kernel pasa a **14 grupos / 1 693 997 casos**: el grupo nuevo comprueba holgura que
+pasa y que falla, contacto con holgura 0, payload sin umbral sin campos nuevos, diff v1→v2, diff
+idéntico vacío, rechazo de escalas y cardinalidades distintas, y mutaciones de 1 byte en los recibos
+de holgura y de comparación. El índice se reemite con **15 módulos / 39 teoremas** (entran `P1_Interiores` con sus
+tres `#print axioms` y `HatP1.winding2Z12_nil` en `SeparacionZ2`) y `estado.py` resella **46
+artefactos**.
+
+**Lo que no se afirma.** (1) El encaje `ref0` es el mejor de la ventana explorada, no una
+optimalidad global. (2) `winding2Z12` certifica el entero, no la equivalencia con «fuera». (3) La
+holgura es una distancia entre **fronteras**: no mide interiores de polígonos no convexos. (4) El
+paquete sigue certificando las cuatro cláusulas del esquema B2B, no una disjunción métrica de
+interiores.
