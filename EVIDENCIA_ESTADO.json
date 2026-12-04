@@ -76,24 +76,34 @@
    "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
   "FormalizacionMonotile/Topologia/Base.lean": {
-   "bytes": 11119,
-   "lineas": 281,
-   "sha256": "cdf59701dbd91ee0ce5fcde2342e1d1077281868283e835c40024be49e90540e"
+   "bytes": 13198,
+   "lineas": 334,
+   "sha256": "e28ee95a3df0439b144e39d91bd42f8a9abe3aabe8949a0980829a599d2d91d5"
+  },
+  "FormalizacionMonotile/Topologia/CoronaH16.lean": {
+   "bytes": 212058,
+   "lineas": 3522,
+   "sha256": "81e454734861afa59ebb2dad282549b44e743d98fce0c9f53129cb5c2aa81cb4"
   },
   "FormalizacionMonotile/Topologia/TopologiaH14.lean": {
-   "bytes": 52612,
-   "lineas": 4282,
-   "sha256": "f9ee7d4704b35eb328e523f7db93df3563168aa31320d5a97f567e89afa4dbd5"
+   "bytes": 149392,
+   "lineas": 2658,
+   "sha256": "5d2778cd1d681a880e44a01df5e34efcfecf02e258720aad25caddf98e21b411"
   },
   "FormalizacionMonotile/Topologia/TopologiaH15.lean": {
-   "bytes": 52653,
-   "lineas": 4317,
-   "sha256": "795bb20457d86de870d0cfe7d60ca89932bba763c940b254f5d5192a6961654d"
+   "bytes": 149923,
+   "lineas": 2675,
+   "sha256": "7b1e7a8c7f4d9a62e724e016f74f6dc4e4fc84f04b57df83a8655b1354aa2008"
+  },
+  "FormalizacionMonotile/Topologia/TopologiaH16.lean": {
+   "bytes": 8038,
+   "lineas": 182,
+   "sha256": "9d1b0eddd781176a1b43f7ff22fc593ca37593da5d230b7d14d127e372aa4ec0"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 85601,
+   "bytes": 89870,
    "lineas": 1,
-   "sha256": "66b00a6f2bbb9ab1b8daacfb4f9cfb93ec6efed88e39d3f1da61a5d5e4d663ba"
+   "sha256": "308058285e733f7fba572587b334608a10559c483b4c68dab34ad4705fe5c060"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -114,6 +124,11 @@
    "bytes": 9447,
    "lineas": 240,
    "sha256": "e107a58560103434d20ffb03252f07d68586ad585fbc77b714b9709cd7f79302"
+  },
+  "scripts/generar_corona_z12.py": {
+   "bytes": 15242,
+   "lineas": 380,
+   "sha256": "326b23c3bf31745f8944d0fcf01e2b6f52b238e0a7962054e00d8a6449f3ff16"
   },
   "scripts/generar_layouts_h11.py": {
    "bytes": 5276,
@@ -156,19 +171,24 @@
    "sha256": "a71a3d6386f8c8c35ad2411aabf8a48692f4e8c19719781a1bd38aee36055ff2"
   },
   "scripts/generar_topologia_z12.py": {
-   "bytes": 29774,
-   "lineas": 735,
-   "sha256": "0277c58e7339b8b86ded3f8f457bc7ed58ebd3fb8c09690faf056ffa70d9f53b"
+   "bytes": 33152,
+   "lineas": 812,
+   "sha256": "3b7606095c970e3498c6a4927c8b4fbe2df26574a1331421368430e7738b1330"
   },
   "scripts/hat.py": {
    "bytes": 6134,
    "lineas": 194,
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
+  "scripts/homologia_z12.py": {
+   "bytes": 13396,
+   "lineas": 391,
+   "sha256": "012d45ac041c3841e40dd8d689ecb7bf8cece084b9ea47efb6f6b6515315b5c6"
+  },
   "scripts/indice_progresivo.py": {
-   "bytes": 16793,
-   "lineas": 470,
-   "sha256": "043ffe59a78148a35426858fd8763cefe0eac22e44a592a197564a5fe204b353"
+   "bytes": 17756,
+   "lineas": 497,
+   "sha256": "1566a4427194e11ec5961f01822914ce6f924a3ed66e43b80f67eaf8324b45d3"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -176,9 +196,9 @@
    "sha256": "06dd37376093ec9c1f6337852b3069d77a98b5faffb57490d074de686f9f3e4b"
   },
   "scripts/kernel_separacion_exacta.py": {
-   "bytes": 56174,
-   "lineas": 1409,
-   "sha256": "d95bb4f29446945c5fb0e7dcfe3e5dfe381194c3a44b370d4a9dd0c7f3371477"
+   "bytes": 61428,
+   "lineas": 1529,
+   "sha256": "e1f9ab14406ab76d5cff1d16141bdc0cd7ae2b11b95d55d533b1b506106bbdac"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,
@@ -251,9 +271,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 40830,
-   "lineas": 1166,
-   "sha256": "28ac76ac01806b5a8f90e6c942c95569320e74370a591ad0ed04cbbf73015800"
+   "bytes": 48908,
+   "lineas": 1384,
+   "sha256": "11a500bd49b190e0ba55087098cad43b2aa50110d6705be6149f59b6905ae8ad"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

@@ -1251,6 +1251,124 @@ def prueba_topologia():
     return casos
 
 
+def prueba_homologia():
+    """Homologia celular exacta sobre `Z` (`--homologia`).
+
+    Los mismos tres fixtures de `prueba_topologia`, con Betti contables a mano:
+
+    * disco (2 celdas): `(beta0, beta1, beta2) = (1, 0, 0)`;
+    * anillo (8 celdas de una rejilla 3x3 sin la central): `(1, 1, 0)`;
+    * islas (2 celdas separadas): `(2, 0, 0)`.
+
+    Se comprueba ademas `d1 o d2 = 0`, `rango_d1 = V - componentes`,
+    `rango_d2`, Euler-Poincare entero y `torsion_libre`. Sobre los layouts
+    versionados, los Betti preregistrados: H14 `(1, 1, 0)`, H15 `(1, 0, 0)` y
+    el sub-layout limpio de 76 `(1, 0, 0)`. Un recibo con homologia se sella,
+    se verifica, rechaza una mutacion de 1 byte y **rechaza un Betti
+    manipulado con el sha256 recalculado**: el verificador recomputa, no
+    confia en el campo.
+    """
+    V = _verificador()
+    escala = 1
+    disco = [_celda(0, 0), _celda(1, 0)]
+    anillo = [_celda(i, j) for i in range(3) for j in range(3)
+              if (i, j) != (1, 1)]
+    islas = [_celda(0, 0), _celda(5, 0)]
+    casos = 0
+
+    esperado = {
+        "disco": (disco, [1, 0, 0], 5, 2),
+        "anillo": (anillo, [1, 1, 0], 15, 8),
+        "islas": (islas, [2, 0, 0], 6, 2),
+    }
+    for caso, (fixture, betti, r1, r2) in esperado.items():
+        d = V.calcular(fixture, escala, caso, None, None, False, True)
+        h = d["homologia"]
+        _check(h["betti"] == betti, "homologia",
+               f"{caso}: Betti {h['betti']} != {betti}")
+        _check((h["rango_d1"], h["rango_d2"]) == (r1, r2), "homologia",
+               f"{caso}: rangos {h['rango_d1']},{h['rango_d2']} != {r1},{r2}")
+        _check(h["borde_borde_cero"] and h["euler_poincare"], "homologia",
+               f"{caso}: {h}")
+        # `torsion_libre` se certifica por el arbol del dual: solo tiene sentido
+        # cuando el dual es conexo (una componente de caras). En `islas` son dos,
+        # asi que el campo baja a `false` en vez de mentir.
+        if h["componentes"] == 1:
+            _check(h["torsion_libre"], "homologia", f"{caso}: {h}")
+        else:
+            _check(not h["torsion_libre"], "homologia", f"{caso}: {h}")
+        _check(h["betti"][0] - h["betti"][1] + h["betti"][2]
+               == h["V"] - h["E"] + h["F"] == h["chi"], "homologia",
+               f"{caso}: Euler-Poincare")
+        casos += 3
+
+    # Sin el flag no hay bloque `homologia` (payload de siempre).
+    _check("homologia" not in V.calcular(disco, escala, "disco"), "homologia",
+           "el payload sin flag lleva `homologia`")
+
+    # Layouts versionados: los Betti preregistrados en README.
+    for nombre, betti in (("LAYOUT_H14_77_Z12.json", [1, 1, 0]),
+                          ("LAYOUT_H15_77_Z12.json", [1, 0, 0]),
+                          ("LAYOUT_LIMPIO_Z12.json", [1, 0, 0])):
+        _check(os.path.exists(nombre), "homologia", f"falta {nombre}")
+        L = _leer_json(nombre)
+        h = V.calcular(L["poligonos"], L["escala"], L["caso"], None, None,
+                       False, True)["homologia"]
+        _check(h["betti"] == betti, "homologia",
+               f"{nombre}: Betti {h['betti']} != {betti}")
+        _check(h["euler_poincare"] and h["torsion_libre"], "homologia",
+               f"{nombre}: {h}")
+        casos += 1
+
+    # Recibo con homologia: sella, verifica, y no se fia del campo `betti`.
+    import contextlib
+    import io
+
+    def _rc_silencioso(ruta):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return V.verificar(ruta)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = os.path.join(tmp, "homologia.json")
+        recibo = V.sellar(V.calcular(anillo, escala, "recibo-homologia",
+                                     None, None, True, True))
+        _check(recibo["homologia"]["betti"] == [1, 1, 0], "homologia",
+               "el recibo del anillo no da Betti (1,1,0)")
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(recibo) + "\n")
+        _check(_rc_silencioso(ruta) == 0, "homologia",
+               "el recibo con homologia no verifica")
+        casos += 1
+
+        original = open(ruta, "rb").read()
+        mutado = bytearray(original)
+        mutado[len(mutado) // 2] ^= 1
+        with open(ruta, "wb") as fh:
+            fh.write(bytes(mutado))
+        _check(_rc_silencioso(ruta) == 1, "homologia",
+               "mutacion de 1 byte en recibo con homologia aceptada")
+        casos += 1
+        with open(ruta, "wb") as fh:
+            fh.write(original)
+
+        falso = json.loads(original.decode("utf-8"))
+        falso.pop("sha256")
+        falso["homologia"]["betti"] = [2, 0, 0]
+        falso["sha256"] = hashlib.sha256(
+            canonico(falso).encode("utf-8")).hexdigest()
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(canonico(falso) + "\n")
+        _check(_rc_silencioso(ruta) == 1, "homologia",
+               "Betti manipulado con sha256 recalculado aceptado")
+        casos += 1
+        with open(ruta, "wb") as fh:
+            fh.write(original)
+        _check(_rc_silencioso(ruta) == 0, "homologia",
+               "el recibo restaurado no verifica")
+        casos += 1
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -1268,6 +1386,8 @@ def self_test():
         ("paquete B2B autonomo (4 ficheros)", prueba_paquete_b2b),
         ("holgura exacta y comparacion de revisiones", prueba_holgura_y_comparacion),
         ("topologia exacta (disco, anillo, islas)", prueba_topologia),
+        ("homologia exacta sobre Z (Betti, d1 o d2, torsion)",
+         prueba_homologia),
     ]
     total = 0
     for nombre, fn in pruebas:

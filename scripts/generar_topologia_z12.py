@@ -124,7 +124,10 @@ def bfs_niveles(adj, n):
     return nivel, padre, arista
 
 
-def topologia(polys):
+def topologia(polys, n=None, vertices=None):
+    n = len(polys) if n is None else n
+    vertices = (min(len(f) for f in polys) if vertices is None
+                else vertices)
     pts_set = set()
     for f in polys:
         pts_set.update(f)
@@ -175,13 +178,13 @@ def topologia(polys):
         assert (a, b) == (i, padre[i]) or (a, b) == (padre[i], i), (i, e)
     # dual
     cara_aristas = [set(c) for c in caras]
-    dadj = [[] for _ in range(N)]
+    dadj = [[] for _ in range(n)]
     for e in range(E):
-        fs = [fi for fi in range(N) if e in cara_aristas[fi]]
+        fs = [fi for fi in range(n) if e in cara_aristas[fi]]
         if len(fs) == 2:
             dadj[fs[0]].append((fs[1], e))
             dadj[fs[1]].append((fs[0], e))
-    nivelD, dpadre, _ = bfs_niveles(dadj, N)
+    nivelD, dpadre, _ = bfs_niveles(dadj, n)
     # ciclos de frontera
     adjf = {}
     for e in frontera:
@@ -225,14 +228,14 @@ def topologia(polys):
     tj_vertices = sorted({t[0] for t in tj})
     assert len(tj_vertices) == len(tj), "vertice en dos aristas originales"
     total_cadenas = sum(len(c) for c in caras)
-    assert total_cadenas == N * VERTICES + len(tj)
+    assert total_cadenas == n * vertices + len(tj), total_cadenas
     return {
         "pts": pts, "aristas": aristas, "caras": caras, "incidencias": inc,
         "frontera": frontera, "ciclos": ciclos,
         "nivel": nivel, "padre": padre, "aristaPadre": aristaPadre,
         "nivelD": nivelD, "dpadre": dpadre,
         "tj": tj,
-        "V": V, "E": E, "F": N, "chi": V - E + N,
+        "V": V, "E": E, "F": n, "chi": V - E + n,
         "subdivisiones": len(tj), "cadenas": total_cadenas,
     }
 
@@ -240,6 +243,32 @@ def topologia(polys):
 # --------------------------------------------------------------------------- Lean
 def lit_lista(partes, sangria="  "):
     return "[\n" + sangria + (",\n" + sangria).join(partes) + "]"
+
+
+def arbol_mapa(valores, sangria="  "):
+    """Literal `Mapa` equilibrado por rangos de clave.
+
+    El nodo `Mapa.nodo n i v d` guarda en `n` el numero de claves de su subarbol
+    izquierdo; su clave local es `n` y `d` cubre desde `n + 1`. Partir el rango
+    por la mitad produce exactamente la forma que conservan `Mapa.actualiza` y
+    `Mapa.marca`, de modo que la tabla literal y la construida por el kernel se
+    comparan nodo a nodo.
+    """
+    def go(lo, hi, nivel):
+        if hi - lo == 0:
+            return "Mapa.hoja"
+        if hi - lo == 1:
+            return f"(Mapa.nodo 0 Mapa.hoja {valores[lo]} Mapa.hoja)"
+        medio = (lo + hi) // 2
+        izq = go(lo, medio, nivel + 1)
+        der = go(medio + 1, hi, nivel + 1)
+        if nivel <= 6:
+            return (f"(Mapa.nodo {medio - lo}\n{sangria * nivel}{izq}\n"
+                    f"{sangria * nivel}{valores[medio]}\n"
+                    f"{sangria * nivel}{der})")
+        return f"(Mapa.nodo {medio - lo} {izq} {valores[medio]} {der})"
+    assert valores, "tabla vacia"
+    return go(0, len(valores), 1)
 
 
 PLANTILLA = '''import FormalizacionMonotile.Topologia.Base
@@ -250,7 +279,7 @@ Generado por `scripts/generar_topologia_z12.py`; `--verificar` lo regenera y
 compara. No editar a mano.
 
 Layout de entrada: `__LAYOUT__` (`sha256` `__SHA_LAYOUT__`).
-Complejo subdividido: `V = __V__`, `E = __E__`, `F = 77`, `chi = __CHI__`,
+Complejo subdividido: `V = __V__`, `E = __E__`, `F = __F__`, `chi = __CHI__`,
 `__FRONTERAS__` componente(s) de frontera (`__LONGITUDES__` aristas), `__TJ__`
 uniones en T y aristas de incidencia 1 o 2. __NOTA__
 
@@ -259,14 +288,14 @@ multiplos de 26) y desplazadas a un marco no negativo, para que el kernel
 compare numeros naturales pequenos; `coordDe` las reescala y deshace el
 desplazamiento, de modo que `onSeg` sigue siendo la geometria exacta.
 
-Reparto de coste. Un `decide` unico sobre el conteo de incidencias tarda
-minutos, asi que el conteo se certifica de una vez con una identidad de
-histograma (`incidencias_histograma`, la unica prueba pesada) y despues la
-incidencia es una lectura de tabla. Las propiedades universales sobre aristas se
-enuncian con `List.zip` sobre las tablas literales, que el kernel recorre una
-sola vez, y no con `contains` por indice (cuadratico). El arbol del 1-esqueleto
-lleva en `aristaPadre` el indice de la arista de cada padre: certificar la
-incidencia cuesta `V` lecturas en vez de `V * E`.
+Reparto de coste. `getN`/`getG` son lineales y `histograma` sobre listas
+rehace una lista de `E` celdas por cada arista de cara: en la corona (790
+vertices, 891 aristas, 1 379 apariciones) eso costaba decenas de minutos. Aqui
+las tablas grandes (coordenadas, extremos, incidencias, marca y arbol BFS)
+viven en `Mapa`, un arbol equilibrado con lectura `O(log E)`. El recuento de
+incidencias inserta cada arista de cara una vez en el arbol y la tabla literal
+se compara nodo a nodo; el resto de propiedades son pasadas estructurales
+lineales.
 
 Axiomas esperados: `[propext, Classical.choice, Quot.sound]`.
 -/
@@ -290,14 +319,26 @@ def MY : Int := __MY__
 /-- Vertices del complejo, en orden estrictamente creciente tras desplazar. -/
 def coords : List (Nat × Nat) := __COORDS__
 
-/-- Aristas no dirigidas, con indices canonicos. -/
-def aristas : List (Nat × Nat) := __ARISTAS__
+/-- Las mismas coordenadas como tabla de acceso logaritmico. -/
+def coordsMapa : Mapa (Nat × Nat) := __COORDSMAPA__
 
-/-- Las 77 caras: listas ciclicas de indices de arista (subdivididas). -/
+/-- Extremos de cada arista, como tabla de acceso logaritmico. -/
+def aristasMapa : Mapa (Nat × Nat) := __ARISTASMAPA__
+
+/-- Las __F__ caras: listas ciclicas de indices de arista (subdivididas). -/
 def caras : List (List Nat) := __CARAS__
 
-/-- Cuantas caras usan cada arista, en el orden de `aristas`. -/
-def incidencias : List Nat := __INCIDENCIAS__
+/-- Tabla de ceros de tamanio `E`: semilla del recuento y del marcado. -/
+def cerosMapa : Mapa Nat := __CEROSMAPA__
+
+/-- Cuantas caras usan cada arista (tabla literal, la produce el generador). -/
+def incidenciasMapa : Mapa Nat := __INCIDENCIASMAPA__
+
+/-- Marca de frontera: 1 en cada arista recorrida por los ciclos. -/
+def marcaMapa : Mapa Nat := __MARCAMAPA__
+
+/-- Fila del arbol BFS de cada vertice: `(padre, nivel, arista testigo)`. -/
+def padreMapa : Mapa (Nat × Nat × Nat) := __PADREMAPA__
 
 /-- Primer ciclo de frontera: vertices orientados y aristas. -/
 def ciclo1V : List Nat := __CICLO1V__
@@ -309,15 +350,6 @@ def ciclo2 : List Nat := __CICLO2__
 
 /-- Frontera: las aristas de los ciclos, en orden de recorrido. -/
 def frontera : List Nat := ciclo1 ++ ciclo2
-
-/-- Padre de cada vertice en el arbol BFS (`0` para la raiz). -/
-def padre : List Nat := __PADRE__
-
-/-- Nivel BFS de cada vertice en el 1-esqueleto desde el vertice 0. -/
-def nivel : List Nat := __NIVEL__
-
-/-- Indice de la arista que une cada vertice con su padre. -/
-def aristaPadre : List Nat := __ARISTAPADRE__
 
 /-- Nivel BFS de cada cara en el grafo dual desde la cara 0. -/
 def nivelD : List Nat := __NIVELD__
@@ -336,17 +368,21 @@ structure Tj where
 def tjunctions : List Tj := __TJLIT__
 
 def V : Nat := coords.length
-def E : Nat := aristas.length
+def E : Nat := __E__
 def F : Nat := caras.length
 
+/-- Fila del arbol BFS del vertice `i`. -/
+noncomputable def filaPadre (i : Nat) : Nat × Nat × Nat :=
+  Mapa.buscar (0, 0, 0) padreMapa i
+
 /-- Nivel del vertice `i` en el arbol del 1-esqueleto. -/
-noncomputable def nivelV (i : Nat) : Nat := getN nivel i
+noncomputable def nivelV (i : Nat) : Nat := (filaPadre i).2.1
 
 /-- Padre del vertice `i` en el arbol del 1-esqueleto. -/
-noncomputable def par (i : Nat) : Nat := getN padre i
+noncomputable def par (i : Nat) : Nat := (filaPadre i).1
 
 /-- Arista que une `i` con su padre. -/
-noncomputable def aristaPadreDe (i : Nat) : Nat := getN aristaPadre i
+noncomputable def aristaPadreDe (i : Nat) : Nat := (filaPadre i).2.2
 
 /-- Padre de la cara `f` en el arbol del dual. -/
 noncomputable def parD (f : Nat) : Nat := getN dpadre f
@@ -355,35 +391,56 @@ noncomputable def parD (f : Nat) : Nat := getN dpadre f
 noncomputable def nivelDF (f : Nat) : Nat := getN nivelD f
 
 /-- Numero de caras que usan la arista `e`. -/
-noncomputable def incidencia (e : Nat) : Nat := getN incidencias e
+noncomputable def incidencia (e : Nat) : Nat := Mapa.buscar 0 incidenciasMapa e
+
+/-- Marca de frontera de la arista `e`. -/
+noncomputable def marca (e : Nat) : Nat := Mapa.buscar 0 marcaMapa e
 
 /-- Extremos de la arista `e`. -/
-noncomputable def extremos (e : Nat) : Nat × Nat := getG (0, 0) aristas e
+noncomputable def extremos (e : Nat) : Nat × Nat :=
+  Mapa.buscar (0, 0) aristasMapa e
 
 /-- Coordenadas del vertice `v`, reescaladas a `Pt` entero y desplazadas al
 marco original. -/
 noncomputable def coordDe (v : Nat) : Pt :=
-  let p := getG (0, 0) coords v
+  let p := Mapa.buscar (0, 0) coordsMapa v
   P (Int.ofNat (ESC * p.1) + MX) (Int.ofNat (ESC * p.2) + MY)
 
 /-- Aristas de la cara `f`. -/
 noncomputable def caraDe (f : Nat) : List Nat := getG [] caras f
 
-/-- Marca de frontera: cuantas veces recorre cada ciclo cada arista. -/
-noncomputable def marcaFrontera : List Nat :=
-  (ciclo1 ++ ciclo2).foldl (fun acc e => setN acc e (getN acc e + 1))
-    (List.replicate E 0)
+/-- Arista del complejo entre los vertices `i` y `j`: algun indice de arista
+tiene esos extremos. -/
+def IncideA (i j : Nat) : Prop :=
+  ∃ e, e < E ∧ (extremos e = (i, j) ∨ extremos e = (j, i))
 
-/-- `true` si `vs`/`es` describen un ciclo simple cerrado. El cierre se lee
-concatenando el primer vertice en vez de usar `%`, que el kernel no reduce
-con comodidad. -/
+/-- `true` si la lista no tiene repetidos: marca en la tabla de ceros y compara
+la suma (numero de claves distintas) con la longitud. Lineal en `l` salvo el
+factor `log E` de cada inserción. -/
+def distintos (l : List Nat) : Bool :=
+  (Mapa.suma (Mapa.marca cerosMapa l)) == l.length
+
+/-- Recorrido lineal de un ciclo: cada paso comprueba que la arista `e` une el
+vertice actual con el siguiente; al final exige volver al primero. Sin `++`,
+sin `iota` y sin acceso por indice. -/
+noncomputable def recorre (primero : Nat) : Nat → List Nat → List Nat → Bool
+  | v, [], [] => v == primero
+  | v, [], [e] =>
+      let p := extremos e
+      (p.1 == v && p.2 == primero) || (p.1 == primero && p.2 == v)
+  | v, w :: ws, e :: es =>
+      let p := extremos e
+      ((p.1 == v && p.2 == w) || (p.1 == w && p.2 == v)) &&
+        recorre primero w ws es
+  | _, _, _ => false
+
+/-- `true` si `vs`/`es` describen un ciclo simple cerrado de longitud positiva. -/
 noncomputable def esCicloSimple (vs es : List Nat) : Bool :=
-  vs.Nodup && es.Nodup && (vs.length == es.length) && (vs.length != 0) &&
-    (iota es.length 0).all (fun k =>
-      let a := getN vs k
-      let b := getN (vs ++ [getN vs 0]) (k + 1)
-      let e := extremos (getN es k)
-      (e.1 == a && e.2 == b) || (e.1 == b && e.2 == a))
+  distintos vs && distintos es && (vs.length == es.length) &&
+    (vs.length != 0) &&
+    (match vs with
+     | [] => false
+     | v0 :: resto => recorre v0 v0 resto es)
 
 /-- `true` si las dos listas de vertices no se tocan. -/
 def disjuntos (vs ws : List Nat) : Bool :=
@@ -424,60 +481,66 @@ noncomputable def padreDOK (f : Nat) : Bool :=
 
 theorem V_eq : V = __V__ := by decide
 theorem E_eq : E = __E__ := by decide
-theorem F_eq : F = 77 := by decide
-theorem incidencias_len : incidencias.length = E := by decide
+theorem F_eq : F = __F__ := by decide
 
 /-- **Vertices distintos**: la lista de coordenadas es estrictamente creciente
 en el orden lexicografico, luego no repite ningun punto. `V` cuenta vertices de
-verdad. La comprobacion es una sola pasada de 526 comparaciones, no el
-`Nodup` cuadratico que el kernel no reduce a tiempo. -/
+verdad. La comprobacion es una sola pasada, no el `Nodup` cuadratico. -/
 theorem coords_creciente : crecientePP coords = true := by decide
 
 /-- Consecuencia: las coordenadas son dos a dos distintas. -/
 theorem coords_nodup : coords.Nodup := nodup_of_crecientePP coords_creciente
 
-/-- **Conteo real**: la tabla de incidencias es el histograma de las aristas de
-cara. Es la unica prueba pesada del modulo; todo lo demas la usa ya resuelta. -/
+/-- **Conteo real**: la tabla de incidencias es el recuento de las aristas de
+cara en el arbol; una inserción por aparición y comparación nodo a nodo. -/
 theorem incidencias_histograma :
-    histograma (List.replicate E 0) caras.flatten = incidencias := by decide
+    Mapa.histograma cerosMapa caras.flatten = incidenciasMapa := by decide
 
 /-- Caracteristica de Euler por `decide`. -/
 theorem euler : __EULER__ := by decide
 
 /-- Toda arista interior es compartida: ninguna arista queda sin cara. -/
-theorem incidencias_positivas : incidencias.all (fun k => decide (1 ≤ k)) = true :=
-  by decide
+theorem incidencias_positivas :
+    (iota E 0).all (fun e => decide (1 ≤ incidencia e)) = true := by decide
 
 /-- Toda arista tiene incidencia 1 (frontera) o 2 (interior). -/
-theorem incidencia_acotada : incidencias.all (fun k => decide (k ≤ 2)) = true :=
-  by decide
+theorem incidencia_acotada :
+    (iota E 0).all (fun e => decide (incidencia e ≤ 2)) = true := by decide
 
 /-- Suma de incidencias: `2 * __INTERIOR__ + __FRONTERA__ = 77 * 13 + __TJ__`. -/
 theorem incidencias_suma :
-    incidencias.foldl (fun acc k => acc + k) 0 = __SUM__ := by decide
+    (iota E 0).foldl (fun acc e => acc + incidencia e) 0 = __SUM__ := by decide
 
 /-- **Frontera exacta**: la marca de los ciclos coincide, arista a arista, con
 el conjunto de aristas de incidencia 1. -/
 theorem frontera_exacta :
-    (incidencias.zip marcaFrontera).all (fun p => (p.1 == 1) == (p.2 == 1)) =
-      true := by decide
+    (iota E 0).all (fun e => (incidencia e == 1) == (marca e == 1)) = true := by
+  decide
+
+/-- La marca literal es exactamente el marcado de `ciclo1 ++ ciclo2`: los ciclos
+recorren la frontera sin omitir ni inventar aristas. -/
+theorem marca_desde_ciclos :
+    Mapa.marca cerosMapa (ciclo1 ++ ciclo2) = marcaMapa := by decide
 
 /-- Ninguna arista de frontera se recorre dos veces: los ciclos no se pisan. -/
-theorem marca_acotada : marcaFrontera.all (fun k => decide (k ≤ 1)) = true := by
-  decide
+theorem marca_acotada :
+    (iota E 0).all (fun e => decide (marca e ≤ 1)) = true := by decide
+
+/-- La marca tiene exactamente `__FRONTERA__` aristas. -/
+theorem marca_suma : marcaMapa.suma = __FRONTERA__ := by decide
 
 /-- La frontera se parte en ciclos simples con vertices disjuntos. -/
 theorem ciclo1_simple : esCicloSimple ciclo1V ciclo1 = true := by decide
 theorem ciclo1_len : ciclo1.length = __C1__ := by decide
 __TEOREMAS_CICLO2__
 
-/-- Cada cara subdividida tiene al menos las 13 aristas de la ficha. -/
+/-- Cada cara subdividida tiene al menos las __VERTICES__ aristas de la ficha. -/
 theorem caras_tamano :
-    caras.all (fun c => decide (13 ≤ c.length)) = true := by decide
+    caras.all (fun c => decide (__VERTICES__ ≤ c.length)) = true := by decide
 
-/-- El total de aristas de cara es `77 * 13` mas una por union en T. -/
+/-- El total de aristas de cara es `__F__ * __VERTICES__` mas una por union en T. -/
 theorem cadenas_conteo :
-    (caras.foldl (fun acc c => acc + c.length) 0) = 77 * 13 + __TJ__ := by
+    (caras.foldl (fun acc c => acc + c.length) 0) = __F__ * __VERTICES__ + __TJ__ := by
   decide
 
 /-- Certificado del arbol del 1-esqueleto sobre todos los vertices. -/
@@ -486,10 +549,10 @@ theorem padre_OK : (iota V 0).all padreOK = true := by decide
 theorem padre_hechos :
     (∀ i, i < V → i ≠ 0 → par i < V) ∧
     (∀ i, i < V → i ≠ 0 → nivelV (par i) + 1 = nivelV i) ∧
-    (∀ i, i < V → i ≠ 0 → Incide aristas i (par i)) := by
+    (∀ i, i < V → i ≠ 0 → IncideA i (par i)) := by
   have h := List.all_eq_true.mp padre_OK
   have key : ∀ i, i < V → i ≠ 0 →
-      par i < V ∧ nivelV (par i) + 1 = nivelV i ∧ Incide aristas i (par i) := by
+      par i < V ∧ nivelV (par i) + 1 = nivelV i ∧ IncideA i (par i) := by
     intro i hi h0
     have hmem : i ∈ iota V 0 :=
       (iota_mem V 0 i).mpr ⟨Nat.zero_le i, by omega⟩
@@ -500,31 +563,22 @@ theorem padre_hechos :
     · rcases (Bool.and_eq_true _ _).mp ht with ⟨h12, h34⟩
       rcases (Bool.and_eq_true _ _).mp h12 with ⟨he, hp⟩
       rcases (Bool.and_eq_true _ _).mp h34 with ⟨hl, ha⟩
-      have hE : aristaPadreDe i < aristas.length := by
-        have he' := of_decide_eq_true he
-        unfold E at he'
-        exact he'
-      have hok : extremos (aristaPadreDe i) = (i, par i) ∨
-          extremos (aristaPadreDe i) = (par i, i) := by
-        unfold aristaOK at ha
-        rcases (Bool.or_eq_true _ _).mp ha with hh | hh
-        · exact Or.inl (by
-            rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
-            exact Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))
-        · exact Or.inr (by
-            rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
-            exact Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))
       refine ⟨of_decide_eq_true hp, of_decide_eq_true hl, ?_⟩
-      rcases hok with hok | hok
-      · exact incide_of_getG hE hok
-      · exact (incide_comm).mp (incide_of_getG hE hok)
+      unfold aristaOK at ha
+      rcases (Bool.or_eq_true _ _).mp ha with hh | hh
+      · rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
+        exact ⟨aristaPadreDe i, of_decide_eq_true he,
+          Or.inl (Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))⟩
+      · rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
+        exact ⟨aristaPadreDe i, of_decide_eq_true he,
+          Or.inr (Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))⟩
   exact ⟨fun i hi h0 => (key i hi h0).1,
     fun i hi h0 => (key i hi h0).2.1,
     fun i hi h0 => (key i hi h0).2.2⟩
 
 /-- **1-esqueleto conexo**: todo vertice esta conectado con `0`. -/
-theorem conexo : ∀ i, i < V → Cadena (Incide aristas) i 0 :=
-  cadena_de_padre (R := Incide aristas) (nivel := nivelV) (padre := par) (n := V)
+theorem conexo : ∀ i, i < V → Cadena IncideA i 0 :=
+  cadena_de_padre (R := IncideA) (nivel := nivelV) (padre := par) (n := V)
     (fun i hi h0 =>
       ⟨padre_hechos.1 i hi h0,
         padre_hechos.2.1 i hi h0,
@@ -599,6 +653,7 @@ theorem tj_sonoras : ∀ t ∈ tjunctions,
 #print axioms __NS__.incidencia_acotada
 #print axioms __NS__.euler
 #print axioms __NS__.frontera_exacta
+#print axioms __NS__.marca_desde_ciclos
 #print axioms __NS__.ciclo1_simple
 #print axioms __NS__.caras_tamano
 #print axioms __NS__.cadenas_conteo
@@ -611,13 +666,16 @@ end __NS__
 '''
 
 
-def emitir(nombre, layout, nota):
+def emitir(nombre, layout, nota, n=None, vertices=None):
     polys = [[decodificar(p) for p in f]
              for f in json.load(open(layout, encoding="utf-8"))["poligonos"]]
-    assert len(polys) == N, len(polys)
+    n = len(polys) if n is None else n
+    vertices = (min(len(f) for f in polys) if vertices is None
+                else vertices)
+    assert len(polys) == n, len(polys)
     for i, f in enumerate(polys):
-        assert len(f) == VERTICES, (i, len(f))
-    d = topologia(polys)
+        assert len(f) == vertices, (i, len(f))
+    d = topologia(polys, n, vertices)
     chi = d["chi"]
     assert chi in (0, 1), chi
     ciclos = d["ciclos"]
@@ -627,7 +685,12 @@ def emitir(nombre, layout, nota):
     interior = sum(1 for k in d["incidencias"] if k == 2)
     total = sum(d["incidencias"])
     assert total == 2 * interior + len(d["frontera"])
-    assert total == N * VERTICES + d["subdivisiones"]
+    assert total == n * vertices + d["subdivisiones"]
+    assert d["V"] <= d["E"], (d["V"], d["E"])
+    marca = [0] * d["E"]
+    for e in d["frontera"]:
+        marca[e] = 1
+    assert sum(marca) == len(d["frontera"])
     # Marco no negativo: `coords` guarda `p - (mx, my)`, `MX`/`MY` deshacen el
     # desplazamiento en unidades reales (escala 26).
     mx = min(p[0] for p in d["pts"])
@@ -649,6 +712,8 @@ def emitir(nombre, layout, nota):
             open(layout, "rb").read()).hexdigest(),
         "__V__": str(d["V"]),
         "__E__": str(d["E"]),
+        "__F__": str(n),
+        "__VERTICES__": str(vertices),
         "__CHI__": str(chi),
         "__FRONTERAS__": str(len(ciclos)),
         "__LONGITUDES__": " + ".join(str(len(c[1])) for c in ciclos),
@@ -664,21 +729,26 @@ def emitir(nombre, layout, nota):
         "__MX__": f"({ESCALA * mx} : Int)",
         "__MY__": f"({ESCALA * my} : Int)",
         "__COORDS__": lit_lista([f"({p[0]}, {p[1]})" for p in coords]),
-        "__ARISTAS__": lit_lista([f"({a}, {b})" for a, b in d["aristas"]]),
+        "__COORDSMAPA__": arbol_mapa([f"({p[0]}, {p[1]})" for p in coords]),
+        "__ARISTASMAPA__": arbol_mapa(
+            [f"({a}, {b})" for a, b in d["aristas"]]),
         "__CARAS__": lit_lista(
             ["[" + ", ".join(str(e) for e in c) + "]" for c in d["caras"]]),
+        "__CEROSMAPA__": arbol_mapa(["0"] * d["E"]),
+        "__INCIDENCIASMAPA__": arbol_mapa(
+            [str(k) for k in d["incidencias"]]),
+        "__MARCAMAPA__": arbol_mapa([str(k) for k in marca]),
+        "__PADREMAPA__": arbol_mapa(
+            [f"({p}, {nv}, {ea})" for p, nv, ea in
+             zip(d["padre"], d["nivel"], d["aristaPadre"])]),
         "__CICLO1V__": lit_lista([str(v) for v in c1v]),
         "__CICLO1__": lit_lista([str(e) for e in c1]),
         "__CICLO2V__": lit_lista([str(v) for v in c2v]),
         "__CICLO2__": lit_lista([str(e) for e in c2]),
-        "__PADRE__": lit_lista([str(v) for v in d["padre"]]),
-        "__NIVEL__": lit_lista([str(v) for v in d["nivel"]]),
-        "__ARISTAPADRE__": lit_lista([str(v) for v in d["aristaPadre"]]),
         "__NIVELD__": lit_lista([str(v) for v in d["nivelD"]]),
         "__DPADRE__": lit_lista([str(v) for v in d["dpadre"]]),
         "__TJLIT__": lit_lista([f"{{ v := {v}, a := {a}, b := {b} }}"
                                 for v, a, b in d["tj"]]),
-        "__INCIDENCIAS__": lit_lista([str(k) for k in d["incidencias"]]),
     }
     texto = PLANTILLA
     for clave, valor in sustituciones.items():
@@ -699,17 +769,24 @@ def main(argv=None):
          os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
          "El layout H14 es un anillo: la frontera tiene dos ciclos (el exterior "
          "y el hueco de area sombra 16) y la ficha 57 se apoya en cuatro aristas "
-         "de `t62`."),
+         "de `t62`.", None, None),
         ("TopologiaH15",
          os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
                       "TopologiaH15.lean"),
          os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
          "El layout H15 (encaje `rot6` de la ficha 57) es un disco: una sola "
-         "frontera y `chi = 1`."),
+         "frontera y `chi = 1`.", None, None),
+        ("CoronaH16",
+         os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                      "CoronaH16.lean"),
+         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"),
+         "La corona H16 se obtiene de H14 anadiendo fichas por aristas "
+         "exteriores: conserva el anillo (`chi = 0`, dos ciclos) y llega a 101 "
+         "fichas.", 101, 13),
     ]
     modulos = []
-    for nombre, ruta, layout, nota in destinos:
-        texto, d = emitir(nombre, layout, nota)
+    for nombre, ruta, layout, nota, n, vertices in destinos:
+        texto, d = emitir(nombre, layout, nota, n, vertices)
         modulos.append((ruta, texto, d))
     if a.verificar:
         for ruta, texto, _ in modulos:

@@ -991,3 +991,88 @@ literal de las fichas. (3) `conexo` es conectividad del 1-esqueleto, no del espa
 (4) `dual_conexo` usa adyacencia por arista compartida, no por vecindad de interiores. (5) Nada de
 esto decide si el layout es físicamente fabricable: certifica su combinatoria y su geometría de
 vértices, no huecos interiores ni espesores.
+
+## 19. H16: homología entera, ley de pegado y corona de 101 fichas (2026-12-04)
+
+H15 dejó la topología contada (`V`, `E`, `F`, `χ`, fronteras). H16 responde lo que el conteo no
+decide —los grupos de homología y el efecto de pegar— y lo ejerce sobre una corona grande.
+
+### 19.1 `H16_1`: homología celular exacta sobre `ℤ`
+
+`scripts/homologia_z12.py` reutiliza el complejo subdividido de `generar_topologia_z12.py` y define
+los bordes sobre las cadenas libres `C₂ = ℤ^F`, `C₁ = ℤ^E`, `C₀ = ℤ^V`:
+
+* `∂₁(e = (a,b)) = (+1)·b + (−1)·a`;
+* `∂₂(f) =` la cadena de aristas de la cara con signo `+1` si el recorrido va de menor a mayor y
+  `−1` al revés.
+
+Con esa convención `∂₁∘∂₂ = 0` es telescópica y se comprueba sobre enteros, arista a arista. Los
+rangos se calculan por **eliminación entera sin divisiones (Bareiss)**, así que el rango es el de `ℚ`
+y el de `ℤ` a la vez; no hay `float` ni red. Los invariantes son
+`β₀ = V − rango(∂₁)`, `β₁ = (E − rango(∂₁)) − rango(∂₂)`, `β₂ = F − rango(∂₂)`, y se verifica
+`β₀ − β₁ + β₂ = χ`. La ausencia de torsión se certifica con un **menor `F×F` de `∂₂` de determinante
+`±1`** obtenido de un árbol BFS del dual; si el dual no es conexo o falta el menor, el campo es
+`torsion_libre = false`.
+
+Resultados: H14 anillo `(1,1,0)`, H15 disco y `LAYOUT_LIMPIO_Z12` `(1,0,0)`, corona `(1,1,0)`, todos
+con `borde_borde_cero = true`, `euler_poincare = true` y `torsion_libre = true` (islas: `false`).
+
+### 19.2 `H16_2`: leyes de pegado y cavidad en Lean
+
+`FormalizacionMonotile/Topologia/TopologiaH16.lean` (182 líneas, a mano) demuestra en `Int`:
+
+| teorema | enunciado |
+|---|---|
+| `chi_pegado` | `χ(KA ∪ KB) = χ(KA) + χ(KB) − χ(S)` |
+| `chi_cadena` | una cadena simple de `k` aristas tiene `χ = 1` |
+| `chi_pegado_cadena` | pegando por una cadena de `k` aristas: `χ(KA ∪ KB) = χ(KA) + χ(KB) − 1` |
+| `frontera_pegado` | `|∂(KA ∪ KB)| + 2k = |∂KA| + |∂KB|` |
+| `chi_cerrar_cavidad` | rellenar con una cara sube `χ` en 1 |
+| `chi_abrir_cavidad` | quitarla lo baja en 1 |
+| `testigo_rombo`, `testigo_frontera`, `testigo_cavidad` | testigos literales por `decide` |
+
+Corrección del plan: **rellenar** la cavidad suma 1 a `χ` (H14 anillo `0` → H15 disco `1`); el «baja
+1» del enunciado corresponde a abrirla. Axiomas `[propext, Quot.sound]`; 0 `sorry`, 0
+`native_decide`; sin `axiom` propio.
+
+### 19.3 `H16_2b`: la corona de 101 fichas
+
+`scripts/generar_corona_z12.py --generar` parte de H14 y pega fichas hacia fuera sobre una arista
+**original** del ciclo exterior, resolviendo las sub-aristas por T-junction. Prohíbe coincidencias de
+vértices fuera de los extremos compartidos y vértices estrictamente dentro de aristas. El layout
+resultante es de **una línea** (el verificador exige `_leer_una_linea`) y lleva `sha256` sellado.
+
+| | V | E | F | χ | frontera | ciclos | T | β | solapes |
+|---|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 167 | 157 + 10 | 38 | (1,1,0) | 0 |
+| corona | **790** | **891** | **101** | **0** | **431** | **421 + 10** | 38 | **(1,1,0)** | 0 |
+
+`--verificar` exige las seis cláusulas (prefijo H14, conteos, Euler, dos ciclos simples disjuntos,
+T-junctions sonoras y 0 solapes). `CoronaH16.lean` (3 522 líneas, generado por el mismo
+`generar_topologia_z12.py`) certifica los mismos teoremas que H14/H15. El coste se domina con el
+`Mapa` (BST) de `Base.lean`: **≈51 s** de pared, frente a >18 min con listas.
+
+### 19.4 `H16_3`: `--homologia` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --homologia` añade el bloque
+`{"betti": [...], "borde_borde_cero", "componentes", "euler_poincare", "torsion_libre"}`. Si el
+layout trae un bloque `homologia` sellado, lo recalcula y exige igualdad clave por clave. Garantías:
+
+1. sin el flag la salida por defecto es **byte a byte** la de `030702a` en los 8 layouts (`cmp`);
+2. un layout `SIN_COLISION` con `--homologia` da RC 0;
+3. una coordenada mutada (que genera colisión) o un `betti` alterado da **RC 1**.
+
+```bash
+python3 -B scripts/homologia_z12.py --layout LAYOUT_CORONA_Z12.json
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --homologia
+python3 -B scripts/generar_corona_z12.py --verificar
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` (H14, H15, corona)
+RC 0; `indice_progresivo.py` con **21 módulos / 92 teoremas**; `estado.py` resella **56 artefactos**;
+self-test del kernel con **16 grupos / 1 694 026 casos**.
+
+**Lo que no se afirma.** Los Betti son del complejo subdividido, no del espacio físico. `torsion_libre`
+sólo se certifica con dual conexo y menor unimodular; en islas es `false`. La corona conserva el
+anillo (`χ=0`, dos fronteras), no es un disco. La ley de pegado es aritmética del pushout, no un
+cociente de tipos ni una prueba de que un layout concreto se pegue por una cadena dada.

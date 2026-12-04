@@ -578,6 +578,64 @@ def _componentes(adj):
     return total
 
 
+def _celdas(poligonos):
+    """2-complejo celular subdividido con las caras orientadas.
+
+    Devuelve `(pts, aristas, caras, incidencia, tj)`. Cada cara es la lista de
+    `(arista, signo)` recorrida en el orden del poligono: `signo = +1` si el
+    recorrido va del vertice menor al mayor y `-1` al reves, con la arista
+    canonica `(min, max)`. Es la unica construccion del complejo: la usan
+    `_topologia_layout` y `_homologia_layout`, de modo que ambas miran
+    exactamente las mismas celdas.
+    """
+    pts = _coords_rejilla(poligonos)
+    idx = {p: i for i, p in enumerate(pts)}
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    def on_seg(a, b, p):
+        return (cross(a, b, p) == 0
+                and min(a[0], b[0]) <= p[0] <= max(a[0], b[0])
+                and min(a[1], b[1]) <= p[1] <= max(a[1], b[1]))
+
+    pares = set()
+    cadenas = []
+    tj = []
+    for fuente in poligonos:
+        anillo = [(2 * v[0] + v[2], v[2]) for v in fuente]
+        cadena = []
+        for k in range(len(anillo)):
+            a, b = anillo[k], anillo[(k + 1) % len(anillo)]
+            ia, ib = idx[a], idx[b]
+            dentro = [p for p in pts
+                      if p != a and p != b and on_seg(a, b, p)]
+            dentro.sort(key=lambda p: ((p[0] - a[0]) * (b[0] - a[0])
+                                       + (p[1] - a[1]) * (b[1] - a[1])))
+            secuencia = [ia] + [idx[p] for p in dentro] + [ib]
+            for p in dentro:
+                tj.append((idx[p], ia, ib))
+            for u, v in zip(secuencia, secuencia[1:]):
+                pares.add((u, v) if u < v else (v, u))
+                cadena.append((u, v))
+        cadenas.append(cadena)
+
+    aristas = sorted(pares)
+    arista_id = {e: i for i, e in enumerate(aristas)}
+    caras = []
+    for cadena in cadenas:
+        fila = []
+        for u, v in cadena:
+            e = (u, v) if u < v else (v, u)
+            fila.append((arista_id[e], 1 if u < v else -1))
+        caras.append(fila)
+    incidencia = [0] * len(aristas)
+    for fila in caras:
+        for e, _s in fila:
+            incidencia[e] += 1
+    return pts, aristas, caras, incidencia, tj
+
+
 def _topologia_layout(poligonos):
     """Invariantes enteros del 2-complejo celular subdividido.
 
@@ -597,48 +655,11 @@ def _topologia_layout(poligonos):
     (arista en mas de dos caras, frontera con vertice de grado distinto de 2,
     ciclo repetido o no simple).
     """
-    pts = _coords_rejilla(poligonos)
+    pts, aristas, caras_sign, incidencia, tj = _celdas(poligonos)
     V = len(pts)
-    idx = {p: i for i, p in enumerate(pts)}
     F = len(poligonos)
-
-    def cross(o, a, b):
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-
-    def on_seg(a, b, p):
-        return (cross(a, b, p) == 0
-                and min(a[0], b[0]) <= p[0] <= max(a[0], b[0])
-                and min(a[1], b[1]) <= p[1] <= max(a[1], b[1]))
-
-    pares = set()
-    caras = []
-    tj = []
-    for fuente in poligonos:
-        anillo = [(2 * v[0] + v[2], v[2]) for v in fuente]
-        cadena = []
-        for k in range(len(anillo)):
-            a, b = anillo[k], anillo[(k + 1) % len(anillo)]
-            ia, ib = idx[a], idx[b]
-            dentro = [p for p in pts
-                      if p != a and p != b and on_seg(a, b, p)]
-            dentro.sort(key=lambda p: ((p[0] - a[0]) * (b[0] - a[0])
-                                       + (p[1] - a[1]) * (b[1] - a[1])))
-            secuencia = [ia] + [idx[p] for p in dentro] + [ib]
-            for p in dentro:
-                tj.append((idx[p], ia, ib))
-            for u, v in zip(secuencia, secuencia[1:]):
-                pares.add((u, v) if u < v else (v, u))
-                cadena.append((u, v) if u < v else (v, u))
-        caras.append(cadena)
-
-    aristas = sorted(pares)
-    arista_id = {e: i for i, e in enumerate(aristas)}
-    caras = [[arista_id[e] for e in c] for c in caras]
+    caras = [[e for e, _s in fila] for fila in caras_sign]
     E = len(aristas)
-    incidencia = [0] * E
-    for c in caras:
-        for e in c:
-            incidencia[e] += 1
     if max(incidencia) > 2:
         raise ValueError("topologia: una arista incide en mas de dos caras")
     frontera = [e for e in range(E) if incidencia[e] == 1]
@@ -707,6 +728,155 @@ def _topologia_layout(poligonos):
         "ciclos": ciclos,
         "componentes_dual": _componentes([sorted(s) for s in dadj]),
         "t_junctions": len(set(tj)),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Homologia celular exacta sobre Z (opcion --homologia).
+# ---------------------------------------------------------------------------
+
+
+def _rango_entero(columnas, nfilas):
+    """Rango sobre Q (igual sobre Z) de una matriz dada por columnas.
+
+    Eliminacion de Bareiss: pivote entero y division exacta por el pivote
+    anterior. Nunca aparecen denominadores y las entradas iniciales son
+    `0, +-1`, asi que los enteros se mantienen pequenos. Solo `int`.
+    """
+    filas = [[columnas[j][i] for j in range(len(columnas))]
+             for i in range(nfilas)]
+    R, C = len(filas), len(columnas)
+    r, prev = 0, 1
+    for col in range(C):
+        piv = None
+        for i in range(r, R):
+            if filas[i][col]:
+                piv = i
+                break
+        if piv is None:
+            continue
+        filas[r], filas[piv] = filas[piv], filas[r]
+        pv = filas[r][col]
+        for i in range(r + 1, R):
+            if not filas[i][col]:
+                continue
+            factor = filas[i][col]
+            for j in range(col, C):
+                filas[i][j] = (filas[i][j] * pv
+                               - filas[r][j] * factor) // prev
+        prev = pv
+        r += 1
+        if r == R:
+            break
+    return r
+
+
+def _homologia_layout(poligonos):
+    """Homologia celular exacta del 2-complejo subdividido, sobre `Z`.
+
+    Operadores de borde, con la arista canonica `e = (a, b)`, `a < b`, y cada
+    cara recorrida en el orden de su poligono:
+
+        d1(e) = (+1) b + (-1) a
+        d2(f) = suma de las aristas de `f` con signo +1 si el recorrido va de
+                menor a mayor y -1 al reves
+
+    Comprueba `d1 o d2 = 0` entrada a entrada (la cadena de cada cara
+    telescopa vertice a vertice), calcula los rangos enteros de `d1` y `d2`,
+    los numeros de Betti `(beta0, beta1, beta2)` y comprueba Euler-Poincare:
+
+        beta0 - beta1 + beta2 = V - E + F = chi
+
+    `rango_d1 = V - componentes` porque la imagen de `d1` es exactamente el
+    subgrupo de cadenas de grado 0 en cada componente del 1-esqueleto.
+
+    `torsion_libre` certifica que las columnas de `d2` son un sumando directo
+    de `C1`: recorre el arbol de expansion del grafo dual y exige que la arista
+    que une cada cara con su padre incida en exactamente esas dos caras. Con
+    las columnas ordenadas por niveles BFS la matriz es triangular con
+    diagonal `+-1`, luego su determinante es `+-1` (`menor_det = 1`) y
+    `ker d2 = 0`: `H2 = 0` y `H1` no tiene torsion.
+
+    Solo `int`; sin `float`, sin red y sin reloj.
+    """
+    pts, aristas, caras, incidencia, _tj = _celdas(poligonos)
+    V, E, F = len(pts), len(aristas), len(caras)
+
+    cero = True
+    for fila in caras:
+        col = [0] * V
+        for e, s in fila:
+            a, b = aristas[e]
+            col[a] -= s
+            col[b] += s
+        if any(col):
+            cero = False
+            break
+
+    adj = [[] for _ in range(V)]
+    for a, b in aristas:
+        adj[a].append(b)
+        adj[b].append(a)
+    comp = _componentes(adj)
+    r1 = V - comp
+
+    columnas = []
+    for fila in caras:
+        col = [0] * E
+        for e, s in fila:
+            col[e] += s
+        columnas.append(col)
+    r2 = _rango_entero(columnas, E) if F else 0
+
+    b0, b1, b2 = V - r1, (E - r1) - r2, F - r2
+
+    cara_aristas = [set(e for e, _s in fila) for fila in caras]
+    dadj = [[] for _ in range(F)]
+    for e in range(E):
+        fs = [f for f in range(F) if e in cara_aristas[f]]
+        if len(fs) == 2:
+            dadj[fs[0]].append((fs[1], e))
+            dadj[fs[1]].append((fs[0], e))
+    nivel = [-1] * F
+    padre = [0] * F
+    aristaD = [0] * F
+    if F:
+        nivel[0] = 0
+        cola, cabeza = [0], 0
+        while cabeza < len(cola):
+            f = cola[cabeza]
+            cabeza += 1
+            for g, e in sorted(dadj[f]):
+                if nivel[g] < 0:
+                    nivel[g] = nivel[f] + 1
+                    padre[g] = f
+                    aristaD[g] = e
+                    cola.append(g)
+    torsion = F == 0 or -1 not in nivel
+    if torsion:
+        for f in range(1, F):
+            e = aristaD[f]
+            if incidencia[e] != 2:
+                torsion = False
+                break
+            fs = [g for g in range(F) if e in cara_aristas[g]]
+            if sorted(fs) != sorted([f, padre[f]]):
+                torsion = False
+                break
+
+    return {
+        "V": V,
+        "E": E,
+        "F": F,
+        "chi": V - E + F,
+        "componentes": comp,
+        "rango_d1": r1,
+        "rango_d2": r2,
+        "borde_borde_cero": cero,
+        "betti": [b0, b1, b2],
+        "euler_poincare": b0 - b1 + b2 == V - E + F,
+        "torsion_libre": torsion,
+        "menor_det": 1 if torsion else None,
     }
 
 
@@ -788,7 +958,7 @@ def _testigo_normalizado(testigo):
 
 
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
-             topologia=False):
+             topologia=False, homologia=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -799,7 +969,10 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
 
     Con `topologia = True` anade el bloque entero `topologia`
     (`V`, `E`, `F`, `chi`, `componentes`, ...) del 2-complejo subdividido.
-    Sin la opcion el payload es byte a byte el de H9-H15.1.
+    Con `homologia = True` anade el bloque `homologia` (bordes `d1`/`d2`,
+    `d1 o d2 = 0`, rangos enteros, Betti y Euler-Poincare). Son opciones
+    independientes y combinables. Sin ninguna de las dos el payload es byte a
+    byte el de H9-H15.1.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -878,6 +1051,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["holgura2"] = None if holgura2 is None else _q3_json(holgura2)
     if topologia:
         d["topologia"] = _topologia_layout(poligonos)
+    if homologia:
+        d["homologia"] = _homologia_layout(poligonos)
     return d
 
 
@@ -1016,7 +1191,8 @@ def verificar(ruta):
     try:
         esperado = calcular(obj.get("poligonos"), obj.get("escala"),
                             obj.get("caso"), obj.get("testigo"),
-                            obj.get("holgura_minima"), "topologia" in obj)
+                            obj.get("holgura_minima"), "topologia" in obj,
+                            "homologia" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1039,6 +1215,12 @@ def verificar(ruta):
         z = (f", topologia V={tp['V']} E={tp['E']} F={tp['F']} "
              f"chi={tp['chi']} componentes={tp['componentes']} "
              f"frontera={tp['frontera']} ciclos={tp['ciclos']}")
+    hm_ = obj.get("homologia")
+    if hm_ is not None:
+        z += (f", homologia rango(d1)={hm_['rango_d1']} "
+              f"rango(d2)={hm_['rango_d2']} betti={hm_['betti']} "
+              f"euler_poincare={hm_['euler_poincare']} "
+              f"torsion_libre={hm_['torsion_libre']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1078,15 +1260,37 @@ def _verificar_comparacion(obj):
     return 0
 
 
-def verificar_layout(ruta, holgura_minima=None, topologia=False):
+def verificar_layout(ruta, holgura_minima=None, topologia=False,
+                     homologia=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
+        sha = obj.get("sha256")
+        if sha is not None:
+            sin_sello = dict(obj)
+            sin_sello.pop("sha256")
+            if sha != hashlib.sha256(
+                    canonico(sin_sello).encode("utf-8")).hexdigest():
+                raise ValueError(
+                    "el sha256 de la entrada no coincide con su contenido")
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
-                     holgura_minima, topologia)
+                     holgura_minima, topologia, homologia)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
+    if homologia:
+        if d["veredicto"] != "SIN_COLISION":
+            print("RECHAZADO: la homologia exige un layout sin colisiones")
+            return 1
+        guardada = obj.get("homologia")
+        if isinstance(guardada, dict):
+            recalculada = d.get("homologia") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: homologia almacenada no coincide en "
+                          f"'{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
     h = ""
     if d.get("holgura_minima") is not None:
         h = (f", holgura minima {d['holgura_minima'][0]}/"
@@ -1101,6 +1305,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False):
               f"frontera={tp['frontera']} ciclos={tp['ciclos']} "
               f"componentes_dual={tp['componentes_dual']} "
               f"t_junctions={tp['t_junctions']}")
+    if d.get("homologia") is not None:
+        hm = d["homologia"]
+        print(f"HOMOLOGIA: V={hm['V']} E={hm['E']} F={hm['F']} "
+              f"chi={hm['chi']} componentes={hm['componentes']} "
+              f"rango(d1)={hm['rango_d1']} rango(d2)={hm['rango_d2']} "
+              f"borde_borde_cero={hm['borde_borde_cero']} "
+              f"betti={hm['betti']} "
+              f"euler_poincare={hm['euler_poincare']} "
+              f"torsion_libre={hm['torsion_libre']} "
+              f"menor_det={hm['menor_det']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -1133,6 +1347,7 @@ def main(argv):
     ap.add_argument("--comparar-contra", metavar="BASE.json")
     ap.add_argument("--holgura-minima", metavar="NUM/DEN")
     ap.add_argument("--topologia", action="store_true")
+    ap.add_argument("--homologia", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -1143,14 +1358,17 @@ def main(argv):
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
-                                 or a.topologia):
+                                 or a.topologia or a.homologia):
         print("uso: el recibo se verifica solo; usa --layout para dictaminar")
         return 2
     if a.topologia and a.layout is None:
         print("uso: --topologia requiere --layout LAYOUT.json")
         return 2
-    if a.topologia and a.comparar_contra is not None:
-        print("uso: --topologia no combina con --comparar-contra")
+    if a.homologia and a.layout is None:
+        print("uso: --homologia requiere --layout LAYOUT.json")
+        return 2
+    if (a.topologia or a.homologia) and a.comparar_contra is not None:
+        print("uso: --topologia/--homologia no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -1158,7 +1376,7 @@ def main(argv):
             return 2
         return comparar_layouts(a.layout, a.comparar_contra, hm)
     if a.layout is not None:
-        return verificar_layout(a.layout, hm, a.topologia)
+        return verificar_layout(a.layout, hm, a.topologia, a.homologia)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

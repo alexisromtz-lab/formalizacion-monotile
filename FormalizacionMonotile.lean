@@ -16,3 +16,5 @@ import FormalizacionMonotile.Hat.P1_H14_Edge
 import FormalizacionMonotile.Topologia.Base
 import FormalizacionMonotile.Topologia.TopologiaH14
 import FormalizacionMonotile.Topologia.TopologiaH15
+import FormalizacionMonotile.Topologia.TopologiaH16
+import FormalizacionMonotile.Topologia.CoronaH16

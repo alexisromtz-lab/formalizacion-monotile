@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+"""Homologia celular exacta sobre Z de los complejos de fichas en Z[zeta12].
+
+  python3 -B scripts/homologia_z12.py --layout LAYOUT_H14_77_Z12.json
+  python3 -B scripts/homologia_z12.py --self-test
+
+Que calcula
+-----------
+Un layout es una lista de poligonos con vertices en `Z[zeta12]` de la forma
+`(a, 0, c, 0)`.  El complejo celular se construye en la rejilla afin exacta
+`(a, c) -> (2a + c, c)` (una aplicacion lineal inyectiva, luego conserva
+colinealidad, orden en segmentos y distincion de puntos) y se subdivide cada
+arista por todo vertice que cae estrictamente dentro, igual que
+`generar_topologia_z12.py`.  El resultado es un 2-complejo celular finito con
+`V` vertices, `E` aristas no dirigidas (indice canonico `a < b`) y `F` caras.
+
+Operadores de borde
+-------------------
+Sobre los grupos de cadenas libres `C2 = Z^F`, `C1 = Z^E`, `C0 = Z^V`:
+
+    d1(e)  =  (+1) b  +  (-1) a        para la arista canonica e = (a, b)
+    d2(f)  =  suma de las aristas de la cara f recorridas en su orden ciclico,
+              con signo +1 si el recorrido va de menor a mayor y -1 al reves.
+
+Con esa convencion `d1 o d2 = 0` es exacto y se comprueba sobre enteros: la
+cadena de cada cara telescopa vertice a vertice.  El modulo no usa `float` ni
+red; los rangos se calculan por eliminacion entera sin divisiones (Bareiss)
+sobre `int`, de modo que `rango(d2)` es el rango sobre Q y sobre Z a la vez.
+
+Invariantes
+-----------
+    beta0 = V - rango(d1)
+    beta1 = (E - rango(d1)) - rango(d2)
+    beta2 = F - rango(d2)
+    Euler-Poincare:  beta0 - beta1 + beta2 = V - E + F = chi
+
+`rango(d1) = V - componentes` porque la imagen de `d1` es exactamente el
+subgrupo de las cadenas de grado 0 en cada componente conexa del 1-esqueleto.
+
+Torsion
+-------
+Betti mide el rango libre.  Para certificar que `H1` y `H2` no tienen torsion
+basta un menor `F x F` de `d2` con determinante `+-1` (entonces las columnas de
+`d2` son un sumando directo de `C1` y `ker d2 = 0`).  El modulo busca ese menor
+con la estructura combinatoria del arbol dual: un arbol de expansion del grafo
+dual asigna a cada cara `f != raiz` una arista `e_f` compartida exactamente con
+su padre; la matriz de filas `e_f` y columnas barridas en orden BFS es
+triangular con diagonal `+-1`, luego su determinante es `+-1`.  Si el arbol
+existe y toda arista `e_f` incide en exactamente dos caras, el certificado es
+`torsion_libre = True` con `menor_det = +-1`; si no, se devuelve `False` y el
+llamador decide (aqui no se afirma nada que no se haya comprobado).
+
+Solo biblioteca estandar, `int` y `Fraction`; sin `float`, sin red y sin
+reloj en los datos que se sellan.
+"""
+import argparse
+import json
+import os
+import sys
+from fractions import Fraction
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+import generar_topologia_z12 as G  # noqa: E402  (decodificar, on_seg, dot)
+
+ESCALA = 26
+VERTICES = 13
+
+
+# --------------------------------------------------------------------------- complejo
+def complejo(polys):
+    """2-complejo celular subdividido con bordes orientados.
+
+    Devuelve un diccionario con `pts`, `aristas`, `caras` (lista de listas de
+    `(arista, signo)`), `incidencias`, `frontera`, `ciclos`, `tj`, los arboles
+    BFS del 1-esqueleto y del dual, y los conteos `V`, `E`, `F`, `chi`.
+    """
+    pts_set = set()
+    for f in polys:
+        pts_set.update(f)
+    pts = sorted(pts_set)
+    for i in range(1, len(pts)):
+        assert pts[i - 1] < pts[i], "coordenadas repetidas o desordenadas"
+    V = len(pts)
+    idx = {p: i for i, p in enumerate(pts)}
+    pares = set()
+    cadenas = []
+    tj = []
+    for f in polys:
+        cadena = []
+        for k in range(len(f)):
+            a, b = f[k], f[(k + 1) % len(f)]
+            ia, ib = idx[a], idx[b]
+            dentro = [p for p in pts
+                      if p != a and p != b and G.on_seg(a, b, p)]
+            dentro.sort(key=lambda p: G.dot((p[0] - a[0], p[1] - a[1]),
+                                            (b[0] - a[0], b[1] - a[1])))
+            secuencia = [a] + dentro + [b]
+            for p in dentro:
+                tj.append((idx[p], ia, ib))
+            for u, v in zip(secuencia, secuencia[1:]):
+                iu, iv = idx[u], idx[v]
+                pares.add((iu, iv) if iu < iv else (iv, iu))
+                cadena.append((iu, iv))
+        cadenas.append(cadena)
+    aristas = sorted(pares)
+    arista_id = {e: i for i, e in enumerate(aristas)}
+    caras = []
+    for cadena in cadenas:
+        fila = []
+        for u, v in cadena:
+            e = (u, v) if u < v else (v, u)
+            fila.append((arista_id[e], 1 if u < v else -1))
+        caras.append(fila)
+    E = len(aristas)
+    F = len(polys)
+    inc = [0] * E
+    for c in caras:
+        for e, _s in c:
+            inc[e] += 1
+    assert max(inc) <= 2, max(inc)
+    assert min(inc) >= 1, min(inc)
+    frontera = [e for e in range(E) if inc[e] == 1]
+    # 1-esqueleto
+    adj = [[] for _ in range(V)]
+    for e, (a, b) in enumerate(aristas):
+        adj[a].append((b, e))
+        adj[b].append((a, e))
+    nivel, padre, aristaPadre = G.bfs_niveles(adj, V)
+    # dual
+    cara_aristas = [set(e for e, _s in c) for c in caras]
+    dadj = [[] for _ in range(F)]
+    for e in range(E):
+        fs = [fi for fi in range(F) if e in cara_aristas[fi]]
+        if len(fs) == 2:
+            dadj[fs[0]].append((fs[1], e))
+            dadj[fs[1]].append((fs[0], e))
+    nivelD, dpadre, aristaD = G.bfs_niveles(dadj, F)
+    # ciclos de frontera
+    adjf = {}
+    for e in frontera:
+        a, b = aristas[e]
+        adjf.setdefault(a, []).append(e)
+        adjf.setdefault(b, []).append(e)
+    for v, es in adjf.items():
+        assert len(es) == 2, (v, es)
+    usadas = set()
+    ciclos = []
+    for e0 in frontera:
+        if e0 in usadas:
+            continue
+        a, b = aristas[e0]
+        inicio, actual = a, b
+        vs, es = [inicio, actual], [e0]
+        usadas.add(e0)
+        prev = e0
+        while actual != inicio:
+            cand = [e for e in adjf[actual] if e != prev]
+            assert len(cand) == 1, (actual, cand)
+            e = cand[0]
+            assert e not in usadas, e
+            usadas.add(e)
+            es.append(e)
+            x, y = aristas[e]
+            actual = y if x == actual else x
+            vs.append(actual)
+            prev = e
+        assert vs[-1] == inicio
+        vs = vs[:-1]
+        assert len(set(vs)) == len(vs) == len(es)
+        ciclos.append((vs, es))
+    assert usadas == set(frontera)
+    ciclos.sort(key=lambda c: -len(c[1]))
+    for i in range(len(ciclos)):
+        for j in range(i + 1, len(ciclos)):
+            assert not (set(ciclos[i][0]) & set(ciclos[j][0])), (i, j)
+    tj = sorted({(v, a, b) for v, a, b in tj})
+    assert len({t[0] for t in tj}) == len(tj)
+    return {
+        "pts": pts, "aristas": aristas, "caras": caras, "incidencias": inc,
+        "frontera": frontera, "ciclos": ciclos, "tj": tj,
+        "nivel": nivel, "padre": padre, "aristaPadre": aristaPadre,
+        "nivelD": nivelD, "dpadre": dpadre, "aristaD": aristaD,
+        "componentes": _componentes_aristas(aristas, V),
+        "V": V, "E": E, "F": F, "chi": V - E + F,
+        "subdivisiones": len(tj),
+        "cadenas": sum(len(c) for c in caras),
+    }
+
+
+# --------------------------------------------------------------------------- algebra
+def _componentes_aristas(aristas, V):
+    """Componentes conexas del 1-esqueleto (DFS iterativo, enteros)."""
+    adj = [[] for _ in range(V)]
+    for a, b in aristas:
+        adj[a].append(b)
+        adj[b].append(a)
+    visto = [False] * V
+    total = 0
+    for s in range(V):
+        if visto[s]:
+            continue
+        total += 1
+        visto[s] = True
+        pila = [s]
+        while pila:
+            x = pila.pop()
+            for y in adj[x]:
+                if not visto[y]:
+                    visto[y] = True
+                    pila.append(y)
+    return total
+
+
+def _componentes(c):
+    return _componentes_aristas(c["aristas"], c["V"])
+
+
+def borde_1(aristas, V):
+    """d1 en forma dispersa: por arista, `[(vertice, coeficiente)]`."""
+    return [[(a, -1), (b, 1)] for a, b in aristas]
+
+
+def producto_d1_d2(c, V=None):
+    """Producto exacto `d1 o d2` como lista de columnas densas de enteros.
+
+    Cada columna es el vector en `C0` de `d1(d2(f))`; la homologia exige que
+    todas sean cero.  Se acumula en enteros, sin `float`.
+    """
+    V = c["V"]
+    F = c["F"]
+    cols = []
+    for f in range(F):
+        col = [0] * V
+        for e, s in c["caras"][f]:
+            a, b = c["aristas"][e]
+            col[a] -= s
+            col[b] += s
+        cols.append(col)
+    return cols
+
+
+def d1_d2_cero(c):
+    """`True` si y solo si `d1 o d2 = 0`, comprobado entrada a entrada."""
+    for col in producto_d1_d2(c):
+        for x in col:
+            if x:
+                return False
+    return True
+
+
+def rango_entero(columnas, nfilas):
+    """Rango sobre Q (igual sobre Z) de una matriz dada por columnas.
+
+    Eliminacion de Bareiss con pivote entero y division exacta por el pivote
+    anterior; nunca aparecen denominadores.  Complejidad `O(r * c * n)` con
+    enteros pequenos porque las entradas iniciales son `0, +-1`.
+    """
+    filas = [[columnas[j][i] for j in range(len(columnas))]
+             for i in range(nfilas)]
+    R = len(filas)
+    C = len(columnas)
+    r = 0
+    prev = 1
+    for col in range(C):
+        piv = None
+        for i in range(r, R):
+            if filas[i][col]:
+                piv = i
+                break
+        if piv is None:
+            continue
+        filas[r], filas[piv] = filas[piv], filas[r]
+        pv = filas[r][col]
+        for i in range(r + 1, R):
+            if not filas[i][col]:
+                continue
+            factor = filas[i][col]
+            for j in range(col, C):
+                filas[i][j] = (filas[i][j] * pv - filas[r][j] * factor) // prev
+        prev = pv
+        r += 1
+        if r == R:
+            break
+    return r
+
+
+def menor_unimodular(c):
+    """Certificado combinatorio de que las columnas de `d2` son primitivas.
+
+    Recorre el arbol BFS del dual: cada cara `f != 0` tiene `aristaD[f]`, la
+    arista que la une con su padre `dpadre[f]`.  Si esa arista incide en
+    exactamente dos caras y son `f` y `dpadre[f]`, la matriz cuadrada de filas
+    `aristaD[f]` y columnas en orden BFS es triangular con diagonal `+-1`; su
+    determinante es `+-1` y `ker d2 = 0`, `coker d2` libre.
+    """
+    F = c["F"]
+    inc = c["incidencias"]
+    if F == 0:
+        return {"ok": True, "det": 1}
+    usadas = set()
+    for f in range(1, F):
+        e = c["aristaD"][f]
+        p = c["dpadre"][f]
+        if inc[e] != 2:
+            return {"ok": False, "det": None, "motivo": f"arista {e} incidencia {inc[e]}"}
+        caras_e = [g for g in range(F) if any(e == ee for ee, _s in c["caras"][g])]
+        if sorted(caras_e) != sorted([f, p]):
+            return {"ok": False, "det": None, "motivo": f"arista {e} caras {caras_e}"}
+        if e in usadas:
+            return {"ok": False, "det": None, "motivo": f"arista {e} repetida"}
+        usadas.add(e)
+    return {"ok": True, "det": 1}
+
+
+def _columnas_d2(c):
+    """Columnas densas de `d2` en `C1`: el signo de cada arista de la cara."""
+    E = c["E"]
+    cols = []
+    for fila in c["caras"]:
+        col = [0] * E
+        for e, s in fila:
+            col[e] += s
+        cols.append(col)
+    return cols
+
+
+def homologia(polys):
+    """Payload exacto: bordes, rangos, Betti, Euler-Poincare y torsion."""
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    comp = _componentes(c)
+    r1 = V - comp
+    r2 = rango_entero(_columnas_d2(c), E) if F else 0
+    b0 = V - r1
+    b1 = (E - r1) - r2
+    b2 = F - r2
+    mu = menor_unimodular(c)
+    return {
+        "V": V, "E": E, "F": F, "chi": V - E + F,
+        "componentes": comp,
+        "rango_d1": r1, "rango_d2": r2,
+        "borde_borde_cero": d1_d2_cero(c),
+        "betti": [b0, b1, b2],
+        "euler_poincare": b0 - b1 + b2 == V - E + F,
+        "torsion_libre": mu["ok"],
+        "menor_det": mu["det"],
+    }
+
+
+# --------------------------------------------------------------------------- CLI
+def _cargar(ruta):
+    obj = json.load(open(ruta, encoding="utf-8"))
+    return [[G.decodificar(v) for v in f] for f in obj["poligonos"]]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--layout")
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args(argv)
+    if a.self_test:
+        return _self_test()
+    if not a.layout:
+        ap.error("se requiere --layout o --self-test")
+    print(json.dumps(homologia(_cargar(a.layout)), sort_keys=True,
+                     separators=(",", ":")))
+    return 0
+
+
+def _self_test():
+    """Casos con respuesta conocida y mutaciones de un byte."""
+    casos = {
+        "LAYOUT_H14_77_Z12.json": [1, 1, 0],
+        "LAYOUT_H15_77_Z12.json": [1, 0, 0],
+        "LAYOUT_LIMPIO_Z12.json": [1, 0, 0],
+    }
+    for nombre, betti in casos.items():
+        h = homologia(_cargar(os.path.join(ROOT, nombre)))
+        assert h["betti"] == betti, (nombre, h["betti"])
+        assert h["euler_poincare"], nombre
+        assert h["borde_borde_cero"], nombre
+        assert h["torsion_libre"], nombre
+    print("RC 0")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

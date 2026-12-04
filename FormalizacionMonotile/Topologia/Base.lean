@@ -90,6 +90,59 @@ theorem histograma_append : ∀ (es₁ es₂ h : List Nat),
     rw [List.cons_append, histograma_cons, histograma_cons]
     exact ih es₂ (setN h e (getN h e + 1))
 
+/-! ### Arbol de acceso logaritmico
+
+`getN`/`getG` son lineales: leer `V` veces una tabla de `E` entradas cuesta
+`V * E`. En complejos grandes (la corona H16: `V = 790`, `E = 891`) eso domina
+el build. El arbol `Mapa` guarda la tabla en un arbol binario de busqueda
+equilibrado por rangos: `nodo n i v d` tiene `n` claves a la izquierda, la clave
+del nodo es `n` (indice local) y `d` cubre las claves `n + 1` en adelante. Cada
+lectura baja por comparacion (`<` y `-`), sin division ni modulo, y cuesta
+`O(log E)`. La forma se emite ya equilibrada desde el generador; `actualiza`
+conserva exactamente esa forma, de modo que dos tablas construidas por el mismo
+camino son iguales nodo a nodo. -/
+
+/-- Tabla indexada por `Nat` como arbol binario de busqueda equilibrado. -/
+inductive Mapa (α : Type) where
+  | hoja : Mapa α
+  | nodo : Nat → Mapa α → α → Mapa α → Mapa α
+  deriving DecidableEq
+
+namespace Mapa
+
+/-- Lectura: `buscar d t k` es el valor de la clave `k` (`d` fuera de rango). -/
+def buscar {α : Type} (d : α) : Mapa α → Nat → α
+  | hoja, _ => d
+  | nodo n i v r, k =>
+      if k < n then buscar d i k
+      else if n < k then buscar d r (k - (n + 1))
+      else v
+
+/-- Escritura: cambia el valor de la clave `k` y conserva la forma del arbol. -/
+def actualiza {α : Type} : Mapa α → Nat → α → Mapa α
+  | hoja, _, _ => hoja
+  | nodo n i v r, k, x =>
+      if k < n then nodo n (actualiza i k x) v r
+      else if n < k then nodo n i v (actualiza r (k - (n + 1)) x)
+      else nodo n i x r
+
+/-- Suma de todos los valores (solo para tablas de `Nat`). -/
+def suma : Mapa Nat → Nat
+  | hoja => 0
+  | nodo _ i v r => suma i + v + suma r
+
+/-- Recuento: suma uno en la clave de cada elemento de la lista. -/
+def histograma : Mapa Nat → List Nat → Mapa Nat
+  | m, [] => m
+  | m, e :: es => histograma (actualiza m e (buscar 0 m e + 1)) es
+
+/-- Marcado: pone uno en la clave de cada elemento (las repeticiones se funden). -/
+def marca : Mapa Nat → List Nat → Mapa Nat
+  | m, [] => m
+  | m, e :: es => marca (actualiza m e 1) es
+
+end Mapa
+
 /-- Un elemento de `l` obtenido por `getG` es un elemento de `l`. -/
 theorem getG_mem {α : Type} (d : α) : ∀ (l : List α) (k : Nat),
     k < l.length → getG d l k ∈ l := by

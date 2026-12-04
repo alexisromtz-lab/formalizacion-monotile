@@ -15,14 +15,14 @@ multiplos de 26) y desplazadas a un marco no negativo, para que el kernel
 compare numeros naturales pequenos; `coordDe` las reescala y deshace el
 desplazamiento, de modo que `onSeg` sigue siendo la geometria exacta.
 
-Reparto de coste. Un `decide` unico sobre el conteo de incidencias tarda
-minutos, asi que el conteo se certifica de una vez con una identidad de
-histograma (`incidencias_histograma`, la unica prueba pesada) y despues la
-incidencia es una lectura de tabla. Las propiedades universales sobre aristas se
-enuncian con `List.zip` sobre las tablas literales, que el kernel recorre una
-sola vez, y no con `contains` por indice (cuadratico). El arbol del 1-esqueleto
-lleva en `aristaPadre` el indice de la arista de cada padre: certificar la
-incidencia cuesta `V` lecturas en vez de `V * E`.
+Reparto de coste. `getN`/`getG` son lineales y `histograma` sobre listas
+rehace una lista de `E` celdas por cada arista de cara: en la corona (790
+vertices, 891 aristas, 1 379 apariciones) eso costaba decenas de minutos. Aqui
+las tablas grandes (coordenadas, extremos, incidencias, marca y arbol BFS)
+viven en `Mapa`, un arbol equilibrado con lectura `O(log E)`. El recuento de
+incidencias inserta cada arista de cara una vez en el arbol y la tabla literal
+se compara nodo a nodo; el resto de propiedades son pasadas estructurales
+lineales.
 
 Axiomas esperados: `[propext, Classical.choice, Quot.sound]`.
 -/
@@ -572,611 +572,389 @@ def coords : List (Nat × Nat) := [
   (96, 11),
   (96, 13)]
 
-/-- Aristas no dirigidas, con indices canonicos. -/
-def aristas : List (Nat × Nat) := [
-  (0, 1),
-  (0, 2),
-  (1, 5),
-  (2, 4),
-  (3, 5),
-  (3, 7),
-  (4, 11),
-  (6, 7),
-  (6, 14),
-  (7, 13),
-  (8, 9),
-  (8, 15),
-  (9, 20),
-  (10, 11),
-  (10, 17),
-  (11, 23),
-  (12, 13),
-  (12, 24),
-  (14, 25),
-  (15, 19),
-  (15, 26),
-  (16, 20),
-  (16, 27),
-  (17, 22),
-  (17, 28),
-  (18, 23),
-  (18, 24),
-  (19, 33),
-  (21, 27),
-  (21, 36),
-  (22, 38),
-  (24, 29),
-  (25, 30),
-  (26, 32),
-  (27, 35),
-  (28, 37),
-  (29, 40),
-  (30, 42),
-  (31, 32),
-  (31, 49),
-  (33, 51),
-  (34, 35),
-  (34, 52),
-  (36, 37),
-  (36, 53),
-  (38, 55),
-  (39, 40),
-  (39, 56),
-  (40, 41),
-  (40, 46),
-  (41, 58),
-  (42, 43),
-  (42, 47),
-  (43, 60),
-  (44, 51),
-  (44, 52),
-  (45, 55),
-  (45, 56),
-  (46, 57),
-  (47, 58),
-  (47, 59),
-  (48, 60),
-  (48, 67),
-  (49, 62),
-  (50, 62),
-  (50, 68),
-  (51, 63),
-  (52, 64),
-  (52, 70),
-  (53, 65),
-  (54, 65),
-  (54, 73),
-  (55, 66),
-  (57, 76),
-  (59, 78),
-  (61, 67),
-  (61, 81),
-  (63, 69),
-  (64, 71),
-  (65, 82),
-  (66, 74),
-  (67, 80),
-  (68, 69),
-  (68, 87),
-  (70, 89),
-  (71, 72),
-  (72, 90),
-  (73, 74),
-  (74, 75),
-  (74, 83),
-  (75, 93),
-  (76, 94),
-  (77, 78),
-  (77, 85),
-  (78, 96),
-  (79, 80),
-  (79, 97),
-  (81, 98),
-  (82, 90),
-  (82, 91),
-  (83, 92),
-  (84, 93),
-  (84, 94),
-  (85, 95),
-  (86, 96),
-  (86, 97),
-  (87, 99),
-  (88, 99),
-  (88, 105),
-  (89, 100),
-  (90, 101),
-  (91, 109),
-  (92, 111),
-  (94, 102),
-  (95, 102),
-  (95, 114),
-  (97, 103),
-  (97, 116),
-  (98, 104),
-  (99, 119),
-  (100, 106),
-  (101, 108),
-  (102, 113),
-  (103, 117),
-  (104, 125),
-  (105, 106),
-  (106, 120),
-  (107, 108),
-  (107, 127),
-  (109, 129),
-  (110, 111),
-  (110, 121),
-  (111, 131),
-  (112, 113),
-  (112, 132),
-  (114, 133),
-  (115, 116),
-  (115, 123),
-  (117, 118),
-  (117, 124),
-  (118, 136),
-  (119, 126),
-  (120, 127),
-  (121, 129),
-  (121, 130),
-  (122, 131),
-  (122, 132),
-  (123, 134),
-  (124, 135),
-  (125, 136),
-  (125, 137),
-  (126, 143),
-  (127, 138),
-  (127, 145),
-  (128, 138),
-  (128, 146),
-  (129, 139),
-  (130, 148),
-  (132, 140),
-  (133, 141),
-  (134, 141),
-  (134, 152),
-  (135, 154),
-  (137, 156),
-  (139, 147),
-  (140, 150),
-  (141, 163),
-  (142, 143),
-  (142, 159),
-  (143, 169),
-  (144, 145),
-  (144, 160),
-  (146, 147),
-  (146, 171),
-  (148, 173),
-  (149, 150),
-  (149, 174),
-  (150, 151),
-  (150, 162),
-  (151, 176),
-  (152, 153),
-  (153, 164),
-  (154, 178),
-  (155, 156),
-  (155, 165),
-  (156, 180),
-  (157, 158),
-  (157, 166),
-  (158, 182),
-  (159, 168),
-  (159, 184),
-  (160, 169),
-  (160, 185),
-  (161, 173),
-  (161, 174),
-  (162, 175),
-  (163, 176),
-  (163, 177),
-  (164, 178),
-  (165, 179),
-  (166, 180),
-  (166, 181),
-  (167, 182),
-  (167, 189),
-  (168, 192),
-  (170, 185),
-  (170, 195),
-  (171, 186),
-  (172, 186),
-  (172, 197),
-  (173, 187),
-  (175, 200),
-  (177, 202),
-  (178, 188),
-  (178, 204),
-  (179, 188),
-  (179, 205),
-  (181, 207),
-  (183, 189),
-  (183, 210),
-  (184, 191),
-  (185, 194),
-  (186, 196),
-  (187, 198),
-  (189, 209),
-  (190, 191),
-  (190, 220),
-  (192, 222),
-  (193, 194),
-  (193, 223),
-  (194, 212),
-  (195, 196),
-  (196, 213),
-  (197, 198),
-  (198, 199),
-  (198, 214),
-  (199, 227),
-  (200, 228),
-  (201, 202),
-  (201, 216),
-  (202, 230),
-  (203, 204),
-  (203, 217),
-  (205, 232),
-  (206, 207),
-  (206, 218),
-  (207, 234),
-  (208, 209),
-  (208, 235),
-  (210, 236),
-  (211, 222),
-  (211, 223),
-  (212, 224),
-  (213, 225),
-  (214, 226),
-  (215, 227),
-  (215, 228),
-  (216, 229),
-  (216, 239),
-  (217, 230),
-  (217, 240),
-  (218, 233),
-  (219, 234),
-  (219, 235),
-  (220, 237),
-  (221, 237),
-  (221, 244),
-  (222, 238),
-  (222, 246),
-  (224, 248),
-  (225, 250),
-  (226, 252),
-  (228, 239),
-  (229, 255),
-  (231, 240),
-  (231, 258),
-  (232, 241),
-  (233, 241),
-  (233, 260),
-  (235, 242),
-  (235, 262),
-  (236, 243),
-  (237, 265),
-  (238, 245),
-  (239, 254),
-  (240, 257),
-  (241, 259),
-  (242, 263),
-  (243, 274),
-  (244, 245),
-  (245, 266),
-  (246, 247),
-  (247, 267),
-  (248, 278),
-  (249, 250),
-  (249, 268),
-  (250, 279),
-  (251, 252),
-  (251, 269),
-  (252, 281),
-  (253, 254),
-  (253, 282),
-  (255, 284),
-  (256, 257),
-  (256, 285),
-  (258, 259),
-  (258, 286),
-  (260, 287),
-  (261, 262),
-  (261, 272),
-  (263, 264),
-  (263, 273),
-  (264, 290),
-  (265, 275),
-  (266, 276),
-  (267, 277),
-  (268, 278),
-  (269, 279),
-  (269, 280),
-  (270, 281),
-  (270, 282),
-  (271, 284),
-  (271, 285),
-  (272, 288),
-  (273, 289),
-  (274, 290),
-  (274, 291),
-  (275, 298),
-  (276, 300),
-  (277, 292),
-  (277, 302),
-  (278, 292),
-  (278, 303),
-  (280, 305),
-  (282, 293),
-  (283, 293),
-  (283, 308),
-  (284, 294),
-  (284, 310),
-  (285, 295),
-  (286, 296),
-  (287, 297),
-  (288, 297),
-  (288, 315),
-  (289, 317),
-  (291, 319),
-  (293, 307),
-  (294, 309),
-  (295, 311),
-  (296, 313),
-  (297, 325),
-  (298, 328),
-  (299, 300),
-  (299, 320),
-  (300, 330),
-  (301, 302),
-  (301, 321),
-  (303, 332),
-  (304, 305),
-  (304, 322),
-  (305, 334),
-  (306, 307),
-  (306, 335),
-  (308, 309),
-  (308, 336),
-  (310, 337),
-  (311, 312),
-  (312, 339),
-  (313, 314),
-  (313, 324),
-  (314, 340),
-  (315, 316),
-  (316, 326),
-  (317, 342),
-  (318, 319),
-  (318, 327),
-  (320, 328),
-  (320, 329),
-  (321, 330),
-  (321, 344),
-  (322, 333),
-  (323, 334),
-  (323, 335),
-  (324, 339),
-  (325, 340),
-  (325, 341),
-  (326, 342),
-  (327, 350),
-  (328, 343),
-  (329, 353),
-  (331, 344),
-  (331, 356),
-  (332, 345),
-  (333, 345),
-  (333, 358),
-  (335, 346),
-  (335, 360),
-  (336, 347),
-  (337, 348),
-  (338, 349),
-  (338, 366),
-  (339, 349),
-  (339, 367),
-  (341, 369),
-  (342, 350),
-  (342, 371),
-  (343, 352),
-  (344, 355),
-  (345, 357),
-  (346, 361),
-  (347, 363),
-  (348, 365),
-  (351, 352),
-  (351, 379),
-  (353, 381),
-  (354, 355),
-  (354, 382),
-  (356, 357),
-  (356, 383),
-  (358, 384),
-  (359, 360),
-  (359, 373),
-  (361, 362),
-  (361, 374),
-  (362, 387),
-  (363, 364),
-  (363, 375),
-  (364, 389),
-  (365, 366),
-  (365, 376),
-  (367, 391),
-  (368, 369),
-  (368, 377),
-  (369, 392),
-  (370, 371),
-  (370, 378),
-  (372, 381),
-  (372, 382),
-  (373, 385),
-  (374, 386),
-  (375, 387),
-  (375, 388),
-  (376, 389),
-  (376, 398),
-  (377, 399),
-  (378, 392),
-  (379, 393),
-  (380, 393),
-  (380, 400),
-  (381, 394),
-  (382, 395),
-  (382, 402),
-  (383, 396),
-  (384, 397),
-  (385, 397),
-  (385, 407),
-  (386, 409),
-  (388, 411),
-  (390, 398),
-  (390, 412),
-  (391, 399),
-  (394, 401),
-  (395, 403),
-  (396, 405),
-  (397, 415),
-  (399, 413),
-  (400, 401),
-  (400, 418),
-  (402, 420),
-  (403, 404),
-  (404, 421),
-  (405, 406),
-  (405, 414),
-  (406, 422),
-  (407, 408),
-  (408, 416),
-  (409, 424),
-  (410, 411),
-  (410, 417),
-  (412, 413),
-  (414, 421),
-  (415, 422),
-  (415, 423),
-  (416, 424),
-  (417, 428),
-  (418, 425),
-  (419, 425),
-  (419, 429),
-  (420, 426),
-  (421, 427),
-  (421, 433),
-  (423, 435),
-  (424, 428),
-  (424, 437),
-  (425, 438),
-  (426, 430),
-  (427, 432),
-  (429, 430),
-  (430, 439),
-  (431, 432),
-  (431, 444),
-  (433, 446),
-  (434, 435),
-  (434, 441),
-  (435, 447),
-  (436, 437),
-  (436, 442),
-  (438, 443),
-  (439, 444),
-  (440, 445),
-  (440, 446),
-  (441, 449),
-  (442, 447),
-  (443, 451),
-  (444, 448),
-  (444, 453),
-  (445, 448),
-  (445, 454),
-  (446, 449),
-  (449, 455),
-  (450, 451),
-  (450, 457),
-  (451, 460),
-  (452, 453),
-  (452, 458),
-  (454, 462),
-  (455, 456),
-  (456, 464),
-  (457, 459),
-  (457, 465),
-  (458, 460),
-  (458, 466),
-  (459, 471),
-  (461, 466),
-  (461, 474),
-  (462, 467),
-  (463, 468),
-  (463, 476),
-  (464, 468),
-  (465, 470),
-  (466, 473),
-  (467, 475),
-  (469, 470),
-  (469, 480),
-  (471, 482),
-  (472, 473),
-  (472, 483),
-  (473, 478),
-  (474, 475),
-  (475, 476),
-  (475, 479),
-  (477, 482),
-  (477, 483),
-  (478, 484),
-  (479, 485),
-  (480, 486),
-  (481, 486),
-  (481, 488),
-  (482, 487),
-  (482, 490),
-  (484, 492),
-  (485, 494),
-  (486, 495),
-  (487, 489),
-  (488, 489),
-  (489, 496),
-  (490, 491),
-  (491, 497),
-  (492, 503),
-  (493, 494),
-  (493, 498),
-  (494, 504),
-  (495, 500),
-  (496, 501),
-  (497, 502),
-  (498, 503),
-  (499, 504),
-  (499, 505),
-  (500, 507),
-  (501, 509),
-  (502, 506),
-  (502, 511),
-  (503, 506),
-  (503, 512),
-  (505, 514),
-  (507, 518),
-  (508, 509),
-  (508, 515),
-  (509, 519),
-  (510, 511),
-  (510, 516),
-  (512, 521),
-  (513, 514),
-  (513, 517),
-  (515, 518),
-  (516, 519),
-  (516, 522),
-  (517, 523),
-  (520, 522),
-  (520, 524),
-  (521, 523),
-  (523, 525),
-  (524, 525)]
+/-- Las mismas coordenadas como tabla de acceso logaritmico. -/
+def coordsMapa : Mapa (Nat × Nat) := (Mapa.nodo 263
+  (Mapa.nodo 131
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (0, 29) Mapa.hoja) (0, 31) Mapa.hoja) (2, 29) (Mapa.nodo 0 Mapa.hoja (2, 33) Mapa.hoja)) (3, 30) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (3, 32) Mapa.hoja) (3, 36) (Mapa.nodo 0 Mapa.hoja (4, 35) Mapa.hoja)))
+            (6, 15)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (6, 17) Mapa.hoja) (6, 27) (Mapa.nodo 0 Mapa.hoja (6, 29) Mapa.hoja)) (6, 33) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (6, 35) Mapa.hoja) (6, 37) (Mapa.nodo 0 Mapa.hoja (8, 15) Mapa.hoja))))
+          (8, 19)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (8, 27) Mapa.hoja) (8, 31) (Mapa.nodo 0 Mapa.hoja (9, 16) Mapa.hoja)) (9, 18) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (9, 22) Mapa.hoja) (9, 28) (Mapa.nodo 0 Mapa.hoja (9, 30) Mapa.hoja)))
+            (9, 32)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (9, 36) Mapa.hoja) (10, 13) (Mapa.nodo 0 Mapa.hoja (10, 21) Mapa.hoja)) (10, 25) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (10, 33) Mapa.hoja) (10, 37) (Mapa.nodo 0 Mapa.hoja (12, 11) Mapa.hoja)))))
+        (12, 13)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (12, 15) Mapa.hoja) (12, 19) Mapa.hoja) (12, 21) (Mapa.nodo 0 Mapa.hoja (12, 23) Mapa.hoja)) (12, 25) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (12, 27) Mapa.hoja) (12, 31) (Mapa.nodo 0 Mapa.hoja (12, 33) Mapa.hoja)))
+            (12, 35)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (12, 37) Mapa.hoja) (12, 39) (Mapa.nodo 0 Mapa.hoja (14, 17) Mapa.hoja)) (14, 29) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (14, 33) Mapa.hoja) (14, 37) (Mapa.nodo 0 Mapa.hoja (14, 41) Mapa.hoja))))
+          (15, 10)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (15, 12) Mapa.hoja) (15, 16) (Mapa.nodo 0 Mapa.hoja (15, 18) Mapa.hoja)) (15, 22) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (15, 24) Mapa.hoja) (15, 28) (Mapa.nodo 0 Mapa.hoja (15, 30) Mapa.hoja)))
+            (15, 32)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (15, 36) Mapa.hoja) (15, 38) (Mapa.nodo 0 Mapa.hoja (15, 40) Mapa.hoja)) (15, 44) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (16, 11) Mapa.hoja) (16, 15) (Mapa.nodo 0 Mapa.hoja (16, 19) Mapa.hoja))))))
+      (16, 23)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (16, 27) Mapa.hoja) (16, 43) Mapa.hoja) (18, 13) (Mapa.nodo 0 Mapa.hoja (18, 15) Mapa.hoja)) (18, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (18, 19) Mapa.hoja) (18, 21) (Mapa.nodo 0 Mapa.hoja (18, 25) Mapa.hoja)))
+            (18, 27)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (18, 29) Mapa.hoja) (18, 33) (Mapa.nodo 0 Mapa.hoja (18, 35) Mapa.hoja)) (18, 37) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (18, 41) Mapa.hoja) (18, 43) (Mapa.nodo 0 Mapa.hoja (18, 45) Mapa.hoja))))
+          (20, 23)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (20, 27) Mapa.hoja) (20, 31) (Mapa.nodo 0 Mapa.hoja (20, 35) Mapa.hoja)) (20, 39) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (21, 12) Mapa.hoja) (21, 14) (Mapa.nodo 0 Mapa.hoja (21, 18) Mapa.hoja)))
+            (21, 22)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (21, 24) Mapa.hoja) (21, 28) (Mapa.nodo 0 Mapa.hoja (21, 30) Mapa.hoja)) (21, 32) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (21, 34) Mapa.hoja) (21, 38) (Mapa.nodo 0 Mapa.hoja (21, 40) Mapa.hoja)))))
+        (21, 44)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (22, 13) Mapa.hoja) (22, 17) Mapa.hoja) (22, 21) (Mapa.nodo 0 Mapa.hoja (22, 33) Mapa.hoja)) (22, 41) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (22, 45) Mapa.hoja) (24, 15) (Mapa.nodo 0 Mapa.hoja (24, 17) Mapa.hoja)))
+            (24, 19)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (24, 21) Mapa.hoja) (24, 23) (Mapa.nodo 0 Mapa.hoja (24, 25) Mapa.hoja)) (24, 27) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (24, 31) Mapa.hoja) (24, 33) (Mapa.nodo 0 Mapa.hoja (24, 35) Mapa.hoja))))
+          (24, 37)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (24, 39) Mapa.hoja) (24, 41) (Mapa.nodo 0 Mapa.hoja (24, 43) Mapa.hoja)) (26, 13) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (26, 17) Mapa.hoja) (26, 25) (Mapa.nodo 0 Mapa.hoja (26, 29) Mapa.hoja)))
+            (26, 37)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (26, 41) Mapa.hoja) (26, 45) (Mapa.nodo 0 Mapa.hoja (27, 14) Mapa.hoja)) (27, 18) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (27, 20) Mapa.hoja) (27, 24) (Mapa.nodo 0 Mapa.hoja (27, 26) Mapa.hoja)))))))
+    (27, 28)
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (27, 30) Mapa.hoja) (27, 34) Mapa.hoja) (27, 36) (Mapa.nodo 0 Mapa.hoja (27, 40) Mapa.hoja)) (27, 44) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (27, 46) Mapa.hoja) (28, 19) (Mapa.nodo 0 Mapa.hoja (28, 23) Mapa.hoja)))
+            (28, 31)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (28, 35) Mapa.hoja) (30, 11) (Mapa.nodo 0 Mapa.hoja (30, 13) Mapa.hoja)) (30, 15) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (30, 17) Mapa.hoja) (30, 21) (Mapa.nodo 0 Mapa.hoja (30, 23) Mapa.hoja))))
+          (30, 25)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (30, 29) Mapa.hoja) (30, 31) (Mapa.nodo 0 Mapa.hoja (30, 33) Mapa.hoja)) (30, 37) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (30, 39) Mapa.hoja) (30, 41) (Mapa.nodo 0 Mapa.hoja (30, 43) Mapa.hoja)))
+            (30, 45)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (30, 47) Mapa.hoja) (30, 49) (Mapa.nodo 0 Mapa.hoja (32, 11) Mapa.hoja)) (32, 15) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (32, 27) Mapa.hoja) (32, 31) (Mapa.nodo 0 Mapa.hoja (32, 35) Mapa.hoja)))))
+        (32, 39)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (32, 43) Mapa.hoja) (32, 47) Mapa.hoja) (32, 51) (Mapa.nodo 0 Mapa.hoja (33, 12) Mapa.hoja)) (33, 14) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (33, 18) Mapa.hoja) (33, 20) (Mapa.nodo 0 Mapa.hoja (33, 22) Mapa.hoja)))
+            (33, 26)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (33, 28) Mapa.hoja) (33, 30) (Mapa.nodo 0 Mapa.hoja (33, 34) Mapa.hoja)) (33, 36) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (33, 40) Mapa.hoja) (33, 42) (Mapa.nodo 0 Mapa.hoja (33, 46) Mapa.hoja))))
+          (33, 48)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (33, 50) Mapa.hoja) (33, 54) (Mapa.nodo 0 Mapa.hoja (34, 9) Mapa.hoja)) (34, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (34, 21) Mapa.hoja) (34, 25) (Mapa.nodo 0 Mapa.hoja (34, 41) Mapa.hoja)))
+            (34, 53)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 7) Mapa.hoja) (36, 9) (Mapa.nodo 0 Mapa.hoja (36, 11) Mapa.hoja)) (36, 15) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 17) Mapa.hoja) (36, 19) (Mapa.nodo 0 Mapa.hoja (36, 21) Mapa.hoja))))))
+      (36, 23)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 25) Mapa.hoja) (36, 27) Mapa.hoja) (36, 31) (Mapa.nodo 0 Mapa.hoja (36, 33) Mapa.hoja)) (36, 35) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 37) Mapa.hoja) (36, 39) (Mapa.nodo 0 Mapa.hoja (36, 43) Mapa.hoja)))
+            (36, 45)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 47) Mapa.hoja) (36, 51) (Mapa.nodo 0 Mapa.hoja (36, 53) Mapa.hoja)) (36, 55) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (38, 13) Mapa.hoja) (38, 17) (Mapa.nodo 0 Mapa.hoja (38, 21) Mapa.hoja))))
+          (38, 25)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (38, 29) Mapa.hoja) (38, 33) (Mapa.nodo 0 Mapa.hoja (38, 37) Mapa.hoja)) (38, 45) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (38, 49) Mapa.hoja) (39, 6) (Mapa.nodo 0 Mapa.hoja (39, 8) Mapa.hoja)))
+            (39, 12)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (39, 14) Mapa.hoja) (39, 18) (Mapa.nodo 0 Mapa.hoja (39, 22) Mapa.hoja)) (39, 26) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (39, 28) Mapa.hoja) (39, 30) (Mapa.nodo 0 Mapa.hoja (39, 34) Mapa.hoja)))))
+        (39, 36)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (39, 40) Mapa.hoja) (39, 42) Mapa.hoja) (39, 44) (Mapa.nodo 0 Mapa.hoja (39, 48) Mapa.hoja)) (39, 50) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (39, 54) Mapa.hoja) (40, 7) (Mapa.nodo 0 Mapa.hoja (40, 11) Mapa.hoja)))
+            (40, 31)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (40, 39) Mapa.hoja) (40, 43) (Mapa.nodo 0 Mapa.hoja (40, 51) Mapa.hoja)) (40, 55) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 9) Mapa.hoja) (42, 11) (Mapa.nodo 0 Mapa.hoja (42, 13) Mapa.hoja))))
+          (42, 15)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 17) Mapa.hoja) (42, 19) (Mapa.nodo 0 Mapa.hoja (42, 21) Mapa.hoja)) (42, 23) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 25) Mapa.hoja) (42, 29) (Mapa.nodo 0 Mapa.hoja (42, 31) Mapa.hoja)))
+            (42, 33)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 37) Mapa.hoja) (42, 39) (Mapa.nodo 0 Mapa.hoja (42, 41) Mapa.hoja)) (42, 43) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 45) Mapa.hoja) (42, 47) (Mapa.nodo 0 Mapa.hoja (42, 49) Mapa.hoja))))))))
+  (42, 51)
+  (Mapa.nodo 131
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (42, 53) Mapa.hoja) (44, 7) Mapa.hoja) (44, 11) (Mapa.nodo 0 Mapa.hoja (44, 15) Mapa.hoja)) (44, 19) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (44, 23) Mapa.hoja) (44, 27) (Mapa.nodo 0 Mapa.hoja (44, 35) Mapa.hoja)))
+            (44, 47)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (44, 51) Mapa.hoja) (44, 55) (Mapa.nodo 0 Mapa.hoja (45, 8) Mapa.hoja)) (45, 12) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (45, 16) Mapa.hoja) (45, 18) (Mapa.nodo 0 Mapa.hoja (45, 22) Mapa.hoja))))
+          (45, 24)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (45, 26) Mapa.hoja) (45, 28) (Mapa.nodo 0 Mapa.hoja (45, 30) Mapa.hoja)) (45, 34) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (45, 36) Mapa.hoja) (45, 40) (Mapa.nodo 0 Mapa.hoja (45, 44) Mapa.hoja)))
+            (45, 46)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (45, 50) Mapa.hoja) (45, 54) (Mapa.nodo 0 Mapa.hoja (45, 56) Mapa.hoja)) (46, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (46, 29) Mapa.hoja) (46, 33) (Mapa.nodo 0 Mapa.hoja (46, 37) Mapa.hoja)))))
+        (46, 41)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (46, 45) Mapa.hoja) (48, 7) Mapa.hoja) (48, 9) (Mapa.nodo 0 Mapa.hoja (48, 11) Mapa.hoja)) (48, 13) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 15) Mapa.hoja) (48, 19) (Mapa.nodo 0 Mapa.hoja (48, 21) Mapa.hoja)))
+            (48, 23)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 27) Mapa.hoja) (48, 29) (Mapa.nodo 0 Mapa.hoja (48, 31) Mapa.hoja)) (48, 33) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 35) Mapa.hoja) (48, 37) (Mapa.nodo 0 Mapa.hoja (48, 39) Mapa.hoja))))
+          (48, 41)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 43) Mapa.hoja) (48, 47) (Mapa.nodo 0 Mapa.hoja (48, 49) Mapa.hoja)) (48, 51) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 53) Mapa.hoja) (48, 55) (Mapa.nodo 0 Mapa.hoja (50, 9) Mapa.hoja)))
+            (50, 13)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (50, 21) Mapa.hoja) (50, 25) (Mapa.nodo 0 Mapa.hoja (50, 41) Mapa.hoja)) (50, 45) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (50, 49) Mapa.hoja) (50, 53) (Mapa.nodo 0 Mapa.hoja (51, 8) Mapa.hoja))))))
+      (51, 10)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (51, 12) Mapa.hoja) (51, 16) Mapa.hoja) (51, 18) (Mapa.nodo 0 Mapa.hoja (51, 20) Mapa.hoja)) (51, 24) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (51, 26) Mapa.hoja) (51, 30) (Mapa.nodo 0 Mapa.hoja (51, 34) Mapa.hoja)))
+            (51, 38)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (51, 40) Mapa.hoja) (51, 44) (Mapa.nodo 0 Mapa.hoja (51, 46) Mapa.hoja)) (51, 50) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (52, 7) Mapa.hoja) (52, 15) (Mapa.nodo 0 Mapa.hoja (52, 19) Mapa.hoja))))
+          (52, 27)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (52, 31) Mapa.hoja) (52, 35) (Mapa.nodo 0 Mapa.hoja (52, 39) Mapa.hoja)) (52, 51) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (54, 5) Mapa.hoja) (54, 7) (Mapa.nodo 0 Mapa.hoja (54, 9) Mapa.hoja)))
+            (54, 13)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (54, 15) Mapa.hoja) (54, 17) (Mapa.nodo 0 Mapa.hoja (54, 19) Mapa.hoja)) (54, 21) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (54, 23) Mapa.hoja) (54, 25) (Mapa.nodo 0 Mapa.hoja (54, 27) Mapa.hoja)))))
+        (54, 29)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (54, 31) Mapa.hoja) (54, 33) Mapa.hoja) (54, 35) (Mapa.nodo 0 Mapa.hoja (54, 37) Mapa.hoja)) (54, 41) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (54, 43) Mapa.hoja) (54, 45) (Mapa.nodo 0 Mapa.hoja (54, 47) Mapa.hoja)))
+            (54, 49)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (56, 11) Mapa.hoja) (56, 23) (Mapa.nodo 0 Mapa.hoja (56, 27) Mapa.hoja)) (56, 31) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (56, 35) Mapa.hoja) (56, 43) (Mapa.nodo 0 Mapa.hoja (56, 47) Mapa.hoja))))
+          (57, 4)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (57, 6) Mapa.hoja) (57, 10) (Mapa.nodo 0 Mapa.hoja (57, 12) Mapa.hoja)) (57, 16) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (57, 20) Mapa.hoja) (57, 22) (Mapa.nodo 0 Mapa.hoja (57, 26) Mapa.hoja)))
+            (57, 30)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (57, 32) Mapa.hoja) (57, 34) (Mapa.nodo 0 Mapa.hoja (57, 38) Mapa.hoja)) (57, 40) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (57, 46) Mapa.hoja) (58, 5) (Mapa.nodo 0 Mapa.hoja (58, 9) Mapa.hoja)))))))
+    (58, 13)
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (58, 17) Mapa.hoja) (58, 21) Mapa.hoja) (58, 37) (Mapa.nodo 0 Mapa.hoja (58, 41) Mapa.hoja)) (60, 7) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (60, 9) Mapa.hoja) (60, 11) (Mapa.nodo 0 Mapa.hoja (60, 13) Mapa.hoja)))
+            (60, 15)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (60, 17) Mapa.hoja) (60, 19) (Mapa.nodo 0 Mapa.hoja (60, 23) Mapa.hoja)) (60, 25) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (60, 27) Mapa.hoja) (60, 29) (Mapa.nodo 0 Mapa.hoja (60, 31) Mapa.hoja))))
+          (60, 39)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (60, 41) Mapa.hoja) (62, 17) (Mapa.nodo 0 Mapa.hoja (62, 21) Mapa.hoja)) (62, 25) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (62, 29) Mapa.hoja) (63, 6) (Mapa.nodo 0 Mapa.hoja (63, 8) Mapa.hoja)))
+            (63, 12)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (63, 16) Mapa.hoja) (63, 20) (Mapa.nodo 0 Mapa.hoja (63, 22) Mapa.hoja)) (63, 26) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (64, 7) Mapa.hoja) (64, 11) (Mapa.nodo 0 Mapa.hoja (64, 15) Mapa.hoja)))))
+        (64, 27)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (66, 9) Mapa.hoja) (66, 11) Mapa.hoja) (66, 13) (Mapa.nodo 0 Mapa.hoja (66, 15) Mapa.hoja)) (66, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (66, 19) Mapa.hoja) (66, 21) (Mapa.nodo 0 Mapa.hoja (66, 23) Mapa.hoja)))
+            (66, 25)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (68, 7) Mapa.hoja) (68, 11) (Mapa.nodo 0 Mapa.hoja (68, 15) Mapa.hoja)) (68, 19) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (68, 23) Mapa.hoja) (69, 8) (Mapa.nodo 0 Mapa.hoja (69, 12) Mapa.hoja))))
+          (69, 14)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (69, 16) Mapa.hoja) (69, 22) (Mapa.nodo 0 Mapa.hoja (70, 13) Mapa.hoja)) (70, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (72, 5) Mapa.hoja) (72, 7) (Mapa.nodo 0 Mapa.hoja (72, 9) Mapa.hoja)))
+            (72, 11)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (72, 15) Mapa.hoja) (72, 17) (Mapa.nodo 0 Mapa.hoja (72, 19) Mapa.hoja)) (74, 5) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (74, 9) Mapa.hoja) (75, 6) (Mapa.nodo 0 Mapa.hoja (75, 8) Mapa.hoja))))))
+      (75, 12)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (75, 14) Mapa.hoja) (75, 18) Mapa.hoja) (75, 20) (Mapa.nodo 0 Mapa.hoja (76, 3) Mapa.hoja)) (76, 11) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (76, 15) Mapa.hoja) (76, 19) (Mapa.nodo 0 Mapa.hoja (78, 1) Mapa.hoja)))
+            (78, 3)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (78, 5) Mapa.hoja) (78, 9) (Mapa.nodo 0 Mapa.hoja (78, 11) Mapa.hoja)) (78, 13) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (78, 15) Mapa.hoja) (78, 17) (Mapa.nodo 0 Mapa.hoja (80, 7) Mapa.hoja))))
+          (80, 11)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (80, 15) Mapa.hoja) (81, 0) (Mapa.nodo 0 Mapa.hoja (81, 2) Mapa.hoja)) (81, 6) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (81, 8) Mapa.hoja) (81, 12) (Mapa.nodo 0 Mapa.hoja (81, 16) Mapa.hoja)))
+            (82, 1)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (82, 5) Mapa.hoja) (84, 3) (Mapa.nodo 0 Mapa.hoja (84, 5) Mapa.hoja)) (84, 7) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (84, 9) Mapa.hoja) (84, 11) (Mapa.nodo 0 Mapa.hoja (84, 13) Mapa.hoja)))))
+        (84, 15)
+        (Mapa.nodo 15
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (86, 1) Mapa.hoja) (86, 5) (Mapa.nodo 0 Mapa.hoja (86, 9) Mapa.hoja)) (86, 13) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (86, 17) Mapa.hoja) (87, 2) (Mapa.nodo 0 Mapa.hoja (87, 6) Mapa.hoja)))
+            (87, 10)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (87, 12) Mapa.hoja) (87, 16) (Mapa.nodo 0 Mapa.hoja (87, 18) Mapa.hoja)) (88, 11) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (90, 1) Mapa.hoja) (90, 3) (Mapa.nodo 0 Mapa.hoja (90, 5) Mapa.hoja))))
+          (90, 7)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (90, 9) Mapa.hoja) (90, 13) (Mapa.nodo 0 Mapa.hoja (90, 15) Mapa.hoja)) (90, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (92, 3) Mapa.hoja) (92, 7) (Mapa.nodo 0 Mapa.hoja (92, 15) Mapa.hoja)))
+            (93, 2)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (93, 6) Mapa.hoja) (93, 10) (Mapa.nodo 0 Mapa.hoja (93, 12) Mapa.hoja)) (94, 9) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (94, 13) Mapa.hoja) (96, 11) (Mapa.nodo 0 Mapa.hoja (96, 13) Mapa.hoja)))))))))
+
+/-- Extremos de cada arista, como tabla de acceso logaritmico. -/
+def aristasMapa : Mapa (Nat × Nat) := (Mapa.nodo 301
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (0, 1) Mapa.hoja) (0, 2) Mapa.hoja) (1, 5) (Mapa.nodo 0 Mapa.hoja (2, 4) Mapa.hoja)) (3, 5) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (3, 7) Mapa.hoja) (4, 11) Mapa.hoja) (6, 7) (Mapa.nodo 0 Mapa.hoja (6, 14) Mapa.hoja)))
+            (7, 13)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (8, 9) Mapa.hoja) (8, 15) Mapa.hoja) (9, 20) (Mapa.nodo 0 Mapa.hoja (10, 11) Mapa.hoja)) (10, 17) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (11, 23) Mapa.hoja) (12, 13) (Mapa.nodo 0 Mapa.hoja (12, 24) Mapa.hoja))))
+          (14, 25)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (15, 19) Mapa.hoja) (15, 26) Mapa.hoja) (16, 20) (Mapa.nodo 0 Mapa.hoja (16, 27) Mapa.hoja)) (17, 22) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (17, 28) Mapa.hoja) (18, 23) Mapa.hoja) (18, 24) (Mapa.nodo 0 Mapa.hoja (19, 33) Mapa.hoja)))
+            (21, 27)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (21, 36) Mapa.hoja) (22, 38) Mapa.hoja) (24, 29) (Mapa.nodo 0 Mapa.hoja (25, 30) Mapa.hoja)) (26, 32) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (27, 35) Mapa.hoja) (28, 37) (Mapa.nodo 0 Mapa.hoja (29, 40) Mapa.hoja)))))
+        (30, 42)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (31, 32) Mapa.hoja) (31, 49) Mapa.hoja) (33, 51) (Mapa.nodo 0 Mapa.hoja (34, 35) Mapa.hoja)) (34, 52) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 37) Mapa.hoja) (36, 53) Mapa.hoja) (38, 55) (Mapa.nodo 0 Mapa.hoja (39, 40) Mapa.hoja)))
+            (39, 56)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (40, 41) Mapa.hoja) (40, 46) Mapa.hoja) (41, 58) (Mapa.nodo 0 Mapa.hoja (42, 43) Mapa.hoja)) (42, 47) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (43, 60) Mapa.hoja) (44, 51) (Mapa.nodo 0 Mapa.hoja (44, 52) Mapa.hoja))))
+          (45, 55)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (45, 56) Mapa.hoja) (46, 57) Mapa.hoja) (47, 58) (Mapa.nodo 0 Mapa.hoja (47, 59) Mapa.hoja)) (48, 60) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (48, 67) Mapa.hoja) (49, 62) Mapa.hoja) (50, 62) (Mapa.nodo 0 Mapa.hoja (50, 68) Mapa.hoja)))
+            (51, 63)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (52, 64) Mapa.hoja) (52, 70) Mapa.hoja) (53, 65) (Mapa.nodo 0 Mapa.hoja (54, 65) Mapa.hoja)) (54, 73) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (55, 66) Mapa.hoja) (57, 76) (Mapa.nodo 0 Mapa.hoja (59, 78) Mapa.hoja))))))
+      (61, 67)
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (61, 81) Mapa.hoja) (63, 69) Mapa.hoja) (64, 71) (Mapa.nodo 0 Mapa.hoja (65, 82) Mapa.hoja)) (66, 74) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (67, 80) Mapa.hoja) (68, 69) Mapa.hoja) (68, 87) (Mapa.nodo 0 Mapa.hoja (70, 89) Mapa.hoja)))
+            (71, 72)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (72, 90) Mapa.hoja) (73, 74) Mapa.hoja) (74, 75) (Mapa.nodo 0 Mapa.hoja (74, 83) Mapa.hoja)) (75, 93) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (76, 94) Mapa.hoja) (77, 78) (Mapa.nodo 0 Mapa.hoja (77, 85) Mapa.hoja))))
+          (78, 96)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (79, 80) Mapa.hoja) (79, 97) Mapa.hoja) (81, 98) (Mapa.nodo 0 Mapa.hoja (82, 90) Mapa.hoja)) (82, 91) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (83, 92) Mapa.hoja) (84, 93) Mapa.hoja) (84, 94) (Mapa.nodo 0 Mapa.hoja (85, 95) Mapa.hoja)))
+            (86, 96)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (86, 97) Mapa.hoja) (87, 99) Mapa.hoja) (88, 99) (Mapa.nodo 0 Mapa.hoja (88, 105) Mapa.hoja)) (89, 100) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (90, 101) Mapa.hoja) (91, 109) (Mapa.nodo 0 Mapa.hoja (92, 111) Mapa.hoja)))))
+        (94, 102)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (95, 102) Mapa.hoja) (95, 114) Mapa.hoja) (97, 103) (Mapa.nodo 0 Mapa.hoja (97, 116) Mapa.hoja)) (98, 104) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (99, 119) Mapa.hoja) (100, 106) Mapa.hoja) (101, 108) (Mapa.nodo 0 Mapa.hoja (102, 113) Mapa.hoja)))
+            (103, 117)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (104, 125) Mapa.hoja) (105, 106) Mapa.hoja) (106, 120) (Mapa.nodo 0 Mapa.hoja (107, 108) Mapa.hoja)) (107, 127) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (109, 129) Mapa.hoja) (110, 111) (Mapa.nodo 0 Mapa.hoja (110, 121) Mapa.hoja))))
+          (111, 131)
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (112, 113) Mapa.hoja) (112, 132) Mapa.hoja) (114, 133) (Mapa.nodo 0 Mapa.hoja (115, 116) Mapa.hoja)) (115, 123) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (117, 118) Mapa.hoja) (117, 124) (Mapa.nodo 0 Mapa.hoja (118, 136) Mapa.hoja)))
+            (119, 126)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (120, 127) Mapa.hoja) (121, 129) Mapa.hoja) (121, 130) (Mapa.nodo 0 Mapa.hoja (122, 131) Mapa.hoja)) (122, 132) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (123, 134) Mapa.hoja) (124, 135) (Mapa.nodo 0 Mapa.hoja (125, 136) Mapa.hoja)))))))
+    (125, 137)
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (126, 143) Mapa.hoja) (127, 138) Mapa.hoja) (127, 145) (Mapa.nodo 0 Mapa.hoja (128, 138) Mapa.hoja)) (128, 146) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (129, 139) Mapa.hoja) (130, 148) Mapa.hoja) (132, 140) (Mapa.nodo 0 Mapa.hoja (133, 141) Mapa.hoja)))
+            (134, 141)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (134, 152) Mapa.hoja) (135, 154) Mapa.hoja) (137, 156) (Mapa.nodo 0 Mapa.hoja (139, 147) Mapa.hoja)) (140, 150) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (141, 163) Mapa.hoja) (142, 143) (Mapa.nodo 0 Mapa.hoja (142, 159) Mapa.hoja))))
+          (143, 169)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (144, 145) Mapa.hoja) (144, 160) Mapa.hoja) (146, 147) (Mapa.nodo 0 Mapa.hoja (146, 171) Mapa.hoja)) (148, 173) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (149, 150) Mapa.hoja) (149, 174) Mapa.hoja) (150, 151) (Mapa.nodo 0 Mapa.hoja (150, 162) Mapa.hoja)))
+            (151, 176)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (152, 153) Mapa.hoja) (153, 164) Mapa.hoja) (154, 178) (Mapa.nodo 0 Mapa.hoja (155, 156) Mapa.hoja)) (155, 165) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (156, 180) Mapa.hoja) (157, 158) (Mapa.nodo 0 Mapa.hoja (157, 166) Mapa.hoja)))))
+        (158, 182)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (159, 168) Mapa.hoja) (159, 184) Mapa.hoja) (160, 169) (Mapa.nodo 0 Mapa.hoja (160, 185) Mapa.hoja)) (161, 173) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (161, 174) Mapa.hoja) (162, 175) Mapa.hoja) (163, 176) (Mapa.nodo 0 Mapa.hoja (163, 177) Mapa.hoja)))
+            (164, 178)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (165, 179) Mapa.hoja) (166, 180) Mapa.hoja) (166, 181) (Mapa.nodo 0 Mapa.hoja (167, 182) Mapa.hoja)) (167, 189) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (168, 192) Mapa.hoja) (170, 185) (Mapa.nodo 0 Mapa.hoja (170, 195) Mapa.hoja))))
+          (171, 186)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (172, 186) Mapa.hoja) (172, 197) Mapa.hoja) (173, 187) (Mapa.nodo 0 Mapa.hoja (175, 200) Mapa.hoja)) (177, 202) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (178, 188) Mapa.hoja) (178, 204) Mapa.hoja) (179, 188) (Mapa.nodo 0 Mapa.hoja (179, 205) Mapa.hoja)))
+            (181, 207)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (183, 189) Mapa.hoja) (183, 210) Mapa.hoja) (184, 191) (Mapa.nodo 0 Mapa.hoja (185, 194) Mapa.hoja)) (186, 196) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (187, 198) Mapa.hoja) (189, 209) (Mapa.nodo 0 Mapa.hoja (190, 191) Mapa.hoja))))))
+      (190, 220)
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (192, 222) Mapa.hoja) (193, 194) Mapa.hoja) (193, 223) (Mapa.nodo 0 Mapa.hoja (194, 212) Mapa.hoja)) (195, 196) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (196, 213) Mapa.hoja) (197, 198) Mapa.hoja) (198, 199) (Mapa.nodo 0 Mapa.hoja (198, 214) Mapa.hoja)))
+            (199, 227)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (200, 228) Mapa.hoja) (201, 202) Mapa.hoja) (201, 216) (Mapa.nodo 0 Mapa.hoja (202, 230) Mapa.hoja)) (203, 204) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (203, 217) Mapa.hoja) (205, 232) (Mapa.nodo 0 Mapa.hoja (206, 207) Mapa.hoja))))
+          (206, 218)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (207, 234) Mapa.hoja) (208, 209) Mapa.hoja) (208, 235) (Mapa.nodo 0 Mapa.hoja (210, 236) Mapa.hoja)) (211, 222) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (211, 223) Mapa.hoja) (212, 224) Mapa.hoja) (213, 225) (Mapa.nodo 0 Mapa.hoja (214, 226) Mapa.hoja)))
+            (215, 227)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (215, 228) Mapa.hoja) (216, 229) Mapa.hoja) (216, 239) (Mapa.nodo 0 Mapa.hoja (217, 230) Mapa.hoja)) (217, 240) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (218, 233) Mapa.hoja) (219, 234) (Mapa.nodo 0 Mapa.hoja (219, 235) Mapa.hoja)))))
+        (220, 237)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (221, 237) Mapa.hoja) (221, 244) Mapa.hoja) (222, 238) (Mapa.nodo 0 Mapa.hoja (222, 246) Mapa.hoja)) (224, 248) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (225, 250) Mapa.hoja) (226, 252) Mapa.hoja) (228, 239) (Mapa.nodo 0 Mapa.hoja (229, 255) Mapa.hoja)))
+            (231, 240)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (231, 258) Mapa.hoja) (232, 241) Mapa.hoja) (233, 241) (Mapa.nodo 0 Mapa.hoja (233, 260) Mapa.hoja)) (235, 242) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (235, 262) Mapa.hoja) (236, 243) (Mapa.nodo 0 Mapa.hoja (237, 265) Mapa.hoja))))
+          (238, 245)
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (239, 254) Mapa.hoja) (240, 257) Mapa.hoja) (241, 259) (Mapa.nodo 0 Mapa.hoja (242, 263) Mapa.hoja)) (243, 274) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (244, 245) Mapa.hoja) (245, 266) (Mapa.nodo 0 Mapa.hoja (246, 247) Mapa.hoja)))
+            (247, 267)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (248, 278) Mapa.hoja) (249, 250) Mapa.hoja) (249, 268) (Mapa.nodo 0 Mapa.hoja (250, 279) Mapa.hoja)) (251, 252) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (251, 269) Mapa.hoja) (252, 281) (Mapa.nodo 0 Mapa.hoja (253, 254) Mapa.hoja))))))))
+  (253, 282)
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (255, 284) Mapa.hoja) (256, 257) Mapa.hoja) (256, 285) (Mapa.nodo 0 Mapa.hoja (258, 259) Mapa.hoja)) (258, 286) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (260, 287) Mapa.hoja) (261, 262) Mapa.hoja) (261, 272) (Mapa.nodo 0 Mapa.hoja (263, 264) Mapa.hoja)))
+            (263, 273)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (264, 290) Mapa.hoja) (265, 275) Mapa.hoja) (266, 276) (Mapa.nodo 0 Mapa.hoja (267, 277) Mapa.hoja)) (268, 278) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (269, 279) Mapa.hoja) (269, 280) (Mapa.nodo 0 Mapa.hoja (270, 281) Mapa.hoja))))
+          (270, 282)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (271, 284) Mapa.hoja) (271, 285) Mapa.hoja) (272, 288) (Mapa.nodo 0 Mapa.hoja (273, 289) Mapa.hoja)) (274, 290) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (274, 291) Mapa.hoja) (275, 298) Mapa.hoja) (276, 300) (Mapa.nodo 0 Mapa.hoja (277, 292) Mapa.hoja)))
+            (277, 302)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (278, 292) Mapa.hoja) (278, 303) Mapa.hoja) (280, 305) (Mapa.nodo 0 Mapa.hoja (282, 293) Mapa.hoja)) (283, 293) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (283, 308) Mapa.hoja) (284, 294) (Mapa.nodo 0 Mapa.hoja (284, 310) Mapa.hoja)))))
+        (285, 295)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (286, 296) Mapa.hoja) (287, 297) Mapa.hoja) (288, 297) (Mapa.nodo 0 Mapa.hoja (288, 315) Mapa.hoja)) (289, 317) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (291, 319) Mapa.hoja) (293, 307) Mapa.hoja) (294, 309) (Mapa.nodo 0 Mapa.hoja (295, 311) Mapa.hoja)))
+            (296, 313)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (297, 325) Mapa.hoja) (298, 328) Mapa.hoja) (299, 300) (Mapa.nodo 0 Mapa.hoja (299, 320) Mapa.hoja)) (300, 330) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (301, 302) Mapa.hoja) (301, 321) (Mapa.nodo 0 Mapa.hoja (303, 332) Mapa.hoja))))
+          (304, 305)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (304, 322) Mapa.hoja) (305, 334) Mapa.hoja) (306, 307) (Mapa.nodo 0 Mapa.hoja (306, 335) Mapa.hoja)) (308, 309) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (308, 336) Mapa.hoja) (310, 337) Mapa.hoja) (311, 312) (Mapa.nodo 0 Mapa.hoja (312, 339) Mapa.hoja)))
+            (313, 314)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (313, 324) Mapa.hoja) (314, 340) Mapa.hoja) (315, 316) (Mapa.nodo 0 Mapa.hoja (316, 326) Mapa.hoja)) (317, 342) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (318, 319) Mapa.hoja) (318, 327) (Mapa.nodo 0 Mapa.hoja (320, 328) Mapa.hoja))))))
+      (320, 329)
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (321, 330) Mapa.hoja) (321, 344) Mapa.hoja) (322, 333) (Mapa.nodo 0 Mapa.hoja (323, 334) Mapa.hoja)) (323, 335) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (324, 339) Mapa.hoja) (325, 340) Mapa.hoja) (325, 341) (Mapa.nodo 0 Mapa.hoja (326, 342) Mapa.hoja)))
+            (327, 350)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (328, 343) Mapa.hoja) (329, 353) Mapa.hoja) (331, 344) (Mapa.nodo 0 Mapa.hoja (331, 356) Mapa.hoja)) (332, 345) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (333, 345) Mapa.hoja) (333, 358) (Mapa.nodo 0 Mapa.hoja (335, 346) Mapa.hoja))))
+          (335, 360)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (336, 347) Mapa.hoja) (337, 348) Mapa.hoja) (338, 349) (Mapa.nodo 0 Mapa.hoja (338, 366) Mapa.hoja)) (339, 349) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (339, 367) Mapa.hoja) (341, 369) Mapa.hoja) (342, 350) (Mapa.nodo 0 Mapa.hoja (342, 371) Mapa.hoja)))
+            (343, 352)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (344, 355) Mapa.hoja) (345, 357) Mapa.hoja) (346, 361) (Mapa.nodo 0 Mapa.hoja (347, 363) Mapa.hoja)) (348, 365) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (351, 352) Mapa.hoja) (351, 379) (Mapa.nodo 0 Mapa.hoja (353, 381) Mapa.hoja)))))
+        (354, 355)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (354, 382) Mapa.hoja) (356, 357) Mapa.hoja) (356, 383) (Mapa.nodo 0 Mapa.hoja (358, 384) Mapa.hoja)) (359, 360) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (359, 373) Mapa.hoja) (361, 362) Mapa.hoja) (361, 374) (Mapa.nodo 0 Mapa.hoja (362, 387) Mapa.hoja)))
+            (363, 364)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (363, 375) Mapa.hoja) (364, 389) Mapa.hoja) (365, 366) (Mapa.nodo 0 Mapa.hoja (365, 376) Mapa.hoja)) (367, 391) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (368, 369) Mapa.hoja) (368, 377) (Mapa.nodo 0 Mapa.hoja (369, 392) Mapa.hoja))))
+          (370, 371)
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (370, 378) Mapa.hoja) (372, 381) Mapa.hoja) (372, 382) (Mapa.nodo 0 Mapa.hoja (373, 385) Mapa.hoja)) (374, 386) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (375, 387) Mapa.hoja) (375, 388) (Mapa.nodo 0 Mapa.hoja (376, 389) Mapa.hoja)))
+            (376, 398)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (377, 399) Mapa.hoja) (378, 392) Mapa.hoja) (379, 393) (Mapa.nodo 0 Mapa.hoja (380, 393) Mapa.hoja)) (380, 400) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (381, 394) Mapa.hoja) (382, 395) (Mapa.nodo 0 Mapa.hoja (382, 402) Mapa.hoja)))))))
+    (383, 396)
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (384, 397) Mapa.hoja) (385, 397) Mapa.hoja) (385, 407) (Mapa.nodo 0 Mapa.hoja (386, 409) Mapa.hoja)) (388, 411) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (390, 398) Mapa.hoja) (390, 412) Mapa.hoja) (391, 399) (Mapa.nodo 0 Mapa.hoja (394, 401) Mapa.hoja)))
+            (395, 403)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (396, 405) Mapa.hoja) (397, 415) Mapa.hoja) (399, 413) (Mapa.nodo 0 Mapa.hoja (400, 401) Mapa.hoja)) (400, 418) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (402, 420) Mapa.hoja) (403, 404) (Mapa.nodo 0 Mapa.hoja (404, 421) Mapa.hoja))))
+          (405, 406)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (405, 414) Mapa.hoja) (406, 422) Mapa.hoja) (407, 408) (Mapa.nodo 0 Mapa.hoja (408, 416) Mapa.hoja)) (409, 424) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (410, 411) Mapa.hoja) (410, 417) Mapa.hoja) (412, 413) (Mapa.nodo 0 Mapa.hoja (414, 421) Mapa.hoja)))
+            (415, 422)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (415, 423) Mapa.hoja) (416, 424) Mapa.hoja) (417, 428) (Mapa.nodo 0 Mapa.hoja (418, 425) Mapa.hoja)) (419, 425) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (419, 429) Mapa.hoja) (420, 426) (Mapa.nodo 0 Mapa.hoja (421, 427) Mapa.hoja)))))
+        (421, 433)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (423, 435) Mapa.hoja) (424, 428) Mapa.hoja) (424, 437) (Mapa.nodo 0 Mapa.hoja (425, 438) Mapa.hoja)) (426, 430) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (427, 432) Mapa.hoja) (429, 430) Mapa.hoja) (430, 439) (Mapa.nodo 0 Mapa.hoja (431, 432) Mapa.hoja)))
+            (431, 444)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (433, 446) Mapa.hoja) (434, 435) Mapa.hoja) (434, 441) (Mapa.nodo 0 Mapa.hoja (435, 447) Mapa.hoja)) (436, 437) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (436, 442) Mapa.hoja) (438, 443) (Mapa.nodo 0 Mapa.hoja (439, 444) Mapa.hoja))))
+          (440, 445)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (440, 446) Mapa.hoja) (441, 449) Mapa.hoja) (442, 447) (Mapa.nodo 0 Mapa.hoja (443, 451) Mapa.hoja)) (444, 448) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (444, 453) Mapa.hoja) (445, 448) Mapa.hoja) (445, 454) (Mapa.nodo 0 Mapa.hoja (446, 449) Mapa.hoja)))
+            (449, 455)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (450, 451) Mapa.hoja) (450, 457) Mapa.hoja) (451, 460) (Mapa.nodo 0 Mapa.hoja (452, 453) Mapa.hoja)) (452, 458) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (454, 462) Mapa.hoja) (455, 456) (Mapa.nodo 0 Mapa.hoja (456, 464) Mapa.hoja))))))
+      (457, 459)
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (457, 465) Mapa.hoja) (458, 460) Mapa.hoja) (458, 466) (Mapa.nodo 0 Mapa.hoja (459, 471) Mapa.hoja)) (461, 466) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (461, 474) Mapa.hoja) (462, 467) Mapa.hoja) (463, 468) (Mapa.nodo 0 Mapa.hoja (463, 476) Mapa.hoja)))
+            (464, 468)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (465, 470) Mapa.hoja) (466, 473) Mapa.hoja) (467, 475) (Mapa.nodo 0 Mapa.hoja (469, 470) Mapa.hoja)) (469, 480) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (471, 482) Mapa.hoja) (472, 473) (Mapa.nodo 0 Mapa.hoja (472, 483) Mapa.hoja))))
+          (473, 478)
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (474, 475) Mapa.hoja) (475, 476) Mapa.hoja) (475, 479) (Mapa.nodo 0 Mapa.hoja (477, 482) Mapa.hoja)) (477, 483) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (478, 484) Mapa.hoja) (479, 485) Mapa.hoja) (480, 486) (Mapa.nodo 0 Mapa.hoja (481, 486) Mapa.hoja)))
+            (481, 488)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (482, 487) Mapa.hoja) (482, 490) Mapa.hoja) (484, 492) (Mapa.nodo 0 Mapa.hoja (485, 494) Mapa.hoja)) (486, 495) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (487, 489) Mapa.hoja) (488, 489) (Mapa.nodo 0 Mapa.hoja (489, 496) Mapa.hoja)))))
+        (490, 491)
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (491, 497) Mapa.hoja) (492, 503) Mapa.hoja) (493, 494) (Mapa.nodo 0 Mapa.hoja (493, 498) Mapa.hoja)) (494, 504) (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (495, 500) Mapa.hoja) (496, 501) Mapa.hoja) (497, 502) (Mapa.nodo 0 Mapa.hoja (498, 503) Mapa.hoja)))
+            (499, 504)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (499, 505) Mapa.hoja) (500, 507) Mapa.hoja) (501, 509) (Mapa.nodo 0 Mapa.hoja (502, 506) Mapa.hoja)) (502, 511) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (503, 506) Mapa.hoja) (503, 512) (Mapa.nodo 0 Mapa.hoja (505, 514) Mapa.hoja))))
+          (507, 518)
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (508, 509) Mapa.hoja) (508, 515) Mapa.hoja) (509, 519) (Mapa.nodo 0 Mapa.hoja (510, 511) Mapa.hoja)) (510, 516) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (512, 521) Mapa.hoja) (513, 514) (Mapa.nodo 0 Mapa.hoja (513, 517) Mapa.hoja)))
+            (515, 518)
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (516, 519) Mapa.hoja) (516, 522) Mapa.hoja) (517, 523) (Mapa.nodo 0 Mapa.hoja (520, 522) Mapa.hoja)) (520, 524) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (521, 523) Mapa.hoja) (523, 525) (Mapa.nodo 0 Mapa.hoja (524, 525) Mapa.hoja)))))))))
 
 /-- Las 77 caras: listas ciclicas de indices de arista (subdivididas). -/
 def caras : List (List Nat) := [
@@ -1258,611 +1036,773 @@ def caras : List (List Nat) := [
   [357, 392, 393, 380, 359, 358, 333, 318, 317, 296, 294, 295, 316, 332],
   [355, 356, 379, 390, 391, 417, 408, 392, 357, 332, 331, 329, 330]]
 
-/-- Cuantas caras usan cada arista, en el orden de `aristas`. -/
-def incidencias : List Nat := [
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  2,
-  1,
-  1,
-  1,
-  2,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  1,
-  1,
-  2,
-  1,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  1,
-  1,
-  1,
-  2,
-  1,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  1,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  2,
-  2,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  2,
-  1,
-  1]
+/-- Tabla de ceros de tamanio `E`: semilla del recuento y del marcado. -/
+def cerosMapa : Mapa Nat := (Mapa.nodo 301
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))))
+    0
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))))
+  0
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))))
+    0
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))))))
+
+/-- Cuantas caras usan cada arista (tabla literal, la produce el generador). -/
+def incidenciasMapa : Mapa Nat := (Mapa.nodo 301
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          1
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))))
+      1
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        2
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))))
+    1
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))))
+      1
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          2
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))))))
+  2
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        2
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))))
+      2
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        2
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          1
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))))
+    2
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          1
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))))
+      2
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja))))
+          2
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            2
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))))
+        2
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 2 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          1
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja)) 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 2 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))))))
+
+/-- Marca de frontera: 1 en cada arista recorrida por los ciclos. -/
+def marcaMapa : Mapa Nat := (Mapa.nodo 301
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          1
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      1
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))))
+    1
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))))
+      1
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          0
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))))
+  0
+  (Mapa.nodo 150
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          1
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))))
+    0
+    (Mapa.nodo 75
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))
+        1
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          1
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))))
+      0
+      (Mapa.nodo 37
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja))))
+          0
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            0
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))))
+        0
+        (Mapa.nodo 18
+          (Mapa.nodo 9
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 1 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 0 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja))))
+          1
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja)) 0 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))
+            1
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja) 1 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)) 1 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja 0 Mapa.hoja) 1 (Mapa.nodo 0 Mapa.hoja 1 Mapa.hoja)))))))))
+
+/-- Fila del arbol BFS de cada vertice: `(padre, nivel, arista testigo)`. -/
+def padreMapa : Mapa (Nat × Nat × Nat) := (Mapa.nodo 263
+  (Mapa.nodo 131
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (0, 0, 0) Mapa.hoja) (0, 1, 0) Mapa.hoja) (0, 1, 1) (Mapa.nodo 0 Mapa.hoja (5, 3, 4) Mapa.hoja)) (2, 2, 3) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (1, 2, 2) Mapa.hoja) (7, 5, 7) (Mapa.nodo 0 Mapa.hoja (3, 4, 5) Mapa.hoja)))
+            (9, 14, 10)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (20, 13, 12) Mapa.hoja) (11, 4, 13) (Mapa.nodo 0 Mapa.hoja (4, 3, 6) Mapa.hoja)) (13, 6, 16) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (7, 5, 9) Mapa.hoja) (6, 6, 8) (Mapa.nodo 0 Mapa.hoja (8, 15, 11) Mapa.hoja))))
+          (27, 11, 22)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (10, 5, 14) Mapa.hoja) (23, 5, 25) (Mapa.nodo 0 Mapa.hoja (15, 16, 19) Mapa.hoja)) (16, 12, 21) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (36, 9, 29) Mapa.hoja) (17, 6, 23) (Mapa.nodo 0 Mapa.hoja (11, 4, 15) Mapa.hoja)))
+            (18, 6, 26)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (14, 7, 18) Mapa.hoja) (15, 16, 20) (Mapa.nodo 0 Mapa.hoja (21, 10, 28) Mapa.hoja)) (17, 6, 24) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (24, 7, 31) Mapa.hoja) (25, 8, 32) (Mapa.nodo 0 Mapa.hoja (32, 18, 38) Mapa.hoja)))))
+        (26, 17, 33)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (51, 16, 40) Mapa.hoja) (35, 12, 41) Mapa.hoja) (27, 11, 34) (Mapa.nodo 0 Mapa.hoja (37, 8, 43) Mapa.hoja)) (28, 7, 35) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (22, 7, 30) Mapa.hoja) (40, 9, 46) (Mapa.nodo 0 Mapa.hoja (29, 8, 36) Mapa.hoja)))
+            (40, 9, 48)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (30, 9, 37) Mapa.hoja) (42, 10, 51) (Mapa.nodo 0 Mapa.hoja (52, 14, 55) Mapa.hoja)) (55, 9, 56) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (40, 9, 49) Mapa.hoja) (42, 10, 52) (Mapa.nodo 0 Mapa.hoja (60, 12, 61) Mapa.hoja))))
+          (31, 19, 39)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (68, 19, 65) Mapa.hoja) (44, 15, 54) (Mapa.nodo 0 Mapa.hoja (34, 13, 42) Mapa.hoja)) (36, 9, 44) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (65, 11, 70) Mapa.hoja) (38, 8, 45) (Mapa.nodo 0 Mapa.hoja (45, 10, 57) Mapa.hoja)))
+            (46, 10, 58)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (41, 10, 50) Mapa.hoja) (47, 11, 60) (Mapa.nodo 0 Mapa.hoja (43, 11, 53) Mapa.hoja)) (67, 14, 75) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (49, 20, 63) Mapa.hoja) (51, 16, 66) (Mapa.nodo 0 Mapa.hoja (52, 14, 67) Mapa.hoja))))))
+      (53, 10, 69)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (55, 9, 72) Mapa.hoja) (48, 13, 62) Mapa.hoja) (69, 18, 82) (Mapa.nodo 0 Mapa.hoja (63, 17, 77) Mapa.hoja)) (52, 14, 68) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (72, 14, 85) Mapa.hoja) (90, 13, 86) (Mapa.nodo 0 Mapa.hoja (74, 11, 87) Mapa.hoja)))
+            (66, 10, 80)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (74, 11, 88) Mapa.hoja) (57, 11, 73) (Mapa.nodo 0 Mapa.hoja (78, 13, 92) Mapa.hoja)) (59, 12, 74) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (80, 15, 95) Mapa.hoja) (67, 14, 81) (Mapa.nodo 0 Mapa.hoja (61, 15, 76) Mapa.hoja))))
+          (65, 11, 79)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (74, 11, 89) Mapa.hoja) (93, 13, 101) (Mapa.nodo 0 Mapa.hoja (77, 14, 93) Mapa.hoja)) (96, 14, 104) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (68, 19, 83) Mapa.hoja) (105, 19, 108) (Mapa.nodo 0 Mapa.hoja (70, 15, 84) Mapa.hoja)))
+            (82, 12, 98)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (82, 12, 99) Mapa.hoja) (83, 12, 100) (Mapa.nodo 0 Mapa.hoja (75, 12, 90) Mapa.hoja)) (76, 12, 91) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (102, 14, 114) Mapa.hoja) (78, 13, 94) (Mapa.nodo 0 Mapa.hoja (86, 15, 105) Mapa.hoja)))))
+        (81, 16, 97)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (87, 20, 106) Mapa.hoja) (89, 16, 109) Mapa.hoja) (90, 13, 110) (Mapa.nodo 0 Mapa.hoja (94, 13, 113) Mapa.hoja)) (97, 16, 116) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (98, 17, 118) Mapa.hoja) (106, 18, 125) (Mapa.nodo 0 Mapa.hoja (100, 17, 120) Mapa.hoja)))
+            (108, 15, 127)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (101, 14, 121) Mapa.hoja) (91, 13, 111) (Mapa.nodo 0 Mapa.hoja (111, 14, 130) Mapa.hoja)) (92, 13, 112) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (113, 15, 133) Mapa.hoja) (102, 14, 122) (Mapa.nodo 0 Mapa.hoja (95, 15, 115) Mapa.hoja))))
+          (116, 17, 136)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (97, 16, 117) Mapa.hoja) (103, 17, 123) (Mapa.nodo 0 Mapa.hoja (117, 18, 138) Mapa.hoja)) (99, 21, 119) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (127, 17, 142) Mapa.hoja) (110, 15, 131) (Mapa.nodo 0 Mapa.hoja (131, 15, 145) Mapa.hoja)))
+            (115, 18, 137)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (117, 18, 139) Mapa.hoja) (104, 18, 124) (Mapa.nodo 0 Mapa.hoja (119, 22, 141) Mapa.hoja)) (107, 16, 128) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (138, 18, 154) Mapa.hoja) (109, 14, 129) (Mapa.nodo 0 Mapa.hoja (121, 16, 144) Mapa.hoja)))))))
+    (111, 14, 132)
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (122, 16, 146) Mapa.hoja) (114, 16, 135) Mapa.hoja) (141, 18, 160) (Mapa.nodo 0 Mapa.hoja (124, 19, 148) Mapa.hoja)) (125, 19, 149) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (125, 19, 150) Mapa.hoja) (127, 17, 152) (Mapa.nodo 0 Mapa.hoja (129, 15, 156) Mapa.hoja)))
+            (132, 17, 158)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (133, 17, 159) Mapa.hoja) (143, 22, 167) (Mapa.nodo 0 Mapa.hoja (169, 21, 169) Mapa.hoja)) (145, 18, 170) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (127, 17, 153) Mapa.hoja) (147, 17, 172) (Mapa.nodo 0 Mapa.hoja (139, 16, 164) Mapa.hoja))))
+          (130, 17, 157)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (150, 19, 175) Mapa.hoja) (140, 18, 165) (Mapa.nodo 0 Mapa.hoja (150, 19, 177) Mapa.hoja)) (134, 19, 161) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (152, 20, 180) Mapa.hoja) (135, 20, 162) (Mapa.nodo 0 Mapa.hoja (156, 21, 183) Mapa.hoja)))
+            (137, 20, 163)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (166, 23, 187) Mapa.hoja) (157, 24, 186) (Mapa.nodo 0 Mapa.hoja (142, 23, 168) Mapa.hoja)) (144, 19, 171) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (173, 19, 193) Mapa.hoja) (150, 19, 178) (Mapa.nodo 0 Mapa.hoja (141, 18, 166) Mapa.hoja)))))
+        (153, 21, 181)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (155, 22, 184) Mapa.hoja) (180, 22, 200) Mapa.hoja) (182, 26, 202) (Mapa.nodo 0 Mapa.hoja (159, 24, 189) Mapa.hoja)) (160, 20, 191) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (185, 21, 205) Mapa.hoja) (146, 18, 173) (Mapa.nodo 0 Mapa.hoja (186, 20, 208) Mapa.hoja)))
+            (148, 18, 174)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (161, 20, 194) Mapa.hoja) (162, 20, 195) (Mapa.nodo 0 Mapa.hoja (163, 19, 196) Mapa.hoja)) (163, 19, 197) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (154, 21, 182) Mapa.hoja) (165, 23, 199) (Mapa.nodo 0 Mapa.hoja (156, 21, 185) Mapa.hoja))))
+          (166, 23, 201)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (158, 25, 188) Mapa.hoja) (189, 28, 218) (Mapa.nodo 0 Mapa.hoja (159, 24, 190) Mapa.hoja)) (160, 20, 192) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (171, 19, 207) Mapa.hoja) (173, 19, 210) (Mapa.nodo 0 Mapa.hoja (178, 22, 213) Mapa.hoja)))
+            (167, 27, 203)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (191, 26, 225) Mapa.hoja) (184, 25, 220) (Mapa.nodo 0 Mapa.hoja (168, 25, 204) Mapa.hoja)) (194, 22, 228) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (185, 21, 221) Mapa.hoja) (196, 21, 231) (Mapa.nodo 0 Mapa.hoja (186, 20, 222) Mapa.hoja))))))
+      (198, 21, 233)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (187, 20, 223) Mapa.hoja) (198, 21, 234) Mapa.hoja) (175, 21, 211) (Mapa.nodo 0 Mapa.hoja (202, 21, 238) Mapa.hoja)) (177, 20, 212) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (204, 23, 241) Mapa.hoja) (178, 22, 214) (Mapa.nodo 0 Mapa.hoja (179, 24, 216) Mapa.hoja)))
+            (207, 25, 244)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (181, 24, 217) Mapa.hoja) (235, 28, 248) (Mapa.nodo 0 Mapa.hoja (189, 28, 224) Mapa.hoja)) (183, 29, 219) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (223, 24, 251) Mapa.hoja) (194, 22, 230) (Mapa.nodo 0 Mapa.hoja (196, 21, 232) Mapa.hoja))))
+          (198, 21, 235)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (227, 23, 255) Mapa.hoja) (201, 22, 239) (Mapa.nodo 0 Mapa.hoja (230, 22, 259) Mapa.hoja)) (206, 26, 245) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (234, 26, 262) Mapa.hoja) (190, 27, 226) (Mapa.nodo 0 Mapa.hoja (237, 29, 265) Mapa.hoja)))
+            (211, 25, 250)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (193, 23, 229) Mapa.hoja) (212, 23, 252) (Mapa.nodo 0 Mapa.hoja (213, 22, 253) Mapa.hoja)) (214, 22, 254) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (199, 22, 236) Mapa.hoja) (200, 22, 237) (Mapa.nodo 0 Mapa.hoja (216, 23, 257) Mapa.hoja)))))
+        (202, 21, 240)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (240, 24, 274) Mapa.hoja) (205, 25, 243) Mapa.hoja) (241, 27, 277) (Mapa.nodo 0 Mapa.hoja (207, 25, 246) Mapa.hoja)) (219, 27, 263) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (210, 30, 249) Mapa.hoja) (220, 28, 264) (Mapa.nodo 0 Mapa.hoja (222, 26, 267) Mapa.hoja)))
+            (228, 23, 272)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (217, 23, 260) Mapa.hoja) (232, 26, 276) (Mapa.nodo 0 Mapa.hoja (235, 28, 279) Mapa.hoja)) (236, 31, 281) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (245, 28, 289) Mapa.hoja) (238, 27, 283) (Mapa.nodo 0 Mapa.hoja (222, 26, 268) Mapa.hoja))))
+          (246, 27, 291)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (224, 24, 269) Mapa.hoja) (250, 24, 294) (Mapa.nodo 0 Mapa.hoja (225, 23, 270) Mapa.hoja)) (252, 24, 297) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (226, 23, 271) Mapa.hoja) (254, 25, 300) (Mapa.nodo 0 Mapa.hoja (239, 24, 284) Mapa.hoja)))
+            (229, 24, 273)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (257, 25, 303) Mapa.hoja) (240, 24, 285) (Mapa.nodo 0 Mapa.hoja (231, 25, 275) Mapa.hoja)) (258, 26, 305) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (233, 28, 278) Mapa.hoja) (262, 29, 308) (Mapa.nodo 0 Mapa.hoja (235, 28, 280) Mapa.hoja))))))))
+  (242, 29, 287)
+  (Mapa.nodo 131
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (263, 30, 310) Mapa.hoja) (237, 29, 282) Mapa.hoja) (245, 28, 290) (Mapa.nodo 0 Mapa.hoja (247, 28, 292) Mapa.hoja)) (249, 25, 295) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (251, 25, 298) Mapa.hoja) (281, 25, 319) (Mapa.nodo 0 Mapa.hoja (284, 26, 321) Mapa.hoja)))
+            (261, 30, 309)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (263, 30, 311) Mapa.hoja) (243, 32, 288) (Mapa.nodo 0 Mapa.hoja (265, 30, 313) Mapa.hoja)) (266, 29, 314) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (292, 27, 329) Mapa.hoja) (248, 25, 293) (Mapa.nodo 0 Mapa.hoja (250, 24, 296) Mapa.hoja))))
+          (269, 26, 318)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (252, 24, 299) Mapa.hoja) (270, 26, 320) (Mapa.nodo 0 Mapa.hoja (293, 28, 335) Mapa.hoja)) (255, 25, 302) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (256, 26, 304) Mapa.hoja) (258, 26, 306) (Mapa.nodo 0 Mapa.hoja (260, 29, 307) Mapa.hoja)))
+            (297, 31, 342)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (273, 31, 324) Mapa.hoja) (264, 31, 312) (Mapa.nodo 0 Mapa.hoja (274, 33, 326) Mapa.hoja)) (278, 26, 331) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (282, 27, 334) Mapa.hoja) (284, 26, 337) (Mapa.nodo 0 Mapa.hoja (285, 27, 339) Mapa.hoja)))))
+        (286, 27, 340)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (287, 30, 341) Mapa.hoja) (275, 31, 327) Mapa.hoja) (300, 31, 352) (Mapa.nodo 0 Mapa.hoja (276, 30, 328) Mapa.hoja)) (302, 29, 355) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (277, 28, 330) Mapa.hoja) (278, 26, 332) (Mapa.nodo 0 Mapa.hoja (305, 28, 358) Mapa.hoja)))
+            (280, 27, 333)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (307, 29, 361) Mapa.hoja) (293, 28, 346) (Mapa.nodo 0 Mapa.hoja (309, 28, 363) Mapa.hoja)) (294, 27, 347) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (284, 26, 338) Mapa.hoja) (295, 28, 348) (Mapa.nodo 0 Mapa.hoja (311, 29, 366) Mapa.hoja))))
+          (296, 28, 349)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (313, 29, 368) Mapa.hoja) (288, 32, 343) (Mapa.nodo 0 Mapa.hoja (315, 33, 371) Mapa.hoja)) (289, 32, 344) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (319, 35, 374) Mapa.hoja) (291, 34, 345) (Mapa.nodo 0 Mapa.hoja (299, 32, 353) Mapa.hoja)))
+            (301, 30, 356)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (304, 29, 359) Mapa.hoja) (334, 29, 381) (Mapa.nodo 0 Mapa.hoja (313, 29, 369) Mapa.hoja)) (297, 31, 350) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (316, 34, 372) Mapa.hoja) (350, 35, 387) (Mapa.nodo 0 Mapa.hoja (298, 32, 351) Mapa.hoja))))))
+      (320, 33, 377)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (300, 31, 354) Mapa.hoja) (356, 31, 391) Mapa.hoja) (303, 27, 357) (Mapa.nodo 0 Mapa.hoja (345, 29, 393) Mapa.hoja)) (305, 28, 360) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (323, 30, 382) Mapa.hoja) (308, 29, 364) (Mapa.nodo 0 Mapa.hoja (310, 27, 365) Mapa.hoja)))
+            (366, 31, 400)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (324, 30, 383) Mapa.hoja) (314, 30, 370) (Mapa.nodo 0 Mapa.hoja (325, 32, 385) Mapa.hoja)) (317, 33, 373) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (328, 33, 388) Mapa.hoja) (321, 31, 379) (Mapa.nodo 0 Mapa.hoja (332, 28, 392) Mapa.hoja))))
+          (335, 31, 395)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (336, 30, 397) Mapa.hoja) (337, 28, 398) (Mapa.nodo 0 Mapa.hoja (339, 31, 401) Mapa.hoja)) (342, 34, 404) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (352, 35, 412) Mapa.hoja) (343, 34, 406) (Mapa.nodo 0 Mapa.hoja (329, 34, 389) Mapa.hoja)))
+            (355, 33, 415)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (344, 32, 407) Mapa.hoja) (357, 30, 417) (Mapa.nodo 0 Mapa.hoja (345, 29, 408) Mapa.hoja)) (333, 30, 394) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (360, 32, 420) Mapa.hoja) (335, 31, 396) (Mapa.nodo 0 Mapa.hoja (346, 32, 409) Mapa.hoja)))))
+        (361, 33, 422)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (347, 31, 410) Mapa.hoja) (363, 32, 425) Mapa.hoja) (348, 29, 411) (Mapa.nodo 0 Mapa.hoja (365, 30, 428) Mapa.hoja)) (339, 31, 402) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (369, 34, 431) Mapa.hoja) (341, 33, 403) (Mapa.nodo 0 Mapa.hoja (371, 35, 434) Mapa.hoja)))
+            (342, 34, 405)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (382, 35, 437) Mapa.hoja) (359, 33, 421) (Mapa.nodo 0 Mapa.hoja (361, 33, 423) Mapa.hoja)) (363, 32, 426) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (365, 30, 429) Mapa.hoja) (399, 34, 444) (Mapa.nodo 0 Mapa.hoja (392, 35, 445) Mapa.hoja))))
+          (351, 36, 413)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (393, 38, 447) Mapa.hoja) (353, 35, 414) (Mapa.nodo 0 Mapa.hoja (354, 34, 416) Mapa.hoja)) (356, 31, 418) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (358, 31, 419) Mapa.hoja) (397, 33, 454) (Mapa.nodo 0 Mapa.hoja (374, 34, 439) Mapa.hoja)))
+            (375, 33, 440)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (375, 33, 441) Mapa.hoja) (376, 31, 442) (Mapa.nodo 0 Mapa.hoja (398, 32, 458) Mapa.hoja)) (367, 32, 430) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (369, 34, 433) Mapa.hoja) (379, 37, 446) (Mapa.nodo 0 Mapa.hoja (381, 36, 449) Mapa.hoja)))))))
+    (382, 35, 450)
+    (Mapa.nodo 65
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (383, 32, 452) Mapa.hoja) (384, 32, 453) Mapa.hoja) (376, 31, 443) (Mapa.nodo 0 Mapa.hoja (391, 33, 460) Mapa.hoja)) (401, 38, 466) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (394, 37, 461) Mapa.hoja) (382, 35, 451) (Mapa.nodo 0 Mapa.hoja (395, 36, 462) Mapa.hoja)))
+            (421, 36, 470)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (396, 33, 463) Mapa.hoja) (405, 34, 471) (Mapa.nodo 0 Mapa.hoja (385, 34, 455) Mapa.hoja)) (407, 35, 474) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (386, 35, 456) Mapa.hoja) (411, 35, 477) (Mapa.nodo 0 Mapa.hoja (388, 34, 457) Mapa.hoja))))
+          (390, 33, 459)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (412, 34, 479) Mapa.hoja) (405, 34, 472) (Mapa.nodo 0 Mapa.hoja (397, 33, 464) Mapa.hoja)) (408, 36, 475) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (410, 36, 478) Mapa.hoja) (400, 39, 467) (Mapa.nodo 0 Mapa.hoja (429, 40, 487) Mapa.hoja)))
+            (402, 36, 468)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (414, 35, 480) Mapa.hoja) (415, 34, 481) (Mapa.nodo 0 Mapa.hoja (415, 34, 482) Mapa.hoja)) (409, 36, 476) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (418, 40, 485) Mapa.hoja) (420, 37, 488) (Mapa.nodo 0 Mapa.hoja (421, 36, 489) Mapa.hoja)))))
+        (424, 37, 492)
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (430, 39, 497) Mapa.hoja) (426, 38, 495) Mapa.hoja) (432, 38, 499) (Mapa.nodo 0 Mapa.hoja (427, 37, 496) Mapa.hoja)) (421, 36, 490) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (435, 36, 502) Mapa.hoja) (423, 35, 491) (Mapa.nodo 0 Mapa.hoja (437, 38, 505) Mapa.hoja)))
+            (424, 37, 493)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (425, 41, 494) Mapa.hoja) (430, 39, 498) (Mapa.nodo 0 Mapa.hoja (446, 38, 510) Mapa.hoja)) (434, 37, 503) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (447, 37, 512) Mapa.hoja) (438, 42, 507) (Mapa.nodo 0 Mapa.hoja (431, 39, 500) Mapa.hoja))))
+          (440, 39, 509)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (433, 37, 501) Mapa.hoja) (435, 36, 504) (Mapa.nodo 0 Mapa.hoja (444, 40, 514) Mapa.hoja)) (441, 38, 511) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (451, 44, 520) Mapa.hoja) (443, 43, 513) (Mapa.nodo 0 Mapa.hoja (453, 41, 523) Mapa.hoja)))
+            (444, 40, 515)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (445, 40, 517) Mapa.hoja) (449, 39, 519) (Mapa.nodo 0 Mapa.hoja (455, 40, 526) Mapa.hoja)) (450, 45, 521) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (452, 42, 524) Mapa.hoja) (457, 46, 528) (Mapa.nodo 0 Mapa.hoja (458, 43, 530) Mapa.hoja))))))
+      (466, 44, 533)
+      (Mapa.nodo 32
+        (Mapa.nodo 16
+          (Mapa.nodo 8
+            (Mapa.nodo 4 (Mapa.nodo 2 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (454, 41, 525) Mapa.hoja) (468, 43, 536) Mapa.hoja) (456, 41, 527) (Mapa.nodo 0 Mapa.hoja (457, 46, 529) Mapa.hoja)) (458, 43, 531) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (462, 42, 535) Mapa.hoja) (464, 42, 538) (Mapa.nodo 0 Mapa.hoja (470, 48, 542) Mapa.hoja)))
+            (465, 47, 539)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (459, 47, 532) Mapa.hoja) (473, 45, 545) (Mapa.nodo 0 Mapa.hoja (466, 44, 540) Mapa.hoja)) (475, 44, 548) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (467, 43, 541) Mapa.hoja) (463, 44, 537) (Mapa.nodo 0 Mapa.hoja (483, 47, 552) Mapa.hoja))))
+          (473, 45, 547)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (475, 44, 550) Mapa.hoja) (469, 49, 543) (Mapa.nodo 0 Mapa.hoja (486, 51, 556) Mapa.hoja)) (471, 48, 544) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (472, 46, 546) Mapa.hoja) (478, 46, 553) (Mapa.nodo 0 Mapa.hoja (479, 45, 554) Mapa.hoja)))
+            (480, 50, 555)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (482, 49, 558) Mapa.hoja) (489, 51, 564) (Mapa.nodo 0 Mapa.hoja (487, 50, 563) Mapa.hoja)) (482, 49, 559) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (490, 50, 566) Mapa.hoja) (484, 47, 560) (Mapa.nodo 0 Mapa.hoja (494, 47, 569) Mapa.hoja)))))
+        (485, 46, 561)
+        (Mapa.nodo 15
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (486, 51, 562) Mapa.hoja) (489, 51, 565) (Mapa.nodo 0 Mapa.hoja (491, 51, 567) Mapa.hoja)) (493, 48, 570) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (504, 48, 576) Mapa.hoja) (495, 52, 572) (Mapa.nodo 0 Mapa.hoja (496, 52, 573) Mapa.hoja)))
+            (506, 50, 580)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (492, 48, 568) Mapa.hoja) (494, 47, 571) (Mapa.nodo 0 Mapa.hoja (499, 49, 577) Mapa.hoja)) (503, 49, 582) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (500, 53, 578) Mapa.hoja) (509, 54, 586) (Mapa.nodo 0 Mapa.hoja (501, 53, 579) Mapa.hoja))))
+          (511, 52, 589)
+          (Mapa.nodo 7
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (502, 51, 581) Mapa.hoja) (503, 49, 583) (Mapa.nodo 0 Mapa.hoja (514, 51, 592) Mapa.hoja)) (505, 50, 584) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (508, 55, 587) Mapa.hoja) (510, 53, 590) (Mapa.nodo 0 Mapa.hoja (523, 52, 597) Mapa.hoja)))
+            (507, 54, 585)
+            (Mapa.nodo 3 (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (509, 54, 588) Mapa.hoja) (524, 54, 599) (Mapa.nodo 0 Mapa.hoja (512, 50, 591) Mapa.hoja)) (516, 54, 596) (Mapa.nodo 1 (Mapa.nodo 0 Mapa.hoja (521, 51, 600) Mapa.hoja) (525, 53, 602) (Mapa.nodo 0 Mapa.hoja (523, 52, 601) Mapa.hoja)))))))))
 
 /-- Primer ciclo de frontera: vertices orientados y aristas. -/
 def ciclo1V : List Nat := [
@@ -2209,1593 +2149,6 @@ def ciclo2 : List Nat := [
 /-- Frontera: las aristas de los ciclos, en orden de recorrido. -/
 def frontera : List Nat := ciclo1 ++ ciclo2
 
-/-- Padre de cada vertice en el arbol BFS (`0` para la raiz). -/
-def padre : List Nat := [
-  0,
-  0,
-  0,
-  5,
-  2,
-  1,
-  7,
-  3,
-  9,
-  20,
-  11,
-  4,
-  13,
-  7,
-  6,
-  8,
-  27,
-  10,
-  23,
-  15,
-  16,
-  36,
-  17,
-  11,
-  18,
-  14,
-  15,
-  21,
-  17,
-  24,
-  25,
-  32,
-  26,
-  51,
-  35,
-  27,
-  37,
-  28,
-  22,
-  40,
-  29,
-  40,
-  30,
-  42,
-  52,
-  55,
-  40,
-  42,
-  60,
-  31,
-  68,
-  44,
-  34,
-  36,
-  65,
-  38,
-  45,
-  46,
-  41,
-  47,
-  43,
-  67,
-  49,
-  51,
-  52,
-  53,
-  55,
-  48,
-  69,
-  63,
-  52,
-  72,
-  90,
-  74,
-  66,
-  74,
-  57,
-  78,
-  59,
-  80,
-  67,
-  61,
-  65,
-  74,
-  93,
-  77,
-  96,
-  68,
-  105,
-  70,
-  82,
-  82,
-  83,
-  75,
-  76,
-  102,
-  78,
-  86,
-  81,
-  87,
-  89,
-  90,
-  94,
-  97,
-  98,
-  106,
-  100,
-  108,
-  101,
-  91,
-  111,
-  92,
-  113,
-  102,
-  95,
-  116,
-  97,
-  103,
-  117,
-  99,
-  127,
-  110,
-  131,
-  115,
-  117,
-  104,
-  119,
-  107,
-  138,
-  109,
-  121,
-  111,
-  122,
-  114,
-  141,
-  124,
-  125,
-  125,
-  127,
-  129,
-  132,
-  133,
-  143,
-  169,
-  145,
-  127,
-  147,
-  139,
-  130,
-  150,
-  140,
-  150,
-  134,
-  152,
-  135,
-  156,
-  137,
-  166,
-  157,
-  142,
-  144,
-  173,
-  150,
-  141,
-  153,
-  155,
-  180,
-  182,
-  159,
-  160,
-  185,
-  146,
-  186,
-  148,
-  161,
-  162,
-  163,
-  163,
-  154,
-  165,
-  156,
-  166,
-  158,
-  189,
-  159,
-  160,
-  171,
-  173,
-  178,
-  167,
-  191,
-  184,
-  168,
-  194,
-  185,
-  196,
-  186,
-  198,
-  187,
-  198,
-  175,
-  202,
-  177,
-  204,
-  178,
-  179,
-  207,
-  181,
-  235,
-  189,
-  183,
-  223,
-  194,
-  196,
-  198,
-  227,
-  201,
-  230,
-  206,
-  234,
-  190,
-  237,
-  211,
-  193,
-  212,
-  213,
-  214,
-  199,
-  200,
-  216,
-  202,
-  240,
-  205,
-  241,
-  207,
-  219,
-  210,
-  220,
-  222,
-  228,
-  217,
-  232,
-  235,
-  236,
-  245,
-  238,
-  222,
-  246,
-  224,
-  250,
-  225,
-  252,
-  226,
-  254,
-  239,
-  229,
-  257,
-  240,
-  231,
-  258,
-  233,
-  262,
-  235,
-  242,
-  263,
-  237,
-  245,
-  247,
-  249,
-  251,
-  281,
-  284,
-  261,
-  263,
-  243,
-  265,
-  266,
-  292,
-  248,
-  250,
-  269,
-  252,
-  270,
-  293,
-  255,
-  256,
-  258,
-  260,
-  297,
-  273,
-  264,
-  274,
-  278,
-  282,
-  284,
-  285,
-  286,
-  287,
-  275,
-  300,
-  276,
-  302,
-  277,
-  278,
-  305,
-  280,
-  307,
-  293,
-  309,
-  294,
-  284,
-  295,
-  311,
-  296,
-  313,
-  288,
-  315,
-  289,
-  319,
-  291,
-  299,
-  301,
-  304,
-  334,
-  313,
-  297,
-  316,
-  350,
-  298,
-  320,
-  300,
-  356,
-  303,
-  345,
-  305,
-  323,
-  308,
-  310,
-  366,
-  324,
-  314,
-  325,
-  317,
-  328,
-  321,
-  332,
-  335,
-  336,
-  337,
-  339,
-  342,
-  352,
-  343,
-  329,
-  355,
-  344,
-  357,
-  345,
-  333,
-  360,
-  335,
-  346,
-  361,
-  347,
-  363,
-  348,
-  365,
-  339,
-  369,
-  341,
-  371,
-  342,
-  382,
-  359,
-  361,
-  363,
-  365,
-  399,
-  392,
-  351,
-  393,
-  353,
-  354,
-  356,
-  358,
-  397,
-  374,
-  375,
-  375,
-  376,
-  398,
-  367,
-  369,
-  379,
-  381,
-  382,
-  383,
-  384,
-  376,
-  391,
-  401,
-  394,
-  382,
-  395,
-  421,
-  396,
-  405,
-  385,
-  407,
-  386,
-  411,
-  388,
-  390,
-  412,
-  405,
-  397,
-  408,
-  410,
-  400,
-  429,
-  402,
-  414,
-  415,
-  415,
-  409,
-  418,
-  420,
-  421,
-  424,
-  430,
-  426,
-  432,
-  427,
-  421,
-  435,
-  423,
-  437,
-  424,
-  425,
-  430,
-  446,
-  434,
-  447,
-  438,
-  431,
-  440,
-  433,
-  435,
-  444,
-  441,
-  451,
-  443,
-  453,
-  444,
-  445,
-  449,
-  455,
-  450,
-  452,
-  457,
-  458,
-  466,
-  454,
-  468,
-  456,
-  457,
-  458,
-  462,
-  464,
-  470,
-  465,
-  459,
-  473,
-  466,
-  475,
-  467,
-  463,
-  483,
-  473,
-  475,
-  469,
-  486,
-  471,
-  472,
-  478,
-  479,
-  480,
-  482,
-  489,
-  487,
-  482,
-  490,
-  484,
-  494,
-  485,
-  486,
-  489,
-  491,
-  493,
-  504,
-  495,
-  496,
-  506,
-  492,
-  494,
-  499,
-  503,
-  500,
-  509,
-  501,
-  511,
-  502,
-  503,
-  514,
-  505,
-  508,
-  510,
-  523,
-  507,
-  509,
-  524,
-  512,
-  516,
-  521,
-  525,
-  523]
-
-/-- Nivel BFS de cada vertice en el 1-esqueleto desde el vertice 0. -/
-def nivel : List Nat := [
-  0,
-  1,
-  1,
-  3,
-  2,
-  2,
-  5,
-  4,
-  14,
-  13,
-  4,
-  3,
-  6,
-  5,
-  6,
-  15,
-  11,
-  5,
-  5,
-  16,
-  12,
-  9,
-  6,
-  4,
-  6,
-  7,
-  16,
-  10,
-  6,
-  7,
-  8,
-  18,
-  17,
-  16,
-  12,
-  11,
-  8,
-  7,
-  7,
-  9,
-  8,
-  9,
-  9,
-  10,
-  14,
-  9,
-  9,
-  10,
-  12,
-  19,
-  19,
-  15,
-  13,
-  9,
-  11,
-  8,
-  10,
-  10,
-  10,
-  11,
-  11,
-  14,
-  20,
-  16,
-  14,
-  10,
-  9,
-  13,
-  18,
-  17,
-  14,
-  14,
-  13,
-  11,
-  10,
-  11,
-  11,
-  13,
-  12,
-  15,
-  14,
-  15,
-  11,
-  11,
-  13,
-  14,
-  14,
-  19,
-  19,
-  15,
-  12,
-  12,
-  12,
-  12,
-  12,
-  14,
-  13,
-  15,
-  16,
-  20,
-  16,
-  13,
-  13,
-  16,
-  17,
-  18,
-  17,
-  15,
-  14,
-  13,
-  14,
-  13,
-  15,
-  14,
-  15,
-  17,
-  16,
-  17,
-  18,
-  21,
-  17,
-  15,
-  15,
-  18,
-  18,
-  18,
-  22,
-  16,
-  18,
-  14,
-  16,
-  14,
-  16,
-  16,
-  18,
-  19,
-  19,
-  19,
-  17,
-  15,
-  17,
-  17,
-  22,
-  21,
-  18,
-  17,
-  17,
-  16,
-  17,
-  19,
-  18,
-  19,
-  19,
-  20,
-  20,
-  21,
-  20,
-  23,
-  24,
-  23,
-  19,
-  19,
-  19,
-  18,
-  21,
-  22,
-  22,
-  26,
-  24,
-  20,
-  21,
-  18,
-  20,
-  18,
-  20,
-  20,
-  19,
-  19,
-  21,
-  23,
-  21,
-  23,
-  25,
-  28,
-  24,
-  20,
-  19,
-  19,
-  22,
-  27,
-  26,
-  25,
-  25,
-  22,
-  21,
-  21,
-  20,
-  21,
-  20,
-  21,
-  21,
-  21,
-  20,
-  23,
-  22,
-  24,
-  25,
-  24,
-  28,
-  28,
-  29,
-  24,
-  22,
-  21,
-  21,
-  23,
-  22,
-  22,
-  26,
-  26,
-  27,
-  29,
-  25,
-  23,
-  23,
-  22,
-  22,
-  22,
-  22,
-  23,
-  21,
-  24,
-  25,
-  27,
-  25,
-  27,
-  30,
-  28,
-  26,
-  23,
-  23,
-  26,
-  28,
-  31,
-  28,
-  27,
-  26,
-  27,
-  24,
-  24,
-  23,
-  24,
-  23,
-  25,
-  24,
-  24,
-  25,
-  24,
-  25,
-  26,
-  28,
-  29,
-  28,
-  29,
-  30,
-  29,
-  28,
-  28,
-  25,
-  25,
-  25,
-  26,
-  30,
-  30,
-  32,
-  30,
-  29,
-  27,
-  25,
-  24,
-  26,
-  24,
-  26,
-  28,
-  25,
-  26,
-  26,
-  29,
-  31,
-  31,
-  31,
-  33,
-  26,
-  27,
-  26,
-  27,
-  27,
-  30,
-  31,
-  31,
-  30,
-  29,
-  28,
-  26,
-  28,
-  27,
-  29,
-  28,
-  28,
-  27,
-  26,
-  28,
-  29,
-  28,
-  29,
-  32,
-  33,
-  32,
-  35,
-  34,
-  32,
-  30,
-  29,
-  29,
-  29,
-  31,
-  34,
-  35,
-  32,
-  33,
-  31,
-  31,
-  27,
-  29,
-  28,
-  30,
-  29,
-  27,
-  31,
-  30,
-  30,
-  32,
-  33,
-  33,
-  31,
-  28,
-  31,
-  30,
-  28,
-  31,
-  34,
-  35,
-  34,
-  34,
-  33,
-  32,
-  30,
-  29,
-  30,
-  32,
-  31,
-  32,
-  33,
-  31,
-  32,
-  29,
-  30,
-  31,
-  34,
-  33,
-  35,
-  34,
-  35,
-  33,
-  33,
-  32,
-  30,
-  34,
-  35,
-  36,
-  38,
-  35,
-  34,
-  31,
-  31,
-  33,
-  34,
-  33,
-  33,
-  31,
-  32,
-  32,
-  34,
-  37,
-  36,
-  35,
-  32,
-  32,
-  31,
-  33,
-  38,
-  37,
-  35,
-  36,
-  36,
-  33,
-  34,
-  34,
-  35,
-  35,
-  35,
-  34,
-  33,
-  34,
-  34,
-  33,
-  36,
-  36,
-  39,
-  40,
-  36,
-  35,
-  34,
-  34,
-  36,
-  40,
-  37,
-  36,
-  37,
-  39,
-  38,
-  38,
-  37,
-  36,
-  36,
-  35,
-  38,
-  37,
-  41,
-  39,
-  38,
-  37,
-  37,
-  42,
-  39,
-  39,
-  37,
-  36,
-  40,
-  38,
-  44,
-  43,
-  41,
-  40,
-  40,
-  39,
-  40,
-  45,
-  42,
-  46,
-  43,
-  44,
-  41,
-  43,
-  41,
-  46,
-  43,
-  42,
-  42,
-  48,
-  47,
-  47,
-  45,
-  44,
-  44,
-  43,
-  44,
-  47,
-  45,
-  44,
-  49,
-  51,
-  48,
-  46,
-  46,
-  45,
-  50,
-  49,
-  51,
-  50,
-  49,
-  50,
-  47,
-  47,
-  46,
-  51,
-  51,
-  51,
-  48,
-  48,
-  52,
-  52,
-  50,
-  48,
-  47,
-  49,
-  49,
-  53,
-  54,
-  53,
-  52,
-  51,
-  49,
-  51,
-  50,
-  55,
-  53,
-  52,
-  54,
-  54,
-  54,
-  50,
-  54,
-  51,
-  53,
-  52]
-
-/-- Indice de la arista que une cada vertice con su padre. -/
-def aristaPadre : List Nat := [
-  0,
-  0,
-  1,
-  4,
-  3,
-  2,
-  7,
-  5,
-  10,
-  12,
-  13,
-  6,
-  16,
-  9,
-  8,
-  11,
-  22,
-  14,
-  25,
-  19,
-  21,
-  29,
-  23,
-  15,
-  26,
-  18,
-  20,
-  28,
-  24,
-  31,
-  32,
-  38,
-  33,
-  40,
-  41,
-  34,
-  43,
-  35,
-  30,
-  46,
-  36,
-  48,
-  37,
-  51,
-  55,
-  56,
-  49,
-  52,
-  61,
-  39,
-  65,
-  54,
-  42,
-  44,
-  70,
-  45,
-  57,
-  58,
-  50,
-  60,
-  53,
-  75,
-  63,
-  66,
-  67,
-  69,
-  72,
-  62,
-  82,
-  77,
-  68,
-  85,
-  86,
-  87,
-  80,
-  88,
-  73,
-  92,
-  74,
-  95,
-  81,
-  76,
-  79,
-  89,
-  101,
-  93,
-  104,
-  83,
-  108,
-  84,
-  98,
-  99,
-  100,
-  90,
-  91,
-  114,
-  94,
-  105,
-  97,
-  106,
-  109,
-  110,
-  113,
-  116,
-  118,
-  125,
-  120,
-  127,
-  121,
-  111,
-  130,
-  112,
-  133,
-  122,
-  115,
-  136,
-  117,
-  123,
-  138,
-  119,
-  142,
-  131,
-  145,
-  137,
-  139,
-  124,
-  141,
-  128,
-  154,
-  129,
-  144,
-  132,
-  146,
-  135,
-  160,
-  148,
-  149,
-  150,
-  152,
-  156,
-  158,
-  159,
-  167,
-  169,
-  170,
-  153,
-  172,
-  164,
-  157,
-  175,
-  165,
-  177,
-  161,
-  180,
-  162,
-  183,
-  163,
-  187,
-  186,
-  168,
-  171,
-  193,
-  178,
-  166,
-  181,
-  184,
-  200,
-  202,
-  189,
-  191,
-  205,
-  173,
-  208,
-  174,
-  194,
-  195,
-  196,
-  197,
-  182,
-  199,
-  185,
-  201,
-  188,
-  218,
-  190,
-  192,
-  207,
-  210,
-  213,
-  203,
-  225,
-  220,
-  204,
-  228,
-  221,
-  231,
-  222,
-  233,
-  223,
-  234,
-  211,
-  238,
-  212,
-  241,
-  214,
-  216,
-  244,
-  217,
-  248,
-  224,
-  219,
-  251,
-  230,
-  232,
-  235,
-  255,
-  239,
-  259,
-  245,
-  262,
-  226,
-  265,
-  250,
-  229,
-  252,
-  253,
-  254,
-  236,
-  237,
-  257,
-  240,
-  274,
-  243,
-  277,
-  246,
-  263,
-  249,
-  264,
-  267,
-  272,
-  260,
-  276,
-  279,
-  281,
-  289,
-  283,
-  268,
-  291,
-  269,
-  294,
-  270,
-  297,
-  271,
-  300,
-  284,
-  273,
-  303,
-  285,
-  275,
-  305,
-  278,
-  308,
-  280,
-  287,
-  310,
-  282,
-  290,
-  292,
-  295,
-  298,
-  319,
-  321,
-  309,
-  311,
-  288,
-  313,
-  314,
-  329,
-  293,
-  296,
-  318,
-  299,
-  320,
-  335,
-  302,
-  304,
-  306,
-  307,
-  342,
-  324,
-  312,
-  326,
-  331,
-  334,
-  337,
-  339,
-  340,
-  341,
-  327,
-  352,
-  328,
-  355,
-  330,
-  332,
-  358,
-  333,
-  361,
-  346,
-  363,
-  347,
-  338,
-  348,
-  366,
-  349,
-  368,
-  343,
-  371,
-  344,
-  374,
-  345,
-  353,
-  356,
-  359,
-  381,
-  369,
-  350,
-  372,
-  387,
-  351,
-  377,
-  354,
-  391,
-  357,
-  393,
-  360,
-  382,
-  364,
-  365,
-  400,
-  383,
-  370,
-  385,
-  373,
-  388,
-  379,
-  392,
-  395,
-  397,
-  398,
-  401,
-  404,
-  412,
-  406,
-  389,
-  415,
-  407,
-  417,
-  408,
-  394,
-  420,
-  396,
-  409,
-  422,
-  410,
-  425,
-  411,
-  428,
-  402,
-  431,
-  403,
-  434,
-  405,
-  437,
-  421,
-  423,
-  426,
-  429,
-  444,
-  445,
-  413,
-  447,
-  414,
-  416,
-  418,
-  419,
-  454,
-  439,
-  440,
-  441,
-  442,
-  458,
-  430,
-  433,
-  446,
-  449,
-  450,
-  452,
-  453,
-  443,
-  460,
-  466,
-  461,
-  451,
-  462,
-  470,
-  463,
-  471,
-  455,
-  474,
-  456,
-  477,
-  457,
-  459,
-  479,
-  472,
-  464,
-  475,
-  478,
-  467,
-  487,
-  468,
-  480,
-  481,
-  482,
-  476,
-  485,
-  488,
-  489,
-  492,
-  497,
-  495,
-  499,
-  496,
-  490,
-  502,
-  491,
-  505,
-  493,
-  494,
-  498,
-  510,
-  503,
-  512,
-  507,
-  500,
-  509,
-  501,
-  504,
-  514,
-  511,
-  520,
-  513,
-  523,
-  515,
-  517,
-  519,
-  526,
-  521,
-  524,
-  528,
-  530,
-  533,
-  525,
-  536,
-  527,
-  529,
-  531,
-  535,
-  538,
-  542,
-  539,
-  532,
-  545,
-  540,
-  548,
-  541,
-  537,
-  552,
-  547,
-  550,
-  543,
-  556,
-  544,
-  546,
-  553,
-  554,
-  555,
-  558,
-  564,
-  563,
-  559,
-  566,
-  560,
-  569,
-  561,
-  562,
-  565,
-  567,
-  570,
-  576,
-  572,
-  573,
-  580,
-  568,
-  571,
-  577,
-  582,
-  578,
-  586,
-  579,
-  589,
-  581,
-  583,
-  592,
-  584,
-  587,
-  590,
-  597,
-  585,
-  588,
-  599,
-  591,
-  596,
-  600,
-  602,
-  601]
-
 /-- Nivel BFS de cada cara en el grafo dual desde la cara 0. -/
 def nivelD : List Nat := [
   0,
@@ -4005,17 +2358,21 @@ def tjunctions : List Tj := [
   { v := 502, a := 506, b := 497 }]
 
 def V : Nat := coords.length
-def E : Nat := aristas.length
+def E : Nat := 603
 def F : Nat := caras.length
 
+/-- Fila del arbol BFS del vertice `i`. -/
+noncomputable def filaPadre (i : Nat) : Nat × Nat × Nat :=
+  Mapa.buscar (0, 0, 0) padreMapa i
+
 /-- Nivel del vertice `i` en el arbol del 1-esqueleto. -/
-noncomputable def nivelV (i : Nat) : Nat := getN nivel i
+noncomputable def nivelV (i : Nat) : Nat := (filaPadre i).2.1
 
 /-- Padre del vertice `i` en el arbol del 1-esqueleto. -/
-noncomputable def par (i : Nat) : Nat := getN padre i
+noncomputable def par (i : Nat) : Nat := (filaPadre i).1
 
 /-- Arista que une `i` con su padre. -/
-noncomputable def aristaPadreDe (i : Nat) : Nat := getN aristaPadre i
+noncomputable def aristaPadreDe (i : Nat) : Nat := (filaPadre i).2.2
 
 /-- Padre de la cara `f` en el arbol del dual. -/
 noncomputable def parD (f : Nat) : Nat := getN dpadre f
@@ -4024,35 +2381,56 @@ noncomputable def parD (f : Nat) : Nat := getN dpadre f
 noncomputable def nivelDF (f : Nat) : Nat := getN nivelD f
 
 /-- Numero de caras que usan la arista `e`. -/
-noncomputable def incidencia (e : Nat) : Nat := getN incidencias e
+noncomputable def incidencia (e : Nat) : Nat := Mapa.buscar 0 incidenciasMapa e
+
+/-- Marca de frontera de la arista `e`. -/
+noncomputable def marca (e : Nat) : Nat := Mapa.buscar 0 marcaMapa e
 
 /-- Extremos de la arista `e`. -/
-noncomputable def extremos (e : Nat) : Nat × Nat := getG (0, 0) aristas e
+noncomputable def extremos (e : Nat) : Nat × Nat :=
+  Mapa.buscar (0, 0) aristasMapa e
 
 /-- Coordenadas del vertice `v`, reescaladas a `Pt` entero y desplazadas al
 marco original. -/
 noncomputable def coordDe (v : Nat) : Pt :=
-  let p := getG (0, 0) coords v
+  let p := Mapa.buscar (0, 0) coordsMapa v
   P (Int.ofNat (ESC * p.1) + MX) (Int.ofNat (ESC * p.2) + MY)
 
 /-- Aristas de la cara `f`. -/
 noncomputable def caraDe (f : Nat) : List Nat := getG [] caras f
 
-/-- Marca de frontera: cuantas veces recorre cada ciclo cada arista. -/
-noncomputable def marcaFrontera : List Nat :=
-  (ciclo1 ++ ciclo2).foldl (fun acc e => setN acc e (getN acc e + 1))
-    (List.replicate E 0)
+/-- Arista del complejo entre los vertices `i` y `j`: algun indice de arista
+tiene esos extremos. -/
+def IncideA (i j : Nat) : Prop :=
+  ∃ e, e < E ∧ (extremos e = (i, j) ∨ extremos e = (j, i))
 
-/-- `true` si `vs`/`es` describen un ciclo simple cerrado. El cierre se lee
-concatenando el primer vertice en vez de usar `%`, que el kernel no reduce
-con comodidad. -/
+/-- `true` si la lista no tiene repetidos: marca en la tabla de ceros y compara
+la suma (numero de claves distintas) con la longitud. Lineal en `l` salvo el
+factor `log E` de cada inserción. -/
+def distintos (l : List Nat) : Bool :=
+  (Mapa.suma (Mapa.marca cerosMapa l)) == l.length
+
+/-- Recorrido lineal de un ciclo: cada paso comprueba que la arista `e` une el
+vertice actual con el siguiente; al final exige volver al primero. Sin `++`,
+sin `iota` y sin acceso por indice. -/
+noncomputable def recorre (primero : Nat) : Nat → List Nat → List Nat → Bool
+  | v, [], [] => v == primero
+  | v, [], [e] =>
+      let p := extremos e
+      (p.1 == v && p.2 == primero) || (p.1 == primero && p.2 == v)
+  | v, w :: ws, e :: es =>
+      let p := extremos e
+      ((p.1 == v && p.2 == w) || (p.1 == w && p.2 == v)) &&
+        recorre primero w ws es
+  | _, _, _ => false
+
+/-- `true` si `vs`/`es` describen un ciclo simple cerrado de longitud positiva. -/
 noncomputable def esCicloSimple (vs es : List Nat) : Bool :=
-  vs.Nodup && es.Nodup && (vs.length == es.length) && (vs.length != 0) &&
-    (iota es.length 0).all (fun k =>
-      let a := getN vs k
-      let b := getN (vs ++ [getN vs 0]) (k + 1)
-      let e := extremos (getN es k)
-      (e.1 == a && e.2 == b) || (e.1 == b && e.2 == a))
+  distintos vs && distintos es && (vs.length == es.length) &&
+    (vs.length != 0) &&
+    (match vs with
+     | [] => false
+     | v0 :: resto => recorre v0 v0 resto es)
 
 /-- `true` si las dos listas de vertices no se tocan. -/
 def disjuntos (vs ws : List Nat) : Bool :=
@@ -4094,46 +2472,52 @@ noncomputable def padreDOK (f : Nat) : Bool :=
 theorem V_eq : V = 526 := by decide
 theorem E_eq : E = 603 := by decide
 theorem F_eq : F = 77 := by decide
-theorem incidencias_len : incidencias.length = E := by decide
 
 /-- **Vertices distintos**: la lista de coordenadas es estrictamente creciente
 en el orden lexicografico, luego no repite ningun punto. `V` cuenta vertices de
-verdad. La comprobacion es una sola pasada de 526 comparaciones, no el
-`Nodup` cuadratico que el kernel no reduce a tiempo. -/
+verdad. La comprobacion es una sola pasada, no el `Nodup` cuadratico. -/
 theorem coords_creciente : crecientePP coords = true := by decide
 
 /-- Consecuencia: las coordenadas son dos a dos distintas. -/
 theorem coords_nodup : coords.Nodup := nodup_of_crecientePP coords_creciente
 
-/-- **Conteo real**: la tabla de incidencias es el histograma de las aristas de
-cara. Es la unica prueba pesada del modulo; todo lo demas la usa ya resuelta. -/
+/-- **Conteo real**: la tabla de incidencias es el recuento de las aristas de
+cara en el arbol; una inserción por aparición y comparación nodo a nodo. -/
 theorem incidencias_histograma :
-    histograma (List.replicate E 0) caras.flatten = incidencias := by decide
+    Mapa.histograma cerosMapa caras.flatten = incidenciasMapa := by decide
 
 /-- Caracteristica de Euler por `decide`. -/
 theorem euler : V + F = E := by decide
 
 /-- Toda arista interior es compartida: ninguna arista queda sin cara. -/
-theorem incidencias_positivas : incidencias.all (fun k => decide (1 ≤ k)) = true :=
-  by decide
+theorem incidencias_positivas :
+    (iota E 0).all (fun e => decide (1 ≤ incidencia e)) = true := by decide
 
 /-- Toda arista tiene incidencia 1 (frontera) o 2 (interior). -/
-theorem incidencia_acotada : incidencias.all (fun k => decide (k ≤ 2)) = true :=
-  by decide
+theorem incidencia_acotada :
+    (iota E 0).all (fun e => decide (incidencia e ≤ 2)) = true := by decide
 
 /-- Suma de incidencias: `2 * 436 + 167 = 77 * 13 + 38`. -/
 theorem incidencias_suma :
-    incidencias.foldl (fun acc k => acc + k) 0 = 1039 := by decide
+    (iota E 0).foldl (fun acc e => acc + incidencia e) 0 = 1039 := by decide
 
 /-- **Frontera exacta**: la marca de los ciclos coincide, arista a arista, con
 el conjunto de aristas de incidencia 1. -/
 theorem frontera_exacta :
-    (incidencias.zip marcaFrontera).all (fun p => (p.1 == 1) == (p.2 == 1)) =
-      true := by decide
+    (iota E 0).all (fun e => (incidencia e == 1) == (marca e == 1)) = true := by
+  decide
+
+/-- La marca literal es exactamente el marcado de `ciclo1 ++ ciclo2`: los ciclos
+recorren la frontera sin omitir ni inventar aristas. -/
+theorem marca_desde_ciclos :
+    Mapa.marca cerosMapa (ciclo1 ++ ciclo2) = marcaMapa := by decide
 
 /-- Ninguna arista de frontera se recorre dos veces: los ciclos no se pisan. -/
-theorem marca_acotada : marcaFrontera.all (fun k => decide (k ≤ 1)) = true := by
-  decide
+theorem marca_acotada :
+    (iota E 0).all (fun e => decide (marca e ≤ 1)) = true := by decide
+
+/-- La marca tiene exactamente `167` aristas. -/
+theorem marca_suma : marcaMapa.suma = 167 := by decide
 
 /-- La frontera se parte en ciclos simples con vertices disjuntos. -/
 theorem ciclo1_simple : esCicloSimple ciclo1V ciclo1 = true := by decide
@@ -4158,10 +2542,10 @@ theorem padre_OK : (iota V 0).all padreOK = true := by decide
 theorem padre_hechos :
     (∀ i, i < V → i ≠ 0 → par i < V) ∧
     (∀ i, i < V → i ≠ 0 → nivelV (par i) + 1 = nivelV i) ∧
-    (∀ i, i < V → i ≠ 0 → Incide aristas i (par i)) := by
+    (∀ i, i < V → i ≠ 0 → IncideA i (par i)) := by
   have h := List.all_eq_true.mp padre_OK
   have key : ∀ i, i < V → i ≠ 0 →
-      par i < V ∧ nivelV (par i) + 1 = nivelV i ∧ Incide aristas i (par i) := by
+      par i < V ∧ nivelV (par i) + 1 = nivelV i ∧ IncideA i (par i) := by
     intro i hi h0
     have hmem : i ∈ iota V 0 :=
       (iota_mem V 0 i).mpr ⟨Nat.zero_le i, by omega⟩
@@ -4172,31 +2556,22 @@ theorem padre_hechos :
     · rcases (Bool.and_eq_true _ _).mp ht with ⟨h12, h34⟩
       rcases (Bool.and_eq_true _ _).mp h12 with ⟨he, hp⟩
       rcases (Bool.and_eq_true _ _).mp h34 with ⟨hl, ha⟩
-      have hE : aristaPadreDe i < aristas.length := by
-        have he' := of_decide_eq_true he
-        unfold E at he'
-        exact he'
-      have hok : extremos (aristaPadreDe i) = (i, par i) ∨
-          extremos (aristaPadreDe i) = (par i, i) := by
-        unfold aristaOK at ha
-        rcases (Bool.or_eq_true _ _).mp ha with hh | hh
-        · exact Or.inl (by
-            rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
-            exact Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))
-        · exact Or.inr (by
-            rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
-            exact Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))
       refine ⟨of_decide_eq_true hp, of_decide_eq_true hl, ?_⟩
-      rcases hok with hok | hok
-      · exact incide_of_getG hE hok
-      · exact (incide_comm).mp (incide_of_getG hE hok)
+      unfold aristaOK at ha
+      rcases (Bool.or_eq_true _ _).mp ha with hh | hh
+      · rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
+        exact ⟨aristaPadreDe i, of_decide_eq_true he,
+          Or.inl (Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))⟩
+      · rcases (Bool.and_eq_true _ _).mp hh with ⟨hx, hy⟩
+        exact ⟨aristaPadreDe i, of_decide_eq_true he,
+          Or.inr (Prod.ext (beq_iff_eq.mp hx) (beq_iff_eq.mp hy))⟩
   exact ⟨fun i hi h0 => (key i hi h0).1,
     fun i hi h0 => (key i hi h0).2.1,
     fun i hi h0 => (key i hi h0).2.2⟩
 
 /-- **1-esqueleto conexo**: todo vertice esta conectado con `0`. -/
-theorem conexo : ∀ i, i < V → Cadena (Incide aristas) i 0 :=
-  cadena_de_padre (R := Incide aristas) (nivel := nivelV) (padre := par) (n := V)
+theorem conexo : ∀ i, i < V → Cadena IncideA i 0 :=
+  cadena_de_padre (R := IncideA) (nivel := nivelV) (padre := par) (n := V)
     (fun i hi h0 =>
       ⟨padre_hechos.1 i hi h0,
         padre_hechos.2.1 i hi h0,
@@ -4271,6 +2646,7 @@ theorem tj_sonoras : ∀ t ∈ tjunctions,
 #print axioms TopologiaH14.incidencia_acotada
 #print axioms TopologiaH14.euler
 #print axioms TopologiaH14.frontera_exacta
+#print axioms TopologiaH14.marca_desde_ciclos
 #print axioms TopologiaH14.ciclo1_simple
 #print axioms TopologiaH14.caras_tamano
 #print axioms TopologiaH14.cadenas_conteo

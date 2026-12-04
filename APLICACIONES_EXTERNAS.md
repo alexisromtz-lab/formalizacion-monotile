@@ -365,6 +365,40 @@ complejo no es el pegado literal de las fichas. `conexo` es conectividad del 1-e
 espacio subyacente, y `dual_conexo` usa adyacencia por arista compartida. Nada de esto decide si el
 layout es físicamente fabricable.
 
+### F'. Homología entera y corona de 101 fichas (H16)
+
+H16 lleva el conteo a los **grupos de homología sobre `ℤ`** y lo ejerce sobre un layout grande.
+`--homologia` añade al recibo
+
+```json
+{"homologia": {"betti": [1, 1, 0], "borde_borde_cero": true, "componentes": 1,
+               "euler_poincare": true, "torsion_libre": true}}
+```
+
+calculado con bordes `∂₁`, `∂₂` explícitos (`∂₁∘∂₂ = 0` comprobado sobre enteros), rangos por
+eliminación entera de Bareiss y Betti `β₀ = V − rango ∂₁`, `β₁ = (E − rango ∂₁) − rango ∂₂`,
+`β₂ = F − rango ∂₂`. La ausencia de torsión se certifica con un menor `F×F` de `∂₂` de determinante
+`±1` sacado de un árbol BFS del dual; si el dual no es conexo, `torsion_libre = false` (islas).
+
+La **corona de 101 fichas** (`LAYOUT_CORONA_Z12.json`) se obtiene pegando fichas a las aristas
+exteriores de H14 y conserva el anillo:
+
+| layout | V | E | F | χ | frontera | ciclos | T | Betti |
+|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 167 | 157 + 10 | 38 | (1,1,0) |
+| corona H16 | 790 | 891 | 101 | 0 | 431 | 421 + 10 | 38 | (1,1,0) |
+
+En Lean, `TopologiaH16.lean` demuestra la **ley de pegado** `χ(KA ∪ KB) = χ(KA) + χ(KB) − χ(S)`, el
+caso de cadena (`−1`), la **ley de frontera** `|∂(KA ∪ KB)| = |∂KA| + |∂KB| − 2k` y que rellenar una
+cavidad con una cara **sube** `χ` en 1 (abrirla lo baja); `CoronaH16.lean` certifica la corona con
+los mismos teoremas que H14/H15. Axiomas `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0
+`native_decide`.
+
+**Frontera de confianza (H16).** Los Betti son del complejo subdividido, no del espacio físico ni del
+pegado literal. `torsion_libre = true` sólo se afirma con dual conexo y menor unimodular. La corona
+sigue siendo un anillo (`χ=0`, dos fronteras), no un disco. La ley de pegado es aritmética exacta del
+pushout, no un cociente de tipos.
+
 ---
 
 ## Cómo reproducir
@@ -422,6 +456,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py --paquete-b2
     --entrada LAYOUT_H15_77_Z12.json --caso h15-rot6-disco \
     --topologia --salida-dir PAQUETE_B2B_H15
 
+# H16: homologia exacta, corona de 101 fichas y leyes de pegado
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/homologia_z12.py --self-test
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/homologia_z12.py --layout LAYOUT_CORONA_Z12.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_corona_z12.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_CORONA_Z12.json --homologia
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
@@ -451,6 +492,7 @@ misma corrida.
 | **A'''. Entero de enrollamiento** | quien necesita el `Int`, no el `Bool`, en el kernel | `winding2Z12` + 77 enteros propios y 5 852 cruces nulos, probados | 67 `+1`, 10 `−1`, 5 852 `0`; `[propext, Classical.choice, Quot.sound]` |
 | **B''''. Holgura y diff de revisiones** | CAD/nesting que exige separación mínima y trazabilidad | veredicto de holgura en `Q(√3)` + recibo `b2b-comparacion-v1` autónomo | 3 veredictos, holgura 0 en contacto, v1→v2 `[57]`, `308√3` |
 | **B'''''. Topología exacta del layout** | CAD/nesting que necesita saber si el resultado es un disco, un anillo o islas | `(V, E, F, χ, componentes, ciclos, T)` sobre el complejo subdividido, aditivo al recibo | H14 anillo `χ=0` (157+10, 38 T) vs H15 disco `χ=1` (174, 37 T); 0 `sorry` |
+| **A''''''. Homología entera y ley de pegado** | auditoría algebraica que necesita Betti y no sólo χ | `∂₁`, `∂₂`, `∂₁∘∂₂=0`, Betti y Euler-Poincaré sobre `ℤ`, más pegado/cavidad en Lean | corona 101 fichas `790/891/101, χ=0`, Betti `(1,1,0)`, 0 solapes; 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el
