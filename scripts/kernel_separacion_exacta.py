@@ -4,6 +4,8 @@
   python3 scripts/kernel_separacion_exacta.py --self-test   # RC 0 si el motor y Lean dicen lo mismo
   python3 scripts/kernel_separacion_exacta.py --benchmark   # poda por doble sombra medida
   python3 scripts/kernel_separacion_exacta.py --recibo-b2b  # recibo canonico de un caso de nesting
+  python3 scripts/kernel_separacion_exacta.py --recibo-parche   # recibos de layout H11
+  python3 scripts/kernel_separacion_exacta.py --recibo-anillo   # anillo en b2b-layout-v1
   python3 scripts/kernel_separacion_exacta.py --verificar-recibo [ARCHIVO]
 
 Por que existe
@@ -36,6 +38,13 @@ No re-demuestra nada: verifica **paridad** contra los casos del modulo Lean.
 pares, la poda exacta como enteros, el veredicto `SIN_COLISION`/`COLISION` y un
 `sha256` del contenido. `--verificar-recibo` recalcula el caso desde cero y
 compara hash y todos los campos, sin Lean, sin red y sin `float`.
+
+Los esquemas de H11 (`b2b-layout-v1`) incluyen el layout entero (`poligonos` en
+Z[zeta12] y `escala`) y no solo recuentos: `--recibo-parche` sella el parche de
+77 fichas (con su solape colineal `(55, 57)` y testigo racional exacto) y su
+sub-parche limpio de 76; `--recibo-anillo` sella el anillo bajo el mismo
+esquema. Ambos los verifica `scripts/verificar_geometria_b2b.py`, que no importa
+nada de este repositorio. `--verificar-recibo` despacha por `esquema`.
 
 Cero `float` en la geometria. El benchmark usa nanosegundos enteros y
 `fractions.Fraction` para el porcentaje y el cociente de tiempos.
@@ -448,6 +457,24 @@ RADIO_B2B = 5
 BALDOSAS_B2B = 12
 RECIBO_B2B = "RECIBO_B2B.json"
 
+# H11: recibos de layout completo (`b2b-layout-v1`). El parche de 77 fichas es
+# el de H10; su unico solape colineal es el par (55, 57), con este testigo
+# racional exacto (coordenadas de diseno, sin escalar).
+TESTIGO_PARCHE = {
+    "motivo": "borde colineal compartido con interiores del mismo lado",
+    "par": [55, 57],
+    "punto": [[15, 1], [-43, 10]],
+}
+LAYOUTS_H11 = {
+    "anillo": ("LAYOUT_ANILLO_Z12.json", "RECIBO_ANILLO_Z12.json", None),
+    "parche": ("LAYOUT_PARCHE_Z12.json", "RECIBO_PARCHE_Z12.json",
+               TESTIGO_PARCHE),
+    "limpio": ("LAYOUT_LIMPIO_Z12.json", "RECIBO_LIMPIO_Z12.json", None),
+}
+CLI_H11 = {"anillo": "--recibo-anillo", "parche": "--recibo-parche",
+           "limpio": "--recibo-parche"}
+_V = None
+
 
 def _zeta_pow(k, radio=1):
     p = (radio, 0, 0, 0)
@@ -537,6 +564,51 @@ def recibo_b2b(ruta=None):
     return 0
 
 
+def _verificador():
+    """Carga `verificar_geometria_b2b.py` por ruta, sin depender del sys.path."""
+    global _V
+    if _V is None:
+        import importlib.util
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "verificar_geometria_b2b.py")
+        spec = importlib.util.spec_from_file_location("verificar_geometria_b2b",
+                                                      ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _V = mod
+    return _V
+
+
+def _leer_json(ruta):
+    with open(ruta, "r", encoding="utf-8") as fh:
+        texto = fh.read().strip()
+    if "\n" in texto:
+        raise Falla("layout", f"{os.path.basename(ruta)} debe ser una sola linea")
+    return json.loads(texto)
+
+
+def recibo_layout(clave):
+    """Sella un layout de H11 con el verificador autonomo y lo escribe."""
+    ruta_layout, ruta_recibo, testigo = LAYOUTS_H11[clave]
+    L = _leer_json(ruta_layout)
+    V = _verificador()
+    d = V.sellar(V.calcular(L["poligonos"], L["escala"], L["caso"], testigo))
+    linea = canonico(d)
+    with open(ruta_recibo, "w", encoding="utf-8") as fh:
+        fh.write(linea + "\n")
+    extra = "" if d["testigo"] is None else f", testigo {d['testigo']['punto']}"
+    print(f"escrito: {os.path.basename(ruta_recibo)} ({d['n']} poligonos, "
+          f"{d['pares_ordenados']} pares, {d['aristas']['pares']} pares de "
+          f"aristas, veredicto {d['veredicto']}{extra}, "
+          f"sha256 {d['sha256']})")
+    return 0
+
+
+def verificar_recibo_layout(ruta):
+    """Verifica un recibo `b2b-layout-v1` con el verificador autonomo."""
+    return _verificador().verificar(ruta)
+
+
 def verificar_recibo(ruta):
     """Recalcula el caso y comprueba el hash y todos los campos del recibo."""
     with open(ruta, "r", encoding="utf-8") as fh:
@@ -544,6 +616,11 @@ def verificar_recibo(ruta):
     if "\n" in texto:
         raise Falla("recibo", "el recibo debe ser una sola linea")
     obj = json.loads(texto)
+    esquema = obj.get("esquema")
+    if esquema == "b2b-layout-v1":
+        return verificar_recibo_layout(ruta)
+    _check(esquema == "recibo-b2b-v1", "recibo",
+           f"esquema desconocido: {esquema!r}")
     sha = obj.pop("sha256", None)
     _check(sha is not None, "recibo", "falta sha256")
     _check(sha == hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest(),
@@ -630,14 +707,16 @@ def prueba_recibo_b2b():
 
 
 def prueba_b2b_autonomo():
-    """Extremo a extremo: el verificador empaquetable acepta el recibo canonico
-    y rechaza la misma linea con un solo byte cambiado."""
+    """Extremo a extremo: el verificador empaquetable acepta un recibo de layout
+    canonico y rechaza la misma linea con un solo byte cambiado."""
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "verificar_geometria_b2b.py")
     _check(os.path.exists(script), "b2b_autonomo", "falta el verificador autonomo")
-    d = recibo_payload()
-    h = hashlib.sha256(canonico(d).encode("utf-8")).hexdigest()
-    linea = canonico({**d, "sha256": h})
+    ruta = LAYOUTS_H11["anillo"][1]
+    _check(os.path.exists(ruta), "b2b_autonomo",
+           f"falta {ruta}; ejecuta --recibo-anillo")
+    with open(ruta, "r", encoding="utf-8") as fh:
+        linea = fh.read().strip()
     with tempfile.TemporaryDirectory() as tmp:
         bueno = os.path.join(tmp, "recibo.json")
         with open(bueno, "w", encoding="utf-8") as fh:
@@ -649,8 +728,8 @@ def prueba_b2b_autonomo():
         _check("RECIBO VALIDO" in r.stdout, "b2b_autonomo", r.stdout)
 
         b = bytearray((linea + "\n").encode("utf-8"))
-        i = bytes(b).index(b'"poda_num":12936') + len(b'"poda_num":1293')
-        b[i] = ord("7") if b[i] != ord("7") else ord("6")
+        i = bytes(b).index(b'"poda_proj1":12044') + len(b'"poda_proj1":1204')
+        b[i] = ord("5") if b[i] != ord("5") else ord("4")
         malo = os.path.join(tmp, "malo.json")
         with open(malo, "wb") as fh:
             fh.write(bytes(b))
@@ -659,6 +738,89 @@ def prueba_b2b_autonomo():
         _check(r.returncode == 1 and "RECHAZADO" in r.stdout, "b2b_autonomo",
                f"mutacion de 1 byte aceptada: {r.stdout}{r.stderr}")
     return 3
+
+
+def prueba_layouts_h11():
+    """Los tres recibos `b2b-layout-v1` se verifican solos; la mutacion se rechaza.
+
+    No se generan aqui: se verifican los ficheros canonicos versionados, que
+    produce `--recibo-parche` / `--recibo-anillo`. Asi el self-test comprueba
+    exactamente el artefacto que se entrega a un tercero.
+    """
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "verificar_geometria_b2b.py")
+    _check(os.path.exists(script), "layouts_h11", "falta el verificador autonomo")
+    casos = 0
+    for clave, (_, ruta_recibo, _) in LAYOUTS_H11.items():
+        _check(os.path.exists(ruta_recibo), "layouts_h11",
+               f"falta {ruta_recibo}; ejecuta {CLI_H11[clave]}")
+        r = subprocess.run([sys.executable, "-B", script, ruta_recibo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0, "layouts_h11",
+               f"{ruta_recibo} rechazado: {r.stdout}{r.stderr}")
+        _check("RECIBO VALIDO" in r.stdout, "layouts_h11", r.stdout)
+        casos += 1
+
+    d = _leer_json(LAYOUTS_H11["parche"][1])
+    _check(d["veredicto"] == "COLISION_DETECTADA", "layouts_h11",
+           "el parche de 77 fichas deberia declarar colision")
+    _check(d["conteo"]["COLISION_INTERIOR"] == 2, "layouts_h11",
+           f"pares en colision: {d['conteo']}")
+    _check(d["n"] == 77 and d["pares_ordenados"] == 5852, "layouts_h11",
+           f"tamano del parche: {d['n']} fichas, {d['pares_ordenados']} pares")
+    _check(d["testigo"]["par"] == [55, 57]
+           and d["testigo"]["punto"] == [[15, 1], [-43, 10]], "layouts_h11",
+           f"testigo del parche: {d['testigo']}")
+    casos += 4
+
+    d = _leer_json(LAYOUTS_H11["limpio"][1])
+    _check(d["veredicto"] == "SIN_COLISION", "layouts_h11",
+           "el sub-parche de 76 fichas no deberia tener colision")
+    _check(d["conteo"]["COLISION_INTERIOR"] == 0, "layouts_h11",
+           f"colisiones en el sub-parche limpio: {d['conteo']}")
+    _check(d["n"] == 76 and d["pares_ordenados"] == 5700, "layouts_h11",
+           f"tamano del sub-parche: {d['n']} fichas, {d['pares_ordenados']} pares")
+    casos += 3
+
+    # Compatibilidad con el recibo audit-only del anillo (`recibo-b2b-v1`).
+    leg = recibo_payload()
+    d = _leer_json(LAYOUTS_H11["anillo"][1])
+    for k in ("pares", "poda_proj1", "poda_num", "contactos"):
+        _check(d["aristas"][k] == leg[k], "layouts_h11",
+               f"anillo: {k} {d['aristas'][k]!r} != recibo-b2b-v1 {leg[k]!r}")
+    _check(d["veredicto"] == leg["veredicto"], "layouts_h11",
+           f"anillo: veredicto {d['veredicto']!r} != {leg['veredicto']!r}")
+    casos += 5
+
+    with tempfile.TemporaryDirectory() as tmp:
+        # 1) Un byte cambiado: el sha256 ya no cuadra.
+        ruta = LAYOUTS_H11["anillo"][1]
+        b = bytearray(open(ruta, "rb").read())
+        i = bytes(b).index(b'"poda_proj1":12044') + len(b'"poda_proj1":1204')
+        b[i] = ord("5") if b[i] != ord("5") else ord("4")
+        malo = os.path.join(tmp, "byte.json")
+        with open(malo, "wb") as fh:
+            fh.write(bytes(b))
+        r = subprocess.run([sys.executable, "-B", script, malo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "RECHAZADO" in r.stdout, "layouts_h11",
+               f"mutacion de 1 byte aceptada: {r.stdout}{r.stderr}")
+        casos += 1
+
+        # 2) Veredicto manipulado con sha256 recalculado: la geometria manda.
+        obj = _leer_json(LAYOUTS_H11["parche"][1])
+        obj.pop("sha256")
+        obj["veredicto"] = "SIN_COLISION"
+        obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
+        malo = os.path.join(tmp, "veredicto.json")
+        with open(malo, "w", encoding="utf-8") as fh:
+            fh.write(canonico(obj) + "\n")
+        r = subprocess.run([sys.executable, "-B", script, malo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "veredicto" in r.stdout, "layouts_h11",
+               f"veredicto manipulado aceptado: {r.stdout}{r.stderr}")
+        casos += 1
+    return casos
 
 
 def self_test():
@@ -673,6 +835,7 @@ def self_test():
         ("testigo de no-contencion (anillo + Q/T)", prueba_testigo_no_contencion),
         ("recibo B2B (anillo radio 5)", prueba_recibo_b2b),
         ("verificador B2B autonomo + mutacion", prueba_b2b_autonomo),
+        ("recibos de layout H11 (anillo, parche, limpio)", prueba_layouts_h11),
     ]
     total = 0
     for nombre, fn in pruebas:
@@ -778,6 +941,10 @@ def main():
                     help="mide poda por doble sombra y coste frente al test exacto")
     ap.add_argument("--recibo-b2b", action="store_true",
                     help="emite el recibo canonico del caso de nesting, una linea")
+    ap.add_argument("--recibo-parche", action="store_true",
+                    help="sella los recibos H11 del parche (77) y del sub-parche limpio (76)")
+    ap.add_argument("--recibo-anillo", action="store_true",
+                    help="sella el anillo en el esquema b2b-layout-v1")
     ap.add_argument("--verificar-recibo", nargs="?", const=RECIBO_B2B,
                     metavar="ARCHIVO",
                     help=f"verifica un recibo B2B (por defecto {RECIBO_B2B})")
@@ -790,9 +957,16 @@ def main():
         return self_test()
     if a.recibo_b2b:
         return recibo_b2b(a.recibo_salida)
+    if a.recibo_parche:
+        for clave in ("parche", "limpio"):
+            recibo_layout(clave)
+        return 0
+    if a.recibo_anillo:
+        return recibo_layout("anillo")
     if a.verificar_recibo:
         return verificar_recibo(a.verificar_recibo)
-    ap.error("usa --self-test, --benchmark, --recibo-b2b o --verificar-recibo")
+    ap.error("usa --self-test, --benchmark, --recibo-b2b, --recibo-parche, "
+             "--recibo-anillo o --verificar-recibo")
 
 
 if __name__ == "__main__":

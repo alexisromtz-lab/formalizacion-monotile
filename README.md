@@ -794,8 +794,8 @@ parche real: allí la poda por arista cierra **40 624 / 42 757 = 95.01 %** y baj
 **149.9 s a 88.1 s (1.70×)** (`EVIDENCIA_PODA_ARISTA.json`). Cada número se cita con su fuente.
 
 **Aplicaciones externas.** `APLICACIONES_EXTERNAS.md` traduce lo anterior a dos ofertas medidas:
-(A) el recibo Merkle determinista como gate de CI para un repositorio Lean 4 (12 módulos, 27
-teoremas, raíz `12a8e69a…`, ningún axioma nuevo); (B) el verificador geométrico sin `ε` para
+(A) el recibo Merkle determinista como gate de CI para un repositorio Lean 4 (13 módulos, 32
+teoremas, raíz `9f4d43cf…`, ningún axioma nuevo de H11); (B) el verificador geométrico sin `ε` para
 nesting textil y CAD, con la frontera escrita: decide separación de cajas y ausencia de punto
 entero común, **no** «interiores disjuntos» —`pairOK_sound` sigue abierto y con falsador.
 
@@ -864,7 +864,62 @@ mismo hash. La completitud del oráculo invoca Jordan para polígonos y **no** e
 exacto como cómputo, no un teorema nuevo. El teorema `check tiles = true` sigue siendo cierto como
 proposición booleana; lo refutado es su lectura geométrica.
 
-Para el consumidor externo, `scripts/verificar_geometria_b2b.py` (179 líneas, stdlib pura, sin
-imports internos) recalcula el anillo y valida `RECIBO_B2B.json`; un byte cambiado da RC 1. El
-`--self-test` del kernel lo prueba extremo a extremo en un directorio temporal y sube a
-**1 693 941** casos.
+Para el consumidor externo, `scripts/verificar_geometria_b2b.py` (179 líneas en H10, generalizado
+en §23) recalcula el anillo y valida `RECIBO_B2B.json`; un byte cambiado da RC 1. El `--self-test`
+del kernel lo prueba extremo a extremo en un directorio temporal y sube a **1 693 941** casos
+(H11, §23: **1 693 958**).
+
+## 23. `H11`: `pairOK_exacto` en Lean y el recibo que lleva el layout entero
+
+H10 dejó dos deudas: el solape colineal de `(55, 57)` era un cómputo en Python, no un teorema; y el
+recibo B2B sólo sabía hablar del anillo de 12 baldosas. H11 cierra las dos sin mover el perímetro
+del corpus.
+
+**La deuda de Lean.** `FormalizacionMonotile/Geometria/SeparacionZ2.lean` añade `dot`,
+`colSameDirOverlap` y `colSameSideOverlap`; este último multiplica por `oa * ob` para normalizar
+fichas de uno y otro sentido. `scripts/generar_p1_exacto.py` genera
+`FormalizacionMonotile/Hat/P1_Exacto.lean` —14 849 líneas, 898 011 B— y **comprueba** que su
+conjunto de pares colineales es exactamente `{(55,57), (57,55)}`: si el generador cambia de
+criterio, sale RC 1. El módulo parte las **5 852** parejas ordenadas en 5 346 con cajas disjuntas
+(`pairOK_exacto_of_box`) y 506 con caja solapada (`pairOK_exacto_of_edges`), de las que 504 tienen
+`colf = false`; las 2 restantes son los teoremas `exacto_55_57` y `exacto_57_55`, que afirman
+`pairOK_exacto … = false`. Los 5 850 `true` se cierran con `decide` sobre `Int`. `pairOK_comm` da la
+dirección inversa sin repetir la mitad del trabajo.
+
+`#print axioms` sobre `pairOK_comm`, los dos constructores, los teoremas del parche y `col_55_57`
+devuelve siempre `[propext, Classical.choice, Quot.sound]`: el mismo juego que `pairOK`, sin
+`sorryAx` ni `native_decide`. **La refutación del parche es ahora un teorema**, y `pairOK_sound`
+queda definitivamente falso sobre las 77 fichas de referencia; lo que H11 ofrece en su lugar es
+`pairOK_exacto`, que sí las describe.
+
+**La deuda del recibo.** `scripts/verificar_geometria_b2b.py` pasa de 179 a 587 líneas y de
+«recuento del anillo» a «layout completo»: el esquema `b2b-layout-v1` embebe los polígonos como
+vértices `[a,b,c,d]` de `ℤ[ζ₁₂]` más una escala entera, y el verificador los decodifica a
+`Q(√3)²` con la identidad exacta `x = (2a+c) + b√3`, `y = (b+2d) + c√3`, sin denominadores y sin
+`float`. Recalcula las cuatro cláusulas de H10 —cajas, cruce propio, borde colineal del mismo lado,
+contención estricta— y compara **todos** los campos, incluido un testigo racional.
+
+`scripts/generar_layouts_h11.py` escribe tres layouts y el kernel los sella:
+
+| fichero | contenido | veredicto |
+|---|---|---|
+| `LAYOUT_ANILLO_Z12.json` / `RECIBO_ANILLO_Z12.json` | 12 baldosas, escala 1 | `SIN_COLISION` |
+| `LAYOUT_PARCHE_Z12.json` / `RECIBO_PARCHE_Z12.json` | 77 fichas, escala 2 | `COLISION_DETECTADA` |
+| `LAYOUT_LIMPIO_Z12.json` / `RECIBO_LIMPIO_Z12.json` | 76 fichas (sin la 57) | `SIN_COLISION` |
+
+El recibo del parche lleva el testigo `(15, −43/10)` en `[55, 57]` y motivo «borde colineal
+compartido con interiores del mismo lado». El del anillo reproduce los recuentos del recibo
+anterior (`12 936` pares de aristas, `12 044` podados por `proj1` sola, `0` contactos): el formato
+nuevo contiene al viejo, no lo sustituye a ciegas, y `RECIBO_B2B.json` se conserva y se sigue
+verificando.
+
+Los tres se validan con `python3 -B scripts/verificar_geometria_b2b.py RECIBO_*.json`, que no
+importa nada de este repositorio. El `--self-test` del kernel añade el grupo correspondiente
+(11 grupos, **1 693 958** casos): RC 0 para los tres recibos, RC 0 para el dictamen de colisión del
+parche, RC 1 para un byte mutado del anillo y RC 1 para un veredicto manipulado del parche **con el
+`sha256` recalculado**, de modo que lo que rechaza no es el hash sino la geometría.
+
+**Lo que no se afirma.** La completitud del criterio sigue invocando Jordan y no está en Lean; el
+sub-parche limpio se obtiene retirando una ficha, no recolocándola; y decidir solape de interiores
+no decide áreas ni empaquetabilidad. Un motor `float` con `ε` sigue siendo más rápido en mallas
+grandes: lo que aquí se compra es que la frontera «toca / no toca» no dependa de `ε`.

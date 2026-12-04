@@ -25,8 +25,8 @@ el árbol y con qué axiomas se demuestra*, sin recompilar para leerlo.
 
 Cifras del cierre de `H8` (medidas, no estimadas):
 
-* **12 módulos** `.lean`, **12 hojas** Merkle, **27 teoremas** con axiomas preguntados a Lean.
-* Raíz Merkle: `12a8e69aaf75ce2bb8c373dc1865e1baecb73553a12ed55e2b6aa922dc8fc8b5`.
+* **13 módulos** `.lean`, **13 hojas** Merkle, **32 teoremas** con axiomas preguntados a Lean.
+* Raíz Merkle: `9f4d43cf275e58be8c4a7c4500e46d86a7bfae85d9a8cfaef6e7d83eecf10cc6`.
 * Axiomas permitidos declarados: `propext`, `Quot.sound`, `Classical.choice`.
 * Único teorema fuera de esa lista: `HatP0.patch_disjoint`, el `native_decide` de P0 que ya era
   deuda declarada. **No** hay axioma nuevo introducido por `H5` ni por `H8`.
@@ -156,9 +156,54 @@ lo oculta: la evidencia se emite con `h10_confirmada = false` y estado `REFUTADA
 Este es el límite que un integrador debe leer antes de vender «interiores disjuntos»: el oráculo es
 exacto como cómputo determinista, pero su completitud invoca Jordan para polígonos y no está en Lean.
 
-Para el paquete autónomo, `scripts/verificar_geometria_b2b.py` (179 líneas, stdlib pura, sin
+Para el paquete autónomo, `scripts/verificar_geometria_b2b.py` (587 líneas, stdlib pura, sin
 imports internos) recalcula el anillo y valida `RECIBO_B2B.json`; un byte cambiado en el recibo
 devuelve RC 1. El `--self-test` del kernel lo ejecuta extremo a extremo y comprueba ambos RC.
+
+### Recibo de layout completo (H11): el solape colineal que un motor `float` pierde
+
+El caso que ningún test de tolerancia ve es el del parche de referencia: las fichas 55 y 57
+comparten un tramo de borde **colineal, del mismo lado y de longitud positiva**, con `(15, −43/10)`
+estrictamente dentro de las dos. Un motor que compara distancias con `ε` mide «separación 0» y,
+según dónde caiga el redondeo, puede devolver `sin colisión` o `contacto aceptable`; un test de
+vértices tampoco lo ve, porque el solape no está en ningún vértice. El área es la misma en valor
+absoluto: no es contención, es borde compartido.
+
+El esquema `b2b-layout-v1` convierte ese hallazgo en un artefacto que el cliente puede auditar
+solo: el recibo lleva **el layout entero** (vértices `[a,b,c,d]` de `ℤ[ζ₁₂]`, escala entera) y el
+verificador recalcula las cuatro cláusulas exactas en `Q(√3)`, sin `float`, sin red y sin importar
+nada del repositorio. Tres recibos versionados:
+
+| recibo | contenido | veredicto | testigo |
+|---|---|---|---|
+| `RECIBO_ANILLO_Z12.json` | 12 baldosas del Spectre, radio 5 | `SIN_COLISION` | — |
+| `RECIBO_PARCHE_Z12.json` | 77 fichas de referencia | `COLISION_DETECTADA` | `(15, −43/10)` en `[55, 57]` |
+| `RECIBO_LIMPIO_Z12.json` | 76 fichas (sin la 57) | `SIN_COLISION` | — |
+
+```bash
+python3 -B scripts/generar_layouts_h11.py --verificar     # los 3 layouts son los generados
+python3 -B scripts/kernel_separacion_exacta.py --recibo-parche
+python3 -B scripts/kernel_separacion_exacta.py --verificar-recibo RECIBO_PARCHE_Z12.json
+python3 -B scripts/verificar_geometria_b2b.py RECIBO_PARCHE_Z12.json
+```
+
+Cuatro propiedades que sí se compran:
+
+1. **Determinismo byte a byte**: `sha256` sobre el JSON canónico; dos emisiones son idénticas.
+2. **Mutación detectable**: un byte cambiado, un campo de menos o un testigo falso dan RC 1.
+3. **La geometría manda sobre el hash**: un veredicto manipulado con el `sha256` recalculado
+   también da RC 1, porque el verificador no confía en el campo `veredicto`.
+4. **Compatibilidad**: el recibo del anillo en el formato nuevo reproduce exactamente los recuentos
+   del recibo audit-only `RECIBO_B2B.json` (12 936 pares de aristas, 12 044 podados por `proj1`,
+   0 contactos).
+
+Y una frontera: el recibo decide solape de **interiores**, no áreas ni empaquetabilidad. Para
+mallas grandes, el prefiltro bi-sombra de la sección B sigue siendo el primer paso; el verificador
+de layout es el árbitro exacto de las parejas que el prefiltro no cierra.
+
+El mismo salto está formalizado en Lean: `pairOK_exacto` (5 852 parejas del parche, `false` en
+`(55,57)` y `(57,55)`) cierra con `[propext, Classical.choice, Quot.sound]` y sin `sorry`. Quien
+compre el gate Merkle de la sección A puede citar ese teorema con nombre y axiomas.
 
 ---
 
@@ -172,6 +217,12 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --bench
 # recibo B2B y su verificacion autonoma
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --recibo-b2b
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --verificar-recibo
+
+# H11: layouts exactos y recibos de layout completo
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_layouts_h11.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --recibo-parche
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --recibo-anillo
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py RECIBO_PARCHE_Z12.json
 
 # testigo extremo H9a (mide, no prueba)
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h9.py
@@ -189,9 +240,10 @@ python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~17 s y cubre 1 693 938 casos; el `--benchmark` es determinista en sus
-conteos (la raíz no cambia), aunque los milisegundos dependen de la máquina, por eso el cociente
-se calcula dentro de la misma corrida.
+El `--self-test` tarda ~47 s y cubre 1 693 958 casos (11 grupos, incluidos los tres recibos de
+layout de H11 y sus dos mutaciones); el `--benchmark` es determinista en sus conteos (la raíz no
+cambia), aunque los milisegundos dependen de la máquina, por eso el cociente se calcula dentro de
+la misma corrida.
 
 ---
 
@@ -199,8 +251,10 @@ se calcula dentro de la misma corrida.
 
 | oferta | quién la usa | qué se lleva | cifra que la sostiene |
 |---|---|---|---|
-| **A. Gate Merkle Lean 4** | equipos con CI de Lean 4 | índice + recibo determinista, RC por contenido | 12 módulos, 27 teoremas, raíz `12a8e69a…`, 0 axiomas nuevos |
+| **A. Gate Merkle Lean 4** | equipos con CI de Lean 4 | índice + recibo determinista, RC por contenido | 13 módulos, 32 teoremas, raíz `9f4d43cf…`, 0 axiomas nuevos de H11 |
 | **B. Verificador sin ε** | nesting textil, CAD, prensa de corte | prefiltro entero de separación en `ℤ[ζ₁₂]` | 95.01 % en el parche real, 1.70× CPU; 94.85 % y 2.4–2.8× en benchmark; 0 error de redondeo |
+| **B'. Recibo de layout exacto** | quien necesita el veredicto final «toca / no toca» | layout `b2b-layout-v1` + testigo racional, verificado sin `float` | 77 fichas, 5 852 pares, solape `(55,57)` con `(15, −43/10)`; RC 1 a 1 byte o veredicto manipulado |
+| **A'. `pairOK_exacto` en Lean** | auditoría formal del predicado geométrico | teorema de las 5 852 parejas, `false` en `(55,57)` y `(57,55)` | `[propext, Classical.choice, Quot.sound]`, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

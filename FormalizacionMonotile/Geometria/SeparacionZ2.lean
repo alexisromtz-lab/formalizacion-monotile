@@ -44,6 +44,49 @@ def P (x y : Int) : Pt := ⟨x, y⟩
 def cross (o a b : Pt) : Int :=
   (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
 
+/-- Producto escalar entero. -/
+def dot (p q : Pt) : Int := p.x * q.x + p.y * q.y
+
+/-- Dos segmentos **no degenerados** son colineales, apuntan en el mismo sentido y
+se solapan en un tramo de longitud positiva. Es la cláusula que `properCross` no
+mira: dos aristas pueden compartir un tramo con los interiores del mismo lado sin
+que ninguna cruce propiamente a la otra. Se decide sin divisiones: se proyectan
+los extremos sobre el vector `b - a` y se comparan los productos escalares
+enteros, que son la parametrización multiplicada por `dot (b-a) (b-a) > 0`. -/
+def colSameDirOverlap (a b c d : Pt) : Bool :=
+  let ex := b.x - a.x
+  let ey := b.y - a.y
+  let fx := d.x - c.x
+  let fy := d.y - c.y
+  (ex != 0 || ey != 0) &&
+  (fx != 0 || fy != 0) &&
+  cross a b c == 0 &&
+  cross a b d == 0 &&
+  decide (0 < ex * fx + ey * fy) &&
+  decide (max (dot (P (c.x - a.x) (c.y - a.y)) (P ex ey)) 0
+          < min (dot (P (d.x - a.x) (d.y - a.y)) (P ex ey))
+                (dot (P ex ey) (P ex ey)))
+
+/-- Como `colSameDirOverlap`, pero con la **orientación declarada** de cada
+polígono (`oa`, `ob` ∈ `{-1, 1}`, el signo de su área doblada): el producto
+escalar se multiplica por `oa * ob`, de modo que dos polígonos de orientación
+opuesta se comparan ya normalizados al mismo sentido. Los guiones crudos de un
+polígono horario van al revés; sin este factor, dos fichas adyacentes de
+orientación contraria se leerían como solape. -/
+def colSameSideOverlap (oa ob : Int) (a b c d : Pt) : Bool :=
+  let ex := b.x - a.x
+  let ey := b.y - a.y
+  let fx := d.x - c.x
+  let fy := d.y - c.y
+  (ex != 0 || ey != 0) &&
+  (fx != 0 || fy != 0) &&
+  cross a b c == 0 &&
+  cross a b d == 0 &&
+  decide (0 < oa * ob * (ex * fx + ey * fy)) &&
+  decide (max (dot (P (c.x - a.x) (c.y - a.y)) (P ex ey)) 0
+          < min (dot (P (d.x - a.x) (d.y - a.y)) (P ex ey))
+                (dot (P ex ey) (P ex ey)))
+
 /-- Cruce propio (transversal estricto) de los segmentos `[a,b]` y `[c,d]`: los
 cuatro determinantes tienen signos opuestos por pares. -/
 def properCross (a b c d : Pt) : Bool :=
@@ -441,6 +484,8 @@ namespace SeparacionZ2
 abbrev Pt := HatP1.Pt
 abbrev Box := HatP1.Box
 abbrev cross := @HatP1.cross
+abbrev dot := @HatP1.dot
+abbrev colSameDirOverlap := @HatP1.colSameDirOverlap
 abbrev properCross := @HatP1.properCross
 abbrev bbox := @HatP1.bbox
 abbrev boxDisj := @HatP1.boxDisj

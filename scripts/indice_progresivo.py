@@ -68,6 +68,13 @@ AXIOMAS = {
     "FormalizacionMonotile/Hat/P1_Podado.lean": [
         "HatP1.patch77_disjoint_podado",
     ],
+    "FormalizacionMonotile/Hat/P1_Exacto.lean": [
+        "HatP1.pairOK_comm",
+        "HatP1.pairOK_exacto_of_box",
+        "HatP1.pairOK_exacto_of_edges",
+        "HatP1.exacto_55_57",
+        "HatP1.exacto_57_55",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

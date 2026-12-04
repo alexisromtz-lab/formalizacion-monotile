@@ -430,8 +430,103 @@ mismo en dos corridas—, pero (2) falla por el parche. La evidencia queda en
 `h10_confirmada = false`. No se añaden axiomas ni `sorry`; la deuda `pairOK_sound` se actualiza de
 «indemostrada» a «refutada en el parche de referencia».
 
-**Paquete B2B autónomo.** `scripts/verificar_geometria_b2b.py` (179 líneas, sólo stdlib, sin
-imports internos) recalcula por su cuenta los 12 936 pares del anillo y acepta el recibo
+**Paquete B2B autónomo.** `scripts/verificar_geometria_b2b.py` (179 líneas en H10; H11 lo
+generaliza en §14) recalcula por su cuenta los 12 936 pares del anillo y acepta el recibo
 `RECIBO_B2B.json`; un byte cambiado en el recibo devuelve RC 1. El `--self-test` de
 `kernel_separacion_exacta.py` lo ejecuta por `subprocess` en un directorio temporal, comprueba el
-RC 0 del recibo válido y el RC 1 de la mutación, y sube el total a **1 693 941** casos.
+RC 0 del recibo válido y el RC 1 de la mutación, y sube el total a **1 693 941** casos
+(H11, §14: **1 693 958**).
+
+## 14. H11: `pairOK_exacto` en Lean y recibo de layout para polígonos arbitrarios (2026-12-03)
+
+**Hipótesis preregistrada.** Dos partes independientes, cada una con su criterio.
+
+* `H11_1`: existe un predicado Lean `pairOK_exacto` que coincide con el oráculo de H10 sobre las
+  **5 852** parejas ordenadas del parche, devuelve `false` en `(55, 57)` y `(57, 55)`, y no usa
+  `sorry` ni `native_decide`.
+* `H11_2`: el recibo B2B deja de ser un recuento del anillo y pasa a llevar el **layout entero**,
+  de modo que un tercero pueda verificar cualquier conjunto de polígonos en `ℤ[ζ₁₂]` con las
+  cuatro cláusulas exactas, incluido un testigo racional del solape.
+
+**`H11_1` — el predicado exacto, en Lean, sobre el parche concreto.**
+
+`FormalizacionMonotile/Geometria/SeparacionZ2.lean` añade tres definiciones sobre `Pt`:
+
+* `dot u v` — producto escalar entero;
+* `colSameDirOverlap a b c d` — dos aristas colineales que se solapan en un tramo de longitud
+  positiva y, normalizadas, apuntan en el mismo sentido;
+* `colSameSideOverlap oa ob a b c d` — lo anterior con el factor de orientación `oa * ob`, que
+  normaliza fichas de sentido horario y antihorario.
+
+`scripts/generar_p1_exacto.py` genera `FormalizacionMonotile/Hat/P1_Exacto.lean` (14 849 líneas,
+898 011 B) y **verifica** que el conjunto de pares colineales calculado por él es exactamente
+`{(55,57), (57,55)}` (RC 1 si cambia). El módulo define `colOverlapTile`, `pairOK_exacto`,
+`pairOK_comm`, `pairOK_exacto_of_box` y `pairOK_exacto_of_edges` y contiene:
+
+| bloque | cardinal | prueba |
+|---|---|---|
+| parejas ordenadas con cajas disjuntas | **5 346** | `pairOK_exacto_of_box` |
+| parejas con caja solapada y `colf = false` | **504** | `pairOK_exacto_of_edges` |
+| parejas con solape colineal | **2** | `exacto_55_57`, `exacto_57_55` = `false` |
+| `exacto_i_j = true` | **5 850** | `decide` sobre `Int` |
+
+`lake build FormalizacionMonotile.Hat.P1_Exacto` da RC 0. `#print axioms` de `pairOK_comm`,
+`pairOK_exacto_of_box`, `pairOK_exacto_of_edges`, `exacto_0_1`, `exacto_76_75`, `exacto_55_56`,
+`exacto_55_57`, `exacto_57_55` y `col_55_57` devuelve exactamente
+`[propext, Classical.choice, Quot.sound]`: los mismos axiomas que `pairOK`, sin `sorryAx` y sin
+`native_decide` nuevos. La refutación deja de ser un cómputo externo: **`pairOK_exacto t55 t57 =
+false` es un teorema**.
+
+Consecuencia escrita: `pairOK_sound` es falso sobre el parche de referencia; `pairOK_exacto` es el
+predicado que sí describe la geometría de las 77 fichas. El sub-parche de 76 fichas (sin la 55 o
+sin la 57) es limpio bajo el mismo predicado; lo que no se hace es fingir una recolocación.
+
+**`H11_2` — el recibo de layout (`b2b-layout-v1`).**
+
+`scripts/verificar_geometria_b2b.py` se reescribe (587 líneas, sólo `hashlib`, `json`, `sys`,
+`fractions`; **cero imports internos**) para auditar layouts arbitrarios. El recibo lleva dentro:
+
+* `poligonos`: lista de polígonos, cada vértice `[a, b, c, d]` entero de `ℤ[ζ₁₂]` (`z = a + bζ +
+  cζ² + dζ³`, `ζ = e^{iπ/6}`), y `escala` entera positiva;
+* `aritmetica`, `caso`, `conteo` por veredicto, `n`, `vertices`, `pares_ordenados`;
+* `aristas` (auditoría de la poda: `pares`, `poda_proj1`, `poda_num`, `contactos`);
+* `testigo` opcional: `{motivo, par, punto}` con el punto como dos fracciones `[num, den]`
+  reducidas y con denominador positivo;
+* `sha256` del contenido canónico (claves ordenadas, sin espacios).
+
+La decodificación a `Q(√3)²` es exacta y sin denominadores: `x = (2a + c) + b√3`,
+`y = (b + 2d) + c√3`, representados como pares enteros `(p, q) = p + q√3`. El verificador
+recalcula desde cero, sin confiar en ningún campo: normaliza a antihorario, aplica las cuatro
+cláusulas de H10 en orden (cajas, cruce propio, borde colineal del mismo lado, contención estricta
+por vértices y por punto interior) y exige que `veredicto`, `conteo`, `aristas` y `testigo`
+coincidan con la recalculación. `SIN_COLISION` prohíbe declarar testigo; `COLISION_DETECTADA` exige
+que el testigo esté **estrictamente** dentro de los dos polígonos del primer par en colisión.
+
+Tres recibos canónicos, generados con `scripts/generar_layouts_h11.py` y sellados por
+`kernel_separacion_exacta.py`:
+
+| recibo | policlígono | pares | aristas | veredicto | `sha256` interno |
+|---|---|---|---|---|---|
+| `RECIBO_ANILLO_Z12.json` | 12 baldosas, escala 1 | 132 | 12 936 | `SIN_COLISION` | `c6a74ee7…` |
+| `RECIBO_PARCHE_Z12.json` | 77 fichas, escala 2 | 5 852 | 494 494 | `COLISION_DETECTADA` | `288f8a49…` |
+| `RECIBO_LIMPIO_Z12.json` | 76 fichas, escala 2 | 5 700 | 481 650 | `SIN_COLISION` | `09db0b3a…` |
+
+El recibo del parche declara el testigo `(15, −43/10)` en el par `[55, 57]`, motivo «borde
+colineal compartido con interiores del mismo lado». El del anillo reproduce **exactamente** los
+recuentos del recibo audit-only `RECIBO_B2B.json` (`12 936` pares, `12 044` los cierra `proj1`
+sola, `0` contactos), que se conserva y sigue verificándose: la generalización no rompe el caso
+anterior, lo contiene.
+
+**Cierre.** `--self-test` del kernel añade un grupo que verifica los tres recibos con el
+verificador autónomo por `subprocess`, comprueba el dictamen de cada uno, la igualdad de recuentos
+con `RECIBO_B2B.json` y rechaza (RC 1) un byte mutado del anillo y un veredicto manipulado del
+parche **con el `sha256` recalculado**: la geometría manda, no el hash. Total: **11 grupos,
+1 693 958 casos, RC 0**.
+
+**Límites que quedan escritos.** (1) La completitud del criterio de cuatro cláusulas invoca Jordan
+para polígonos simples; es exacto como cómputo determinista, no un teorema Lean de completitud.
+(2) `b2b-layout-v1` decide solape de **interiores**; no decide áreas ni factibilidad de empaquetado.
+(3) El parche de 77 fichas sigue siendo el de referencia, con su solape; el layout limpio se
+obtiene retirando una ficha, no recolocándola. (4) El coste del verificador es cuadrático en pares
+de aristas: 494 494 pares del parche en ~5 s por corrida en esta máquina; para mallas grandes, la
+poda bi-sombra de H8/H9 sigue siendo el prefiltro.
