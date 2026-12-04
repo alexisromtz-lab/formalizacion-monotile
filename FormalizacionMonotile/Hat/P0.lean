@@ -1,8 +1,15 @@
-/-! # P0 — certificado exacto de disjunción del parche del Hat
+/-! # P0 — `check` sobre el parche de 77 fichas del Hat
 
-Los 77 sombreros de media escala que las 28 reglas de emparejamiento del sistema
-de metatiles del Hat colocan en el parche de nivel 1 tienen interiores disjuntos
-dos a dos.
+`check tiles = true` para las 77 fichas que las 28 reglas de emparejamiento del
+sistema de metatiles del Hat colocan en el parche de nivel 1.
+
+`check` es el predicado **débil** de P0: cajas envolventes disjuntas, ningún
+cruce propio de aristas y ningún testigo interior dentro de la otra ficha. Ese
+predicado no equivale a «interiores disjuntos». La pareja `(55, 57)` lo
+satisface y aun así sus interiores se solapan: el testigo racional exacto está
+en `RECIBO_PARCHE_Z12.json`, la refutación formal en `Hat.P1_Exacto` y el
+parche geométricamente limpio en `LAYOUT_LIMPIO_Z12.json` (76 fichas, la 57
+retirada). Este archivo certifica `check`, no la disjunción estricta.
 
 Aritmética exacta sobre ℤ[√3]: un valor `u + v*√3` se guarda como `⟨u, v⟩` y
 todo predicado se decide por el signo de `u + v*√3`, que se decide comparando
@@ -12,6 +19,8 @@ Datos generados por `scripts/generar_p0_hat.py`: no se teclean a mano.
 -/
 
 namespace HatP0
+
+set_option maxRecDepth 100000
 
 structure Q where
   u : Int
@@ -129,7 +138,66 @@ def allOK : List Tile → Bool
   | [] => true
   | t :: rest => selfOK t && rest.all (fun s => pairOK t s) && allOK rest
 
+/-- Ecuación de `allOK` para una lista no vacía: la forma que cita el generador
+para no volver a evaluar `pairOK` sobre todo el parche en un solo `decide`. -/
+theorem allOK_cons (t : Tile) (rest : List Tile) :
+    allOK (t :: rest) = (selfOK t && rest.all (fun s => pairOK t s) && allOK rest) :=
+  rfl
+
+/-- El caso base de `allOK`, citable. -/
+theorem allOK_nil : allOK [] = true :=
+  rfl
+
 def check (ts : List Tile) : Bool := ts.all selfOK && allOK ts
+
+/-- Igualdad de `Box` por componentes: `Box` no tiene `DecidableEq`, así que el
+`decide` se queda sobre cuatro `Q`, que sí lo tienen. -/
+theorem box_eq_mkP {A : Box} {a b c d : Q}
+    (h1 : A.x0 = a) (h2 : A.x1 = b) (h3 : A.y0 = c) (h4 : A.y1 = d) :
+    A = ⟨a, b, c, d⟩ := by
+  cases A
+  simp_all
+
+/-- El atajo de `pairOK`, citables: la disyunción de cajas disjuntas decide la
+pareja sin mirar una sola arista. -/
+theorem pairOK_of_boxDisjP {t s : Tile}
+    (h : ((bbox t.verts).x1.lt (bbox s.verts).x0
+        || (bbox s.verts).x1.lt (bbox t.verts).x0
+        || (bbox t.verts).y1.lt (bbox s.verts).y0
+        || (bbox s.verts).y1.lt (bbox t.verts).y0) = true) :
+    pairOK t s = true := by
+  unfold pairOK
+  dsimp only
+  rw [h]
+  rfl
+
+/-- La forma que consume el generador para cajas con literales: la condición se
+decide sobre cuatro `Q` y no sobre dos `foldl`. -/
+theorem pairOK_of_boxLitsP {t s : Tile} {a0 a1 b0 b1 c0 c1 d0 d1 : Q}
+    (hA : bbox t.verts = ⟨a0, a1, b0, b1⟩)
+    (hB : bbox s.verts = ⟨c0, c1, d0, d1⟩)
+    (h : (a1.lt c0 || c1.lt a0 || b1.lt d0 || d1.lt b0) = true) :
+    pairOK t s = true := by
+  refine pairOK_of_boxDisjP (t := t) (s := s) ?_
+  rw [hA, hB]
+  exact h
+
+/-- La forma para parejas con caja solapada: las aristas y los testigos llegan
+como literales, así que el `decide` evalúa `properCross` sobre enteros en vez de
+reconstruir `edgesOf` en cada uno de los 13 × 13 productos. -/
+theorem pairOK_of_edgesP {t s : Tile} {A B : Box} {e1 e2 : List (Pt × Pt)}
+    (hA : bbox t.verts = A) (hB : bbox s.verts = B)
+    (hE1 : edgesOf t.verts = e1) (hE2 : edgesOf s.verts = e2)
+    (h : (e1.all (fun x => e2.all (fun y => properCross x.1 x.2 y.1 y.2 == false))
+          && inside t.wit s.verts == false
+          && inside s.wit t.verts == false) = true) :
+    pairOK t s = true := by
+  unfold pairOK
+  dsimp only
+  rw [hA, hB, hE1, hE2]
+  split
+  · rfl
+  · exact h
 
 
 
@@ -1447,8 +1515,7419 @@ def tiles : List Tile := [
   t75,
   t76]
 
-/-- Los 77 sombreros tienen interiores disjuntos dos a dos. -/
-theorem patch_disjoint : check tiles = true := by native_decide
+-- una caja por ficha: 77 cálculos, no 2 926
+theorem bbox_t0 : bbox t0.verts = ⟨⟨-26, 0⟩, ⟨91, 0⟩, ⟨0, 0⟩, ⟨0, 78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t1 : bbox t1.verts = ⟨⟨130, 0⟩, ⟨247, 0⟩, ⟨0, 0⟩, ⟨0, 78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t2 : bbox t2.verts = ⟨⟨52, 0⟩, ⟨182, 0⟩, ⟨0, 65⟩, ⟨0, 143⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t3 : bbox t3.verts = ⟨⟨52, 0⟩, ⟨169, 0⟩, ⟨0, 0⟩, ⟨0, 78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t4 : bbox t4.verts = ⟨⟨91, 0⟩, ⟨247, 0⟩, ⟨0, -52⟩, ⟨0, 13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t5 : bbox t5.verts = ⟨⟨0, 0⟩, ⟨130, 0⟩, ⟨0, -65⟩, ⟨0, 13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t6 : bbox t6.verts = ⟨⟨78, 0⟩, ⟨208, 0⟩, ⟨0, -195⟩, ⟨0, -117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t7 : bbox t7.verts = ⟨⟨156, 0⟩, ⟨286, 0⟩, ⟨0, -117⟩, ⟨0, -39⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t8 : bbox t8.verts = ⟨⟨13, 0⟩, ⟨169, 0⟩, ⟨0, -117⟩, ⟨0, -52⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t9 : bbox t9.verts = ⟨⟨91, 0⟩, ⟨247, 0⟩, ⟨0, -130⟩, ⟨0, -65⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t10 : bbox t10.verts = ⟨⟨247, 0⟩, ⟨364, 0⟩, ⟨0, -156⟩, ⟨0, -78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t11 : bbox t11.verts = ⟨⟨169, 0⟩, ⟨325, 0⟩, ⟨0, -182⟩, ⟨0, -117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t12 : bbox t12.verts = ⟨⟨403, 0⟩, ⟨559, 0⟩, ⟨0, -208⟩, ⟨0, -143⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t13 : bbox t13.verts = ⟨⟨325, 0⟩, ⟨481, 0⟩, ⟨0, -130⟩, ⟨0, -65⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t14 : bbox t14.verts = ⟨⟨286, 0⟩, ⟨403, 0⟩, ⟨0, -208⟩, ⟨0, -130⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t15 : bbox t15.verts = ⟨⟨364, 0⟩, ⟨494, 0⟩, ⟨0, -195⟩, ⟨0, -117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t16 : bbox t16.verts = ⟨⟨403, 0⟩, ⟨559, 0⟩, ⟨0, -260⟩, ⟨0, -195⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t17 : bbox t17.verts = ⟨⟨312, 0⟩, ⟨442, 0⟩, ⟨0, -273⟩, ⟨0, -195⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t18 : bbox t18.verts = ⟨⟨-104, 0⟩, ⟨13, 0⟩, ⟨0, 26⟩, ⟨0, 104⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t19 : bbox t19.verts = ⟨⟨-65, 0⟩, ⟨91, 0⟩, ⟨0, 65⟩, ⟨0, 130⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t20 : bbox t20.verts = ⟨⟨0, 0⟩, ⟨130, 0⟩, ⟨0, -221⟩, ⟨0, -143⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t21 : bbox t21.verts = ⟨⟨-26, 0⟩, ⟨91, 0⟩, ⟨0, -156⟩, ⟨0, -78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t22 : bbox t22.verts = ⟨⟨325, 0⟩, ⟨481, 0⟩, ⟨0, -78⟩, ⟨0, -13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t23 : bbox t23.verts = ⟨⟨234, 0⟩, ⟨364, 0⟩, ⟨0, -91⟩, ⟨0, -13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t24 : bbox t24.verts = ⟨⟨208, 0⟩, ⟨325, 0⟩, ⟨0, -26⟩, ⟨0, 52⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t25 : bbox t25.verts = ⟨⟨364, 0⟩, ⟨481, 0⟩, ⟨0, -26⟩, ⟨0, 52⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t26 : bbox t26.verts = ⟨⟨286, 0⟩, ⟨416, 0⟩, ⟨0, 39⟩, ⟨0, 117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t27 : bbox t27.verts = ⟨⟨286, 0⟩, ⟨403, 0⟩, ⟨0, -26⟩, ⟨0, 52⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t28 : bbox t28.verts = ⟨⟨390, 0⟩, ⟨520, 0⟩, ⟨0, 13⟩, ⟨0, 91⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t29 : bbox t29.verts = ⟨⟨364, 0⟩, ⟨481, 0⟩, ⟨0, 78⟩, ⟨0, 156⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t30 : bbox t30.verts = ⟨⟨403, 0⟩, ⟨559, 0⟩, ⟨0, 117⟩, ⟨0, 182⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t31 : bbox t31.verts = ⟨⟨481, 0⟩, ⟨637, 0⟩, ⟨0, 39⟩, ⟨0, 104⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t32 : bbox t32.verts = ⟨⟨559, 0⟩, ⟨676, 0⟩, ⟨0, 104⟩, ⟨0, 182⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t33 : bbox t33.verts = ⟨⟨468, 0⟩, ⟨598, 0⟩, ⟨0, 91⟩, ⟨0, 169⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t34 : bbox t34.verts = ⟨⟨403, 0⟩, ⟨559, 0⟩, ⟨0, 169⟩, ⟨0, 234⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t35 : bbox t35.verts = ⟨⟨520, 0⟩, ⟨650, 0⟩, ⟨0, 169⟩, ⟨0, 247⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t36 : bbox t36.verts = ⟨⟨442, 0⟩, ⟨572, 0⟩, ⟨0, 299⟩, ⟨0, 377⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t37 : bbox t37.verts = ⟨⟨364, 0⟩, ⟨494, 0⟩, ⟨0, 221⟩, ⟨0, 299⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t38 : bbox t38.verts = ⟨⟨481, 0⟩, ⟨637, 0⟩, ⟨0, 234⟩, ⟨0, 299⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t39 : bbox t39.verts = ⟨⟨403, 0⟩, ⟨559, 0⟩, ⟨0, 247⟩, ⟨0, 312⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t40 : bbox t40.verts = ⟨⟨286, 0⟩, ⟨403, 0⟩, ⟨0, 260⟩, ⟨0, 338⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t41 : bbox t41.verts = ⟨⟨325, 0⟩, ⟨481, 0⟩, ⟨0, 299⟩, ⟨0, 364⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t42 : bbox t42.verts = ⟨⟨286, 0⟩, ⟨416, 0⟩, ⟨0, 195⟩, ⟨0, 273⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t43 : bbox t43.verts = ⟨⟨325, 0⟩, ⟨442, 0⟩, ⟨0, 130⟩, ⟨0, 208⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t44 : bbox t44.verts = ⟨⟨208, 0⟩, ⟨338, 0⟩, ⟨0, 169⟩, ⟨0, 247⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t45 : bbox t45.verts = ⟨⟨130, 0⟩, ⟨260, 0⟩, ⟨0, 91⟩, ⟨0, 169⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t46 : bbox t46.verts = ⟨⟨247, 0⟩, ⟨403, 0⟩, ⟨0, 104⟩, ⟨0, 169⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t47 : bbox t47.verts = ⟨⟨169, 0⟩, ⟨325, 0⟩, ⟨0, 117⟩, ⟨0, 182⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t48 : bbox t48.verts = ⟨⟨442, 0⟩, ⟨559, 0⟩, ⟨0, -52⟩, ⟨0, 26⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t49 : bbox t49.verts = ⟨⟨481, 0⟩, ⟨637, 0⟩, ⟨0, -13⟩, ⟨0, 52⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t50 : bbox t50.verts = ⟨⟨598, 0⟩, ⟨728, 0⟩, ⟨0, -13⟩, ⟨0, 65⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t51 : bbox t51.verts = ⟨⟨520, 0⟩, ⟨650, 0⟩, ⟨0, -91⟩, ⟨0, -13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t52 : bbox t52.verts = ⟨⟨637, 0⟩, ⟨793, 0⟩, ⟨0, -78⟩, ⟨0, -13⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t53 : bbox t53.verts = ⟨⟨559, 0⟩, ⟨715, 0⟩, ⟨0, -65⟩, ⟨0, 0⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t54 : bbox t54.verts = ⟨⟨559, 0⟩, ⟨715, 0⟩, ⟨0, -143⟩, ⟨0, -78⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t55 : bbox t55.verts = ⟨⟨676, 0⟩, ⟨806, 0⟩, ⟨0, -143⟩, ⟨0, -65⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t56 : bbox t56.verts = ⟨⟨624, 0⟩, ⟨754, 0⟩, ⟨0, -273⟩, ⟨0, -195⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t57 : bbox t57.verts = ⟨⟨702, 0⟩, ⟨832, 0⟩, ⟨0, -195⟩, ⟨0, -117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t58 : bbox t58.verts = ⟨⟨559, 0⟩, ⟨715, 0⟩, ⟨0, -195⟩, ⟨0, -130⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t59 : bbox t59.verts = ⟨⟨637, 0⟩, ⟨793, 0⟩, ⟨0, -208⟩, ⟨0, -143⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t60 : bbox t60.verts = ⟨⟨546, 0⟩, ⟨676, 0⟩, ⟨0, -299⟩, ⟨0, -221⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t61 : bbox t61.verts = ⟨⟨520, 0⟩, ⟨637, 0⟩, ⟨0, -234⟩, ⟨0, -156⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t62 : bbox t62.verts = ⟨⟨793, 0⟩, ⟨910, 0⟩, ⟨0, -234⟩, ⟨0, -156⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t63 : bbox t63.verts = ⟨⟨715, 0⟩, ⟨871, 0⟩, ⟨0, -260⟩, ⟨0, -195⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t64 : bbox t64.verts = ⟨⟨949, 0⟩, ⟨1105, 0⟩, ⟨0, -286⟩, ⟨0, -221⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t65 : bbox t65.verts = ⟨⟨871, 0⟩, ⟨1027, 0⟩, ⟨0, -208⟩, ⟨0, -143⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t66 : bbox t66.verts = ⟨⟨832, 0⟩, ⟨949, 0⟩, ⟨0, -286⟩, ⟨0, -208⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t67 : bbox t67.verts = ⟨⟨910, 0⟩, ⟨1040, 0⟩, ⟨0, -273⟩, ⟨0, -195⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t68 : bbox t68.verts = ⟨⟨949, 0⟩, ⟨1105, 0⟩, ⟨0, -338⟩, ⟨0, -273⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t69 : bbox t69.verts = ⟨⟨858, 0⟩, ⟨988, 0⟩, ⟨0, -351⟩, ⟨0, -273⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t70 : bbox t70.verts = ⟨⟨988, 0⟩, ⟨1118, 0⟩, ⟨0, -195⟩, ⟨0, -117⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t71 : bbox t71.verts = ⟨⟨1027, 0⟩, ⟨1144, 0⟩, ⟨0, -260⟩, ⟨0, -182⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t72 : bbox t72.verts = ⟨⟨52, 0⟩, ⟨169, 0⟩, ⟨0, 130⟩, ⟨0, 208⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t73 : bbox t73.verts = ⟨⟨91, 0⟩, ⟨247, 0⟩, ⟨0, 169⟩, ⟨0, 234⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t74 : bbox t74.verts = ⟨⟨169, 0⟩, ⟨325, 0⟩, ⟨0, 39⟩, ⟨0, 104⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t75 : bbox t75.verts = ⟨⟨442, 0⟩, ⟨572, 0⟩, ⟨0, -117⟩, ⟨0, -39⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+theorem bbox_t76 : bbox t76.verts = ⟨⟨481, 0⟩, ⟨598, 0⟩, ⟨0, -182⟩, ⟨0, -104⟩⟩ :=
+  box_eq_mkP (by decide) (by decide) (by decide) (by decide)
+
+-- una lista de aristas por ficha: 77 cálculos, no 85 514
+theorem edges_t0 : edgesOf t0.verts = [
+    (P (52) (0) (0) (52), P (52) (0) (0) (78)),
+    (P (52) (0) (0) (78), P (26) (0) (0) (78)),
+    (P (26) (0) (0) (78), P (0) (0) (0) (52)),
+    (P (0) (0) (0) (52), P (13) (0) (0) (39)),
+    (P (13) (0) (0) (39), P (-26) (0) (0) (26)),
+    (P (-26) (0) (0) (26), P (-26) (0) (0) (0)),
+    (P (-26) (0) (0) (0), P (0) (0) (0) (0)),
+    (P (0) (0) (0) (0), P (13) (0) (0) (13)),
+    (P (13) (0) (0) (13), P (52) (0) (0) (0)),
+    (P (52) (0) (0) (0), P (91) (0) (0) (13)),
+    (P (91) (0) (0) (13), P (78) (0) (0) (26)),
+    (P (78) (0) (0) (26), P (91) (0) (0) (39)),
+    (P (91) (0) (0) (39), P (52) (0) (0) (52))] := by decide
+theorem edges_t1 : edgesOf t1.verts = [
+    (P (208) (0) (0) (52), P (208) (0) (0) (78)),
+    (P (208) (0) (0) (78), P (182) (0) (0) (78)),
+    (P (182) (0) (0) (78), P (156) (0) (0) (52)),
+    (P (156) (0) (0) (52), P (169) (0) (0) (39)),
+    (P (169) (0) (0) (39), P (130) (0) (0) (26)),
+    (P (130) (0) (0) (26), P (130) (0) (0) (0)),
+    (P (130) (0) (0) (0), P (156) (0) (0) (0)),
+    (P (156) (0) (0) (0), P (169) (0) (0) (13)),
+    (P (169) (0) (0) (13), P (208) (0) (0) (0)),
+    (P (208) (0) (0) (0), P (247) (0) (0) (13)),
+    (P (247) (0) (0) (13), P (234) (0) (0) (26)),
+    (P (234) (0) (0) (26), P (247) (0) (0) (39)),
+    (P (247) (0) (0) (39), P (208) (0) (0) (52))] := by decide
+theorem edges_t2 : edgesOf t2.verts = [
+    (P (130) (0) (0) (78), P (169) (0) (0) (65)),
+    (P (169) (0) (0) (65), P (182) (0) (0) (78)),
+    (P (182) (0) (0) (78), P (156) (0) (0) (104)),
+    (P (156) (0) (0) (104), P (130) (0) (0) (104)),
+    (P (130) (0) (0) (104), P (130) (0) (0) (130)),
+    (P (130) (0) (0) (130), P (91) (0) (0) (143)),
+    (P (91) (0) (0) (143), P (78) (0) (0) (130)),
+    (P (78) (0) (0) (130), P (91) (0) (0) (117)),
+    (P (91) (0) (0) (117), P (52) (0) (0) (104)),
+    (P (52) (0) (0) (104), P (52) (0) (0) (78)),
+    (P (52) (0) (0) (78), P (78) (0) (0) (78)),
+    (P (78) (0) (0) (78), P (91) (0) (0) (65)),
+    (P (91) (0) (0) (65), P (130) (0) (0) (78))] := by decide
+theorem edges_t3 : edgesOf t3.verts = [
+    (P (130) (0) (0) (26), P (130) (0) (0) (0)),
+    (P (130) (0) (0) (0), P (104) (0) (0) (0)),
+    (P (104) (0) (0) (0), P (78) (0) (0) (26)),
+    (P (78) (0) (0) (26), P (91) (0) (0) (39)),
+    (P (91) (0) (0) (39), P (52) (0) (0) (52)),
+    (P (52) (0) (0) (52), P (52) (0) (0) (78)),
+    (P (52) (0) (0) (78), P (78) (0) (0) (78)),
+    (P (78) (0) (0) (78), P (91) (0) (0) (65)),
+    (P (91) (0) (0) (65), P (130) (0) (0) (78)),
+    (P (130) (0) (0) (78), P (169) (0) (0) (65)),
+    (P (169) (0) (0) (65), P (156) (0) (0) (52)),
+    (P (156) (0) (0) (52), P (169) (0) (0) (39)),
+    (P (169) (0) (0) (39), P (130) (0) (0) (26))] := by decide
+theorem edges_t4 : edgesOf t4.verts = [
+    (P (130) (0) (0) (-26), P (91) (0) (0) (-39)),
+    (P (91) (0) (0) (-39), P (104) (0) (0) (-52)),
+    (P (104) (0) (0) (-52), P (156) (0) (0) (-52)),
+    (P (156) (0) (0) (-52), P (169) (0) (0) (-39)),
+    (P (169) (0) (0) (-39), P (208) (0) (0) (-52)),
+    (P (208) (0) (0) (-52), P (247) (0) (0) (-39)),
+    (P (247) (0) (0) (-39), P (234) (0) (0) (-26)),
+    (P (234) (0) (0) (-26), P (208) (0) (0) (-26)),
+    (P (208) (0) (0) (-26), P (208) (0) (0) (0)),
+    (P (208) (0) (0) (0), P (169) (0) (0) (13)),
+    (P (169) (0) (0) (13), P (156) (0) (0) (0)),
+    (P (156) (0) (0) (0), P (130) (0) (0) (0)),
+    (P (130) (0) (0) (0), P (130) (0) (0) (-26))] := by decide
+theorem edges_t5 : edgesOf t5.verts = [
+    (P (52) (0) (0) (0), P (13) (0) (0) (13)),
+    (P (13) (0) (0) (13), P (0) (0) (0) (0)),
+    (P (0) (0) (0) (0), P (26) (0) (0) (-26)),
+    (P (26) (0) (0) (-26), P (52) (0) (0) (-26)),
+    (P (52) (0) (0) (-26), P (52) (0) (0) (-52)),
+    (P (52) (0) (0) (-52), P (91) (0) (0) (-65)),
+    (P (91) (0) (0) (-65), P (104) (0) (0) (-52)),
+    (P (104) (0) (0) (-52), P (91) (0) (0) (-39)),
+    (P (91) (0) (0) (-39), P (130) (0) (0) (-26)),
+    (P (130) (0) (0) (-26), P (130) (0) (0) (0)),
+    (P (130) (0) (0) (0), P (104) (0) (0) (0)),
+    (P (104) (0) (0) (0), P (91) (0) (0) (13)),
+    (P (91) (0) (0) (13), P (52) (0) (0) (0))] := by decide
+theorem edges_t6 : edgesOf t6.verts = [
+    (P (130) (0) (0) (-130), P (91) (0) (0) (-117)),
+    (P (91) (0) (0) (-117), P (78) (0) (0) (-130)),
+    (P (78) (0) (0) (-130), P (104) (0) (0) (-156)),
+    (P (104) (0) (0) (-156), P (130) (0) (0) (-156)),
+    (P (130) (0) (0) (-156), P (130) (0) (0) (-182)),
+    (P (130) (0) (0) (-182), P (169) (0) (0) (-195)),
+    (P (169) (0) (0) (-195), P (182) (0) (0) (-182)),
+    (P (182) (0) (0) (-182), P (169) (0) (0) (-169)),
+    (P (169) (0) (0) (-169), P (208) (0) (0) (-156)),
+    (P (208) (0) (0) (-156), P (208) (0) (0) (-130)),
+    (P (208) (0) (0) (-130), P (182) (0) (0) (-130)),
+    (P (182) (0) (0) (-130), P (169) (0) (0) (-117)),
+    (P (169) (0) (0) (-117), P (130) (0) (0) (-130))] := by decide
+theorem edges_t7 : edgesOf t7.verts = [
+    (P (208) (0) (0) (-52), P (169) (0) (0) (-39)),
+    (P (169) (0) (0) (-39), P (156) (0) (0) (-52)),
+    (P (156) (0) (0) (-52), P (182) (0) (0) (-78)),
+    (P (182) (0) (0) (-78), P (208) (0) (0) (-78)),
+    (P (208) (0) (0) (-78), P (208) (0) (0) (-104)),
+    (P (208) (0) (0) (-104), P (247) (0) (0) (-117)),
+    (P (247) (0) (0) (-117), P (260) (0) (0) (-104)),
+    (P (260) (0) (0) (-104), P (247) (0) (0) (-91)),
+    (P (247) (0) (0) (-91), P (286) (0) (0) (-78)),
+    (P (286) (0) (0) (-78), P (286) (0) (0) (-52)),
+    (P (286) (0) (0) (-52), P (260) (0) (0) (-52)),
+    (P (260) (0) (0) (-52), P (247) (0) (0) (-39)),
+    (P (247) (0) (0) (-39), P (208) (0) (0) (-52))] := by decide
+theorem edges_t8 : edgesOf t8.verts = [
+    (P (130) (0) (0) (-78), P (169) (0) (0) (-65)),
+    (P (169) (0) (0) (-65), P (156) (0) (0) (-52)),
+    (P (156) (0) (0) (-52), P (104) (0) (0) (-52)),
+    (P (104) (0) (0) (-52), P (91) (0) (0) (-65)),
+    (P (91) (0) (0) (-65), P (52) (0) (0) (-52)),
+    (P (52) (0) (0) (-52), P (13) (0) (0) (-65)),
+    (P (13) (0) (0) (-65), P (26) (0) (0) (-78)),
+    (P (26) (0) (0) (-78), P (52) (0) (0) (-78)),
+    (P (52) (0) (0) (-78), P (52) (0) (0) (-104)),
+    (P (52) (0) (0) (-104), P (91) (0) (0) (-117)),
+    (P (91) (0) (0) (-117), P (104) (0) (0) (-104)),
+    (P (104) (0) (0) (-104), P (130) (0) (0) (-104)),
+    (P (130) (0) (0) (-104), P (130) (0) (0) (-78))] := by decide
+theorem edges_t9 : edgesOf t9.verts = [
+    (P (208) (0) (0) (-104), P (247) (0) (0) (-117)),
+    (P (247) (0) (0) (-117), P (234) (0) (0) (-130)),
+    (P (234) (0) (0) (-130), P (182) (0) (0) (-130)),
+    (P (182) (0) (0) (-130), P (169) (0) (0) (-117)),
+    (P (169) (0) (0) (-117), P (130) (0) (0) (-130)),
+    (P (130) (0) (0) (-130), P (91) (0) (0) (-117)),
+    (P (91) (0) (0) (-117), P (104) (0) (0) (-104)),
+    (P (104) (0) (0) (-104), P (130) (0) (0) (-104)),
+    (P (130) (0) (0) (-104), P (130) (0) (0) (-78)),
+    (P (130) (0) (0) (-78), P (169) (0) (0) (-65)),
+    (P (169) (0) (0) (-65), P (182) (0) (0) (-78)),
+    (P (182) (0) (0) (-78), P (208) (0) (0) (-78)),
+    (P (208) (0) (0) (-78), P (208) (0) (0) (-104))] := by decide
+theorem edges_t10 : edgesOf t10.verts = [
+    (P (286) (0) (0) (-130), P (286) (0) (0) (-156)),
+    (P (286) (0) (0) (-156), P (312) (0) (0) (-156)),
+    (P (312) (0) (0) (-156), P (338) (0) (0) (-130)),
+    (P (338) (0) (0) (-130), P (325) (0) (0) (-117)),
+    (P (325) (0) (0) (-117), P (364) (0) (0) (-104)),
+    (P (364) (0) (0) (-104), P (364) (0) (0) (-78)),
+    (P (364) (0) (0) (-78), P (338) (0) (0) (-78)),
+    (P (338) (0) (0) (-78), P (325) (0) (0) (-91)),
+    (P (325) (0) (0) (-91), P (286) (0) (0) (-78)),
+    (P (286) (0) (0) (-78), P (247) (0) (0) (-91)),
+    (P (247) (0) (0) (-91), P (260) (0) (0) (-104)),
+    (P (260) (0) (0) (-104), P (247) (0) (0) (-117)),
+    (P (247) (0) (0) (-117), P (286) (0) (0) (-130))] := by decide
+theorem edges_t11 : edgesOf t11.verts = [
+    (P (208) (0) (0) (-156), P (169) (0) (0) (-169)),
+    (P (169) (0) (0) (-169), P (182) (0) (0) (-182)),
+    (P (182) (0) (0) (-182), P (234) (0) (0) (-182)),
+    (P (234) (0) (0) (-182), P (247) (0) (0) (-169)),
+    (P (247) (0) (0) (-169), P (286) (0) (0) (-182)),
+    (P (286) (0) (0) (-182), P (325) (0) (0) (-169)),
+    (P (325) (0) (0) (-169), P (312) (0) (0) (-156)),
+    (P (312) (0) (0) (-156), P (286) (0) (0) (-156)),
+    (P (286) (0) (0) (-156), P (286) (0) (0) (-130)),
+    (P (286) (0) (0) (-130), P (247) (0) (0) (-117)),
+    (P (247) (0) (0) (-117), P (234) (0) (0) (-130)),
+    (P (234) (0) (0) (-130), P (208) (0) (0) (-130)),
+    (P (208) (0) (0) (-130), P (208) (0) (0) (-156))] := by decide
+theorem edges_t12 : edgesOf t12.verts = [
+    (P (442) (0) (0) (-182), P (403) (0) (0) (-195)),
+    (P (403) (0) (0) (-195), P (416) (0) (0) (-208)),
+    (P (416) (0) (0) (-208), P (468) (0) (0) (-208)),
+    (P (468) (0) (0) (-208), P (481) (0) (0) (-195)),
+    (P (481) (0) (0) (-195), P (520) (0) (0) (-208)),
+    (P (520) (0) (0) (-208), P (559) (0) (0) (-195)),
+    (P (559) (0) (0) (-195), P (546) (0) (0) (-182)),
+    (P (546) (0) (0) (-182), P (520) (0) (0) (-182)),
+    (P (520) (0) (0) (-182), P (520) (0) (0) (-156)),
+    (P (520) (0) (0) (-156), P (481) (0) (0) (-143)),
+    (P (481) (0) (0) (-143), P (468) (0) (0) (-156)),
+    (P (468) (0) (0) (-156), P (442) (0) (0) (-156)),
+    (P (442) (0) (0) (-156), P (442) (0) (0) (-182))] := by decide
+theorem edges_t13 : edgesOf t13.verts = [
+    (P (364) (0) (0) (-104), P (325) (0) (0) (-117)),
+    (P (325) (0) (0) (-117), P (338) (0) (0) (-130)),
+    (P (338) (0) (0) (-130), P (390) (0) (0) (-130)),
+    (P (390) (0) (0) (-130), P (403) (0) (0) (-117)),
+    (P (403) (0) (0) (-117), P (442) (0) (0) (-130)),
+    (P (442) (0) (0) (-130), P (481) (0) (0) (-117)),
+    (P (481) (0) (0) (-117), P (468) (0) (0) (-104)),
+    (P (468) (0) (0) (-104), P (442) (0) (0) (-104)),
+    (P (442) (0) (0) (-104), P (442) (0) (0) (-78)),
+    (P (442) (0) (0) (-78), P (403) (0) (0) (-65)),
+    (P (403) (0) (0) (-65), P (390) (0) (0) (-78)),
+    (P (390) (0) (0) (-78), P (364) (0) (0) (-78)),
+    (P (364) (0) (0) (-78), P (364) (0) (0) (-104))] := by decide
+theorem edges_t14 : edgesOf t14.verts = [
+    (P (364) (0) (0) (-156), P (364) (0) (0) (-130)),
+    (P (364) (0) (0) (-130), P (338) (0) (0) (-130)),
+    (P (338) (0) (0) (-130), P (312) (0) (0) (-156)),
+    (P (312) (0) (0) (-156), P (325) (0) (0) (-169)),
+    (P (325) (0) (0) (-169), P (286) (0) (0) (-182)),
+    (P (286) (0) (0) (-182), P (286) (0) (0) (-208)),
+    (P (286) (0) (0) (-208), P (312) (0) (0) (-208)),
+    (P (312) (0) (0) (-208), P (325) (0) (0) (-195)),
+    (P (325) (0) (0) (-195), P (364) (0) (0) (-208)),
+    (P (364) (0) (0) (-208), P (403) (0) (0) (-195)),
+    (P (403) (0) (0) (-195), P (390) (0) (0) (-182)),
+    (P (390) (0) (0) (-182), P (403) (0) (0) (-169)),
+    (P (403) (0) (0) (-169), P (364) (0) (0) (-156))] := by decide
+theorem edges_t15 : edgesOf t15.verts = [
+    (P (442) (0) (0) (-130), P (481) (0) (0) (-117)),
+    (P (481) (0) (0) (-117), P (494) (0) (0) (-130)),
+    (P (494) (0) (0) (-130), P (468) (0) (0) (-156)),
+    (P (468) (0) (0) (-156), P (442) (0) (0) (-156)),
+    (P (442) (0) (0) (-156), P (442) (0) (0) (-182)),
+    (P (442) (0) (0) (-182), P (403) (0) (0) (-195)),
+    (P (403) (0) (0) (-195), P (390) (0) (0) (-182)),
+    (P (390) (0) (0) (-182), P (403) (0) (0) (-169)),
+    (P (403) (0) (0) (-169), P (364) (0) (0) (-156)),
+    (P (364) (0) (0) (-156), P (364) (0) (0) (-130)),
+    (P (364) (0) (0) (-130), P (390) (0) (0) (-130)),
+    (P (390) (0) (0) (-130), P (403) (0) (0) (-117)),
+    (P (403) (0) (0) (-117), P (442) (0) (0) (-130))] := by decide
+theorem edges_t16 : edgesOf t16.verts = [
+    (P (442) (0) (0) (-234), P (403) (0) (0) (-247)),
+    (P (403) (0) (0) (-247), P (416) (0) (0) (-260)),
+    (P (416) (0) (0) (-260), P (468) (0) (0) (-260)),
+    (P (468) (0) (0) (-260), P (481) (0) (0) (-247)),
+    (P (481) (0) (0) (-247), P (520) (0) (0) (-260)),
+    (P (520) (0) (0) (-260), P (559) (0) (0) (-247)),
+    (P (559) (0) (0) (-247), P (546) (0) (0) (-234)),
+    (P (546) (0) (0) (-234), P (520) (0) (0) (-234)),
+    (P (520) (0) (0) (-234), P (520) (0) (0) (-208)),
+    (P (520) (0) (0) (-208), P (481) (0) (0) (-195)),
+    (P (481) (0) (0) (-195), P (468) (0) (0) (-208)),
+    (P (468) (0) (0) (-208), P (442) (0) (0) (-208)),
+    (P (442) (0) (0) (-208), P (442) (0) (0) (-234))] := by decide
+theorem edges_t17 : edgesOf t17.verts = [
+    (P (364) (0) (0) (-208), P (325) (0) (0) (-195)),
+    (P (325) (0) (0) (-195), P (312) (0) (0) (-208)),
+    (P (312) (0) (0) (-208), P (338) (0) (0) (-234)),
+    (P (338) (0) (0) (-234), P (364) (0) (0) (-234)),
+    (P (364) (0) (0) (-234), P (364) (0) (0) (-260)),
+    (P (364) (0) (0) (-260), P (403) (0) (0) (-273)),
+    (P (403) (0) (0) (-273), P (416) (0) (0) (-260)),
+    (P (416) (0) (0) (-260), P (403) (0) (0) (-247)),
+    (P (403) (0) (0) (-247), P (442) (0) (0) (-234)),
+    (P (442) (0) (0) (-234), P (442) (0) (0) (-208)),
+    (P (442) (0) (0) (-208), P (416) (0) (0) (-208)),
+    (P (416) (0) (0) (-208), P (403) (0) (0) (-195)),
+    (P (403) (0) (0) (-195), P (364) (0) (0) (-208))] := by decide
+theorem edges_t18 : edgesOf t18.verts = [
+    (P (-26) (0) (0) (78), P (-26) (0) (0) (104)),
+    (P (-26) (0) (0) (104), P (-52) (0) (0) (104)),
+    (P (-52) (0) (0) (104), P (-78) (0) (0) (78)),
+    (P (-78) (0) (0) (78), P (-65) (0) (0) (65)),
+    (P (-65) (0) (0) (65), P (-104) (0) (0) (52)),
+    (P (-104) (0) (0) (52), P (-104) (0) (0) (26)),
+    (P (-104) (0) (0) (26), P (-78) (0) (0) (26)),
+    (P (-78) (0) (0) (26), P (-65) (0) (0) (39)),
+    (P (-65) (0) (0) (39), P (-26) (0) (0) (26)),
+    (P (-26) (0) (0) (26), P (13) (0) (0) (39)),
+    (P (13) (0) (0) (39), P (0) (0) (0) (52)),
+    (P (0) (0) (0) (52), P (13) (0) (0) (65)),
+    (P (13) (0) (0) (65), P (-26) (0) (0) (78))] := by decide
+theorem edges_t19 : edgesOf t19.verts = [
+    (P (52) (0) (0) (104), P (91) (0) (0) (117)),
+    (P (91) (0) (0) (117), P (78) (0) (0) (130)),
+    (P (78) (0) (0) (130), P (26) (0) (0) (130)),
+    (P (26) (0) (0) (130), P (13) (0) (0) (117)),
+    (P (13) (0) (0) (117), P (-26) (0) (0) (130)),
+    (P (-26) (0) (0) (130), P (-65) (0) (0) (117)),
+    (P (-65) (0) (0) (117), P (-52) (0) (0) (104)),
+    (P (-52) (0) (0) (104), P (-26) (0) (0) (104)),
+    (P (-26) (0) (0) (104), P (-26) (0) (0) (78)),
+    (P (-26) (0) (0) (78), P (13) (0) (0) (65)),
+    (P (13) (0) (0) (65), P (26) (0) (0) (78)),
+    (P (26) (0) (0) (78), P (52) (0) (0) (78)),
+    (P (52) (0) (0) (78), P (52) (0) (0) (104))] := by decide
+theorem edges_t20 : edgesOf t20.verts = [
+    (P (52) (0) (0) (-156), P (13) (0) (0) (-143)),
+    (P (13) (0) (0) (-143), P (0) (0) (0) (-156)),
+    (P (0) (0) (0) (-156), P (26) (0) (0) (-182)),
+    (P (26) (0) (0) (-182), P (52) (0) (0) (-182)),
+    (P (52) (0) (0) (-182), P (52) (0) (0) (-208)),
+    (P (52) (0) (0) (-208), P (91) (0) (0) (-221)),
+    (P (91) (0) (0) (-221), P (104) (0) (0) (-208)),
+    (P (104) (0) (0) (-208), P (91) (0) (0) (-195)),
+    (P (91) (0) (0) (-195), P (130) (0) (0) (-182)),
+    (P (130) (0) (0) (-182), P (130) (0) (0) (-156)),
+    (P (130) (0) (0) (-156), P (104) (0) (0) (-156)),
+    (P (104) (0) (0) (-156), P (91) (0) (0) (-143)),
+    (P (91) (0) (0) (-143), P (52) (0) (0) (-156))] := by decide
+theorem edges_t21 : edgesOf t21.verts = [
+    (P (52) (0) (0) (-104), P (52) (0) (0) (-78)),
+    (P (52) (0) (0) (-78), P (26) (0) (0) (-78)),
+    (P (26) (0) (0) (-78), P (0) (0) (0) (-104)),
+    (P (0) (0) (0) (-104), P (13) (0) (0) (-117)),
+    (P (13) (0) (0) (-117), P (-26) (0) (0) (-130)),
+    (P (-26) (0) (0) (-130), P (-26) (0) (0) (-156)),
+    (P (-26) (0) (0) (-156), P (0) (0) (0) (-156)),
+    (P (0) (0) (0) (-156), P (13) (0) (0) (-143)),
+    (P (13) (0) (0) (-143), P (52) (0) (0) (-156)),
+    (P (52) (0) (0) (-156), P (91) (0) (0) (-143)),
+    (P (91) (0) (0) (-143), P (78) (0) (0) (-130)),
+    (P (78) (0) (0) (-130), P (91) (0) (0) (-117)),
+    (P (91) (0) (0) (-117), P (52) (0) (0) (-104))] := by decide
+theorem edges_t22 : edgesOf t22.verts = [
+    (P (364) (0) (0) (-52), P (325) (0) (0) (-65)),
+    (P (325) (0) (0) (-65), P (338) (0) (0) (-78)),
+    (P (338) (0) (0) (-78), P (390) (0) (0) (-78)),
+    (P (390) (0) (0) (-78), P (403) (0) (0) (-65)),
+    (P (403) (0) (0) (-65), P (442) (0) (0) (-78)),
+    (P (442) (0) (0) (-78), P (481) (0) (0) (-65)),
+    (P (481) (0) (0) (-65), P (468) (0) (0) (-52)),
+    (P (468) (0) (0) (-52), P (442) (0) (0) (-52)),
+    (P (442) (0) (0) (-52), P (442) (0) (0) (-26)),
+    (P (442) (0) (0) (-26), P (403) (0) (0) (-13)),
+    (P (403) (0) (0) (-13), P (390) (0) (0) (-26)),
+    (P (390) (0) (0) (-26), P (364) (0) (0) (-26)),
+    (P (364) (0) (0) (-26), P (364) (0) (0) (-52))] := by decide
+theorem edges_t23 : edgesOf t23.verts = [
+    (P (286) (0) (0) (-26), P (247) (0) (0) (-13)),
+    (P (247) (0) (0) (-13), P (234) (0) (0) (-26)),
+    (P (234) (0) (0) (-26), P (260) (0) (0) (-52)),
+    (P (260) (0) (0) (-52), P (286) (0) (0) (-52)),
+    (P (286) (0) (0) (-52), P (286) (0) (0) (-78)),
+    (P (286) (0) (0) (-78), P (325) (0) (0) (-91)),
+    (P (325) (0) (0) (-91), P (338) (0) (0) (-78)),
+    (P (338) (0) (0) (-78), P (325) (0) (0) (-65)),
+    (P (325) (0) (0) (-65), P (364) (0) (0) (-52)),
+    (P (364) (0) (0) (-52), P (364) (0) (0) (-26)),
+    (P (364) (0) (0) (-26), P (338) (0) (0) (-26)),
+    (P (338) (0) (0) (-26), P (325) (0) (0) (-13)),
+    (P (325) (0) (0) (-13), P (286) (0) (0) (-26))] := by decide
+theorem edges_t24 : edgesOf t24.verts = [
+    (P (286) (0) (0) (26), P (286) (0) (0) (52)),
+    (P (286) (0) (0) (52), P (260) (0) (0) (52)),
+    (P (260) (0) (0) (52), P (234) (0) (0) (26)),
+    (P (234) (0) (0) (26), P (247) (0) (0) (13)),
+    (P (247) (0) (0) (13), P (208) (0) (0) (0)),
+    (P (208) (0) (0) (0), P (208) (0) (0) (-26)),
+    (P (208) (0) (0) (-26), P (234) (0) (0) (-26)),
+    (P (234) (0) (0) (-26), P (247) (0) (0) (-13)),
+    (P (247) (0) (0) (-13), P (286) (0) (0) (-26)),
+    (P (286) (0) (0) (-26), P (325) (0) (0) (-13)),
+    (P (325) (0) (0) (-13), P (312) (0) (0) (0)),
+    (P (312) (0) (0) (0), P (325) (0) (0) (13)),
+    (P (325) (0) (0) (13), P (286) (0) (0) (26))] := by decide
+theorem edges_t25 : edgesOf t25.verts = [
+    (P (442) (0) (0) (26), P (442) (0) (0) (52)),
+    (P (442) (0) (0) (52), P (416) (0) (0) (52)),
+    (P (416) (0) (0) (52), P (390) (0) (0) (26)),
+    (P (390) (0) (0) (26), P (403) (0) (0) (13)),
+    (P (403) (0) (0) (13), P (364) (0) (0) (0)),
+    (P (364) (0) (0) (0), P (364) (0) (0) (-26)),
+    (P (364) (0) (0) (-26), P (390) (0) (0) (-26)),
+    (P (390) (0) (0) (-26), P (403) (0) (0) (-13)),
+    (P (403) (0) (0) (-13), P (442) (0) (0) (-26)),
+    (P (442) (0) (0) (-26), P (481) (0) (0) (-13)),
+    (P (481) (0) (0) (-13), P (468) (0) (0) (0)),
+    (P (468) (0) (0) (0), P (481) (0) (0) (13)),
+    (P (481) (0) (0) (13), P (442) (0) (0) (26))] := by decide
+theorem edges_t26 : edgesOf t26.verts = [
+    (P (364) (0) (0) (52), P (403) (0) (0) (39)),
+    (P (403) (0) (0) (39), P (416) (0) (0) (52)),
+    (P (416) (0) (0) (52), P (390) (0) (0) (78)),
+    (P (390) (0) (0) (78), P (364) (0) (0) (78)),
+    (P (364) (0) (0) (78), P (364) (0) (0) (104)),
+    (P (364) (0) (0) (104), P (325) (0) (0) (117)),
+    (P (325) (0) (0) (117), P (312) (0) (0) (104)),
+    (P (312) (0) (0) (104), P (325) (0) (0) (91)),
+    (P (325) (0) (0) (91), P (286) (0) (0) (78)),
+    (P (286) (0) (0) (78), P (286) (0) (0) (52)),
+    (P (286) (0) (0) (52), P (312) (0) (0) (52)),
+    (P (312) (0) (0) (52), P (325) (0) (0) (39)),
+    (P (325) (0) (0) (39), P (364) (0) (0) (52))] := by decide
+theorem edges_t27 : edgesOf t27.verts = [
+    (P (364) (0) (0) (0), P (364) (0) (0) (-26)),
+    (P (364) (0) (0) (-26), P (338) (0) (0) (-26)),
+    (P (338) (0) (0) (-26), P (312) (0) (0) (0)),
+    (P (312) (0) (0) (0), P (325) (0) (0) (13)),
+    (P (325) (0) (0) (13), P (286) (0) (0) (26)),
+    (P (286) (0) (0) (26), P (286) (0) (0) (52)),
+    (P (286) (0) (0) (52), P (312) (0) (0) (52)),
+    (P (312) (0) (0) (52), P (325) (0) (0) (39)),
+    (P (325) (0) (0) (39), P (364) (0) (0) (52)),
+    (P (364) (0) (0) (52), P (403) (0) (0) (39)),
+    (P (403) (0) (0) (39), P (390) (0) (0) (26)),
+    (P (390) (0) (0) (26), P (403) (0) (0) (13)),
+    (P (403) (0) (0) (13), P (364) (0) (0) (0))] := by decide
+theorem edges_t28 : edgesOf t28.verts = [
+    (P (442) (0) (0) (78), P (403) (0) (0) (91)),
+    (P (403) (0) (0) (91), P (390) (0) (0) (78)),
+    (P (390) (0) (0) (78), P (416) (0) (0) (52)),
+    (P (416) (0) (0) (52), P (442) (0) (0) (52)),
+    (P (442) (0) (0) (52), P (442) (0) (0) (26)),
+    (P (442) (0) (0) (26), P (481) (0) (0) (13)),
+    (P (481) (0) (0) (13), P (494) (0) (0) (26)),
+    (P (494) (0) (0) (26), P (481) (0) (0) (39)),
+    (P (481) (0) (0) (39), P (520) (0) (0) (52)),
+    (P (520) (0) (0) (52), P (520) (0) (0) (78)),
+    (P (520) (0) (0) (78), P (494) (0) (0) (78)),
+    (P (494) (0) (0) (78), P (481) (0) (0) (91)),
+    (P (481) (0) (0) (91), P (442) (0) (0) (78))] := by decide
+theorem edges_t29 : edgesOf t29.verts = [
+    (P (442) (0) (0) (130), P (442) (0) (0) (156)),
+    (P (442) (0) (0) (156), P (416) (0) (0) (156)),
+    (P (416) (0) (0) (156), P (390) (0) (0) (130)),
+    (P (390) (0) (0) (130), P (403) (0) (0) (117)),
+    (P (403) (0) (0) (117), P (364) (0) (0) (104)),
+    (P (364) (0) (0) (104), P (364) (0) (0) (78)),
+    (P (364) (0) (0) (78), P (390) (0) (0) (78)),
+    (P (390) (0) (0) (78), P (403) (0) (0) (91)),
+    (P (403) (0) (0) (91), P (442) (0) (0) (78)),
+    (P (442) (0) (0) (78), P (481) (0) (0) (91)),
+    (P (481) (0) (0) (91), P (468) (0) (0) (104)),
+    (P (468) (0) (0) (104), P (481) (0) (0) (117)),
+    (P (481) (0) (0) (117), P (442) (0) (0) (130))] := by decide
+theorem edges_t30 : edgesOf t30.verts = [
+    (P (520) (0) (0) (156), P (559) (0) (0) (169)),
+    (P (559) (0) (0) (169), P (546) (0) (0) (182)),
+    (P (546) (0) (0) (182), P (494) (0) (0) (182)),
+    (P (494) (0) (0) (182), P (481) (0) (0) (169)),
+    (P (481) (0) (0) (169), P (442) (0) (0) (182)),
+    (P (442) (0) (0) (182), P (403) (0) (0) (169)),
+    (P (403) (0) (0) (169), P (416) (0) (0) (156)),
+    (P (416) (0) (0) (156), P (442) (0) (0) (156)),
+    (P (442) (0) (0) (156), P (442) (0) (0) (130)),
+    (P (442) (0) (0) (130), P (481) (0) (0) (117)),
+    (P (481) (0) (0) (117), P (494) (0) (0) (130)),
+    (P (494) (0) (0) (130), P (520) (0) (0) (130)),
+    (P (520) (0) (0) (130), P (520) (0) (0) (156))] := by decide
+theorem edges_t31 : edgesOf t31.verts = [
+    (P (598) (0) (0) (78), P (637) (0) (0) (91)),
+    (P (637) (0) (0) (91), P (624) (0) (0) (104)),
+    (P (624) (0) (0) (104), P (572) (0) (0) (104)),
+    (P (572) (0) (0) (104), P (559) (0) (0) (91)),
+    (P (559) (0) (0) (91), P (520) (0) (0) (104)),
+    (P (520) (0) (0) (104), P (481) (0) (0) (91)),
+    (P (481) (0) (0) (91), P (494) (0) (0) (78)),
+    (P (494) (0) (0) (78), P (520) (0) (0) (78)),
+    (P (520) (0) (0) (78), P (520) (0) (0) (52)),
+    (P (520) (0) (0) (52), P (559) (0) (0) (39)),
+    (P (559) (0) (0) (39), P (572) (0) (0) (52)),
+    (P (572) (0) (0) (52), P (598) (0) (0) (52)),
+    (P (598) (0) (0) (52), P (598) (0) (0) (78))] := by decide
+theorem edges_t32 : edgesOf t32.verts = [
+    (P (598) (0) (0) (130), P (598) (0) (0) (104)),
+    (P (598) (0) (0) (104), P (624) (0) (0) (104)),
+    (P (624) (0) (0) (104), P (650) (0) (0) (130)),
+    (P (650) (0) (0) (130), P (637) (0) (0) (143)),
+    (P (637) (0) (0) (143), P (676) (0) (0) (156)),
+    (P (676) (0) (0) (156), P (676) (0) (0) (182)),
+    (P (676) (0) (0) (182), P (650) (0) (0) (182)),
+    (P (650) (0) (0) (182), P (637) (0) (0) (169)),
+    (P (637) (0) (0) (169), P (598) (0) (0) (182)),
+    (P (598) (0) (0) (182), P (559) (0) (0) (169)),
+    (P (559) (0) (0) (169), P (572) (0) (0) (156)),
+    (P (572) (0) (0) (156), P (559) (0) (0) (143)),
+    (P (559) (0) (0) (143), P (598) (0) (0) (130))] := by decide
+theorem edges_t33 : edgesOf t33.verts = [
+    (P (520) (0) (0) (104), P (481) (0) (0) (91)),
+    (P (481) (0) (0) (91), P (468) (0) (0) (104)),
+    (P (468) (0) (0) (104), P (494) (0) (0) (130)),
+    (P (494) (0) (0) (130), P (520) (0) (0) (130)),
+    (P (520) (0) (0) (130), P (520) (0) (0) (156)),
+    (P (520) (0) (0) (156), P (559) (0) (0) (169)),
+    (P (559) (0) (0) (169), P (572) (0) (0) (156)),
+    (P (572) (0) (0) (156), P (559) (0) (0) (143)),
+    (P (559) (0) (0) (143), P (598) (0) (0) (130)),
+    (P (598) (0) (0) (130), P (598) (0) (0) (104)),
+    (P (598) (0) (0) (104), P (572) (0) (0) (104)),
+    (P (572) (0) (0) (104), P (559) (0) (0) (91)),
+    (P (559) (0) (0) (91), P (520) (0) (0) (104))] := by decide
+theorem edges_t34 : edgesOf t34.verts = [
+    (P (520) (0) (0) (208), P (559) (0) (0) (221)),
+    (P (559) (0) (0) (221), P (546) (0) (0) (234)),
+    (P (546) (0) (0) (234), P (494) (0) (0) (234)),
+    (P (494) (0) (0) (234), P (481) (0) (0) (221)),
+    (P (481) (0) (0) (221), P (442) (0) (0) (234)),
+    (P (442) (0) (0) (234), P (403) (0) (0) (221)),
+    (P (403) (0) (0) (221), P (416) (0) (0) (208)),
+    (P (416) (0) (0) (208), P (442) (0) (0) (208)),
+    (P (442) (0) (0) (208), P (442) (0) (0) (182)),
+    (P (442) (0) (0) (182), P (481) (0) (0) (169)),
+    (P (481) (0) (0) (169), P (494) (0) (0) (182)),
+    (P (494) (0) (0) (182), P (520) (0) (0) (182)),
+    (P (520) (0) (0) (182), P (520) (0) (0) (208))] := by decide
+theorem edges_t35 : edgesOf t35.verts = [
+    (P (598) (0) (0) (182), P (637) (0) (0) (169)),
+    (P (637) (0) (0) (169), P (650) (0) (0) (182)),
+    (P (650) (0) (0) (182), P (624) (0) (0) (208)),
+    (P (624) (0) (0) (208), P (598) (0) (0) (208)),
+    (P (598) (0) (0) (208), P (598) (0) (0) (234)),
+    (P (598) (0) (0) (234), P (559) (0) (0) (247)),
+    (P (559) (0) (0) (247), P (546) (0) (0) (234)),
+    (P (546) (0) (0) (234), P (559) (0) (0) (221)),
+    (P (559) (0) (0) (221), P (520) (0) (0) (208)),
+    (P (520) (0) (0) (208), P (520) (0) (0) (182)),
+    (P (520) (0) (0) (182), P (546) (0) (0) (182)),
+    (P (546) (0) (0) (182), P (559) (0) (0) (169)),
+    (P (559) (0) (0) (169), P (598) (0) (0) (182))] := by decide
+theorem edges_t36 : edgesOf t36.verts = [
+    (P (520) (0) (0) (312), P (559) (0) (0) (299)),
+    (P (559) (0) (0) (299), P (572) (0) (0) (312)),
+    (P (572) (0) (0) (312), P (546) (0) (0) (338)),
+    (P (546) (0) (0) (338), P (520) (0) (0) (338)),
+    (P (520) (0) (0) (338), P (520) (0) (0) (364)),
+    (P (520) (0) (0) (364), P (481) (0) (0) (377)),
+    (P (481) (0) (0) (377), P (468) (0) (0) (364)),
+    (P (468) (0) (0) (364), P (481) (0) (0) (351)),
+    (P (481) (0) (0) (351), P (442) (0) (0) (338)),
+    (P (442) (0) (0) (338), P (442) (0) (0) (312)),
+    (P (442) (0) (0) (312), P (468) (0) (0) (312)),
+    (P (468) (0) (0) (312), P (481) (0) (0) (299)),
+    (P (481) (0) (0) (299), P (520) (0) (0) (312))] := by decide
+theorem edges_t37 : edgesOf t37.verts = [
+    (P (442) (0) (0) (234), P (481) (0) (0) (221)),
+    (P (481) (0) (0) (221), P (494) (0) (0) (234)),
+    (P (494) (0) (0) (234), P (468) (0) (0) (260)),
+    (P (468) (0) (0) (260), P (442) (0) (0) (260)),
+    (P (442) (0) (0) (260), P (442) (0) (0) (286)),
+    (P (442) (0) (0) (286), P (403) (0) (0) (299)),
+    (P (403) (0) (0) (299), P (390) (0) (0) (286)),
+    (P (390) (0) (0) (286), P (403) (0) (0) (273)),
+    (P (403) (0) (0) (273), P (364) (0) (0) (260)),
+    (P (364) (0) (0) (260), P (364) (0) (0) (234)),
+    (P (364) (0) (0) (234), P (390) (0) (0) (234)),
+    (P (390) (0) (0) (234), P (403) (0) (0) (221)),
+    (P (403) (0) (0) (221), P (442) (0) (0) (234))] := by decide
+theorem edges_t38 : edgesOf t38.verts = [
+    (P (520) (0) (0) (260), P (481) (0) (0) (247)),
+    (P (481) (0) (0) (247), P (494) (0) (0) (234)),
+    (P (494) (0) (0) (234), P (546) (0) (0) (234)),
+    (P (546) (0) (0) (234), P (559) (0) (0) (247)),
+    (P (559) (0) (0) (247), P (598) (0) (0) (234)),
+    (P (598) (0) (0) (234), P (637) (0) (0) (247)),
+    (P (637) (0) (0) (247), P (624) (0) (0) (260)),
+    (P (624) (0) (0) (260), P (598) (0) (0) (260)),
+    (P (598) (0) (0) (260), P (598) (0) (0) (286)),
+    (P (598) (0) (0) (286), P (559) (0) (0) (299)),
+    (P (559) (0) (0) (299), P (546) (0) (0) (286)),
+    (P (546) (0) (0) (286), P (520) (0) (0) (286)),
+    (P (520) (0) (0) (286), P (520) (0) (0) (260))] := by decide
+theorem edges_t39 : edgesOf t39.verts = [
+    (P (442) (0) (0) (286), P (403) (0) (0) (299)),
+    (P (403) (0) (0) (299), P (416) (0) (0) (312)),
+    (P (416) (0) (0) (312), P (468) (0) (0) (312)),
+    (P (468) (0) (0) (312), P (481) (0) (0) (299)),
+    (P (481) (0) (0) (299), P (520) (0) (0) (312)),
+    (P (520) (0) (0) (312), P (559) (0) (0) (299)),
+    (P (559) (0) (0) (299), P (546) (0) (0) (286)),
+    (P (546) (0) (0) (286), P (520) (0) (0) (286)),
+    (P (520) (0) (0) (286), P (520) (0) (0) (260)),
+    (P (520) (0) (0) (260), P (481) (0) (0) (247)),
+    (P (481) (0) (0) (247), P (468) (0) (0) (260)),
+    (P (468) (0) (0) (260), P (442) (0) (0) (260)),
+    (P (442) (0) (0) (260), P (442) (0) (0) (286))] := by decide
+theorem edges_t40 : edgesOf t40.verts = [
+    (P (364) (0) (0) (312), P (364) (0) (0) (338)),
+    (P (364) (0) (0) (338), P (338) (0) (0) (338)),
+    (P (338) (0) (0) (338), P (312) (0) (0) (312)),
+    (P (312) (0) (0) (312), P (325) (0) (0) (299)),
+    (P (325) (0) (0) (299), P (286) (0) (0) (286)),
+    (P (286) (0) (0) (286), P (286) (0) (0) (260)),
+    (P (286) (0) (0) (260), P (312) (0) (0) (260)),
+    (P (312) (0) (0) (260), P (325) (0) (0) (273)),
+    (P (325) (0) (0) (273), P (364) (0) (0) (260)),
+    (P (364) (0) (0) (260), P (403) (0) (0) (273)),
+    (P (403) (0) (0) (273), P (390) (0) (0) (286)),
+    (P (390) (0) (0) (286), P (403) (0) (0) (299)),
+    (P (403) (0) (0) (299), P (364) (0) (0) (312))] := by decide
+theorem edges_t41 : edgesOf t41.verts = [
+    (P (442) (0) (0) (338), P (481) (0) (0) (351)),
+    (P (481) (0) (0) (351), P (468) (0) (0) (364)),
+    (P (468) (0) (0) (364), P (416) (0) (0) (364)),
+    (P (416) (0) (0) (364), P (403) (0) (0) (351)),
+    (P (403) (0) (0) (351), P (364) (0) (0) (364)),
+    (P (364) (0) (0) (364), P (325) (0) (0) (351)),
+    (P (325) (0) (0) (351), P (338) (0) (0) (338)),
+    (P (338) (0) (0) (338), P (364) (0) (0) (338)),
+    (P (364) (0) (0) (338), P (364) (0) (0) (312)),
+    (P (364) (0) (0) (312), P (403) (0) (0) (299)),
+    (P (403) (0) (0) (299), P (416) (0) (0) (312)),
+    (P (416) (0) (0) (312), P (442) (0) (0) (312)),
+    (P (442) (0) (0) (312), P (442) (0) (0) (338))] := by decide
+theorem edges_t42 : edgesOf t42.verts = [
+    (P (364) (0) (0) (208), P (403) (0) (0) (195)),
+    (P (403) (0) (0) (195), P (416) (0) (0) (208)),
+    (P (416) (0) (0) (208), P (390) (0) (0) (234)),
+    (P (390) (0) (0) (234), P (364) (0) (0) (234)),
+    (P (364) (0) (0) (234), P (364) (0) (0) (260)),
+    (P (364) (0) (0) (260), P (325) (0) (0) (273)),
+    (P (325) (0) (0) (273), P (312) (0) (0) (260)),
+    (P (312) (0) (0) (260), P (325) (0) (0) (247)),
+    (P (325) (0) (0) (247), P (286) (0) (0) (234)),
+    (P (286) (0) (0) (234), P (286) (0) (0) (208)),
+    (P (286) (0) (0) (208), P (312) (0) (0) (208)),
+    (P (312) (0) (0) (208), P (325) (0) (0) (195)),
+    (P (325) (0) (0) (195), P (364) (0) (0) (208))] := by decide
+theorem edges_t43 : edgesOf t43.verts = [
+    (P (364) (0) (0) (156), P (364) (0) (0) (130)),
+    (P (364) (0) (0) (130), P (390) (0) (0) (130)),
+    (P (390) (0) (0) (130), P (416) (0) (0) (156)),
+    (P (416) (0) (0) (156), P (403) (0) (0) (169)),
+    (P (403) (0) (0) (169), P (442) (0) (0) (182)),
+    (P (442) (0) (0) (182), P (442) (0) (0) (208)),
+    (P (442) (0) (0) (208), P (416) (0) (0) (208)),
+    (P (416) (0) (0) (208), P (403) (0) (0) (195)),
+    (P (403) (0) (0) (195), P (364) (0) (0) (208)),
+    (P (364) (0) (0) (208), P (325) (0) (0) (195)),
+    (P (325) (0) (0) (195), P (338) (0) (0) (182)),
+    (P (338) (0) (0) (182), P (325) (0) (0) (169)),
+    (P (325) (0) (0) (169), P (364) (0) (0) (156))] := by decide
+theorem edges_t44 : edgesOf t44.verts = [
+    (P (286) (0) (0) (182), P (325) (0) (0) (169)),
+    (P (325) (0) (0) (169), P (338) (0) (0) (182)),
+    (P (338) (0) (0) (182), P (312) (0) (0) (208)),
+    (P (312) (0) (0) (208), P (286) (0) (0) (208)),
+    (P (286) (0) (0) (208), P (286) (0) (0) (234)),
+    (P (286) (0) (0) (234), P (247) (0) (0) (247)),
+    (P (247) (0) (0) (247), P (234) (0) (0) (234)),
+    (P (234) (0) (0) (234), P (247) (0) (0) (221)),
+    (P (247) (0) (0) (221), P (208) (0) (0) (208)),
+    (P (208) (0) (0) (208), P (208) (0) (0) (182)),
+    (P (208) (0) (0) (182), P (234) (0) (0) (182)),
+    (P (234) (0) (0) (182), P (247) (0) (0) (169)),
+    (P (247) (0) (0) (169), P (286) (0) (0) (182))] := by decide
+theorem edges_t45 : edgesOf t45.verts = [
+    (P (208) (0) (0) (104), P (247) (0) (0) (91)),
+    (P (247) (0) (0) (91), P (260) (0) (0) (104)),
+    (P (260) (0) (0) (104), P (234) (0) (0) (130)),
+    (P (234) (0) (0) (130), P (208) (0) (0) (130)),
+    (P (208) (0) (0) (130), P (208) (0) (0) (156)),
+    (P (208) (0) (0) (156), P (169) (0) (0) (169)),
+    (P (169) (0) (0) (169), P (156) (0) (0) (156)),
+    (P (156) (0) (0) (156), P (169) (0) (0) (143)),
+    (P (169) (0) (0) (143), P (130) (0) (0) (130)),
+    (P (130) (0) (0) (130), P (130) (0) (0) (104)),
+    (P (130) (0) (0) (104), P (156) (0) (0) (104)),
+    (P (156) (0) (0) (104), P (169) (0) (0) (91)),
+    (P (169) (0) (0) (91), P (208) (0) (0) (104))] := by decide
+theorem edges_t46 : edgesOf t46.verts = [
+    (P (286) (0) (0) (130), P (247) (0) (0) (117)),
+    (P (247) (0) (0) (117), P (260) (0) (0) (104)),
+    (P (260) (0) (0) (104), P (312) (0) (0) (104)),
+    (P (312) (0) (0) (104), P (325) (0) (0) (117)),
+    (P (325) (0) (0) (117), P (364) (0) (0) (104)),
+    (P (364) (0) (0) (104), P (403) (0) (0) (117)),
+    (P (403) (0) (0) (117), P (390) (0) (0) (130)),
+    (P (390) (0) (0) (130), P (364) (0) (0) (130)),
+    (P (364) (0) (0) (130), P (364) (0) (0) (156)),
+    (P (364) (0) (0) (156), P (325) (0) (0) (169)),
+    (P (325) (0) (0) (169), P (312) (0) (0) (156)),
+    (P (312) (0) (0) (156), P (286) (0) (0) (156)),
+    (P (286) (0) (0) (156), P (286) (0) (0) (130))] := by decide
+theorem edges_t47 : edgesOf t47.verts = [
+    (P (208) (0) (0) (156), P (169) (0) (0) (169)),
+    (P (169) (0) (0) (169), P (182) (0) (0) (182)),
+    (P (182) (0) (0) (182), P (234) (0) (0) (182)),
+    (P (234) (0) (0) (182), P (247) (0) (0) (169)),
+    (P (247) (0) (0) (169), P (286) (0) (0) (182)),
+    (P (286) (0) (0) (182), P (325) (0) (0) (169)),
+    (P (325) (0) (0) (169), P (312) (0) (0) (156)),
+    (P (312) (0) (0) (156), P (286) (0) (0) (156)),
+    (P (286) (0) (0) (156), P (286) (0) (0) (130)),
+    (P (286) (0) (0) (130), P (247) (0) (0) (117)),
+    (P (247) (0) (0) (117), P (234) (0) (0) (130)),
+    (P (234) (0) (0) (130), P (208) (0) (0) (130)),
+    (P (208) (0) (0) (130), P (208) (0) (0) (156))] := by decide
+theorem edges_t48 : edgesOf t48.verts = [
+    (P (520) (0) (0) (0), P (520) (0) (0) (26)),
+    (P (520) (0) (0) (26), P (494) (0) (0) (26)),
+    (P (494) (0) (0) (26), P (468) (0) (0) (0)),
+    (P (468) (0) (0) (0), P (481) (0) (0) (-13)),
+    (P (481) (0) (0) (-13), P (442) (0) (0) (-26)),
+    (P (442) (0) (0) (-26), P (442) (0) (0) (-52)),
+    (P (442) (0) (0) (-52), P (468) (0) (0) (-52)),
+    (P (468) (0) (0) (-52), P (481) (0) (0) (-39)),
+    (P (481) (0) (0) (-39), P (520) (0) (0) (-52)),
+    (P (520) (0) (0) (-52), P (559) (0) (0) (-39)),
+    (P (559) (0) (0) (-39), P (546) (0) (0) (-26)),
+    (P (546) (0) (0) (-26), P (559) (0) (0) (-13)),
+    (P (559) (0) (0) (-13), P (520) (0) (0) (0))] := by decide
+theorem edges_t49 : edgesOf t49.verts = [
+    (P (598) (0) (0) (26), P (637) (0) (0) (39)),
+    (P (637) (0) (0) (39), P (624) (0) (0) (52)),
+    (P (624) (0) (0) (52), P (572) (0) (0) (52)),
+    (P (572) (0) (0) (52), P (559) (0) (0) (39)),
+    (P (559) (0) (0) (39), P (520) (0) (0) (52)),
+    (P (520) (0) (0) (52), P (481) (0) (0) (39)),
+    (P (481) (0) (0) (39), P (494) (0) (0) (26)),
+    (P (494) (0) (0) (26), P (520) (0) (0) (26)),
+    (P (520) (0) (0) (26), P (520) (0) (0) (0)),
+    (P (520) (0) (0) (0), P (559) (0) (0) (-13)),
+    (P (559) (0) (0) (-13), P (572) (0) (0) (0)),
+    (P (572) (0) (0) (0), P (598) (0) (0) (0)),
+    (P (598) (0) (0) (0), P (598) (0) (0) (26))] := by decide
+theorem edges_t50 : edgesOf t50.verts = [
+    (P (676) (0) (0) (0), P (715) (0) (0) (-13)),
+    (P (715) (0) (0) (-13), P (728) (0) (0) (0)),
+    (P (728) (0) (0) (0), P (702) (0) (0) (26)),
+    (P (702) (0) (0) (26), P (676) (0) (0) (26)),
+    (P (676) (0) (0) (26), P (676) (0) (0) (52)),
+    (P (676) (0) (0) (52), P (637) (0) (0) (65)),
+    (P (637) (0) (0) (65), P (624) (0) (0) (52)),
+    (P (624) (0) (0) (52), P (637) (0) (0) (39)),
+    (P (637) (0) (0) (39), P (598) (0) (0) (26)),
+    (P (598) (0) (0) (26), P (598) (0) (0) (0)),
+    (P (598) (0) (0) (0), P (624) (0) (0) (0)),
+    (P (624) (0) (0) (0), P (637) (0) (0) (-13)),
+    (P (637) (0) (0) (-13), P (676) (0) (0) (0))] := by decide
+theorem edges_t51 : edgesOf t51.verts = [
+    (P (598) (0) (0) (-78), P (637) (0) (0) (-91)),
+    (P (637) (0) (0) (-91), P (650) (0) (0) (-78)),
+    (P (650) (0) (0) (-78), P (624) (0) (0) (-52)),
+    (P (624) (0) (0) (-52), P (598) (0) (0) (-52)),
+    (P (598) (0) (0) (-52), P (598) (0) (0) (-26)),
+    (P (598) (0) (0) (-26), P (559) (0) (0) (-13)),
+    (P (559) (0) (0) (-13), P (546) (0) (0) (-26)),
+    (P (546) (0) (0) (-26), P (559) (0) (0) (-39)),
+    (P (559) (0) (0) (-39), P (520) (0) (0) (-52)),
+    (P (520) (0) (0) (-52), P (520) (0) (0) (-78)),
+    (P (520) (0) (0) (-78), P (546) (0) (0) (-78)),
+    (P (546) (0) (0) (-78), P (559) (0) (0) (-91)),
+    (P (559) (0) (0) (-91), P (598) (0) (0) (-78))] := by decide
+theorem edges_t52 : edgesOf t52.verts = [
+    (P (676) (0) (0) (-52), P (637) (0) (0) (-65)),
+    (P (637) (0) (0) (-65), P (650) (0) (0) (-78)),
+    (P (650) (0) (0) (-78), P (702) (0) (0) (-78)),
+    (P (702) (0) (0) (-78), P (715) (0) (0) (-65)),
+    (P (715) (0) (0) (-65), P (754) (0) (0) (-78)),
+    (P (754) (0) (0) (-78), P (793) (0) (0) (-65)),
+    (P (793) (0) (0) (-65), P (780) (0) (0) (-52)),
+    (P (780) (0) (0) (-52), P (754) (0) (0) (-52)),
+    (P (754) (0) (0) (-52), P (754) (0) (0) (-26)),
+    (P (754) (0) (0) (-26), P (715) (0) (0) (-13)),
+    (P (715) (0) (0) (-13), P (702) (0) (0) (-26)),
+    (P (702) (0) (0) (-26), P (676) (0) (0) (-26)),
+    (P (676) (0) (0) (-26), P (676) (0) (0) (-52))] := by decide
+theorem edges_t53 : edgesOf t53.verts = [
+    (P (598) (0) (0) (-26), P (559) (0) (0) (-13)),
+    (P (559) (0) (0) (-13), P (572) (0) (0) (0)),
+    (P (572) (0) (0) (0), P (624) (0) (0) (0)),
+    (P (624) (0) (0) (0), P (637) (0) (0) (-13)),
+    (P (637) (0) (0) (-13), P (676) (0) (0) (0)),
+    (P (676) (0) (0) (0), P (715) (0) (0) (-13)),
+    (P (715) (0) (0) (-13), P (702) (0) (0) (-26)),
+    (P (702) (0) (0) (-26), P (676) (0) (0) (-26)),
+    (P (676) (0) (0) (-26), P (676) (0) (0) (-52)),
+    (P (676) (0) (0) (-52), P (637) (0) (0) (-65)),
+    (P (637) (0) (0) (-65), P (624) (0) (0) (-52)),
+    (P (624) (0) (0) (-52), P (598) (0) (0) (-52)),
+    (P (598) (0) (0) (-52), P (598) (0) (0) (-26))] := by decide
+theorem edges_t54 : edgesOf t54.verts = [
+    (P (676) (0) (0) (-104), P (715) (0) (0) (-91)),
+    (P (715) (0) (0) (-91), P (702) (0) (0) (-78)),
+    (P (702) (0) (0) (-78), P (650) (0) (0) (-78)),
+    (P (650) (0) (0) (-78), P (637) (0) (0) (-91)),
+    (P (637) (0) (0) (-91), P (598) (0) (0) (-78)),
+    (P (598) (0) (0) (-78), P (559) (0) (0) (-91)),
+    (P (559) (0) (0) (-91), P (572) (0) (0) (-104)),
+    (P (572) (0) (0) (-104), P (598) (0) (0) (-104)),
+    (P (598) (0) (0) (-104), P (598) (0) (0) (-130)),
+    (P (598) (0) (0) (-130), P (637) (0) (0) (-143)),
+    (P (637) (0) (0) (-143), P (650) (0) (0) (-130)),
+    (P (650) (0) (0) (-130), P (676) (0) (0) (-130)),
+    (P (676) (0) (0) (-130), P (676) (0) (0) (-104))] := by decide
+theorem edges_t55 : edgesOf t55.verts = [
+    (P (754) (0) (0) (-130), P (793) (0) (0) (-143)),
+    (P (793) (0) (0) (-143), P (806) (0) (0) (-130)),
+    (P (806) (0) (0) (-130), P (780) (0) (0) (-104)),
+    (P (780) (0) (0) (-104), P (754) (0) (0) (-104)),
+    (P (754) (0) (0) (-104), P (754) (0) (0) (-78)),
+    (P (754) (0) (0) (-78), P (715) (0) (0) (-65)),
+    (P (715) (0) (0) (-65), P (702) (0) (0) (-78)),
+    (P (702) (0) (0) (-78), P (715) (0) (0) (-91)),
+    (P (715) (0) (0) (-91), P (676) (0) (0) (-104)),
+    (P (676) (0) (0) (-104), P (676) (0) (0) (-130)),
+    (P (676) (0) (0) (-130), P (702) (0) (0) (-130)),
+    (P (702) (0) (0) (-130), P (715) (0) (0) (-143)),
+    (P (715) (0) (0) (-143), P (754) (0) (0) (-130))] := by decide
+theorem edges_t56 : edgesOf t56.verts = [
+    (P (676) (0) (0) (-208), P (637) (0) (0) (-195)),
+    (P (637) (0) (0) (-195), P (624) (0) (0) (-208)),
+    (P (624) (0) (0) (-208), P (650) (0) (0) (-234)),
+    (P (650) (0) (0) (-234), P (676) (0) (0) (-234)),
+    (P (676) (0) (0) (-234), P (676) (0) (0) (-260)),
+    (P (676) (0) (0) (-260), P (715) (0) (0) (-273)),
+    (P (715) (0) (0) (-273), P (728) (0) (0) (-260)),
+    (P (728) (0) (0) (-260), P (715) (0) (0) (-247)),
+    (P (715) (0) (0) (-247), P (754) (0) (0) (-234)),
+    (P (754) (0) (0) (-234), P (754) (0) (0) (-208)),
+    (P (754) (0) (0) (-208), P (728) (0) (0) (-208)),
+    (P (728) (0) (0) (-208), P (715) (0) (0) (-195)),
+    (P (715) (0) (0) (-195), P (676) (0) (0) (-208))] := by decide
+theorem edges_t57 : edgesOf t57.verts = [
+    (P (754) (0) (0) (-130), P (715) (0) (0) (-117)),
+    (P (715) (0) (0) (-117), P (702) (0) (0) (-130)),
+    (P (702) (0) (0) (-130), P (728) (0) (0) (-156)),
+    (P (728) (0) (0) (-156), P (754) (0) (0) (-156)),
+    (P (754) (0) (0) (-156), P (754) (0) (0) (-182)),
+    (P (754) (0) (0) (-182), P (793) (0) (0) (-195)),
+    (P (793) (0) (0) (-195), P (806) (0) (0) (-182)),
+    (P (806) (0) (0) (-182), P (793) (0) (0) (-169)),
+    (P (793) (0) (0) (-169), P (832) (0) (0) (-156)),
+    (P (832) (0) (0) (-156), P (832) (0) (0) (-130)),
+    (P (832) (0) (0) (-130), P (806) (0) (0) (-130)),
+    (P (806) (0) (0) (-130), P (793) (0) (0) (-117)),
+    (P (793) (0) (0) (-117), P (754) (0) (0) (-130))] := by decide
+theorem edges_t58 : edgesOf t58.verts = [
+    (P (676) (0) (0) (-156), P (715) (0) (0) (-143)),
+    (P (715) (0) (0) (-143), P (702) (0) (0) (-130)),
+    (P (702) (0) (0) (-130), P (650) (0) (0) (-130)),
+    (P (650) (0) (0) (-130), P (637) (0) (0) (-143)),
+    (P (637) (0) (0) (-143), P (598) (0) (0) (-130)),
+    (P (598) (0) (0) (-130), P (559) (0) (0) (-143)),
+    (P (559) (0) (0) (-143), P (572) (0) (0) (-156)),
+    (P (572) (0) (0) (-156), P (598) (0) (0) (-156)),
+    (P (598) (0) (0) (-156), P (598) (0) (0) (-182)),
+    (P (598) (0) (0) (-182), P (637) (0) (0) (-195)),
+    (P (637) (0) (0) (-195), P (650) (0) (0) (-182)),
+    (P (650) (0) (0) (-182), P (676) (0) (0) (-182)),
+    (P (676) (0) (0) (-182), P (676) (0) (0) (-156))] := by decide
+theorem edges_t59 : edgesOf t59.verts = [
+    (P (754) (0) (0) (-182), P (793) (0) (0) (-195)),
+    (P (793) (0) (0) (-195), P (780) (0) (0) (-208)),
+    (P (780) (0) (0) (-208), P (728) (0) (0) (-208)),
+    (P (728) (0) (0) (-208), P (715) (0) (0) (-195)),
+    (P (715) (0) (0) (-195), P (676) (0) (0) (-208)),
+    (P (676) (0) (0) (-208), P (637) (0) (0) (-195)),
+    (P (637) (0) (0) (-195), P (650) (0) (0) (-182)),
+    (P (650) (0) (0) (-182), P (676) (0) (0) (-182)),
+    (P (676) (0) (0) (-182), P (676) (0) (0) (-156)),
+    (P (676) (0) (0) (-156), P (715) (0) (0) (-143)),
+    (P (715) (0) (0) (-143), P (728) (0) (0) (-156)),
+    (P (728) (0) (0) (-156), P (754) (0) (0) (-156)),
+    (P (754) (0) (0) (-156), P (754) (0) (0) (-182))] := by decide
+theorem edges_t60 : edgesOf t60.verts = [
+    (P (598) (0) (0) (-234), P (559) (0) (0) (-221)),
+    (P (559) (0) (0) (-221), P (546) (0) (0) (-234)),
+    (P (546) (0) (0) (-234), P (572) (0) (0) (-260)),
+    (P (572) (0) (0) (-260), P (598) (0) (0) (-260)),
+    (P (598) (0) (0) (-260), P (598) (0) (0) (-286)),
+    (P (598) (0) (0) (-286), P (637) (0) (0) (-299)),
+    (P (637) (0) (0) (-299), P (650) (0) (0) (-286)),
+    (P (650) (0) (0) (-286), P (637) (0) (0) (-273)),
+    (P (637) (0) (0) (-273), P (676) (0) (0) (-260)),
+    (P (676) (0) (0) (-260), P (676) (0) (0) (-234)),
+    (P (676) (0) (0) (-234), P (650) (0) (0) (-234)),
+    (P (650) (0) (0) (-234), P (637) (0) (0) (-221)),
+    (P (637) (0) (0) (-221), P (598) (0) (0) (-234))] := by decide
+theorem edges_t61 : edgesOf t61.verts = [
+    (P (598) (0) (0) (-182), P (598) (0) (0) (-156)),
+    (P (598) (0) (0) (-156), P (572) (0) (0) (-156)),
+    (P (572) (0) (0) (-156), P (546) (0) (0) (-182)),
+    (P (546) (0) (0) (-182), P (559) (0) (0) (-195)),
+    (P (559) (0) (0) (-195), P (520) (0) (0) (-208)),
+    (P (520) (0) (0) (-208), P (520) (0) (0) (-234)),
+    (P (520) (0) (0) (-234), P (546) (0) (0) (-234)),
+    (P (546) (0) (0) (-234), P (559) (0) (0) (-221)),
+    (P (559) (0) (0) (-221), P (598) (0) (0) (-234)),
+    (P (598) (0) (0) (-234), P (637) (0) (0) (-221)),
+    (P (637) (0) (0) (-221), P (624) (0) (0) (-208)),
+    (P (624) (0) (0) (-208), P (637) (0) (0) (-195)),
+    (P (637) (0) (0) (-195), P (598) (0) (0) (-182))] := by decide
+theorem edges_t62 : edgesOf t62.verts = [
+    (P (832) (0) (0) (-208), P (832) (0) (0) (-234)),
+    (P (832) (0) (0) (-234), P (858) (0) (0) (-234)),
+    (P (858) (0) (0) (-234), P (884) (0) (0) (-208)),
+    (P (884) (0) (0) (-208), P (871) (0) (0) (-195)),
+    (P (871) (0) (0) (-195), P (910) (0) (0) (-182)),
+    (P (910) (0) (0) (-182), P (910) (0) (0) (-156)),
+    (P (910) (0) (0) (-156), P (884) (0) (0) (-156)),
+    (P (884) (0) (0) (-156), P (871) (0) (0) (-169)),
+    (P (871) (0) (0) (-169), P (832) (0) (0) (-156)),
+    (P (832) (0) (0) (-156), P (793) (0) (0) (-169)),
+    (P (793) (0) (0) (-169), P (806) (0) (0) (-182)),
+    (P (806) (0) (0) (-182), P (793) (0) (0) (-195)),
+    (P (793) (0) (0) (-195), P (832) (0) (0) (-208))] := by decide
+theorem edges_t63 : edgesOf t63.verts = [
+    (P (754) (0) (0) (-234), P (715) (0) (0) (-247)),
+    (P (715) (0) (0) (-247), P (728) (0) (0) (-260)),
+    (P (728) (0) (0) (-260), P (780) (0) (0) (-260)),
+    (P (780) (0) (0) (-260), P (793) (0) (0) (-247)),
+    (P (793) (0) (0) (-247), P (832) (0) (0) (-260)),
+    (P (832) (0) (0) (-260), P (871) (0) (0) (-247)),
+    (P (871) (0) (0) (-247), P (858) (0) (0) (-234)),
+    (P (858) (0) (0) (-234), P (832) (0) (0) (-234)),
+    (P (832) (0) (0) (-234), P (832) (0) (0) (-208)),
+    (P (832) (0) (0) (-208), P (793) (0) (0) (-195)),
+    (P (793) (0) (0) (-195), P (780) (0) (0) (-208)),
+    (P (780) (0) (0) (-208), P (754) (0) (0) (-208)),
+    (P (754) (0) (0) (-208), P (754) (0) (0) (-234))] := by decide
+theorem edges_t64 : edgesOf t64.verts = [
+    (P (988) (0) (0) (-260), P (949) (0) (0) (-273)),
+    (P (949) (0) (0) (-273), P (962) (0) (0) (-286)),
+    (P (962) (0) (0) (-286), P (1014) (0) (0) (-286)),
+    (P (1014) (0) (0) (-286), P (1027) (0) (0) (-273)),
+    (P (1027) (0) (0) (-273), P (1066) (0) (0) (-286)),
+    (P (1066) (0) (0) (-286), P (1105) (0) (0) (-273)),
+    (P (1105) (0) (0) (-273), P (1092) (0) (0) (-260)),
+    (P (1092) (0) (0) (-260), P (1066) (0) (0) (-260)),
+    (P (1066) (0) (0) (-260), P (1066) (0) (0) (-234)),
+    (P (1066) (0) (0) (-234), P (1027) (0) (0) (-221)),
+    (P (1027) (0) (0) (-221), P (1014) (0) (0) (-234)),
+    (P (1014) (0) (0) (-234), P (988) (0) (0) (-234)),
+    (P (988) (0) (0) (-234), P (988) (0) (0) (-260))] := by decide
+theorem edges_t65 : edgesOf t65.verts = [
+    (P (910) (0) (0) (-182), P (871) (0) (0) (-195)),
+    (P (871) (0) (0) (-195), P (884) (0) (0) (-208)),
+    (P (884) (0) (0) (-208), P (936) (0) (0) (-208)),
+    (P (936) (0) (0) (-208), P (949) (0) (0) (-195)),
+    (P (949) (0) (0) (-195), P (988) (0) (0) (-208)),
+    (P (988) (0) (0) (-208), P (1027) (0) (0) (-195)),
+    (P (1027) (0) (0) (-195), P (1014) (0) (0) (-182)),
+    (P (1014) (0) (0) (-182), P (988) (0) (0) (-182)),
+    (P (988) (0) (0) (-182), P (988) (0) (0) (-156)),
+    (P (988) (0) (0) (-156), P (949) (0) (0) (-143)),
+    (P (949) (0) (0) (-143), P (936) (0) (0) (-156)),
+    (P (936) (0) (0) (-156), P (910) (0) (0) (-156)),
+    (P (910) (0) (0) (-156), P (910) (0) (0) (-182))] := by decide
+theorem edges_t66 : edgesOf t66.verts = [
+    (P (910) (0) (0) (-234), P (910) (0) (0) (-208)),
+    (P (910) (0) (0) (-208), P (884) (0) (0) (-208)),
+    (P (884) (0) (0) (-208), P (858) (0) (0) (-234)),
+    (P (858) (0) (0) (-234), P (871) (0) (0) (-247)),
+    (P (871) (0) (0) (-247), P (832) (0) (0) (-260)),
+    (P (832) (0) (0) (-260), P (832) (0) (0) (-286)),
+    (P (832) (0) (0) (-286), P (858) (0) (0) (-286)),
+    (P (858) (0) (0) (-286), P (871) (0) (0) (-273)),
+    (P (871) (0) (0) (-273), P (910) (0) (0) (-286)),
+    (P (910) (0) (0) (-286), P (949) (0) (0) (-273)),
+    (P (949) (0) (0) (-273), P (936) (0) (0) (-260)),
+    (P (936) (0) (0) (-260), P (949) (0) (0) (-247)),
+    (P (949) (0) (0) (-247), P (910) (0) (0) (-234))] := by decide
+theorem edges_t67 : edgesOf t67.verts = [
+    (P (988) (0) (0) (-208), P (1027) (0) (0) (-195)),
+    (P (1027) (0) (0) (-195), P (1040) (0) (0) (-208)),
+    (P (1040) (0) (0) (-208), P (1014) (0) (0) (-234)),
+    (P (1014) (0) (0) (-234), P (988) (0) (0) (-234)),
+    (P (988) (0) (0) (-234), P (988) (0) (0) (-260)),
+    (P (988) (0) (0) (-260), P (949) (0) (0) (-273)),
+    (P (949) (0) (0) (-273), P (936) (0) (0) (-260)),
+    (P (936) (0) (0) (-260), P (949) (0) (0) (-247)),
+    (P (949) (0) (0) (-247), P (910) (0) (0) (-234)),
+    (P (910) (0) (0) (-234), P (910) (0) (0) (-208)),
+    (P (910) (0) (0) (-208), P (936) (0) (0) (-208)),
+    (P (936) (0) (0) (-208), P (949) (0) (0) (-195)),
+    (P (949) (0) (0) (-195), P (988) (0) (0) (-208))] := by decide
+theorem edges_t68 : edgesOf t68.verts = [
+    (P (988) (0) (0) (-312), P (949) (0) (0) (-325)),
+    (P (949) (0) (0) (-325), P (962) (0) (0) (-338)),
+    (P (962) (0) (0) (-338), P (1014) (0) (0) (-338)),
+    (P (1014) (0) (0) (-338), P (1027) (0) (0) (-325)),
+    (P (1027) (0) (0) (-325), P (1066) (0) (0) (-338)),
+    (P (1066) (0) (0) (-338), P (1105) (0) (0) (-325)),
+    (P (1105) (0) (0) (-325), P (1092) (0) (0) (-312)),
+    (P (1092) (0) (0) (-312), P (1066) (0) (0) (-312)),
+    (P (1066) (0) (0) (-312), P (1066) (0) (0) (-286)),
+    (P (1066) (0) (0) (-286), P (1027) (0) (0) (-273)),
+    (P (1027) (0) (0) (-273), P (1014) (0) (0) (-286)),
+    (P (1014) (0) (0) (-286), P (988) (0) (0) (-286)),
+    (P (988) (0) (0) (-286), P (988) (0) (0) (-312))] := by decide
+theorem edges_t69 : edgesOf t69.verts = [
+    (P (910) (0) (0) (-286), P (871) (0) (0) (-273)),
+    (P (871) (0) (0) (-273), P (858) (0) (0) (-286)),
+    (P (858) (0) (0) (-286), P (884) (0) (0) (-312)),
+    (P (884) (0) (0) (-312), P (910) (0) (0) (-312)),
+    (P (910) (0) (0) (-312), P (910) (0) (0) (-338)),
+    (P (910) (0) (0) (-338), P (949) (0) (0) (-351)),
+    (P (949) (0) (0) (-351), P (962) (0) (0) (-338)),
+    (P (962) (0) (0) (-338), P (949) (0) (0) (-325)),
+    (P (949) (0) (0) (-325), P (988) (0) (0) (-312)),
+    (P (988) (0) (0) (-312), P (988) (0) (0) (-286)),
+    (P (988) (0) (0) (-286), P (962) (0) (0) (-286)),
+    (P (962) (0) (0) (-286), P (949) (0) (0) (-273)),
+    (P (949) (0) (0) (-273), P (910) (0) (0) (-286))] := by decide
+theorem edges_t70 : edgesOf t70.verts = [
+    (P (1066) (0) (0) (-182), P (1105) (0) (0) (-195)),
+    (P (1105) (0) (0) (-195), P (1118) (0) (0) (-182)),
+    (P (1118) (0) (0) (-182), P (1092) (0) (0) (-156)),
+    (P (1092) (0) (0) (-156), P (1066) (0) (0) (-156)),
+    (P (1066) (0) (0) (-156), P (1066) (0) (0) (-130)),
+    (P (1066) (0) (0) (-130), P (1027) (0) (0) (-117)),
+    (P (1027) (0) (0) (-117), P (1014) (0) (0) (-130)),
+    (P (1014) (0) (0) (-130), P (1027) (0) (0) (-143)),
+    (P (1027) (0) (0) (-143), P (988) (0) (0) (-156)),
+    (P (988) (0) (0) (-156), P (988) (0) (0) (-182)),
+    (P (988) (0) (0) (-182), P (1014) (0) (0) (-182)),
+    (P (1014) (0) (0) (-182), P (1027) (0) (0) (-195)),
+    (P (1027) (0) (0) (-195), P (1066) (0) (0) (-182))] := by decide
+theorem edges_t71 : edgesOf t71.verts = [
+    (P (1066) (0) (0) (-234), P (1066) (0) (0) (-260)),
+    (P (1066) (0) (0) (-260), P (1092) (0) (0) (-260)),
+    (P (1092) (0) (0) (-260), P (1118) (0) (0) (-234)),
+    (P (1118) (0) (0) (-234), P (1105) (0) (0) (-221)),
+    (P (1105) (0) (0) (-221), P (1144) (0) (0) (-208)),
+    (P (1144) (0) (0) (-208), P (1144) (0) (0) (-182)),
+    (P (1144) (0) (0) (-182), P (1118) (0) (0) (-182)),
+    (P (1118) (0) (0) (-182), P (1105) (0) (0) (-195)),
+    (P (1105) (0) (0) (-195), P (1066) (0) (0) (-182)),
+    (P (1066) (0) (0) (-182), P (1027) (0) (0) (-195)),
+    (P (1027) (0) (0) (-195), P (1040) (0) (0) (-208)),
+    (P (1040) (0) (0) (-208), P (1027) (0) (0) (-221)),
+    (P (1027) (0) (0) (-221), P (1066) (0) (0) (-234))] := by decide
+theorem edges_t72 : edgesOf t72.verts = [
+    (P (130) (0) (0) (182), P (130) (0) (0) (208)),
+    (P (130) (0) (0) (208), P (104) (0) (0) (208)),
+    (P (104) (0) (0) (208), P (78) (0) (0) (182)),
+    (P (78) (0) (0) (182), P (91) (0) (0) (169)),
+    (P (91) (0) (0) (169), P (52) (0) (0) (156)),
+    (P (52) (0) (0) (156), P (52) (0) (0) (130)),
+    (P (52) (0) (0) (130), P (78) (0) (0) (130)),
+    (P (78) (0) (0) (130), P (91) (0) (0) (143)),
+    (P (91) (0) (0) (143), P (130) (0) (0) (130)),
+    (P (130) (0) (0) (130), P (169) (0) (0) (143)),
+    (P (169) (0) (0) (143), P (156) (0) (0) (156)),
+    (P (156) (0) (0) (156), P (169) (0) (0) (169)),
+    (P (169) (0) (0) (169), P (130) (0) (0) (182))] := by decide
+theorem edges_t73 : edgesOf t73.verts = [
+    (P (208) (0) (0) (208), P (247) (0) (0) (221)),
+    (P (247) (0) (0) (221), P (234) (0) (0) (234)),
+    (P (234) (0) (0) (234), P (182) (0) (0) (234)),
+    (P (182) (0) (0) (234), P (169) (0) (0) (221)),
+    (P (169) (0) (0) (221), P (130) (0) (0) (234)),
+    (P (130) (0) (0) (234), P (91) (0) (0) (221)),
+    (P (91) (0) (0) (221), P (104) (0) (0) (208)),
+    (P (104) (0) (0) (208), P (130) (0) (0) (208)),
+    (P (130) (0) (0) (208), P (130) (0) (0) (182)),
+    (P (130) (0) (0) (182), P (169) (0) (0) (169)),
+    (P (169) (0) (0) (169), P (182) (0) (0) (182)),
+    (P (182) (0) (0) (182), P (208) (0) (0) (182)),
+    (P (208) (0) (0) (182), P (208) (0) (0) (208))] := by decide
+theorem edges_t74 : edgesOf t74.verts = [
+    (P (286) (0) (0) (78), P (325) (0) (0) (91)),
+    (P (325) (0) (0) (91), P (312) (0) (0) (104)),
+    (P (312) (0) (0) (104), P (260) (0) (0) (104)),
+    (P (260) (0) (0) (104), P (247) (0) (0) (91)),
+    (P (247) (0) (0) (91), P (208) (0) (0) (104)),
+    (P (208) (0) (0) (104), P (169) (0) (0) (91)),
+    (P (169) (0) (0) (91), P (182) (0) (0) (78)),
+    (P (182) (0) (0) (78), P (208) (0) (0) (78)),
+    (P (208) (0) (0) (78), P (208) (0) (0) (52)),
+    (P (208) (0) (0) (52), P (247) (0) (0) (39)),
+    (P (247) (0) (0) (39), P (260) (0) (0) (52)),
+    (P (260) (0) (0) (52), P (286) (0) (0) (52)),
+    (P (286) (0) (0) (52), P (286) (0) (0) (78))] := by decide
+theorem edges_t75 : edgesOf t75.verts = [
+    (P (520) (0) (0) (-104), P (559) (0) (0) (-117)),
+    (P (559) (0) (0) (-117), P (572) (0) (0) (-104)),
+    (P (572) (0) (0) (-104), P (546) (0) (0) (-78)),
+    (P (546) (0) (0) (-78), P (520) (0) (0) (-78)),
+    (P (520) (0) (0) (-78), P (520) (0) (0) (-52)),
+    (P (520) (0) (0) (-52), P (481) (0) (0) (-39)),
+    (P (481) (0) (0) (-39), P (468) (0) (0) (-52)),
+    (P (468) (0) (0) (-52), P (481) (0) (0) (-65)),
+    (P (481) (0) (0) (-65), P (442) (0) (0) (-78)),
+    (P (442) (0) (0) (-78), P (442) (0) (0) (-104)),
+    (P (442) (0) (0) (-104), P (468) (0) (0) (-104)),
+    (P (468) (0) (0) (-104), P (481) (0) (0) (-117)),
+    (P (481) (0) (0) (-117), P (520) (0) (0) (-104))] := by decide
+theorem edges_t76 : edgesOf t76.verts = [
+    (P (520) (0) (0) (-156), P (520) (0) (0) (-182)),
+    (P (520) (0) (0) (-182), P (546) (0) (0) (-182)),
+    (P (546) (0) (0) (-182), P (572) (0) (0) (-156)),
+    (P (572) (0) (0) (-156), P (559) (0) (0) (-143)),
+    (P (559) (0) (0) (-143), P (598) (0) (0) (-130)),
+    (P (598) (0) (0) (-130), P (598) (0) (0) (-104)),
+    (P (598) (0) (0) (-104), P (572) (0) (0) (-104)),
+    (P (572) (0) (0) (-104), P (559) (0) (0) (-117)),
+    (P (559) (0) (0) (-117), P (520) (0) (0) (-104)),
+    (P (520) (0) (0) (-104), P (481) (0) (0) (-117)),
+    (P (481) (0) (0) (-117), P (494) (0) (0) (-130)),
+    (P (494) (0) (0) (-130), P (481) (0) (0) (-143)),
+    (P (481) (0) (0) (-143), P (520) (0) (0) (-156))] := by decide
+
+-- auto-chequeo de cada ficha: longitud, área y testigo interior
+theorem self_t0 : selfOK t0 = true := by decide
+theorem self_t1 : selfOK t1 = true := by decide
+theorem self_t2 : selfOK t2 = true := by decide
+theorem self_t3 : selfOK t3 = true := by decide
+theorem self_t4 : selfOK t4 = true := by decide
+theorem self_t5 : selfOK t5 = true := by decide
+theorem self_t6 : selfOK t6 = true := by decide
+theorem self_t7 : selfOK t7 = true := by decide
+theorem self_t8 : selfOK t8 = true := by decide
+theorem self_t9 : selfOK t9 = true := by decide
+theorem self_t10 : selfOK t10 = true := by decide
+theorem self_t11 : selfOK t11 = true := by decide
+theorem self_t12 : selfOK t12 = true := by decide
+theorem self_t13 : selfOK t13 = true := by decide
+theorem self_t14 : selfOK t14 = true := by decide
+theorem self_t15 : selfOK t15 = true := by decide
+theorem self_t16 : selfOK t16 = true := by decide
+theorem self_t17 : selfOK t17 = true := by decide
+theorem self_t18 : selfOK t18 = true := by decide
+theorem self_t19 : selfOK t19 = true := by decide
+theorem self_t20 : selfOK t20 = true := by decide
+theorem self_t21 : selfOK t21 = true := by decide
+theorem self_t22 : selfOK t22 = true := by decide
+theorem self_t23 : selfOK t23 = true := by decide
+theorem self_t24 : selfOK t24 = true := by decide
+theorem self_t25 : selfOK t25 = true := by decide
+theorem self_t26 : selfOK t26 = true := by decide
+theorem self_t27 : selfOK t27 = true := by decide
+theorem self_t28 : selfOK t28 = true := by decide
+theorem self_t29 : selfOK t29 = true := by decide
+theorem self_t30 : selfOK t30 = true := by decide
+theorem self_t31 : selfOK t31 = true := by decide
+theorem self_t32 : selfOK t32 = true := by decide
+theorem self_t33 : selfOK t33 = true := by decide
+theorem self_t34 : selfOK t34 = true := by decide
+theorem self_t35 : selfOK t35 = true := by decide
+theorem self_t36 : selfOK t36 = true := by decide
+theorem self_t37 : selfOK t37 = true := by decide
+theorem self_t38 : selfOK t38 = true := by decide
+theorem self_t39 : selfOK t39 = true := by decide
+theorem self_t40 : selfOK t40 = true := by decide
+theorem self_t41 : selfOK t41 = true := by decide
+theorem self_t42 : selfOK t42 = true := by decide
+theorem self_t43 : selfOK t43 = true := by decide
+theorem self_t44 : selfOK t44 = true := by decide
+theorem self_t45 : selfOK t45 = true := by decide
+theorem self_t46 : selfOK t46 = true := by decide
+theorem self_t47 : selfOK t47 = true := by decide
+theorem self_t48 : selfOK t48 = true := by decide
+theorem self_t49 : selfOK t49 = true := by decide
+theorem self_t50 : selfOK t50 = true := by decide
+theorem self_t51 : selfOK t51 = true := by decide
+theorem self_t52 : selfOK t52 = true := by decide
+theorem self_t53 : selfOK t53 = true := by decide
+theorem self_t54 : selfOK t54 = true := by decide
+theorem self_t55 : selfOK t55 = true := by decide
+theorem self_t56 : selfOK t56 = true := by decide
+theorem self_t57 : selfOK t57 = true := by decide
+theorem self_t58 : selfOK t58 = true := by decide
+theorem self_t59 : selfOK t59 = true := by decide
+theorem self_t60 : selfOK t60 = true := by decide
+theorem self_t61 : selfOK t61 = true := by decide
+theorem self_t62 : selfOK t62 = true := by decide
+theorem self_t63 : selfOK t63 = true := by decide
+theorem self_t64 : selfOK t64 = true := by decide
+theorem self_t65 : selfOK t65 = true := by decide
+theorem self_t66 : selfOK t66 = true := by decide
+theorem self_t67 : selfOK t67 = true := by decide
+theorem self_t68 : selfOK t68 = true := by decide
+theorem self_t69 : selfOK t69 = true := by decide
+theorem self_t70 : selfOK t70 = true := by decide
+theorem self_t71 : selfOK t71 = true := by decide
+theorem self_t72 : selfOK t72 = true := by decide
+theorem self_t73 : selfOK t73 = true := by decide
+theorem self_t74 : selfOK t74 = true := by decide
+theorem self_t75 : selfOK t75 = true := by decide
+theorem self_t76 : selfOK t76 = true := by decide
+
+-- parejas: caja disjunta sin aristas; caja solapada con aristas literales
+theorem par_0_1 : pairOK t0 t1 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t1 (by decide)
+theorem par_0_2 : pairOK t0 t2 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t2 edges_t0 edges_t2 (by decide)
+theorem par_0_3 : pairOK t0 t3 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t3 edges_t0 edges_t3 (by decide)
+theorem par_0_4 : pairOK t0 t4 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t4 edges_t0 edges_t4 (by decide)
+theorem par_0_5 : pairOK t0 t5 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t5 edges_t0 edges_t5 (by decide)
+theorem par_0_6 : pairOK t0 t6 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t6 (by decide)
+theorem par_0_7 : pairOK t0 t7 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t7 (by decide)
+theorem par_0_8 : pairOK t0 t8 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t8 (by decide)
+theorem par_0_9 : pairOK t0 t9 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t9 (by decide)
+theorem par_0_10 : pairOK t0 t10 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t10 (by decide)
+theorem par_0_11 : pairOK t0 t11 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t11 (by decide)
+theorem par_0_12 : pairOK t0 t12 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t12 (by decide)
+theorem par_0_13 : pairOK t0 t13 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t13 (by decide)
+theorem par_0_14 : pairOK t0 t14 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t14 (by decide)
+theorem par_0_15 : pairOK t0 t15 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t15 (by decide)
+theorem par_0_16 : pairOK t0 t16 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t16 (by decide)
+theorem par_0_17 : pairOK t0 t17 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t17 (by decide)
+theorem par_0_18 : pairOK t0 t18 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t18 edges_t0 edges_t18 (by decide)
+theorem par_0_19 : pairOK t0 t19 = true :=
+  pairOK_of_edgesP bbox_t0 bbox_t19 edges_t0 edges_t19 (by decide)
+theorem par_0_20 : pairOK t0 t20 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t20 (by decide)
+theorem par_0_21 : pairOK t0 t21 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t21 (by decide)
+theorem par_0_22 : pairOK t0 t22 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t22 (by decide)
+theorem par_0_23 : pairOK t0 t23 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t23 (by decide)
+theorem par_0_24 : pairOK t0 t24 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t24 (by decide)
+theorem par_0_25 : pairOK t0 t25 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t25 (by decide)
+theorem par_0_26 : pairOK t0 t26 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t26 (by decide)
+theorem par_0_27 : pairOK t0 t27 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t27 (by decide)
+theorem par_0_28 : pairOK t0 t28 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t28 (by decide)
+theorem par_0_29 : pairOK t0 t29 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t29 (by decide)
+theorem par_0_30 : pairOK t0 t30 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t30 (by decide)
+theorem par_0_31 : pairOK t0 t31 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t31 (by decide)
+theorem par_0_32 : pairOK t0 t32 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t32 (by decide)
+theorem par_0_33 : pairOK t0 t33 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t33 (by decide)
+theorem par_0_34 : pairOK t0 t34 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t34 (by decide)
+theorem par_0_35 : pairOK t0 t35 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t35 (by decide)
+theorem par_0_36 : pairOK t0 t36 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t36 (by decide)
+theorem par_0_37 : pairOK t0 t37 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t37 (by decide)
+theorem par_0_38 : pairOK t0 t38 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t38 (by decide)
+theorem par_0_39 : pairOK t0 t39 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t39 (by decide)
+theorem par_0_40 : pairOK t0 t40 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t40 (by decide)
+theorem par_0_41 : pairOK t0 t41 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t41 (by decide)
+theorem par_0_42 : pairOK t0 t42 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t42 (by decide)
+theorem par_0_43 : pairOK t0 t43 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t43 (by decide)
+theorem par_0_44 : pairOK t0 t44 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t44 (by decide)
+theorem par_0_45 : pairOK t0 t45 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t45 (by decide)
+theorem par_0_46 : pairOK t0 t46 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t46 (by decide)
+theorem par_0_47 : pairOK t0 t47 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t47 (by decide)
+theorem par_0_48 : pairOK t0 t48 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t48 (by decide)
+theorem par_0_49 : pairOK t0 t49 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t49 (by decide)
+theorem par_0_50 : pairOK t0 t50 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t50 (by decide)
+theorem par_0_51 : pairOK t0 t51 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t51 (by decide)
+theorem par_0_52 : pairOK t0 t52 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t52 (by decide)
+theorem par_0_53 : pairOK t0 t53 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t53 (by decide)
+theorem par_0_54 : pairOK t0 t54 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t54 (by decide)
+theorem par_0_55 : pairOK t0 t55 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t55 (by decide)
+theorem par_0_56 : pairOK t0 t56 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t56 (by decide)
+theorem par_0_57 : pairOK t0 t57 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t57 (by decide)
+theorem par_0_58 : pairOK t0 t58 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t58 (by decide)
+theorem par_0_59 : pairOK t0 t59 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t59 (by decide)
+theorem par_0_60 : pairOK t0 t60 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t60 (by decide)
+theorem par_0_61 : pairOK t0 t61 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t61 (by decide)
+theorem par_0_62 : pairOK t0 t62 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t62 (by decide)
+theorem par_0_63 : pairOK t0 t63 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t63 (by decide)
+theorem par_0_64 : pairOK t0 t64 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t64 (by decide)
+theorem par_0_65 : pairOK t0 t65 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t65 (by decide)
+theorem par_0_66 : pairOK t0 t66 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t66 (by decide)
+theorem par_0_67 : pairOK t0 t67 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t67 (by decide)
+theorem par_0_68 : pairOK t0 t68 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t68 (by decide)
+theorem par_0_69 : pairOK t0 t69 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t69 (by decide)
+theorem par_0_70 : pairOK t0 t70 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t70 (by decide)
+theorem par_0_71 : pairOK t0 t71 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t71 (by decide)
+theorem par_0_72 : pairOK t0 t72 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t72 (by decide)
+theorem par_0_73 : pairOK t0 t73 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t73 (by decide)
+theorem par_0_74 : pairOK t0 t74 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t74 (by decide)
+theorem par_0_75 : pairOK t0 t75 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t75 (by decide)
+theorem par_0_76 : pairOK t0 t76 = true :=
+  pairOK_of_boxLitsP bbox_t0 bbox_t76 (by decide)
+theorem par_1_2 : pairOK t1 t2 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t2 edges_t1 edges_t2 (by decide)
+theorem par_1_3 : pairOK t1 t3 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t3 edges_t1 edges_t3 (by decide)
+theorem par_1_4 : pairOK t1 t4 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t4 edges_t1 edges_t4 (by decide)
+theorem par_1_5 : pairOK t1 t5 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t5 edges_t1 edges_t5 (by decide)
+theorem par_1_6 : pairOK t1 t6 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t6 (by decide)
+theorem par_1_7 : pairOK t1 t7 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t7 (by decide)
+theorem par_1_8 : pairOK t1 t8 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t8 (by decide)
+theorem par_1_9 : pairOK t1 t9 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t9 (by decide)
+theorem par_1_10 : pairOK t1 t10 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t10 (by decide)
+theorem par_1_11 : pairOK t1 t11 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t11 (by decide)
+theorem par_1_12 : pairOK t1 t12 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t12 (by decide)
+theorem par_1_13 : pairOK t1 t13 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t13 (by decide)
+theorem par_1_14 : pairOK t1 t14 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t14 (by decide)
+theorem par_1_15 : pairOK t1 t15 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t15 (by decide)
+theorem par_1_16 : pairOK t1 t16 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t16 (by decide)
+theorem par_1_17 : pairOK t1 t17 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t17 (by decide)
+theorem par_1_18 : pairOK t1 t18 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t18 (by decide)
+theorem par_1_19 : pairOK t1 t19 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t19 (by decide)
+theorem par_1_20 : pairOK t1 t20 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t20 (by decide)
+theorem par_1_21 : pairOK t1 t21 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t21 (by decide)
+theorem par_1_22 : pairOK t1 t22 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t22 (by decide)
+theorem par_1_23 : pairOK t1 t23 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t23 (by decide)
+theorem par_1_24 : pairOK t1 t24 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t24 edges_t1 edges_t24 (by decide)
+theorem par_1_25 : pairOK t1 t25 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t25 (by decide)
+theorem par_1_26 : pairOK t1 t26 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t26 (by decide)
+theorem par_1_27 : pairOK t1 t27 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t27 (by decide)
+theorem par_1_28 : pairOK t1 t28 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t28 (by decide)
+theorem par_1_29 : pairOK t1 t29 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t29 (by decide)
+theorem par_1_30 : pairOK t1 t30 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t30 (by decide)
+theorem par_1_31 : pairOK t1 t31 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t31 (by decide)
+theorem par_1_32 : pairOK t1 t32 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t32 (by decide)
+theorem par_1_33 : pairOK t1 t33 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t33 (by decide)
+theorem par_1_34 : pairOK t1 t34 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t34 (by decide)
+theorem par_1_35 : pairOK t1 t35 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t35 (by decide)
+theorem par_1_36 : pairOK t1 t36 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t36 (by decide)
+theorem par_1_37 : pairOK t1 t37 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t37 (by decide)
+theorem par_1_38 : pairOK t1 t38 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t38 (by decide)
+theorem par_1_39 : pairOK t1 t39 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t39 (by decide)
+theorem par_1_40 : pairOK t1 t40 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t40 (by decide)
+theorem par_1_41 : pairOK t1 t41 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t41 (by decide)
+theorem par_1_42 : pairOK t1 t42 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t42 (by decide)
+theorem par_1_43 : pairOK t1 t43 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t43 (by decide)
+theorem par_1_44 : pairOK t1 t44 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t44 (by decide)
+theorem par_1_45 : pairOK t1 t45 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t45 (by decide)
+theorem par_1_46 : pairOK t1 t46 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t46 (by decide)
+theorem par_1_47 : pairOK t1 t47 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t47 (by decide)
+theorem par_1_48 : pairOK t1 t48 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t48 (by decide)
+theorem par_1_49 : pairOK t1 t49 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t49 (by decide)
+theorem par_1_50 : pairOK t1 t50 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t50 (by decide)
+theorem par_1_51 : pairOK t1 t51 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t51 (by decide)
+theorem par_1_52 : pairOK t1 t52 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t52 (by decide)
+theorem par_1_53 : pairOK t1 t53 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t53 (by decide)
+theorem par_1_54 : pairOK t1 t54 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t54 (by decide)
+theorem par_1_55 : pairOK t1 t55 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t55 (by decide)
+theorem par_1_56 : pairOK t1 t56 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t56 (by decide)
+theorem par_1_57 : pairOK t1 t57 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t57 (by decide)
+theorem par_1_58 : pairOK t1 t58 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t58 (by decide)
+theorem par_1_59 : pairOK t1 t59 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t59 (by decide)
+theorem par_1_60 : pairOK t1 t60 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t60 (by decide)
+theorem par_1_61 : pairOK t1 t61 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t61 (by decide)
+theorem par_1_62 : pairOK t1 t62 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t62 (by decide)
+theorem par_1_63 : pairOK t1 t63 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t63 (by decide)
+theorem par_1_64 : pairOK t1 t64 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t64 (by decide)
+theorem par_1_65 : pairOK t1 t65 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t65 (by decide)
+theorem par_1_66 : pairOK t1 t66 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t66 (by decide)
+theorem par_1_67 : pairOK t1 t67 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t67 (by decide)
+theorem par_1_68 : pairOK t1 t68 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t68 (by decide)
+theorem par_1_69 : pairOK t1 t69 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t69 (by decide)
+theorem par_1_70 : pairOK t1 t70 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t70 (by decide)
+theorem par_1_71 : pairOK t1 t71 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t71 (by decide)
+theorem par_1_72 : pairOK t1 t72 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t72 (by decide)
+theorem par_1_73 : pairOK t1 t73 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t73 (by decide)
+theorem par_1_74 : pairOK t1 t74 = true :=
+  pairOK_of_edgesP bbox_t1 bbox_t74 edges_t1 edges_t74 (by decide)
+theorem par_1_75 : pairOK t1 t75 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t75 (by decide)
+theorem par_1_76 : pairOK t1 t76 = true :=
+  pairOK_of_boxLitsP bbox_t1 bbox_t76 (by decide)
+theorem par_2_3 : pairOK t2 t3 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t3 edges_t2 edges_t3 (by decide)
+theorem par_2_4 : pairOK t2 t4 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t4 (by decide)
+theorem par_2_5 : pairOK t2 t5 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t5 (by decide)
+theorem par_2_6 : pairOK t2 t6 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t6 (by decide)
+theorem par_2_7 : pairOK t2 t7 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t7 (by decide)
+theorem par_2_8 : pairOK t2 t8 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t8 (by decide)
+theorem par_2_9 : pairOK t2 t9 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t9 (by decide)
+theorem par_2_10 : pairOK t2 t10 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t10 (by decide)
+theorem par_2_11 : pairOK t2 t11 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t11 (by decide)
+theorem par_2_12 : pairOK t2 t12 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t12 (by decide)
+theorem par_2_13 : pairOK t2 t13 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t13 (by decide)
+theorem par_2_14 : pairOK t2 t14 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t14 (by decide)
+theorem par_2_15 : pairOK t2 t15 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t15 (by decide)
+theorem par_2_16 : pairOK t2 t16 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t16 (by decide)
+theorem par_2_17 : pairOK t2 t17 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t17 (by decide)
+theorem par_2_18 : pairOK t2 t18 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t18 (by decide)
+theorem par_2_19 : pairOK t2 t19 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t19 edges_t2 edges_t19 (by decide)
+theorem par_2_20 : pairOK t2 t20 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t20 (by decide)
+theorem par_2_21 : pairOK t2 t21 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t21 (by decide)
+theorem par_2_22 : pairOK t2 t22 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t22 (by decide)
+theorem par_2_23 : pairOK t2 t23 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t23 (by decide)
+theorem par_2_24 : pairOK t2 t24 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t24 (by decide)
+theorem par_2_25 : pairOK t2 t25 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t25 (by decide)
+theorem par_2_26 : pairOK t2 t26 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t26 (by decide)
+theorem par_2_27 : pairOK t2 t27 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t27 (by decide)
+theorem par_2_28 : pairOK t2 t28 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t28 (by decide)
+theorem par_2_29 : pairOK t2 t29 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t29 (by decide)
+theorem par_2_30 : pairOK t2 t30 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t30 (by decide)
+theorem par_2_31 : pairOK t2 t31 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t31 (by decide)
+theorem par_2_32 : pairOK t2 t32 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t32 (by decide)
+theorem par_2_33 : pairOK t2 t33 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t33 (by decide)
+theorem par_2_34 : pairOK t2 t34 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t34 (by decide)
+theorem par_2_35 : pairOK t2 t35 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t35 (by decide)
+theorem par_2_36 : pairOK t2 t36 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t36 (by decide)
+theorem par_2_37 : pairOK t2 t37 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t37 (by decide)
+theorem par_2_38 : pairOK t2 t38 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t38 (by decide)
+theorem par_2_39 : pairOK t2 t39 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t39 (by decide)
+theorem par_2_40 : pairOK t2 t40 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t40 (by decide)
+theorem par_2_41 : pairOK t2 t41 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t41 (by decide)
+theorem par_2_42 : pairOK t2 t42 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t42 (by decide)
+theorem par_2_43 : pairOK t2 t43 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t43 (by decide)
+theorem par_2_44 : pairOK t2 t44 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t44 (by decide)
+theorem par_2_45 : pairOK t2 t45 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t45 edges_t2 edges_t45 (by decide)
+theorem par_2_46 : pairOK t2 t46 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t46 (by decide)
+theorem par_2_47 : pairOK t2 t47 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t47 edges_t2 edges_t47 (by decide)
+theorem par_2_48 : pairOK t2 t48 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t48 (by decide)
+theorem par_2_49 : pairOK t2 t49 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t49 (by decide)
+theorem par_2_50 : pairOK t2 t50 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t50 (by decide)
+theorem par_2_51 : pairOK t2 t51 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t51 (by decide)
+theorem par_2_52 : pairOK t2 t52 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t52 (by decide)
+theorem par_2_53 : pairOK t2 t53 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t53 (by decide)
+theorem par_2_54 : pairOK t2 t54 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t54 (by decide)
+theorem par_2_55 : pairOK t2 t55 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t55 (by decide)
+theorem par_2_56 : pairOK t2 t56 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t56 (by decide)
+theorem par_2_57 : pairOK t2 t57 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t57 (by decide)
+theorem par_2_58 : pairOK t2 t58 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t58 (by decide)
+theorem par_2_59 : pairOK t2 t59 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t59 (by decide)
+theorem par_2_60 : pairOK t2 t60 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t60 (by decide)
+theorem par_2_61 : pairOK t2 t61 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t61 (by decide)
+theorem par_2_62 : pairOK t2 t62 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t62 (by decide)
+theorem par_2_63 : pairOK t2 t63 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t63 (by decide)
+theorem par_2_64 : pairOK t2 t64 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t64 (by decide)
+theorem par_2_65 : pairOK t2 t65 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t65 (by decide)
+theorem par_2_66 : pairOK t2 t66 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t66 (by decide)
+theorem par_2_67 : pairOK t2 t67 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t67 (by decide)
+theorem par_2_68 : pairOK t2 t68 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t68 (by decide)
+theorem par_2_69 : pairOK t2 t69 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t69 (by decide)
+theorem par_2_70 : pairOK t2 t70 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t70 (by decide)
+theorem par_2_71 : pairOK t2 t71 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t71 (by decide)
+theorem par_2_72 : pairOK t2 t72 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t72 edges_t2 edges_t72 (by decide)
+theorem par_2_73 : pairOK t2 t73 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t73 (by decide)
+theorem par_2_74 : pairOK t2 t74 = true :=
+  pairOK_of_edgesP bbox_t2 bbox_t74 edges_t2 edges_t74 (by decide)
+theorem par_2_75 : pairOK t2 t75 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t75 (by decide)
+theorem par_2_76 : pairOK t2 t76 = true :=
+  pairOK_of_boxLitsP bbox_t2 bbox_t76 (by decide)
+theorem par_3_4 : pairOK t3 t4 = true :=
+  pairOK_of_edgesP bbox_t3 bbox_t4 edges_t3 edges_t4 (by decide)
+theorem par_3_5 : pairOK t3 t5 = true :=
+  pairOK_of_edgesP bbox_t3 bbox_t5 edges_t3 edges_t5 (by decide)
+theorem par_3_6 : pairOK t3 t6 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t6 (by decide)
+theorem par_3_7 : pairOK t3 t7 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t7 (by decide)
+theorem par_3_8 : pairOK t3 t8 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t8 (by decide)
+theorem par_3_9 : pairOK t3 t9 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t9 (by decide)
+theorem par_3_10 : pairOK t3 t10 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t10 (by decide)
+theorem par_3_11 : pairOK t3 t11 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t11 (by decide)
+theorem par_3_12 : pairOK t3 t12 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t12 (by decide)
+theorem par_3_13 : pairOK t3 t13 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t13 (by decide)
+theorem par_3_14 : pairOK t3 t14 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t14 (by decide)
+theorem par_3_15 : pairOK t3 t15 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t15 (by decide)
+theorem par_3_16 : pairOK t3 t16 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t16 (by decide)
+theorem par_3_17 : pairOK t3 t17 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t17 (by decide)
+theorem par_3_18 : pairOK t3 t18 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t18 (by decide)
+theorem par_3_19 : pairOK t3 t19 = true :=
+  pairOK_of_edgesP bbox_t3 bbox_t19 edges_t3 edges_t19 (by decide)
+theorem par_3_20 : pairOK t3 t20 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t20 (by decide)
+theorem par_3_21 : pairOK t3 t21 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t21 (by decide)
+theorem par_3_22 : pairOK t3 t22 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t22 (by decide)
+theorem par_3_23 : pairOK t3 t23 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t23 (by decide)
+theorem par_3_24 : pairOK t3 t24 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t24 (by decide)
+theorem par_3_25 : pairOK t3 t25 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t25 (by decide)
+theorem par_3_26 : pairOK t3 t26 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t26 (by decide)
+theorem par_3_27 : pairOK t3 t27 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t27 (by decide)
+theorem par_3_28 : pairOK t3 t28 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t28 (by decide)
+theorem par_3_29 : pairOK t3 t29 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t29 (by decide)
+theorem par_3_30 : pairOK t3 t30 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t30 (by decide)
+theorem par_3_31 : pairOK t3 t31 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t31 (by decide)
+theorem par_3_32 : pairOK t3 t32 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t32 (by decide)
+theorem par_3_33 : pairOK t3 t33 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t33 (by decide)
+theorem par_3_34 : pairOK t3 t34 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t34 (by decide)
+theorem par_3_35 : pairOK t3 t35 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t35 (by decide)
+theorem par_3_36 : pairOK t3 t36 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t36 (by decide)
+theorem par_3_37 : pairOK t3 t37 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t37 (by decide)
+theorem par_3_38 : pairOK t3 t38 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t38 (by decide)
+theorem par_3_39 : pairOK t3 t39 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t39 (by decide)
+theorem par_3_40 : pairOK t3 t40 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t40 (by decide)
+theorem par_3_41 : pairOK t3 t41 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t41 (by decide)
+theorem par_3_42 : pairOK t3 t42 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t42 (by decide)
+theorem par_3_43 : pairOK t3 t43 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t43 (by decide)
+theorem par_3_44 : pairOK t3 t44 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t44 (by decide)
+theorem par_3_45 : pairOK t3 t45 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t45 (by decide)
+theorem par_3_46 : pairOK t3 t46 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t46 (by decide)
+theorem par_3_47 : pairOK t3 t47 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t47 (by decide)
+theorem par_3_48 : pairOK t3 t48 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t48 (by decide)
+theorem par_3_49 : pairOK t3 t49 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t49 (by decide)
+theorem par_3_50 : pairOK t3 t50 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t50 (by decide)
+theorem par_3_51 : pairOK t3 t51 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t51 (by decide)
+theorem par_3_52 : pairOK t3 t52 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t52 (by decide)
+theorem par_3_53 : pairOK t3 t53 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t53 (by decide)
+theorem par_3_54 : pairOK t3 t54 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t54 (by decide)
+theorem par_3_55 : pairOK t3 t55 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t55 (by decide)
+theorem par_3_56 : pairOK t3 t56 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t56 (by decide)
+theorem par_3_57 : pairOK t3 t57 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t57 (by decide)
+theorem par_3_58 : pairOK t3 t58 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t58 (by decide)
+theorem par_3_59 : pairOK t3 t59 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t59 (by decide)
+theorem par_3_60 : pairOK t3 t60 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t60 (by decide)
+theorem par_3_61 : pairOK t3 t61 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t61 (by decide)
+theorem par_3_62 : pairOK t3 t62 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t62 (by decide)
+theorem par_3_63 : pairOK t3 t63 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t63 (by decide)
+theorem par_3_64 : pairOK t3 t64 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t64 (by decide)
+theorem par_3_65 : pairOK t3 t65 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t65 (by decide)
+theorem par_3_66 : pairOK t3 t66 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t66 (by decide)
+theorem par_3_67 : pairOK t3 t67 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t67 (by decide)
+theorem par_3_68 : pairOK t3 t68 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t68 (by decide)
+theorem par_3_69 : pairOK t3 t69 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t69 (by decide)
+theorem par_3_70 : pairOK t3 t70 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t70 (by decide)
+theorem par_3_71 : pairOK t3 t71 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t71 (by decide)
+theorem par_3_72 : pairOK t3 t72 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t72 (by decide)
+theorem par_3_73 : pairOK t3 t73 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t73 (by decide)
+theorem par_3_74 : pairOK t3 t74 = true :=
+  pairOK_of_edgesP bbox_t3 bbox_t74 edges_t3 edges_t74 (by decide)
+theorem par_3_75 : pairOK t3 t75 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t75 (by decide)
+theorem par_3_76 : pairOK t3 t76 = true :=
+  pairOK_of_boxLitsP bbox_t3 bbox_t76 (by decide)
+theorem par_4_5 : pairOK t4 t5 = true :=
+  pairOK_of_edgesP bbox_t4 bbox_t5 edges_t4 edges_t5 (by decide)
+theorem par_4_6 : pairOK t4 t6 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t6 (by decide)
+theorem par_4_7 : pairOK t4 t7 = true :=
+  pairOK_of_edgesP bbox_t4 bbox_t7 edges_t4 edges_t7 (by decide)
+theorem par_4_8 : pairOK t4 t8 = true :=
+  pairOK_of_edgesP bbox_t4 bbox_t8 edges_t4 edges_t8 (by decide)
+theorem par_4_9 : pairOK t4 t9 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t9 (by decide)
+theorem par_4_10 : pairOK t4 t10 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t10 (by decide)
+theorem par_4_11 : pairOK t4 t11 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t11 (by decide)
+theorem par_4_12 : pairOK t4 t12 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t12 (by decide)
+theorem par_4_13 : pairOK t4 t13 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t13 (by decide)
+theorem par_4_14 : pairOK t4 t14 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t14 (by decide)
+theorem par_4_15 : pairOK t4 t15 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t15 (by decide)
+theorem par_4_16 : pairOK t4 t16 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t16 (by decide)
+theorem par_4_17 : pairOK t4 t17 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t17 (by decide)
+theorem par_4_18 : pairOK t4 t18 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t18 (by decide)
+theorem par_4_19 : pairOK t4 t19 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t19 (by decide)
+theorem par_4_20 : pairOK t4 t20 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t20 (by decide)
+theorem par_4_21 : pairOK t4 t21 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t21 (by decide)
+theorem par_4_22 : pairOK t4 t22 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t22 (by decide)
+theorem par_4_23 : pairOK t4 t23 = true :=
+  pairOK_of_edgesP bbox_t4 bbox_t23 edges_t4 edges_t23 (by decide)
+theorem par_4_24 : pairOK t4 t24 = true :=
+  pairOK_of_edgesP bbox_t4 bbox_t24 edges_t4 edges_t24 (by decide)
+theorem par_4_25 : pairOK t4 t25 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t25 (by decide)
+theorem par_4_26 : pairOK t4 t26 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t26 (by decide)
+theorem par_4_27 : pairOK t4 t27 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t27 (by decide)
+theorem par_4_28 : pairOK t4 t28 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t28 (by decide)
+theorem par_4_29 : pairOK t4 t29 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t29 (by decide)
+theorem par_4_30 : pairOK t4 t30 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t30 (by decide)
+theorem par_4_31 : pairOK t4 t31 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t31 (by decide)
+theorem par_4_32 : pairOK t4 t32 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t32 (by decide)
+theorem par_4_33 : pairOK t4 t33 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t33 (by decide)
+theorem par_4_34 : pairOK t4 t34 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t34 (by decide)
+theorem par_4_35 : pairOK t4 t35 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t35 (by decide)
+theorem par_4_36 : pairOK t4 t36 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t36 (by decide)
+theorem par_4_37 : pairOK t4 t37 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t37 (by decide)
+theorem par_4_38 : pairOK t4 t38 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t38 (by decide)
+theorem par_4_39 : pairOK t4 t39 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t39 (by decide)
+theorem par_4_40 : pairOK t4 t40 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t40 (by decide)
+theorem par_4_41 : pairOK t4 t41 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t41 (by decide)
+theorem par_4_42 : pairOK t4 t42 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t42 (by decide)
+theorem par_4_43 : pairOK t4 t43 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t43 (by decide)
+theorem par_4_44 : pairOK t4 t44 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t44 (by decide)
+theorem par_4_45 : pairOK t4 t45 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t45 (by decide)
+theorem par_4_46 : pairOK t4 t46 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t46 (by decide)
+theorem par_4_47 : pairOK t4 t47 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t47 (by decide)
+theorem par_4_48 : pairOK t4 t48 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t48 (by decide)
+theorem par_4_49 : pairOK t4 t49 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t49 (by decide)
+theorem par_4_50 : pairOK t4 t50 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t50 (by decide)
+theorem par_4_51 : pairOK t4 t51 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t51 (by decide)
+theorem par_4_52 : pairOK t4 t52 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t52 (by decide)
+theorem par_4_53 : pairOK t4 t53 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t53 (by decide)
+theorem par_4_54 : pairOK t4 t54 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t54 (by decide)
+theorem par_4_55 : pairOK t4 t55 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t55 (by decide)
+theorem par_4_56 : pairOK t4 t56 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t56 (by decide)
+theorem par_4_57 : pairOK t4 t57 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t57 (by decide)
+theorem par_4_58 : pairOK t4 t58 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t58 (by decide)
+theorem par_4_59 : pairOK t4 t59 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t59 (by decide)
+theorem par_4_60 : pairOK t4 t60 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t60 (by decide)
+theorem par_4_61 : pairOK t4 t61 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t61 (by decide)
+theorem par_4_62 : pairOK t4 t62 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t62 (by decide)
+theorem par_4_63 : pairOK t4 t63 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t63 (by decide)
+theorem par_4_64 : pairOK t4 t64 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t64 (by decide)
+theorem par_4_65 : pairOK t4 t65 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t65 (by decide)
+theorem par_4_66 : pairOK t4 t66 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t66 (by decide)
+theorem par_4_67 : pairOK t4 t67 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t67 (by decide)
+theorem par_4_68 : pairOK t4 t68 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t68 (by decide)
+theorem par_4_69 : pairOK t4 t69 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t69 (by decide)
+theorem par_4_70 : pairOK t4 t70 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t70 (by decide)
+theorem par_4_71 : pairOK t4 t71 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t71 (by decide)
+theorem par_4_72 : pairOK t4 t72 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t72 (by decide)
+theorem par_4_73 : pairOK t4 t73 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t73 (by decide)
+theorem par_4_74 : pairOK t4 t74 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t74 (by decide)
+theorem par_4_75 : pairOK t4 t75 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t75 (by decide)
+theorem par_4_76 : pairOK t4 t76 = true :=
+  pairOK_of_boxLitsP bbox_t4 bbox_t76 (by decide)
+theorem par_5_6 : pairOK t5 t6 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t6 (by decide)
+theorem par_5_7 : pairOK t5 t7 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t7 (by decide)
+theorem par_5_8 : pairOK t5 t8 = true :=
+  pairOK_of_edgesP bbox_t5 bbox_t8 edges_t5 edges_t8 (by decide)
+theorem par_5_9 : pairOK t5 t9 = true :=
+  pairOK_of_edgesP bbox_t5 bbox_t9 edges_t5 edges_t9 (by decide)
+theorem par_5_10 : pairOK t5 t10 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t10 (by decide)
+theorem par_5_11 : pairOK t5 t11 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t11 (by decide)
+theorem par_5_12 : pairOK t5 t12 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t12 (by decide)
+theorem par_5_13 : pairOK t5 t13 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t13 (by decide)
+theorem par_5_14 : pairOK t5 t14 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t14 (by decide)
+theorem par_5_15 : pairOK t5 t15 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t15 (by decide)
+theorem par_5_16 : pairOK t5 t16 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t16 (by decide)
+theorem par_5_17 : pairOK t5 t17 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t17 (by decide)
+theorem par_5_18 : pairOK t5 t18 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t18 (by decide)
+theorem par_5_19 : pairOK t5 t19 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t19 (by decide)
+theorem par_5_20 : pairOK t5 t20 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t20 (by decide)
+theorem par_5_21 : pairOK t5 t21 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t21 (by decide)
+theorem par_5_22 : pairOK t5 t22 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t22 (by decide)
+theorem par_5_23 : pairOK t5 t23 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t23 (by decide)
+theorem par_5_24 : pairOK t5 t24 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t24 (by decide)
+theorem par_5_25 : pairOK t5 t25 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t25 (by decide)
+theorem par_5_26 : pairOK t5 t26 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t26 (by decide)
+theorem par_5_27 : pairOK t5 t27 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t27 (by decide)
+theorem par_5_28 : pairOK t5 t28 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t28 (by decide)
+theorem par_5_29 : pairOK t5 t29 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t29 (by decide)
+theorem par_5_30 : pairOK t5 t30 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t30 (by decide)
+theorem par_5_31 : pairOK t5 t31 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t31 (by decide)
+theorem par_5_32 : pairOK t5 t32 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t32 (by decide)
+theorem par_5_33 : pairOK t5 t33 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t33 (by decide)
+theorem par_5_34 : pairOK t5 t34 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t34 (by decide)
+theorem par_5_35 : pairOK t5 t35 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t35 (by decide)
+theorem par_5_36 : pairOK t5 t36 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t36 (by decide)
+theorem par_5_37 : pairOK t5 t37 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t37 (by decide)
+theorem par_5_38 : pairOK t5 t38 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t38 (by decide)
+theorem par_5_39 : pairOK t5 t39 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t39 (by decide)
+theorem par_5_40 : pairOK t5 t40 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t40 (by decide)
+theorem par_5_41 : pairOK t5 t41 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t41 (by decide)
+theorem par_5_42 : pairOK t5 t42 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t42 (by decide)
+theorem par_5_43 : pairOK t5 t43 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t43 (by decide)
+theorem par_5_44 : pairOK t5 t44 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t44 (by decide)
+theorem par_5_45 : pairOK t5 t45 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t45 (by decide)
+theorem par_5_46 : pairOK t5 t46 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t46 (by decide)
+theorem par_5_47 : pairOK t5 t47 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t47 (by decide)
+theorem par_5_48 : pairOK t5 t48 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t48 (by decide)
+theorem par_5_49 : pairOK t5 t49 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t49 (by decide)
+theorem par_5_50 : pairOK t5 t50 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t50 (by decide)
+theorem par_5_51 : pairOK t5 t51 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t51 (by decide)
+theorem par_5_52 : pairOK t5 t52 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t52 (by decide)
+theorem par_5_53 : pairOK t5 t53 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t53 (by decide)
+theorem par_5_54 : pairOK t5 t54 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t54 (by decide)
+theorem par_5_55 : pairOK t5 t55 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t55 (by decide)
+theorem par_5_56 : pairOK t5 t56 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t56 (by decide)
+theorem par_5_57 : pairOK t5 t57 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t57 (by decide)
+theorem par_5_58 : pairOK t5 t58 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t58 (by decide)
+theorem par_5_59 : pairOK t5 t59 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t59 (by decide)
+theorem par_5_60 : pairOK t5 t60 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t60 (by decide)
+theorem par_5_61 : pairOK t5 t61 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t61 (by decide)
+theorem par_5_62 : pairOK t5 t62 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t62 (by decide)
+theorem par_5_63 : pairOK t5 t63 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t63 (by decide)
+theorem par_5_64 : pairOK t5 t64 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t64 (by decide)
+theorem par_5_65 : pairOK t5 t65 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t65 (by decide)
+theorem par_5_66 : pairOK t5 t66 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t66 (by decide)
+theorem par_5_67 : pairOK t5 t67 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t67 (by decide)
+theorem par_5_68 : pairOK t5 t68 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t68 (by decide)
+theorem par_5_69 : pairOK t5 t69 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t69 (by decide)
+theorem par_5_70 : pairOK t5 t70 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t70 (by decide)
+theorem par_5_71 : pairOK t5 t71 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t71 (by decide)
+theorem par_5_72 : pairOK t5 t72 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t72 (by decide)
+theorem par_5_73 : pairOK t5 t73 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t73 (by decide)
+theorem par_5_74 : pairOK t5 t74 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t74 (by decide)
+theorem par_5_75 : pairOK t5 t75 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t75 (by decide)
+theorem par_5_76 : pairOK t5 t76 = true :=
+  pairOK_of_boxLitsP bbox_t5 bbox_t76 (by decide)
+theorem par_6_7 : pairOK t6 t7 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t7 edges_t6 edges_t7 (by decide)
+theorem par_6_8 : pairOK t6 t8 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t8 edges_t6 edges_t8 (by decide)
+theorem par_6_9 : pairOK t6 t9 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t9 edges_t6 edges_t9 (by decide)
+theorem par_6_10 : pairOK t6 t10 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t10 (by decide)
+theorem par_6_11 : pairOK t6 t11 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t11 edges_t6 edges_t11 (by decide)
+theorem par_6_12 : pairOK t6 t12 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t12 (by decide)
+theorem par_6_13 : pairOK t6 t13 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t13 (by decide)
+theorem par_6_14 : pairOK t6 t14 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t14 (by decide)
+theorem par_6_15 : pairOK t6 t15 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t15 (by decide)
+theorem par_6_16 : pairOK t6 t16 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t16 (by decide)
+theorem par_6_17 : pairOK t6 t17 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t17 (by decide)
+theorem par_6_18 : pairOK t6 t18 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t18 (by decide)
+theorem par_6_19 : pairOK t6 t19 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t19 (by decide)
+theorem par_6_20 : pairOK t6 t20 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t20 edges_t6 edges_t20 (by decide)
+theorem par_6_21 : pairOK t6 t21 = true :=
+  pairOK_of_edgesP bbox_t6 bbox_t21 edges_t6 edges_t21 (by decide)
+theorem par_6_22 : pairOK t6 t22 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t22 (by decide)
+theorem par_6_23 : pairOK t6 t23 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t23 (by decide)
+theorem par_6_24 : pairOK t6 t24 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t24 (by decide)
+theorem par_6_25 : pairOK t6 t25 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t25 (by decide)
+theorem par_6_26 : pairOK t6 t26 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t26 (by decide)
+theorem par_6_27 : pairOK t6 t27 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t27 (by decide)
+theorem par_6_28 : pairOK t6 t28 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t28 (by decide)
+theorem par_6_29 : pairOK t6 t29 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t29 (by decide)
+theorem par_6_30 : pairOK t6 t30 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t30 (by decide)
+theorem par_6_31 : pairOK t6 t31 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t31 (by decide)
+theorem par_6_32 : pairOK t6 t32 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t32 (by decide)
+theorem par_6_33 : pairOK t6 t33 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t33 (by decide)
+theorem par_6_34 : pairOK t6 t34 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t34 (by decide)
+theorem par_6_35 : pairOK t6 t35 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t35 (by decide)
+theorem par_6_36 : pairOK t6 t36 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t36 (by decide)
+theorem par_6_37 : pairOK t6 t37 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t37 (by decide)
+theorem par_6_38 : pairOK t6 t38 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t38 (by decide)
+theorem par_6_39 : pairOK t6 t39 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t39 (by decide)
+theorem par_6_40 : pairOK t6 t40 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t40 (by decide)
+theorem par_6_41 : pairOK t6 t41 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t41 (by decide)
+theorem par_6_42 : pairOK t6 t42 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t42 (by decide)
+theorem par_6_43 : pairOK t6 t43 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t43 (by decide)
+theorem par_6_44 : pairOK t6 t44 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t44 (by decide)
+theorem par_6_45 : pairOK t6 t45 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t45 (by decide)
+theorem par_6_46 : pairOK t6 t46 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t46 (by decide)
+theorem par_6_47 : pairOK t6 t47 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t47 (by decide)
+theorem par_6_48 : pairOK t6 t48 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t48 (by decide)
+theorem par_6_49 : pairOK t6 t49 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t49 (by decide)
+theorem par_6_50 : pairOK t6 t50 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t50 (by decide)
+theorem par_6_51 : pairOK t6 t51 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t51 (by decide)
+theorem par_6_52 : pairOK t6 t52 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t52 (by decide)
+theorem par_6_53 : pairOK t6 t53 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t53 (by decide)
+theorem par_6_54 : pairOK t6 t54 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t54 (by decide)
+theorem par_6_55 : pairOK t6 t55 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t55 (by decide)
+theorem par_6_56 : pairOK t6 t56 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t56 (by decide)
+theorem par_6_57 : pairOK t6 t57 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t57 (by decide)
+theorem par_6_58 : pairOK t6 t58 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t58 (by decide)
+theorem par_6_59 : pairOK t6 t59 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t59 (by decide)
+theorem par_6_60 : pairOK t6 t60 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t60 (by decide)
+theorem par_6_61 : pairOK t6 t61 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t61 (by decide)
+theorem par_6_62 : pairOK t6 t62 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t62 (by decide)
+theorem par_6_63 : pairOK t6 t63 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t63 (by decide)
+theorem par_6_64 : pairOK t6 t64 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t64 (by decide)
+theorem par_6_65 : pairOK t6 t65 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t65 (by decide)
+theorem par_6_66 : pairOK t6 t66 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t66 (by decide)
+theorem par_6_67 : pairOK t6 t67 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t67 (by decide)
+theorem par_6_68 : pairOK t6 t68 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t68 (by decide)
+theorem par_6_69 : pairOK t6 t69 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t69 (by decide)
+theorem par_6_70 : pairOK t6 t70 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t70 (by decide)
+theorem par_6_71 : pairOK t6 t71 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t71 (by decide)
+theorem par_6_72 : pairOK t6 t72 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t72 (by decide)
+theorem par_6_73 : pairOK t6 t73 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t73 (by decide)
+theorem par_6_74 : pairOK t6 t74 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t74 (by decide)
+theorem par_6_75 : pairOK t6 t75 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t75 (by decide)
+theorem par_6_76 : pairOK t6 t76 = true :=
+  pairOK_of_boxLitsP bbox_t6 bbox_t76 (by decide)
+theorem par_7_8 : pairOK t7 t8 = true :=
+  pairOK_of_edgesP bbox_t7 bbox_t8 edges_t7 edges_t8 (by decide)
+theorem par_7_9 : pairOK t7 t9 = true :=
+  pairOK_of_edgesP bbox_t7 bbox_t9 edges_t7 edges_t9 (by decide)
+theorem par_7_10 : pairOK t7 t10 = true :=
+  pairOK_of_edgesP bbox_t7 bbox_t10 edges_t7 edges_t10 (by decide)
+theorem par_7_11 : pairOK t7 t11 = true :=
+  pairOK_of_edgesP bbox_t7 bbox_t11 edges_t7 edges_t11 (by decide)
+theorem par_7_12 : pairOK t7 t12 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t12 (by decide)
+theorem par_7_13 : pairOK t7 t13 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t13 (by decide)
+theorem par_7_14 : pairOK t7 t14 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t14 (by decide)
+theorem par_7_15 : pairOK t7 t15 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t15 (by decide)
+theorem par_7_16 : pairOK t7 t16 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t16 (by decide)
+theorem par_7_17 : pairOK t7 t17 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t17 (by decide)
+theorem par_7_18 : pairOK t7 t18 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t18 (by decide)
+theorem par_7_19 : pairOK t7 t19 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t19 (by decide)
+theorem par_7_20 : pairOK t7 t20 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t20 (by decide)
+theorem par_7_21 : pairOK t7 t21 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t21 (by decide)
+theorem par_7_22 : pairOK t7 t22 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t22 (by decide)
+theorem par_7_23 : pairOK t7 t23 = true :=
+  pairOK_of_edgesP bbox_t7 bbox_t23 edges_t7 edges_t23 (by decide)
+theorem par_7_24 : pairOK t7 t24 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t24 (by decide)
+theorem par_7_25 : pairOK t7 t25 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t25 (by decide)
+theorem par_7_26 : pairOK t7 t26 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t26 (by decide)
+theorem par_7_27 : pairOK t7 t27 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t27 (by decide)
+theorem par_7_28 : pairOK t7 t28 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t28 (by decide)
+theorem par_7_29 : pairOK t7 t29 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t29 (by decide)
+theorem par_7_30 : pairOK t7 t30 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t30 (by decide)
+theorem par_7_31 : pairOK t7 t31 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t31 (by decide)
+theorem par_7_32 : pairOK t7 t32 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t32 (by decide)
+theorem par_7_33 : pairOK t7 t33 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t33 (by decide)
+theorem par_7_34 : pairOK t7 t34 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t34 (by decide)
+theorem par_7_35 : pairOK t7 t35 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t35 (by decide)
+theorem par_7_36 : pairOK t7 t36 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t36 (by decide)
+theorem par_7_37 : pairOK t7 t37 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t37 (by decide)
+theorem par_7_38 : pairOK t7 t38 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t38 (by decide)
+theorem par_7_39 : pairOK t7 t39 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t39 (by decide)
+theorem par_7_40 : pairOK t7 t40 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t40 (by decide)
+theorem par_7_41 : pairOK t7 t41 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t41 (by decide)
+theorem par_7_42 : pairOK t7 t42 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t42 (by decide)
+theorem par_7_43 : pairOK t7 t43 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t43 (by decide)
+theorem par_7_44 : pairOK t7 t44 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t44 (by decide)
+theorem par_7_45 : pairOK t7 t45 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t45 (by decide)
+theorem par_7_46 : pairOK t7 t46 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t46 (by decide)
+theorem par_7_47 : pairOK t7 t47 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t47 (by decide)
+theorem par_7_48 : pairOK t7 t48 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t48 (by decide)
+theorem par_7_49 : pairOK t7 t49 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t49 (by decide)
+theorem par_7_50 : pairOK t7 t50 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t50 (by decide)
+theorem par_7_51 : pairOK t7 t51 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t51 (by decide)
+theorem par_7_52 : pairOK t7 t52 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t52 (by decide)
+theorem par_7_53 : pairOK t7 t53 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t53 (by decide)
+theorem par_7_54 : pairOK t7 t54 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t54 (by decide)
+theorem par_7_55 : pairOK t7 t55 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t55 (by decide)
+theorem par_7_56 : pairOK t7 t56 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t56 (by decide)
+theorem par_7_57 : pairOK t7 t57 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t57 (by decide)
+theorem par_7_58 : pairOK t7 t58 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t58 (by decide)
+theorem par_7_59 : pairOK t7 t59 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t59 (by decide)
+theorem par_7_60 : pairOK t7 t60 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t60 (by decide)
+theorem par_7_61 : pairOK t7 t61 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t61 (by decide)
+theorem par_7_62 : pairOK t7 t62 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t62 (by decide)
+theorem par_7_63 : pairOK t7 t63 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t63 (by decide)
+theorem par_7_64 : pairOK t7 t64 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t64 (by decide)
+theorem par_7_65 : pairOK t7 t65 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t65 (by decide)
+theorem par_7_66 : pairOK t7 t66 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t66 (by decide)
+theorem par_7_67 : pairOK t7 t67 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t67 (by decide)
+theorem par_7_68 : pairOK t7 t68 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t68 (by decide)
+theorem par_7_69 : pairOK t7 t69 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t69 (by decide)
+theorem par_7_70 : pairOK t7 t70 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t70 (by decide)
+theorem par_7_71 : pairOK t7 t71 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t71 (by decide)
+theorem par_7_72 : pairOK t7 t72 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t72 (by decide)
+theorem par_7_73 : pairOK t7 t73 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t73 (by decide)
+theorem par_7_74 : pairOK t7 t74 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t74 (by decide)
+theorem par_7_75 : pairOK t7 t75 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t75 (by decide)
+theorem par_7_76 : pairOK t7 t76 = true :=
+  pairOK_of_boxLitsP bbox_t7 bbox_t76 (by decide)
+theorem par_8_9 : pairOK t8 t9 = true :=
+  pairOK_of_edgesP bbox_t8 bbox_t9 edges_t8 edges_t9 (by decide)
+theorem par_8_10 : pairOK t8 t10 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t10 (by decide)
+theorem par_8_11 : pairOK t8 t11 = true :=
+  pairOK_of_edgesP bbox_t8 bbox_t11 edges_t8 edges_t11 (by decide)
+theorem par_8_12 : pairOK t8 t12 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t12 (by decide)
+theorem par_8_13 : pairOK t8 t13 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t13 (by decide)
+theorem par_8_14 : pairOK t8 t14 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t14 (by decide)
+theorem par_8_15 : pairOK t8 t15 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t15 (by decide)
+theorem par_8_16 : pairOK t8 t16 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t16 (by decide)
+theorem par_8_17 : pairOK t8 t17 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t17 (by decide)
+theorem par_8_18 : pairOK t8 t18 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t18 (by decide)
+theorem par_8_19 : pairOK t8 t19 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t19 (by decide)
+theorem par_8_20 : pairOK t8 t20 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t20 (by decide)
+theorem par_8_21 : pairOK t8 t21 = true :=
+  pairOK_of_edgesP bbox_t8 bbox_t21 edges_t8 edges_t21 (by decide)
+theorem par_8_22 : pairOK t8 t22 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t22 (by decide)
+theorem par_8_23 : pairOK t8 t23 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t23 (by decide)
+theorem par_8_24 : pairOK t8 t24 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t24 (by decide)
+theorem par_8_25 : pairOK t8 t25 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t25 (by decide)
+theorem par_8_26 : pairOK t8 t26 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t26 (by decide)
+theorem par_8_27 : pairOK t8 t27 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t27 (by decide)
+theorem par_8_28 : pairOK t8 t28 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t28 (by decide)
+theorem par_8_29 : pairOK t8 t29 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t29 (by decide)
+theorem par_8_30 : pairOK t8 t30 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t30 (by decide)
+theorem par_8_31 : pairOK t8 t31 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t31 (by decide)
+theorem par_8_32 : pairOK t8 t32 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t32 (by decide)
+theorem par_8_33 : pairOK t8 t33 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t33 (by decide)
+theorem par_8_34 : pairOK t8 t34 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t34 (by decide)
+theorem par_8_35 : pairOK t8 t35 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t35 (by decide)
+theorem par_8_36 : pairOK t8 t36 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t36 (by decide)
+theorem par_8_37 : pairOK t8 t37 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t37 (by decide)
+theorem par_8_38 : pairOK t8 t38 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t38 (by decide)
+theorem par_8_39 : pairOK t8 t39 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t39 (by decide)
+theorem par_8_40 : pairOK t8 t40 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t40 (by decide)
+theorem par_8_41 : pairOK t8 t41 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t41 (by decide)
+theorem par_8_42 : pairOK t8 t42 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t42 (by decide)
+theorem par_8_43 : pairOK t8 t43 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t43 (by decide)
+theorem par_8_44 : pairOK t8 t44 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t44 (by decide)
+theorem par_8_45 : pairOK t8 t45 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t45 (by decide)
+theorem par_8_46 : pairOK t8 t46 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t46 (by decide)
+theorem par_8_47 : pairOK t8 t47 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t47 (by decide)
+theorem par_8_48 : pairOK t8 t48 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t48 (by decide)
+theorem par_8_49 : pairOK t8 t49 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t49 (by decide)
+theorem par_8_50 : pairOK t8 t50 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t50 (by decide)
+theorem par_8_51 : pairOK t8 t51 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t51 (by decide)
+theorem par_8_52 : pairOK t8 t52 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t52 (by decide)
+theorem par_8_53 : pairOK t8 t53 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t53 (by decide)
+theorem par_8_54 : pairOK t8 t54 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t54 (by decide)
+theorem par_8_55 : pairOK t8 t55 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t55 (by decide)
+theorem par_8_56 : pairOK t8 t56 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t56 (by decide)
+theorem par_8_57 : pairOK t8 t57 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t57 (by decide)
+theorem par_8_58 : pairOK t8 t58 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t58 (by decide)
+theorem par_8_59 : pairOK t8 t59 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t59 (by decide)
+theorem par_8_60 : pairOK t8 t60 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t60 (by decide)
+theorem par_8_61 : pairOK t8 t61 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t61 (by decide)
+theorem par_8_62 : pairOK t8 t62 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t62 (by decide)
+theorem par_8_63 : pairOK t8 t63 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t63 (by decide)
+theorem par_8_64 : pairOK t8 t64 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t64 (by decide)
+theorem par_8_65 : pairOK t8 t65 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t65 (by decide)
+theorem par_8_66 : pairOK t8 t66 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t66 (by decide)
+theorem par_8_67 : pairOK t8 t67 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t67 (by decide)
+theorem par_8_68 : pairOK t8 t68 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t68 (by decide)
+theorem par_8_69 : pairOK t8 t69 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t69 (by decide)
+theorem par_8_70 : pairOK t8 t70 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t70 (by decide)
+theorem par_8_71 : pairOK t8 t71 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t71 (by decide)
+theorem par_8_72 : pairOK t8 t72 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t72 (by decide)
+theorem par_8_73 : pairOK t8 t73 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t73 (by decide)
+theorem par_8_74 : pairOK t8 t74 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t74 (by decide)
+theorem par_8_75 : pairOK t8 t75 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t75 (by decide)
+theorem par_8_76 : pairOK t8 t76 = true :=
+  pairOK_of_boxLitsP bbox_t8 bbox_t76 (by decide)
+theorem par_9_10 : pairOK t9 t10 = true :=
+  pairOK_of_edgesP bbox_t9 bbox_t10 edges_t9 edges_t10 (by decide)
+theorem par_9_11 : pairOK t9 t11 = true :=
+  pairOK_of_edgesP bbox_t9 bbox_t11 edges_t9 edges_t11 (by decide)
+theorem par_9_12 : pairOK t9 t12 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t12 (by decide)
+theorem par_9_13 : pairOK t9 t13 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t13 (by decide)
+theorem par_9_14 : pairOK t9 t14 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t14 (by decide)
+theorem par_9_15 : pairOK t9 t15 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t15 (by decide)
+theorem par_9_16 : pairOK t9 t16 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t16 (by decide)
+theorem par_9_17 : pairOK t9 t17 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t17 (by decide)
+theorem par_9_18 : pairOK t9 t18 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t18 (by decide)
+theorem par_9_19 : pairOK t9 t19 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t19 (by decide)
+theorem par_9_20 : pairOK t9 t20 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t20 (by decide)
+theorem par_9_21 : pairOK t9 t21 = true :=
+  pairOK_of_edgesP bbox_t9 bbox_t21 edges_t9 edges_t21 (by decide)
+theorem par_9_22 : pairOK t9 t22 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t22 (by decide)
+theorem par_9_23 : pairOK t9 t23 = true :=
+  pairOK_of_edgesP bbox_t9 bbox_t23 edges_t9 edges_t23 (by decide)
+theorem par_9_24 : pairOK t9 t24 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t24 (by decide)
+theorem par_9_25 : pairOK t9 t25 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t25 (by decide)
+theorem par_9_26 : pairOK t9 t26 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t26 (by decide)
+theorem par_9_27 : pairOK t9 t27 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t27 (by decide)
+theorem par_9_28 : pairOK t9 t28 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t28 (by decide)
+theorem par_9_29 : pairOK t9 t29 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t29 (by decide)
+theorem par_9_30 : pairOK t9 t30 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t30 (by decide)
+theorem par_9_31 : pairOK t9 t31 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t31 (by decide)
+theorem par_9_32 : pairOK t9 t32 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t32 (by decide)
+theorem par_9_33 : pairOK t9 t33 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t33 (by decide)
+theorem par_9_34 : pairOK t9 t34 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t34 (by decide)
+theorem par_9_35 : pairOK t9 t35 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t35 (by decide)
+theorem par_9_36 : pairOK t9 t36 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t36 (by decide)
+theorem par_9_37 : pairOK t9 t37 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t37 (by decide)
+theorem par_9_38 : pairOK t9 t38 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t38 (by decide)
+theorem par_9_39 : pairOK t9 t39 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t39 (by decide)
+theorem par_9_40 : pairOK t9 t40 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t40 (by decide)
+theorem par_9_41 : pairOK t9 t41 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t41 (by decide)
+theorem par_9_42 : pairOK t9 t42 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t42 (by decide)
+theorem par_9_43 : pairOK t9 t43 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t43 (by decide)
+theorem par_9_44 : pairOK t9 t44 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t44 (by decide)
+theorem par_9_45 : pairOK t9 t45 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t45 (by decide)
+theorem par_9_46 : pairOK t9 t46 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t46 (by decide)
+theorem par_9_47 : pairOK t9 t47 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t47 (by decide)
+theorem par_9_48 : pairOK t9 t48 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t48 (by decide)
+theorem par_9_49 : pairOK t9 t49 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t49 (by decide)
+theorem par_9_50 : pairOK t9 t50 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t50 (by decide)
+theorem par_9_51 : pairOK t9 t51 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t51 (by decide)
+theorem par_9_52 : pairOK t9 t52 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t52 (by decide)
+theorem par_9_53 : pairOK t9 t53 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t53 (by decide)
+theorem par_9_54 : pairOK t9 t54 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t54 (by decide)
+theorem par_9_55 : pairOK t9 t55 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t55 (by decide)
+theorem par_9_56 : pairOK t9 t56 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t56 (by decide)
+theorem par_9_57 : pairOK t9 t57 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t57 (by decide)
+theorem par_9_58 : pairOK t9 t58 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t58 (by decide)
+theorem par_9_59 : pairOK t9 t59 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t59 (by decide)
+theorem par_9_60 : pairOK t9 t60 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t60 (by decide)
+theorem par_9_61 : pairOK t9 t61 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t61 (by decide)
+theorem par_9_62 : pairOK t9 t62 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t62 (by decide)
+theorem par_9_63 : pairOK t9 t63 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t63 (by decide)
+theorem par_9_64 : pairOK t9 t64 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t64 (by decide)
+theorem par_9_65 : pairOK t9 t65 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t65 (by decide)
+theorem par_9_66 : pairOK t9 t66 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t66 (by decide)
+theorem par_9_67 : pairOK t9 t67 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t67 (by decide)
+theorem par_9_68 : pairOK t9 t68 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t68 (by decide)
+theorem par_9_69 : pairOK t9 t69 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t69 (by decide)
+theorem par_9_70 : pairOK t9 t70 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t70 (by decide)
+theorem par_9_71 : pairOK t9 t71 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t71 (by decide)
+theorem par_9_72 : pairOK t9 t72 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t72 (by decide)
+theorem par_9_73 : pairOK t9 t73 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t73 (by decide)
+theorem par_9_74 : pairOK t9 t74 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t74 (by decide)
+theorem par_9_75 : pairOK t9 t75 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t75 (by decide)
+theorem par_9_76 : pairOK t9 t76 = true :=
+  pairOK_of_boxLitsP bbox_t9 bbox_t76 (by decide)
+theorem par_10_11 : pairOK t10 t11 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t11 edges_t10 edges_t11 (by decide)
+theorem par_10_12 : pairOK t10 t12 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t12 (by decide)
+theorem par_10_13 : pairOK t10 t13 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t13 edges_t10 edges_t13 (by decide)
+theorem par_10_14 : pairOK t10 t14 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t14 edges_t10 edges_t14 (by decide)
+theorem par_10_15 : pairOK t10 t15 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t15 edges_t10 edges_t15 (by decide)
+theorem par_10_16 : pairOK t10 t16 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t16 (by decide)
+theorem par_10_17 : pairOK t10 t17 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t17 (by decide)
+theorem par_10_18 : pairOK t10 t18 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t18 (by decide)
+theorem par_10_19 : pairOK t10 t19 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t19 (by decide)
+theorem par_10_20 : pairOK t10 t20 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t20 (by decide)
+theorem par_10_21 : pairOK t10 t21 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t21 (by decide)
+theorem par_10_22 : pairOK t10 t22 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t22 edges_t10 edges_t22 (by decide)
+theorem par_10_23 : pairOK t10 t23 = true :=
+  pairOK_of_edgesP bbox_t10 bbox_t23 edges_t10 edges_t23 (by decide)
+theorem par_10_24 : pairOK t10 t24 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t24 (by decide)
+theorem par_10_25 : pairOK t10 t25 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t25 (by decide)
+theorem par_10_26 : pairOK t10 t26 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t26 (by decide)
+theorem par_10_27 : pairOK t10 t27 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t27 (by decide)
+theorem par_10_28 : pairOK t10 t28 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t28 (by decide)
+theorem par_10_29 : pairOK t10 t29 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t29 (by decide)
+theorem par_10_30 : pairOK t10 t30 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t30 (by decide)
+theorem par_10_31 : pairOK t10 t31 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t31 (by decide)
+theorem par_10_32 : pairOK t10 t32 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t32 (by decide)
+theorem par_10_33 : pairOK t10 t33 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t33 (by decide)
+theorem par_10_34 : pairOK t10 t34 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t34 (by decide)
+theorem par_10_35 : pairOK t10 t35 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t35 (by decide)
+theorem par_10_36 : pairOK t10 t36 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t36 (by decide)
+theorem par_10_37 : pairOK t10 t37 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t37 (by decide)
+theorem par_10_38 : pairOK t10 t38 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t38 (by decide)
+theorem par_10_39 : pairOK t10 t39 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t39 (by decide)
+theorem par_10_40 : pairOK t10 t40 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t40 (by decide)
+theorem par_10_41 : pairOK t10 t41 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t41 (by decide)
+theorem par_10_42 : pairOK t10 t42 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t42 (by decide)
+theorem par_10_43 : pairOK t10 t43 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t43 (by decide)
+theorem par_10_44 : pairOK t10 t44 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t44 (by decide)
+theorem par_10_45 : pairOK t10 t45 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t45 (by decide)
+theorem par_10_46 : pairOK t10 t46 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t46 (by decide)
+theorem par_10_47 : pairOK t10 t47 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t47 (by decide)
+theorem par_10_48 : pairOK t10 t48 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t48 (by decide)
+theorem par_10_49 : pairOK t10 t49 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t49 (by decide)
+theorem par_10_50 : pairOK t10 t50 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t50 (by decide)
+theorem par_10_51 : pairOK t10 t51 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t51 (by decide)
+theorem par_10_52 : pairOK t10 t52 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t52 (by decide)
+theorem par_10_53 : pairOK t10 t53 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t53 (by decide)
+theorem par_10_54 : pairOK t10 t54 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t54 (by decide)
+theorem par_10_55 : pairOK t10 t55 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t55 (by decide)
+theorem par_10_56 : pairOK t10 t56 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t56 (by decide)
+theorem par_10_57 : pairOK t10 t57 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t57 (by decide)
+theorem par_10_58 : pairOK t10 t58 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t58 (by decide)
+theorem par_10_59 : pairOK t10 t59 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t59 (by decide)
+theorem par_10_60 : pairOK t10 t60 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t60 (by decide)
+theorem par_10_61 : pairOK t10 t61 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t61 (by decide)
+theorem par_10_62 : pairOK t10 t62 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t62 (by decide)
+theorem par_10_63 : pairOK t10 t63 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t63 (by decide)
+theorem par_10_64 : pairOK t10 t64 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t64 (by decide)
+theorem par_10_65 : pairOK t10 t65 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t65 (by decide)
+theorem par_10_66 : pairOK t10 t66 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t66 (by decide)
+theorem par_10_67 : pairOK t10 t67 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t67 (by decide)
+theorem par_10_68 : pairOK t10 t68 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t68 (by decide)
+theorem par_10_69 : pairOK t10 t69 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t69 (by decide)
+theorem par_10_70 : pairOK t10 t70 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t70 (by decide)
+theorem par_10_71 : pairOK t10 t71 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t71 (by decide)
+theorem par_10_72 : pairOK t10 t72 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t72 (by decide)
+theorem par_10_73 : pairOK t10 t73 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t73 (by decide)
+theorem par_10_74 : pairOK t10 t74 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t74 (by decide)
+theorem par_10_75 : pairOK t10 t75 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t75 (by decide)
+theorem par_10_76 : pairOK t10 t76 = true :=
+  pairOK_of_boxLitsP bbox_t10 bbox_t76 (by decide)
+theorem par_11_12 : pairOK t11 t12 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t12 (by decide)
+theorem par_11_13 : pairOK t11 t13 = true :=
+  pairOK_of_edgesP bbox_t11 bbox_t13 edges_t11 edges_t13 (by decide)
+theorem par_11_14 : pairOK t11 t14 = true :=
+  pairOK_of_edgesP bbox_t11 bbox_t14 edges_t11 edges_t14 (by decide)
+theorem par_11_15 : pairOK t11 t15 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t15 (by decide)
+theorem par_11_16 : pairOK t11 t16 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t16 (by decide)
+theorem par_11_17 : pairOK t11 t17 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t17 (by decide)
+theorem par_11_18 : pairOK t11 t18 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t18 (by decide)
+theorem par_11_19 : pairOK t11 t19 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t19 (by decide)
+theorem par_11_20 : pairOK t11 t20 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t20 (by decide)
+theorem par_11_21 : pairOK t11 t21 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t21 (by decide)
+theorem par_11_22 : pairOK t11 t22 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t22 (by decide)
+theorem par_11_23 : pairOK t11 t23 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t23 (by decide)
+theorem par_11_24 : pairOK t11 t24 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t24 (by decide)
+theorem par_11_25 : pairOK t11 t25 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t25 (by decide)
+theorem par_11_26 : pairOK t11 t26 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t26 (by decide)
+theorem par_11_27 : pairOK t11 t27 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t27 (by decide)
+theorem par_11_28 : pairOK t11 t28 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t28 (by decide)
+theorem par_11_29 : pairOK t11 t29 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t29 (by decide)
+theorem par_11_30 : pairOK t11 t30 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t30 (by decide)
+theorem par_11_31 : pairOK t11 t31 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t31 (by decide)
+theorem par_11_32 : pairOK t11 t32 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t32 (by decide)
+theorem par_11_33 : pairOK t11 t33 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t33 (by decide)
+theorem par_11_34 : pairOK t11 t34 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t34 (by decide)
+theorem par_11_35 : pairOK t11 t35 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t35 (by decide)
+theorem par_11_36 : pairOK t11 t36 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t36 (by decide)
+theorem par_11_37 : pairOK t11 t37 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t37 (by decide)
+theorem par_11_38 : pairOK t11 t38 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t38 (by decide)
+theorem par_11_39 : pairOK t11 t39 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t39 (by decide)
+theorem par_11_40 : pairOK t11 t40 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t40 (by decide)
+theorem par_11_41 : pairOK t11 t41 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t41 (by decide)
+theorem par_11_42 : pairOK t11 t42 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t42 (by decide)
+theorem par_11_43 : pairOK t11 t43 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t43 (by decide)
+theorem par_11_44 : pairOK t11 t44 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t44 (by decide)
+theorem par_11_45 : pairOK t11 t45 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t45 (by decide)
+theorem par_11_46 : pairOK t11 t46 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t46 (by decide)
+theorem par_11_47 : pairOK t11 t47 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t47 (by decide)
+theorem par_11_48 : pairOK t11 t48 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t48 (by decide)
+theorem par_11_49 : pairOK t11 t49 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t49 (by decide)
+theorem par_11_50 : pairOK t11 t50 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t50 (by decide)
+theorem par_11_51 : pairOK t11 t51 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t51 (by decide)
+theorem par_11_52 : pairOK t11 t52 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t52 (by decide)
+theorem par_11_53 : pairOK t11 t53 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t53 (by decide)
+theorem par_11_54 : pairOK t11 t54 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t54 (by decide)
+theorem par_11_55 : pairOK t11 t55 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t55 (by decide)
+theorem par_11_56 : pairOK t11 t56 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t56 (by decide)
+theorem par_11_57 : pairOK t11 t57 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t57 (by decide)
+theorem par_11_58 : pairOK t11 t58 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t58 (by decide)
+theorem par_11_59 : pairOK t11 t59 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t59 (by decide)
+theorem par_11_60 : pairOK t11 t60 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t60 (by decide)
+theorem par_11_61 : pairOK t11 t61 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t61 (by decide)
+theorem par_11_62 : pairOK t11 t62 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t62 (by decide)
+theorem par_11_63 : pairOK t11 t63 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t63 (by decide)
+theorem par_11_64 : pairOK t11 t64 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t64 (by decide)
+theorem par_11_65 : pairOK t11 t65 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t65 (by decide)
+theorem par_11_66 : pairOK t11 t66 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t66 (by decide)
+theorem par_11_67 : pairOK t11 t67 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t67 (by decide)
+theorem par_11_68 : pairOK t11 t68 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t68 (by decide)
+theorem par_11_69 : pairOK t11 t69 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t69 (by decide)
+theorem par_11_70 : pairOK t11 t70 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t70 (by decide)
+theorem par_11_71 : pairOK t11 t71 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t71 (by decide)
+theorem par_11_72 : pairOK t11 t72 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t72 (by decide)
+theorem par_11_73 : pairOK t11 t73 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t73 (by decide)
+theorem par_11_74 : pairOK t11 t74 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t74 (by decide)
+theorem par_11_75 : pairOK t11 t75 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t75 (by decide)
+theorem par_11_76 : pairOK t11 t76 = true :=
+  pairOK_of_boxLitsP bbox_t11 bbox_t76 (by decide)
+theorem par_12_13 : pairOK t12 t13 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t13 (by decide)
+theorem par_12_14 : pairOK t12 t14 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t14 edges_t12 edges_t14 (by decide)
+theorem par_12_15 : pairOK t12 t15 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t15 edges_t12 edges_t15 (by decide)
+theorem par_12_16 : pairOK t12 t16 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t16 edges_t12 edges_t16 (by decide)
+theorem par_12_17 : pairOK t12 t17 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t17 edges_t12 edges_t17 (by decide)
+theorem par_12_18 : pairOK t12 t18 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t18 (by decide)
+theorem par_12_19 : pairOK t12 t19 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t19 (by decide)
+theorem par_12_20 : pairOK t12 t20 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t20 (by decide)
+theorem par_12_21 : pairOK t12 t21 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t21 (by decide)
+theorem par_12_22 : pairOK t12 t22 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t22 (by decide)
+theorem par_12_23 : pairOK t12 t23 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t23 (by decide)
+theorem par_12_24 : pairOK t12 t24 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t24 (by decide)
+theorem par_12_25 : pairOK t12 t25 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t25 (by decide)
+theorem par_12_26 : pairOK t12 t26 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t26 (by decide)
+theorem par_12_27 : pairOK t12 t27 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t27 (by decide)
+theorem par_12_28 : pairOK t12 t28 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t28 (by decide)
+theorem par_12_29 : pairOK t12 t29 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t29 (by decide)
+theorem par_12_30 : pairOK t12 t30 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t30 (by decide)
+theorem par_12_31 : pairOK t12 t31 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t31 (by decide)
+theorem par_12_32 : pairOK t12 t32 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t32 (by decide)
+theorem par_12_33 : pairOK t12 t33 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t33 (by decide)
+theorem par_12_34 : pairOK t12 t34 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t34 (by decide)
+theorem par_12_35 : pairOK t12 t35 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t35 (by decide)
+theorem par_12_36 : pairOK t12 t36 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t36 (by decide)
+theorem par_12_37 : pairOK t12 t37 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t37 (by decide)
+theorem par_12_38 : pairOK t12 t38 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t38 (by decide)
+theorem par_12_39 : pairOK t12 t39 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t39 (by decide)
+theorem par_12_40 : pairOK t12 t40 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t40 (by decide)
+theorem par_12_41 : pairOK t12 t41 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t41 (by decide)
+theorem par_12_42 : pairOK t12 t42 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t42 (by decide)
+theorem par_12_43 : pairOK t12 t43 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t43 (by decide)
+theorem par_12_44 : pairOK t12 t44 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t44 (by decide)
+theorem par_12_45 : pairOK t12 t45 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t45 (by decide)
+theorem par_12_46 : pairOK t12 t46 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t46 (by decide)
+theorem par_12_47 : pairOK t12 t47 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t47 (by decide)
+theorem par_12_48 : pairOK t12 t48 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t48 (by decide)
+theorem par_12_49 : pairOK t12 t49 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t49 (by decide)
+theorem par_12_50 : pairOK t12 t50 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t50 (by decide)
+theorem par_12_51 : pairOK t12 t51 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t51 (by decide)
+theorem par_12_52 : pairOK t12 t52 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t52 (by decide)
+theorem par_12_53 : pairOK t12 t53 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t53 (by decide)
+theorem par_12_54 : pairOK t12 t54 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t54 edges_t12 edges_t54 (by decide)
+theorem par_12_55 : pairOK t12 t55 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t55 (by decide)
+theorem par_12_56 : pairOK t12 t56 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t56 (by decide)
+theorem par_12_57 : pairOK t12 t57 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t57 (by decide)
+theorem par_12_58 : pairOK t12 t58 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t58 edges_t12 edges_t58 (by decide)
+theorem par_12_59 : pairOK t12 t59 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t59 (by decide)
+theorem par_12_60 : pairOK t12 t60 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t60 (by decide)
+theorem par_12_61 : pairOK t12 t61 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t61 edges_t12 edges_t61 (by decide)
+theorem par_12_62 : pairOK t12 t62 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t62 (by decide)
+theorem par_12_63 : pairOK t12 t63 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t63 (by decide)
+theorem par_12_64 : pairOK t12 t64 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t64 (by decide)
+theorem par_12_65 : pairOK t12 t65 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t65 (by decide)
+theorem par_12_66 : pairOK t12 t66 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t66 (by decide)
+theorem par_12_67 : pairOK t12 t67 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t67 (by decide)
+theorem par_12_68 : pairOK t12 t68 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t68 (by decide)
+theorem par_12_69 : pairOK t12 t69 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t69 (by decide)
+theorem par_12_70 : pairOK t12 t70 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t70 (by decide)
+theorem par_12_71 : pairOK t12 t71 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t71 (by decide)
+theorem par_12_72 : pairOK t12 t72 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t72 (by decide)
+theorem par_12_73 : pairOK t12 t73 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t73 (by decide)
+theorem par_12_74 : pairOK t12 t74 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t74 (by decide)
+theorem par_12_75 : pairOK t12 t75 = true :=
+  pairOK_of_boxLitsP bbox_t12 bbox_t75 (by decide)
+theorem par_12_76 : pairOK t12 t76 = true :=
+  pairOK_of_edgesP bbox_t12 bbox_t76 edges_t12 edges_t76 (by decide)
+theorem par_13_14 : pairOK t13 t14 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t14 edges_t13 edges_t14 (by decide)
+theorem par_13_15 : pairOK t13 t15 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t15 edges_t13 edges_t15 (by decide)
+theorem par_13_16 : pairOK t13 t16 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t16 (by decide)
+theorem par_13_17 : pairOK t13 t17 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t17 (by decide)
+theorem par_13_18 : pairOK t13 t18 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t18 (by decide)
+theorem par_13_19 : pairOK t13 t19 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t19 (by decide)
+theorem par_13_20 : pairOK t13 t20 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t20 (by decide)
+theorem par_13_21 : pairOK t13 t21 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t21 (by decide)
+theorem par_13_22 : pairOK t13 t22 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t22 edges_t13 edges_t22 (by decide)
+theorem par_13_23 : pairOK t13 t23 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t23 edges_t13 edges_t23 (by decide)
+theorem par_13_24 : pairOK t13 t24 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t24 (by decide)
+theorem par_13_25 : pairOK t13 t25 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t25 (by decide)
+theorem par_13_26 : pairOK t13 t26 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t26 (by decide)
+theorem par_13_27 : pairOK t13 t27 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t27 (by decide)
+theorem par_13_28 : pairOK t13 t28 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t28 (by decide)
+theorem par_13_29 : pairOK t13 t29 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t29 (by decide)
+theorem par_13_30 : pairOK t13 t30 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t30 (by decide)
+theorem par_13_31 : pairOK t13 t31 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t31 (by decide)
+theorem par_13_32 : pairOK t13 t32 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t32 (by decide)
+theorem par_13_33 : pairOK t13 t33 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t33 (by decide)
+theorem par_13_34 : pairOK t13 t34 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t34 (by decide)
+theorem par_13_35 : pairOK t13 t35 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t35 (by decide)
+theorem par_13_36 : pairOK t13 t36 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t36 (by decide)
+theorem par_13_37 : pairOK t13 t37 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t37 (by decide)
+theorem par_13_38 : pairOK t13 t38 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t38 (by decide)
+theorem par_13_39 : pairOK t13 t39 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t39 (by decide)
+theorem par_13_40 : pairOK t13 t40 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t40 (by decide)
+theorem par_13_41 : pairOK t13 t41 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t41 (by decide)
+theorem par_13_42 : pairOK t13 t42 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t42 (by decide)
+theorem par_13_43 : pairOK t13 t43 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t43 (by decide)
+theorem par_13_44 : pairOK t13 t44 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t44 (by decide)
+theorem par_13_45 : pairOK t13 t45 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t45 (by decide)
+theorem par_13_46 : pairOK t13 t46 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t46 (by decide)
+theorem par_13_47 : pairOK t13 t47 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t47 (by decide)
+theorem par_13_48 : pairOK t13 t48 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t48 (by decide)
+theorem par_13_49 : pairOK t13 t49 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t49 (by decide)
+theorem par_13_50 : pairOK t13 t50 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t50 (by decide)
+theorem par_13_51 : pairOK t13 t51 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t51 (by decide)
+theorem par_13_52 : pairOK t13 t52 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t52 (by decide)
+theorem par_13_53 : pairOK t13 t53 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t53 (by decide)
+theorem par_13_54 : pairOK t13 t54 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t54 (by decide)
+theorem par_13_55 : pairOK t13 t55 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t55 (by decide)
+theorem par_13_56 : pairOK t13 t56 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t56 (by decide)
+theorem par_13_57 : pairOK t13 t57 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t57 (by decide)
+theorem par_13_58 : pairOK t13 t58 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t58 (by decide)
+theorem par_13_59 : pairOK t13 t59 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t59 (by decide)
+theorem par_13_60 : pairOK t13 t60 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t60 (by decide)
+theorem par_13_61 : pairOK t13 t61 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t61 (by decide)
+theorem par_13_62 : pairOK t13 t62 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t62 (by decide)
+theorem par_13_63 : pairOK t13 t63 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t63 (by decide)
+theorem par_13_64 : pairOK t13 t64 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t64 (by decide)
+theorem par_13_65 : pairOK t13 t65 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t65 (by decide)
+theorem par_13_66 : pairOK t13 t66 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t66 (by decide)
+theorem par_13_67 : pairOK t13 t67 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t67 (by decide)
+theorem par_13_68 : pairOK t13 t68 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t68 (by decide)
+theorem par_13_69 : pairOK t13 t69 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t69 (by decide)
+theorem par_13_70 : pairOK t13 t70 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t70 (by decide)
+theorem par_13_71 : pairOK t13 t71 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t71 (by decide)
+theorem par_13_72 : pairOK t13 t72 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t72 (by decide)
+theorem par_13_73 : pairOK t13 t73 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t73 (by decide)
+theorem par_13_74 : pairOK t13 t74 = true :=
+  pairOK_of_boxLitsP bbox_t13 bbox_t74 (by decide)
+theorem par_13_75 : pairOK t13 t75 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t75 edges_t13 edges_t75 (by decide)
+theorem par_13_76 : pairOK t13 t76 = true :=
+  pairOK_of_edgesP bbox_t13 bbox_t76 edges_t13 edges_t76 (by decide)
+theorem par_14_15 : pairOK t14 t15 = true :=
+  pairOK_of_edgesP bbox_t14 bbox_t15 edges_t14 edges_t15 (by decide)
+theorem par_14_16 : pairOK t14 t16 = true :=
+  pairOK_of_edgesP bbox_t14 bbox_t16 edges_t14 edges_t16 (by decide)
+theorem par_14_17 : pairOK t14 t17 = true :=
+  pairOK_of_edgesP bbox_t14 bbox_t17 edges_t14 edges_t17 (by decide)
+theorem par_14_18 : pairOK t14 t18 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t18 (by decide)
+theorem par_14_19 : pairOK t14 t19 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t19 (by decide)
+theorem par_14_20 : pairOK t14 t20 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t20 (by decide)
+theorem par_14_21 : pairOK t14 t21 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t21 (by decide)
+theorem par_14_22 : pairOK t14 t22 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t22 (by decide)
+theorem par_14_23 : pairOK t14 t23 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t23 (by decide)
+theorem par_14_24 : pairOK t14 t24 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t24 (by decide)
+theorem par_14_25 : pairOK t14 t25 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t25 (by decide)
+theorem par_14_26 : pairOK t14 t26 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t26 (by decide)
+theorem par_14_27 : pairOK t14 t27 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t27 (by decide)
+theorem par_14_28 : pairOK t14 t28 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t28 (by decide)
+theorem par_14_29 : pairOK t14 t29 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t29 (by decide)
+theorem par_14_30 : pairOK t14 t30 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t30 (by decide)
+theorem par_14_31 : pairOK t14 t31 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t31 (by decide)
+theorem par_14_32 : pairOK t14 t32 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t32 (by decide)
+theorem par_14_33 : pairOK t14 t33 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t33 (by decide)
+theorem par_14_34 : pairOK t14 t34 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t34 (by decide)
+theorem par_14_35 : pairOK t14 t35 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t35 (by decide)
+theorem par_14_36 : pairOK t14 t36 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t36 (by decide)
+theorem par_14_37 : pairOK t14 t37 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t37 (by decide)
+theorem par_14_38 : pairOK t14 t38 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t38 (by decide)
+theorem par_14_39 : pairOK t14 t39 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t39 (by decide)
+theorem par_14_40 : pairOK t14 t40 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t40 (by decide)
+theorem par_14_41 : pairOK t14 t41 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t41 (by decide)
+theorem par_14_42 : pairOK t14 t42 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t42 (by decide)
+theorem par_14_43 : pairOK t14 t43 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t43 (by decide)
+theorem par_14_44 : pairOK t14 t44 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t44 (by decide)
+theorem par_14_45 : pairOK t14 t45 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t45 (by decide)
+theorem par_14_46 : pairOK t14 t46 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t46 (by decide)
+theorem par_14_47 : pairOK t14 t47 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t47 (by decide)
+theorem par_14_48 : pairOK t14 t48 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t48 (by decide)
+theorem par_14_49 : pairOK t14 t49 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t49 (by decide)
+theorem par_14_50 : pairOK t14 t50 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t50 (by decide)
+theorem par_14_51 : pairOK t14 t51 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t51 (by decide)
+theorem par_14_52 : pairOK t14 t52 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t52 (by decide)
+theorem par_14_53 : pairOK t14 t53 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t53 (by decide)
+theorem par_14_54 : pairOK t14 t54 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t54 (by decide)
+theorem par_14_55 : pairOK t14 t55 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t55 (by decide)
+theorem par_14_56 : pairOK t14 t56 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t56 (by decide)
+theorem par_14_57 : pairOK t14 t57 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t57 (by decide)
+theorem par_14_58 : pairOK t14 t58 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t58 (by decide)
+theorem par_14_59 : pairOK t14 t59 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t59 (by decide)
+theorem par_14_60 : pairOK t14 t60 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t60 (by decide)
+theorem par_14_61 : pairOK t14 t61 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t61 (by decide)
+theorem par_14_62 : pairOK t14 t62 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t62 (by decide)
+theorem par_14_63 : pairOK t14 t63 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t63 (by decide)
+theorem par_14_64 : pairOK t14 t64 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t64 (by decide)
+theorem par_14_65 : pairOK t14 t65 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t65 (by decide)
+theorem par_14_66 : pairOK t14 t66 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t66 (by decide)
+theorem par_14_67 : pairOK t14 t67 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t67 (by decide)
+theorem par_14_68 : pairOK t14 t68 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t68 (by decide)
+theorem par_14_69 : pairOK t14 t69 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t69 (by decide)
+theorem par_14_70 : pairOK t14 t70 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t70 (by decide)
+theorem par_14_71 : pairOK t14 t71 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t71 (by decide)
+theorem par_14_72 : pairOK t14 t72 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t72 (by decide)
+theorem par_14_73 : pairOK t14 t73 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t73 (by decide)
+theorem par_14_74 : pairOK t14 t74 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t74 (by decide)
+theorem par_14_75 : pairOK t14 t75 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t75 (by decide)
+theorem par_14_76 : pairOK t14 t76 = true :=
+  pairOK_of_boxLitsP bbox_t14 bbox_t76 (by decide)
+theorem par_15_16 : pairOK t15 t16 = true :=
+  pairOK_of_edgesP bbox_t15 bbox_t16 edges_t15 edges_t16 (by decide)
+theorem par_15_17 : pairOK t15 t17 = true :=
+  pairOK_of_edgesP bbox_t15 bbox_t17 edges_t15 edges_t17 (by decide)
+theorem par_15_18 : pairOK t15 t18 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t18 (by decide)
+theorem par_15_19 : pairOK t15 t19 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t19 (by decide)
+theorem par_15_20 : pairOK t15 t20 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t20 (by decide)
+theorem par_15_21 : pairOK t15 t21 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t21 (by decide)
+theorem par_15_22 : pairOK t15 t22 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t22 (by decide)
+theorem par_15_23 : pairOK t15 t23 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t23 (by decide)
+theorem par_15_24 : pairOK t15 t24 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t24 (by decide)
+theorem par_15_25 : pairOK t15 t25 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t25 (by decide)
+theorem par_15_26 : pairOK t15 t26 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t26 (by decide)
+theorem par_15_27 : pairOK t15 t27 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t27 (by decide)
+theorem par_15_28 : pairOK t15 t28 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t28 (by decide)
+theorem par_15_29 : pairOK t15 t29 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t29 (by decide)
+theorem par_15_30 : pairOK t15 t30 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t30 (by decide)
+theorem par_15_31 : pairOK t15 t31 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t31 (by decide)
+theorem par_15_32 : pairOK t15 t32 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t32 (by decide)
+theorem par_15_33 : pairOK t15 t33 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t33 (by decide)
+theorem par_15_34 : pairOK t15 t34 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t34 (by decide)
+theorem par_15_35 : pairOK t15 t35 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t35 (by decide)
+theorem par_15_36 : pairOK t15 t36 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t36 (by decide)
+theorem par_15_37 : pairOK t15 t37 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t37 (by decide)
+theorem par_15_38 : pairOK t15 t38 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t38 (by decide)
+theorem par_15_39 : pairOK t15 t39 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t39 (by decide)
+theorem par_15_40 : pairOK t15 t40 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t40 (by decide)
+theorem par_15_41 : pairOK t15 t41 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t41 (by decide)
+theorem par_15_42 : pairOK t15 t42 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t42 (by decide)
+theorem par_15_43 : pairOK t15 t43 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t43 (by decide)
+theorem par_15_44 : pairOK t15 t44 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t44 (by decide)
+theorem par_15_45 : pairOK t15 t45 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t45 (by decide)
+theorem par_15_46 : pairOK t15 t46 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t46 (by decide)
+theorem par_15_47 : pairOK t15 t47 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t47 (by decide)
+theorem par_15_48 : pairOK t15 t48 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t48 (by decide)
+theorem par_15_49 : pairOK t15 t49 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t49 (by decide)
+theorem par_15_50 : pairOK t15 t50 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t50 (by decide)
+theorem par_15_51 : pairOK t15 t51 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t51 (by decide)
+theorem par_15_52 : pairOK t15 t52 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t52 (by decide)
+theorem par_15_53 : pairOK t15 t53 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t53 (by decide)
+theorem par_15_54 : pairOK t15 t54 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t54 (by decide)
+theorem par_15_55 : pairOK t15 t55 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t55 (by decide)
+theorem par_15_56 : pairOK t15 t56 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t56 (by decide)
+theorem par_15_57 : pairOK t15 t57 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t57 (by decide)
+theorem par_15_58 : pairOK t15 t58 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t58 (by decide)
+theorem par_15_59 : pairOK t15 t59 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t59 (by decide)
+theorem par_15_60 : pairOK t15 t60 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t60 (by decide)
+theorem par_15_61 : pairOK t15 t61 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t61 (by decide)
+theorem par_15_62 : pairOK t15 t62 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t62 (by decide)
+theorem par_15_63 : pairOK t15 t63 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t63 (by decide)
+theorem par_15_64 : pairOK t15 t64 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t64 (by decide)
+theorem par_15_65 : pairOK t15 t65 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t65 (by decide)
+theorem par_15_66 : pairOK t15 t66 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t66 (by decide)
+theorem par_15_67 : pairOK t15 t67 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t67 (by decide)
+theorem par_15_68 : pairOK t15 t68 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t68 (by decide)
+theorem par_15_69 : pairOK t15 t69 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t69 (by decide)
+theorem par_15_70 : pairOK t15 t70 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t70 (by decide)
+theorem par_15_71 : pairOK t15 t71 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t71 (by decide)
+theorem par_15_72 : pairOK t15 t72 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t72 (by decide)
+theorem par_15_73 : pairOK t15 t73 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t73 (by decide)
+theorem par_15_74 : pairOK t15 t74 = true :=
+  pairOK_of_boxLitsP bbox_t15 bbox_t74 (by decide)
+theorem par_15_75 : pairOK t15 t75 = true :=
+  pairOK_of_edgesP bbox_t15 bbox_t75 edges_t15 edges_t75 (by decide)
+theorem par_15_76 : pairOK t15 t76 = true :=
+  pairOK_of_edgesP bbox_t15 bbox_t76 edges_t15 edges_t76 (by decide)
+theorem par_16_17 : pairOK t16 t17 = true :=
+  pairOK_of_edgesP bbox_t16 bbox_t17 edges_t16 edges_t17 (by decide)
+theorem par_16_18 : pairOK t16 t18 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t18 (by decide)
+theorem par_16_19 : pairOK t16 t19 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t19 (by decide)
+theorem par_16_20 : pairOK t16 t20 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t20 (by decide)
+theorem par_16_21 : pairOK t16 t21 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t21 (by decide)
+theorem par_16_22 : pairOK t16 t22 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t22 (by decide)
+theorem par_16_23 : pairOK t16 t23 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t23 (by decide)
+theorem par_16_24 : pairOK t16 t24 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t24 (by decide)
+theorem par_16_25 : pairOK t16 t25 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t25 (by decide)
+theorem par_16_26 : pairOK t16 t26 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t26 (by decide)
+theorem par_16_27 : pairOK t16 t27 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t27 (by decide)
+theorem par_16_28 : pairOK t16 t28 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t28 (by decide)
+theorem par_16_29 : pairOK t16 t29 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t29 (by decide)
+theorem par_16_30 : pairOK t16 t30 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t30 (by decide)
+theorem par_16_31 : pairOK t16 t31 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t31 (by decide)
+theorem par_16_32 : pairOK t16 t32 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t32 (by decide)
+theorem par_16_33 : pairOK t16 t33 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t33 (by decide)
+theorem par_16_34 : pairOK t16 t34 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t34 (by decide)
+theorem par_16_35 : pairOK t16 t35 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t35 (by decide)
+theorem par_16_36 : pairOK t16 t36 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t36 (by decide)
+theorem par_16_37 : pairOK t16 t37 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t37 (by decide)
+theorem par_16_38 : pairOK t16 t38 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t38 (by decide)
+theorem par_16_39 : pairOK t16 t39 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t39 (by decide)
+theorem par_16_40 : pairOK t16 t40 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t40 (by decide)
+theorem par_16_41 : pairOK t16 t41 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t41 (by decide)
+theorem par_16_42 : pairOK t16 t42 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t42 (by decide)
+theorem par_16_43 : pairOK t16 t43 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t43 (by decide)
+theorem par_16_44 : pairOK t16 t44 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t44 (by decide)
+theorem par_16_45 : pairOK t16 t45 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t45 (by decide)
+theorem par_16_46 : pairOK t16 t46 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t46 (by decide)
+theorem par_16_47 : pairOK t16 t47 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t47 (by decide)
+theorem par_16_48 : pairOK t16 t48 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t48 (by decide)
+theorem par_16_49 : pairOK t16 t49 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t49 (by decide)
+theorem par_16_50 : pairOK t16 t50 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t50 (by decide)
+theorem par_16_51 : pairOK t16 t51 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t51 (by decide)
+theorem par_16_52 : pairOK t16 t52 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t52 (by decide)
+theorem par_16_53 : pairOK t16 t53 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t53 (by decide)
+theorem par_16_54 : pairOK t16 t54 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t54 (by decide)
+theorem par_16_55 : pairOK t16 t55 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t55 (by decide)
+theorem par_16_56 : pairOK t16 t56 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t56 (by decide)
+theorem par_16_57 : pairOK t16 t57 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t57 (by decide)
+theorem par_16_58 : pairOK t16 t58 = true :=
+  pairOK_of_edgesP bbox_t16 bbox_t58 edges_t16 edges_t58 (by decide)
+theorem par_16_59 : pairOK t16 t59 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t59 (by decide)
+theorem par_16_60 : pairOK t16 t60 = true :=
+  pairOK_of_edgesP bbox_t16 bbox_t60 edges_t16 edges_t60 (by decide)
+theorem par_16_61 : pairOK t16 t61 = true :=
+  pairOK_of_edgesP bbox_t16 bbox_t61 edges_t16 edges_t61 (by decide)
+theorem par_16_62 : pairOK t16 t62 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t62 (by decide)
+theorem par_16_63 : pairOK t16 t63 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t63 (by decide)
+theorem par_16_64 : pairOK t16 t64 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t64 (by decide)
+theorem par_16_65 : pairOK t16 t65 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t65 (by decide)
+theorem par_16_66 : pairOK t16 t66 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t66 (by decide)
+theorem par_16_67 : pairOK t16 t67 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t67 (by decide)
+theorem par_16_68 : pairOK t16 t68 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t68 (by decide)
+theorem par_16_69 : pairOK t16 t69 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t69 (by decide)
+theorem par_16_70 : pairOK t16 t70 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t70 (by decide)
+theorem par_16_71 : pairOK t16 t71 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t71 (by decide)
+theorem par_16_72 : pairOK t16 t72 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t72 (by decide)
+theorem par_16_73 : pairOK t16 t73 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t73 (by decide)
+theorem par_16_74 : pairOK t16 t74 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t74 (by decide)
+theorem par_16_75 : pairOK t16 t75 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t75 (by decide)
+theorem par_16_76 : pairOK t16 t76 = true :=
+  pairOK_of_boxLitsP bbox_t16 bbox_t76 (by decide)
+theorem par_17_18 : pairOK t17 t18 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t18 (by decide)
+theorem par_17_19 : pairOK t17 t19 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t19 (by decide)
+theorem par_17_20 : pairOK t17 t20 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t20 (by decide)
+theorem par_17_21 : pairOK t17 t21 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t21 (by decide)
+theorem par_17_22 : pairOK t17 t22 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t22 (by decide)
+theorem par_17_23 : pairOK t17 t23 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t23 (by decide)
+theorem par_17_24 : pairOK t17 t24 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t24 (by decide)
+theorem par_17_25 : pairOK t17 t25 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t25 (by decide)
+theorem par_17_26 : pairOK t17 t26 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t26 (by decide)
+theorem par_17_27 : pairOK t17 t27 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t27 (by decide)
+theorem par_17_28 : pairOK t17 t28 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t28 (by decide)
+theorem par_17_29 : pairOK t17 t29 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t29 (by decide)
+theorem par_17_30 : pairOK t17 t30 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t30 (by decide)
+theorem par_17_31 : pairOK t17 t31 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t31 (by decide)
+theorem par_17_32 : pairOK t17 t32 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t32 (by decide)
+theorem par_17_33 : pairOK t17 t33 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t33 (by decide)
+theorem par_17_34 : pairOK t17 t34 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t34 (by decide)
+theorem par_17_35 : pairOK t17 t35 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t35 (by decide)
+theorem par_17_36 : pairOK t17 t36 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t36 (by decide)
+theorem par_17_37 : pairOK t17 t37 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t37 (by decide)
+theorem par_17_38 : pairOK t17 t38 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t38 (by decide)
+theorem par_17_39 : pairOK t17 t39 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t39 (by decide)
+theorem par_17_40 : pairOK t17 t40 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t40 (by decide)
+theorem par_17_41 : pairOK t17 t41 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t41 (by decide)
+theorem par_17_42 : pairOK t17 t42 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t42 (by decide)
+theorem par_17_43 : pairOK t17 t43 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t43 (by decide)
+theorem par_17_44 : pairOK t17 t44 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t44 (by decide)
+theorem par_17_45 : pairOK t17 t45 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t45 (by decide)
+theorem par_17_46 : pairOK t17 t46 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t46 (by decide)
+theorem par_17_47 : pairOK t17 t47 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t47 (by decide)
+theorem par_17_48 : pairOK t17 t48 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t48 (by decide)
+theorem par_17_49 : pairOK t17 t49 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t49 (by decide)
+theorem par_17_50 : pairOK t17 t50 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t50 (by decide)
+theorem par_17_51 : pairOK t17 t51 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t51 (by decide)
+theorem par_17_52 : pairOK t17 t52 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t52 (by decide)
+theorem par_17_53 : pairOK t17 t53 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t53 (by decide)
+theorem par_17_54 : pairOK t17 t54 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t54 (by decide)
+theorem par_17_55 : pairOK t17 t55 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t55 (by decide)
+theorem par_17_56 : pairOK t17 t56 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t56 (by decide)
+theorem par_17_57 : pairOK t17 t57 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t57 (by decide)
+theorem par_17_58 : pairOK t17 t58 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t58 (by decide)
+theorem par_17_59 : pairOK t17 t59 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t59 (by decide)
+theorem par_17_60 : pairOK t17 t60 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t60 (by decide)
+theorem par_17_61 : pairOK t17 t61 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t61 (by decide)
+theorem par_17_62 : pairOK t17 t62 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t62 (by decide)
+theorem par_17_63 : pairOK t17 t63 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t63 (by decide)
+theorem par_17_64 : pairOK t17 t64 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t64 (by decide)
+theorem par_17_65 : pairOK t17 t65 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t65 (by decide)
+theorem par_17_66 : pairOK t17 t66 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t66 (by decide)
+theorem par_17_67 : pairOK t17 t67 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t67 (by decide)
+theorem par_17_68 : pairOK t17 t68 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t68 (by decide)
+theorem par_17_69 : pairOK t17 t69 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t69 (by decide)
+theorem par_17_70 : pairOK t17 t70 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t70 (by decide)
+theorem par_17_71 : pairOK t17 t71 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t71 (by decide)
+theorem par_17_72 : pairOK t17 t72 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t72 (by decide)
+theorem par_17_73 : pairOK t17 t73 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t73 (by decide)
+theorem par_17_74 : pairOK t17 t74 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t74 (by decide)
+theorem par_17_75 : pairOK t17 t75 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t75 (by decide)
+theorem par_17_76 : pairOK t17 t76 = true :=
+  pairOK_of_boxLitsP bbox_t17 bbox_t76 (by decide)
+theorem par_18_19 : pairOK t18 t19 = true :=
+  pairOK_of_edgesP bbox_t18 bbox_t19 edges_t18 edges_t19 (by decide)
+theorem par_18_20 : pairOK t18 t20 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t20 (by decide)
+theorem par_18_21 : pairOK t18 t21 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t21 (by decide)
+theorem par_18_22 : pairOK t18 t22 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t22 (by decide)
+theorem par_18_23 : pairOK t18 t23 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t23 (by decide)
+theorem par_18_24 : pairOK t18 t24 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t24 (by decide)
+theorem par_18_25 : pairOK t18 t25 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t25 (by decide)
+theorem par_18_26 : pairOK t18 t26 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t26 (by decide)
+theorem par_18_27 : pairOK t18 t27 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t27 (by decide)
+theorem par_18_28 : pairOK t18 t28 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t28 (by decide)
+theorem par_18_29 : pairOK t18 t29 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t29 (by decide)
+theorem par_18_30 : pairOK t18 t30 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t30 (by decide)
+theorem par_18_31 : pairOK t18 t31 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t31 (by decide)
+theorem par_18_32 : pairOK t18 t32 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t32 (by decide)
+theorem par_18_33 : pairOK t18 t33 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t33 (by decide)
+theorem par_18_34 : pairOK t18 t34 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t34 (by decide)
+theorem par_18_35 : pairOK t18 t35 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t35 (by decide)
+theorem par_18_36 : pairOK t18 t36 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t36 (by decide)
+theorem par_18_37 : pairOK t18 t37 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t37 (by decide)
+theorem par_18_38 : pairOK t18 t38 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t38 (by decide)
+theorem par_18_39 : pairOK t18 t39 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t39 (by decide)
+theorem par_18_40 : pairOK t18 t40 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t40 (by decide)
+theorem par_18_41 : pairOK t18 t41 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t41 (by decide)
+theorem par_18_42 : pairOK t18 t42 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t42 (by decide)
+theorem par_18_43 : pairOK t18 t43 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t43 (by decide)
+theorem par_18_44 : pairOK t18 t44 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t44 (by decide)
+theorem par_18_45 : pairOK t18 t45 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t45 (by decide)
+theorem par_18_46 : pairOK t18 t46 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t46 (by decide)
+theorem par_18_47 : pairOK t18 t47 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t47 (by decide)
+theorem par_18_48 : pairOK t18 t48 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t48 (by decide)
+theorem par_18_49 : pairOK t18 t49 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t49 (by decide)
+theorem par_18_50 : pairOK t18 t50 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t50 (by decide)
+theorem par_18_51 : pairOK t18 t51 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t51 (by decide)
+theorem par_18_52 : pairOK t18 t52 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t52 (by decide)
+theorem par_18_53 : pairOK t18 t53 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t53 (by decide)
+theorem par_18_54 : pairOK t18 t54 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t54 (by decide)
+theorem par_18_55 : pairOK t18 t55 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t55 (by decide)
+theorem par_18_56 : pairOK t18 t56 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t56 (by decide)
+theorem par_18_57 : pairOK t18 t57 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t57 (by decide)
+theorem par_18_58 : pairOK t18 t58 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t58 (by decide)
+theorem par_18_59 : pairOK t18 t59 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t59 (by decide)
+theorem par_18_60 : pairOK t18 t60 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t60 (by decide)
+theorem par_18_61 : pairOK t18 t61 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t61 (by decide)
+theorem par_18_62 : pairOK t18 t62 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t62 (by decide)
+theorem par_18_63 : pairOK t18 t63 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t63 (by decide)
+theorem par_18_64 : pairOK t18 t64 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t64 (by decide)
+theorem par_18_65 : pairOK t18 t65 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t65 (by decide)
+theorem par_18_66 : pairOK t18 t66 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t66 (by decide)
+theorem par_18_67 : pairOK t18 t67 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t67 (by decide)
+theorem par_18_68 : pairOK t18 t68 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t68 (by decide)
+theorem par_18_69 : pairOK t18 t69 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t69 (by decide)
+theorem par_18_70 : pairOK t18 t70 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t70 (by decide)
+theorem par_18_71 : pairOK t18 t71 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t71 (by decide)
+theorem par_18_72 : pairOK t18 t72 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t72 (by decide)
+theorem par_18_73 : pairOK t18 t73 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t73 (by decide)
+theorem par_18_74 : pairOK t18 t74 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t74 (by decide)
+theorem par_18_75 : pairOK t18 t75 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t75 (by decide)
+theorem par_18_76 : pairOK t18 t76 = true :=
+  pairOK_of_boxLitsP bbox_t18 bbox_t76 (by decide)
+theorem par_19_20 : pairOK t19 t20 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t20 (by decide)
+theorem par_19_21 : pairOK t19 t21 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t21 (by decide)
+theorem par_19_22 : pairOK t19 t22 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t22 (by decide)
+theorem par_19_23 : pairOK t19 t23 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t23 (by decide)
+theorem par_19_24 : pairOK t19 t24 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t24 (by decide)
+theorem par_19_25 : pairOK t19 t25 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t25 (by decide)
+theorem par_19_26 : pairOK t19 t26 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t26 (by decide)
+theorem par_19_27 : pairOK t19 t27 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t27 (by decide)
+theorem par_19_28 : pairOK t19 t28 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t28 (by decide)
+theorem par_19_29 : pairOK t19 t29 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t29 (by decide)
+theorem par_19_30 : pairOK t19 t30 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t30 (by decide)
+theorem par_19_31 : pairOK t19 t31 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t31 (by decide)
+theorem par_19_32 : pairOK t19 t32 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t32 (by decide)
+theorem par_19_33 : pairOK t19 t33 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t33 (by decide)
+theorem par_19_34 : pairOK t19 t34 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t34 (by decide)
+theorem par_19_35 : pairOK t19 t35 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t35 (by decide)
+theorem par_19_36 : pairOK t19 t36 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t36 (by decide)
+theorem par_19_37 : pairOK t19 t37 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t37 (by decide)
+theorem par_19_38 : pairOK t19 t38 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t38 (by decide)
+theorem par_19_39 : pairOK t19 t39 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t39 (by decide)
+theorem par_19_40 : pairOK t19 t40 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t40 (by decide)
+theorem par_19_41 : pairOK t19 t41 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t41 (by decide)
+theorem par_19_42 : pairOK t19 t42 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t42 (by decide)
+theorem par_19_43 : pairOK t19 t43 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t43 (by decide)
+theorem par_19_44 : pairOK t19 t44 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t44 (by decide)
+theorem par_19_45 : pairOK t19 t45 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t45 (by decide)
+theorem par_19_46 : pairOK t19 t46 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t46 (by decide)
+theorem par_19_47 : pairOK t19 t47 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t47 (by decide)
+theorem par_19_48 : pairOK t19 t48 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t48 (by decide)
+theorem par_19_49 : pairOK t19 t49 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t49 (by decide)
+theorem par_19_50 : pairOK t19 t50 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t50 (by decide)
+theorem par_19_51 : pairOK t19 t51 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t51 (by decide)
+theorem par_19_52 : pairOK t19 t52 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t52 (by decide)
+theorem par_19_53 : pairOK t19 t53 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t53 (by decide)
+theorem par_19_54 : pairOK t19 t54 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t54 (by decide)
+theorem par_19_55 : pairOK t19 t55 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t55 (by decide)
+theorem par_19_56 : pairOK t19 t56 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t56 (by decide)
+theorem par_19_57 : pairOK t19 t57 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t57 (by decide)
+theorem par_19_58 : pairOK t19 t58 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t58 (by decide)
+theorem par_19_59 : pairOK t19 t59 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t59 (by decide)
+theorem par_19_60 : pairOK t19 t60 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t60 (by decide)
+theorem par_19_61 : pairOK t19 t61 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t61 (by decide)
+theorem par_19_62 : pairOK t19 t62 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t62 (by decide)
+theorem par_19_63 : pairOK t19 t63 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t63 (by decide)
+theorem par_19_64 : pairOK t19 t64 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t64 (by decide)
+theorem par_19_65 : pairOK t19 t65 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t65 (by decide)
+theorem par_19_66 : pairOK t19 t66 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t66 (by decide)
+theorem par_19_67 : pairOK t19 t67 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t67 (by decide)
+theorem par_19_68 : pairOK t19 t68 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t68 (by decide)
+theorem par_19_69 : pairOK t19 t69 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t69 (by decide)
+theorem par_19_70 : pairOK t19 t70 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t70 (by decide)
+theorem par_19_71 : pairOK t19 t71 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t71 (by decide)
+theorem par_19_72 : pairOK t19 t72 = true :=
+  pairOK_of_edgesP bbox_t19 bbox_t72 edges_t19 edges_t72 (by decide)
+theorem par_19_73 : pairOK t19 t73 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t73 (by decide)
+theorem par_19_74 : pairOK t19 t74 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t74 (by decide)
+theorem par_19_75 : pairOK t19 t75 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t75 (by decide)
+theorem par_19_76 : pairOK t19 t76 = true :=
+  pairOK_of_boxLitsP bbox_t19 bbox_t76 (by decide)
+theorem par_20_21 : pairOK t20 t21 = true :=
+  pairOK_of_edgesP bbox_t20 bbox_t21 edges_t20 edges_t21 (by decide)
+theorem par_20_22 : pairOK t20 t22 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t22 (by decide)
+theorem par_20_23 : pairOK t20 t23 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t23 (by decide)
+theorem par_20_24 : pairOK t20 t24 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t24 (by decide)
+theorem par_20_25 : pairOK t20 t25 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t25 (by decide)
+theorem par_20_26 : pairOK t20 t26 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t26 (by decide)
+theorem par_20_27 : pairOK t20 t27 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t27 (by decide)
+theorem par_20_28 : pairOK t20 t28 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t28 (by decide)
+theorem par_20_29 : pairOK t20 t29 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t29 (by decide)
+theorem par_20_30 : pairOK t20 t30 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t30 (by decide)
+theorem par_20_31 : pairOK t20 t31 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t31 (by decide)
+theorem par_20_32 : pairOK t20 t32 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t32 (by decide)
+theorem par_20_33 : pairOK t20 t33 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t33 (by decide)
+theorem par_20_34 : pairOK t20 t34 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t34 (by decide)
+theorem par_20_35 : pairOK t20 t35 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t35 (by decide)
+theorem par_20_36 : pairOK t20 t36 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t36 (by decide)
+theorem par_20_37 : pairOK t20 t37 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t37 (by decide)
+theorem par_20_38 : pairOK t20 t38 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t38 (by decide)
+theorem par_20_39 : pairOK t20 t39 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t39 (by decide)
+theorem par_20_40 : pairOK t20 t40 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t40 (by decide)
+theorem par_20_41 : pairOK t20 t41 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t41 (by decide)
+theorem par_20_42 : pairOK t20 t42 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t42 (by decide)
+theorem par_20_43 : pairOK t20 t43 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t43 (by decide)
+theorem par_20_44 : pairOK t20 t44 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t44 (by decide)
+theorem par_20_45 : pairOK t20 t45 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t45 (by decide)
+theorem par_20_46 : pairOK t20 t46 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t46 (by decide)
+theorem par_20_47 : pairOK t20 t47 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t47 (by decide)
+theorem par_20_48 : pairOK t20 t48 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t48 (by decide)
+theorem par_20_49 : pairOK t20 t49 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t49 (by decide)
+theorem par_20_50 : pairOK t20 t50 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t50 (by decide)
+theorem par_20_51 : pairOK t20 t51 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t51 (by decide)
+theorem par_20_52 : pairOK t20 t52 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t52 (by decide)
+theorem par_20_53 : pairOK t20 t53 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t53 (by decide)
+theorem par_20_54 : pairOK t20 t54 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t54 (by decide)
+theorem par_20_55 : pairOK t20 t55 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t55 (by decide)
+theorem par_20_56 : pairOK t20 t56 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t56 (by decide)
+theorem par_20_57 : pairOK t20 t57 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t57 (by decide)
+theorem par_20_58 : pairOK t20 t58 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t58 (by decide)
+theorem par_20_59 : pairOK t20 t59 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t59 (by decide)
+theorem par_20_60 : pairOK t20 t60 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t60 (by decide)
+theorem par_20_61 : pairOK t20 t61 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t61 (by decide)
+theorem par_20_62 : pairOK t20 t62 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t62 (by decide)
+theorem par_20_63 : pairOK t20 t63 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t63 (by decide)
+theorem par_20_64 : pairOK t20 t64 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t64 (by decide)
+theorem par_20_65 : pairOK t20 t65 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t65 (by decide)
+theorem par_20_66 : pairOK t20 t66 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t66 (by decide)
+theorem par_20_67 : pairOK t20 t67 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t67 (by decide)
+theorem par_20_68 : pairOK t20 t68 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t68 (by decide)
+theorem par_20_69 : pairOK t20 t69 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t69 (by decide)
+theorem par_20_70 : pairOK t20 t70 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t70 (by decide)
+theorem par_20_71 : pairOK t20 t71 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t71 (by decide)
+theorem par_20_72 : pairOK t20 t72 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t72 (by decide)
+theorem par_20_73 : pairOK t20 t73 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t73 (by decide)
+theorem par_20_74 : pairOK t20 t74 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t74 (by decide)
+theorem par_20_75 : pairOK t20 t75 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t75 (by decide)
+theorem par_20_76 : pairOK t20 t76 = true :=
+  pairOK_of_boxLitsP bbox_t20 bbox_t76 (by decide)
+theorem par_21_22 : pairOK t21 t22 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t22 (by decide)
+theorem par_21_23 : pairOK t21 t23 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t23 (by decide)
+theorem par_21_24 : pairOK t21 t24 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t24 (by decide)
+theorem par_21_25 : pairOK t21 t25 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t25 (by decide)
+theorem par_21_26 : pairOK t21 t26 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t26 (by decide)
+theorem par_21_27 : pairOK t21 t27 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t27 (by decide)
+theorem par_21_28 : pairOK t21 t28 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t28 (by decide)
+theorem par_21_29 : pairOK t21 t29 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t29 (by decide)
+theorem par_21_30 : pairOK t21 t30 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t30 (by decide)
+theorem par_21_31 : pairOK t21 t31 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t31 (by decide)
+theorem par_21_32 : pairOK t21 t32 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t32 (by decide)
+theorem par_21_33 : pairOK t21 t33 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t33 (by decide)
+theorem par_21_34 : pairOK t21 t34 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t34 (by decide)
+theorem par_21_35 : pairOK t21 t35 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t35 (by decide)
+theorem par_21_36 : pairOK t21 t36 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t36 (by decide)
+theorem par_21_37 : pairOK t21 t37 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t37 (by decide)
+theorem par_21_38 : pairOK t21 t38 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t38 (by decide)
+theorem par_21_39 : pairOK t21 t39 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t39 (by decide)
+theorem par_21_40 : pairOK t21 t40 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t40 (by decide)
+theorem par_21_41 : pairOK t21 t41 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t41 (by decide)
+theorem par_21_42 : pairOK t21 t42 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t42 (by decide)
+theorem par_21_43 : pairOK t21 t43 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t43 (by decide)
+theorem par_21_44 : pairOK t21 t44 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t44 (by decide)
+theorem par_21_45 : pairOK t21 t45 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t45 (by decide)
+theorem par_21_46 : pairOK t21 t46 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t46 (by decide)
+theorem par_21_47 : pairOK t21 t47 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t47 (by decide)
+theorem par_21_48 : pairOK t21 t48 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t48 (by decide)
+theorem par_21_49 : pairOK t21 t49 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t49 (by decide)
+theorem par_21_50 : pairOK t21 t50 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t50 (by decide)
+theorem par_21_51 : pairOK t21 t51 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t51 (by decide)
+theorem par_21_52 : pairOK t21 t52 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t52 (by decide)
+theorem par_21_53 : pairOK t21 t53 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t53 (by decide)
+theorem par_21_54 : pairOK t21 t54 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t54 (by decide)
+theorem par_21_55 : pairOK t21 t55 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t55 (by decide)
+theorem par_21_56 : pairOK t21 t56 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t56 (by decide)
+theorem par_21_57 : pairOK t21 t57 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t57 (by decide)
+theorem par_21_58 : pairOK t21 t58 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t58 (by decide)
+theorem par_21_59 : pairOK t21 t59 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t59 (by decide)
+theorem par_21_60 : pairOK t21 t60 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t60 (by decide)
+theorem par_21_61 : pairOK t21 t61 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t61 (by decide)
+theorem par_21_62 : pairOK t21 t62 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t62 (by decide)
+theorem par_21_63 : pairOK t21 t63 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t63 (by decide)
+theorem par_21_64 : pairOK t21 t64 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t64 (by decide)
+theorem par_21_65 : pairOK t21 t65 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t65 (by decide)
+theorem par_21_66 : pairOK t21 t66 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t66 (by decide)
+theorem par_21_67 : pairOK t21 t67 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t67 (by decide)
+theorem par_21_68 : pairOK t21 t68 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t68 (by decide)
+theorem par_21_69 : pairOK t21 t69 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t69 (by decide)
+theorem par_21_70 : pairOK t21 t70 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t70 (by decide)
+theorem par_21_71 : pairOK t21 t71 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t71 (by decide)
+theorem par_21_72 : pairOK t21 t72 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t72 (by decide)
+theorem par_21_73 : pairOK t21 t73 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t73 (by decide)
+theorem par_21_74 : pairOK t21 t74 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t74 (by decide)
+theorem par_21_75 : pairOK t21 t75 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t75 (by decide)
+theorem par_21_76 : pairOK t21 t76 = true :=
+  pairOK_of_boxLitsP bbox_t21 bbox_t76 (by decide)
+theorem par_22_23 : pairOK t22 t23 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t23 edges_t22 edges_t23 (by decide)
+theorem par_22_24 : pairOK t22 t24 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t24 edges_t22 edges_t24 (by decide)
+theorem par_22_25 : pairOK t22 t25 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t25 edges_t22 edges_t25 (by decide)
+theorem par_22_26 : pairOK t22 t26 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t26 (by decide)
+theorem par_22_27 : pairOK t22 t27 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t27 edges_t22 edges_t27 (by decide)
+theorem par_22_28 : pairOK t22 t28 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t28 (by decide)
+theorem par_22_29 : pairOK t22 t29 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t29 (by decide)
+theorem par_22_30 : pairOK t22 t30 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t30 (by decide)
+theorem par_22_31 : pairOK t22 t31 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t31 (by decide)
+theorem par_22_32 : pairOK t22 t32 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t32 (by decide)
+theorem par_22_33 : pairOK t22 t33 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t33 (by decide)
+theorem par_22_34 : pairOK t22 t34 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t34 (by decide)
+theorem par_22_35 : pairOK t22 t35 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t35 (by decide)
+theorem par_22_36 : pairOK t22 t36 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t36 (by decide)
+theorem par_22_37 : pairOK t22 t37 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t37 (by decide)
+theorem par_22_38 : pairOK t22 t38 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t38 (by decide)
+theorem par_22_39 : pairOK t22 t39 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t39 (by decide)
+theorem par_22_40 : pairOK t22 t40 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t40 (by decide)
+theorem par_22_41 : pairOK t22 t41 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t41 (by decide)
+theorem par_22_42 : pairOK t22 t42 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t42 (by decide)
+theorem par_22_43 : pairOK t22 t43 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t43 (by decide)
+theorem par_22_44 : pairOK t22 t44 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t44 (by decide)
+theorem par_22_45 : pairOK t22 t45 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t45 (by decide)
+theorem par_22_46 : pairOK t22 t46 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t46 (by decide)
+theorem par_22_47 : pairOK t22 t47 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t47 (by decide)
+theorem par_22_48 : pairOK t22 t48 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t48 edges_t22 edges_t48 (by decide)
+theorem par_22_49 : pairOK t22 t49 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t49 edges_t22 edges_t49 (by decide)
+theorem par_22_50 : pairOK t22 t50 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t50 (by decide)
+theorem par_22_51 : pairOK t22 t51 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t51 (by decide)
+theorem par_22_52 : pairOK t22 t52 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t52 (by decide)
+theorem par_22_53 : pairOK t22 t53 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t53 (by decide)
+theorem par_22_54 : pairOK t22 t54 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t54 (by decide)
+theorem par_22_55 : pairOK t22 t55 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t55 (by decide)
+theorem par_22_56 : pairOK t22 t56 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t56 (by decide)
+theorem par_22_57 : pairOK t22 t57 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t57 (by decide)
+theorem par_22_58 : pairOK t22 t58 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t58 (by decide)
+theorem par_22_59 : pairOK t22 t59 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t59 (by decide)
+theorem par_22_60 : pairOK t22 t60 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t60 (by decide)
+theorem par_22_61 : pairOK t22 t61 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t61 (by decide)
+theorem par_22_62 : pairOK t22 t62 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t62 (by decide)
+theorem par_22_63 : pairOK t22 t63 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t63 (by decide)
+theorem par_22_64 : pairOK t22 t64 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t64 (by decide)
+theorem par_22_65 : pairOK t22 t65 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t65 (by decide)
+theorem par_22_66 : pairOK t22 t66 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t66 (by decide)
+theorem par_22_67 : pairOK t22 t67 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t67 (by decide)
+theorem par_22_68 : pairOK t22 t68 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t68 (by decide)
+theorem par_22_69 : pairOK t22 t69 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t69 (by decide)
+theorem par_22_70 : pairOK t22 t70 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t70 (by decide)
+theorem par_22_71 : pairOK t22 t71 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t71 (by decide)
+theorem par_22_72 : pairOK t22 t72 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t72 (by decide)
+theorem par_22_73 : pairOK t22 t73 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t73 (by decide)
+theorem par_22_74 : pairOK t22 t74 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t74 (by decide)
+theorem par_22_75 : pairOK t22 t75 = true :=
+  pairOK_of_edgesP bbox_t22 bbox_t75 edges_t22 edges_t75 (by decide)
+theorem par_22_76 : pairOK t22 t76 = true :=
+  pairOK_of_boxLitsP bbox_t22 bbox_t76 (by decide)
+theorem par_23_24 : pairOK t23 t24 = true :=
+  pairOK_of_edgesP bbox_t23 bbox_t24 edges_t23 edges_t24 (by decide)
+theorem par_23_25 : pairOK t23 t25 = true :=
+  pairOK_of_edgesP bbox_t23 bbox_t25 edges_t23 edges_t25 (by decide)
+theorem par_23_26 : pairOK t23 t26 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t26 (by decide)
+theorem par_23_27 : pairOK t23 t27 = true :=
+  pairOK_of_edgesP bbox_t23 bbox_t27 edges_t23 edges_t27 (by decide)
+theorem par_23_28 : pairOK t23 t28 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t28 (by decide)
+theorem par_23_29 : pairOK t23 t29 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t29 (by decide)
+theorem par_23_30 : pairOK t23 t30 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t30 (by decide)
+theorem par_23_31 : pairOK t23 t31 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t31 (by decide)
+theorem par_23_32 : pairOK t23 t32 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t32 (by decide)
+theorem par_23_33 : pairOK t23 t33 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t33 (by decide)
+theorem par_23_34 : pairOK t23 t34 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t34 (by decide)
+theorem par_23_35 : pairOK t23 t35 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t35 (by decide)
+theorem par_23_36 : pairOK t23 t36 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t36 (by decide)
+theorem par_23_37 : pairOK t23 t37 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t37 (by decide)
+theorem par_23_38 : pairOK t23 t38 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t38 (by decide)
+theorem par_23_39 : pairOK t23 t39 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t39 (by decide)
+theorem par_23_40 : pairOK t23 t40 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t40 (by decide)
+theorem par_23_41 : pairOK t23 t41 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t41 (by decide)
+theorem par_23_42 : pairOK t23 t42 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t42 (by decide)
+theorem par_23_43 : pairOK t23 t43 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t43 (by decide)
+theorem par_23_44 : pairOK t23 t44 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t44 (by decide)
+theorem par_23_45 : pairOK t23 t45 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t45 (by decide)
+theorem par_23_46 : pairOK t23 t46 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t46 (by decide)
+theorem par_23_47 : pairOK t23 t47 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t47 (by decide)
+theorem par_23_48 : pairOK t23 t48 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t48 (by decide)
+theorem par_23_49 : pairOK t23 t49 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t49 (by decide)
+theorem par_23_50 : pairOK t23 t50 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t50 (by decide)
+theorem par_23_51 : pairOK t23 t51 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t51 (by decide)
+theorem par_23_52 : pairOK t23 t52 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t52 (by decide)
+theorem par_23_53 : pairOK t23 t53 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t53 (by decide)
+theorem par_23_54 : pairOK t23 t54 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t54 (by decide)
+theorem par_23_55 : pairOK t23 t55 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t55 (by decide)
+theorem par_23_56 : pairOK t23 t56 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t56 (by decide)
+theorem par_23_57 : pairOK t23 t57 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t57 (by decide)
+theorem par_23_58 : pairOK t23 t58 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t58 (by decide)
+theorem par_23_59 : pairOK t23 t59 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t59 (by decide)
+theorem par_23_60 : pairOK t23 t60 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t60 (by decide)
+theorem par_23_61 : pairOK t23 t61 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t61 (by decide)
+theorem par_23_62 : pairOK t23 t62 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t62 (by decide)
+theorem par_23_63 : pairOK t23 t63 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t63 (by decide)
+theorem par_23_64 : pairOK t23 t64 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t64 (by decide)
+theorem par_23_65 : pairOK t23 t65 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t65 (by decide)
+theorem par_23_66 : pairOK t23 t66 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t66 (by decide)
+theorem par_23_67 : pairOK t23 t67 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t67 (by decide)
+theorem par_23_68 : pairOK t23 t68 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t68 (by decide)
+theorem par_23_69 : pairOK t23 t69 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t69 (by decide)
+theorem par_23_70 : pairOK t23 t70 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t70 (by decide)
+theorem par_23_71 : pairOK t23 t71 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t71 (by decide)
+theorem par_23_72 : pairOK t23 t72 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t72 (by decide)
+theorem par_23_73 : pairOK t23 t73 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t73 (by decide)
+theorem par_23_74 : pairOK t23 t74 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t74 (by decide)
+theorem par_23_75 : pairOK t23 t75 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t75 (by decide)
+theorem par_23_76 : pairOK t23 t76 = true :=
+  pairOK_of_boxLitsP bbox_t23 bbox_t76 (by decide)
+theorem par_24_25 : pairOK t24 t25 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t25 (by decide)
+theorem par_24_26 : pairOK t24 t26 = true :=
+  pairOK_of_edgesP bbox_t24 bbox_t26 edges_t24 edges_t26 (by decide)
+theorem par_24_27 : pairOK t24 t27 = true :=
+  pairOK_of_edgesP bbox_t24 bbox_t27 edges_t24 edges_t27 (by decide)
+theorem par_24_28 : pairOK t24 t28 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t28 (by decide)
+theorem par_24_29 : pairOK t24 t29 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t29 (by decide)
+theorem par_24_30 : pairOK t24 t30 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t30 (by decide)
+theorem par_24_31 : pairOK t24 t31 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t31 (by decide)
+theorem par_24_32 : pairOK t24 t32 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t32 (by decide)
+theorem par_24_33 : pairOK t24 t33 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t33 (by decide)
+theorem par_24_34 : pairOK t24 t34 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t34 (by decide)
+theorem par_24_35 : pairOK t24 t35 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t35 (by decide)
+theorem par_24_36 : pairOK t24 t36 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t36 (by decide)
+theorem par_24_37 : pairOK t24 t37 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t37 (by decide)
+theorem par_24_38 : pairOK t24 t38 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t38 (by decide)
+theorem par_24_39 : pairOK t24 t39 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t39 (by decide)
+theorem par_24_40 : pairOK t24 t40 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t40 (by decide)
+theorem par_24_41 : pairOK t24 t41 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t41 (by decide)
+theorem par_24_42 : pairOK t24 t42 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t42 (by decide)
+theorem par_24_43 : pairOK t24 t43 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t43 (by decide)
+theorem par_24_44 : pairOK t24 t44 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t44 (by decide)
+theorem par_24_45 : pairOK t24 t45 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t45 (by decide)
+theorem par_24_46 : pairOK t24 t46 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t46 (by decide)
+theorem par_24_47 : pairOK t24 t47 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t47 (by decide)
+theorem par_24_48 : pairOK t24 t48 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t48 (by decide)
+theorem par_24_49 : pairOK t24 t49 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t49 (by decide)
+theorem par_24_50 : pairOK t24 t50 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t50 (by decide)
+theorem par_24_51 : pairOK t24 t51 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t51 (by decide)
+theorem par_24_52 : pairOK t24 t52 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t52 (by decide)
+theorem par_24_53 : pairOK t24 t53 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t53 (by decide)
+theorem par_24_54 : pairOK t24 t54 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t54 (by decide)
+theorem par_24_55 : pairOK t24 t55 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t55 (by decide)
+theorem par_24_56 : pairOK t24 t56 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t56 (by decide)
+theorem par_24_57 : pairOK t24 t57 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t57 (by decide)
+theorem par_24_58 : pairOK t24 t58 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t58 (by decide)
+theorem par_24_59 : pairOK t24 t59 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t59 (by decide)
+theorem par_24_60 : pairOK t24 t60 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t60 (by decide)
+theorem par_24_61 : pairOK t24 t61 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t61 (by decide)
+theorem par_24_62 : pairOK t24 t62 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t62 (by decide)
+theorem par_24_63 : pairOK t24 t63 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t63 (by decide)
+theorem par_24_64 : pairOK t24 t64 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t64 (by decide)
+theorem par_24_65 : pairOK t24 t65 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t65 (by decide)
+theorem par_24_66 : pairOK t24 t66 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t66 (by decide)
+theorem par_24_67 : pairOK t24 t67 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t67 (by decide)
+theorem par_24_68 : pairOK t24 t68 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t68 (by decide)
+theorem par_24_69 : pairOK t24 t69 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t69 (by decide)
+theorem par_24_70 : pairOK t24 t70 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t70 (by decide)
+theorem par_24_71 : pairOK t24 t71 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t71 (by decide)
+theorem par_24_72 : pairOK t24 t72 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t72 (by decide)
+theorem par_24_73 : pairOK t24 t73 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t73 (by decide)
+theorem par_24_74 : pairOK t24 t74 = true :=
+  pairOK_of_edgesP bbox_t24 bbox_t74 edges_t24 edges_t74 (by decide)
+theorem par_24_75 : pairOK t24 t75 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t75 (by decide)
+theorem par_24_76 : pairOK t24 t76 = true :=
+  pairOK_of_boxLitsP bbox_t24 bbox_t76 (by decide)
+theorem par_25_26 : pairOK t25 t26 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t26 edges_t25 edges_t26 (by decide)
+theorem par_25_27 : pairOK t25 t27 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t27 edges_t25 edges_t27 (by decide)
+theorem par_25_28 : pairOK t25 t28 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t28 edges_t25 edges_t28 (by decide)
+theorem par_25_29 : pairOK t25 t29 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t29 (by decide)
+theorem par_25_30 : pairOK t25 t30 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t30 (by decide)
+theorem par_25_31 : pairOK t25 t31 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t31 edges_t25 edges_t31 (by decide)
+theorem par_25_32 : pairOK t25 t32 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t32 (by decide)
+theorem par_25_33 : pairOK t25 t33 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t33 (by decide)
+theorem par_25_34 : pairOK t25 t34 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t34 (by decide)
+theorem par_25_35 : pairOK t25 t35 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t35 (by decide)
+theorem par_25_36 : pairOK t25 t36 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t36 (by decide)
+theorem par_25_37 : pairOK t25 t37 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t37 (by decide)
+theorem par_25_38 : pairOK t25 t38 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t38 (by decide)
+theorem par_25_39 : pairOK t25 t39 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t39 (by decide)
+theorem par_25_40 : pairOK t25 t40 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t40 (by decide)
+theorem par_25_41 : pairOK t25 t41 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t41 (by decide)
+theorem par_25_42 : pairOK t25 t42 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t42 (by decide)
+theorem par_25_43 : pairOK t25 t43 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t43 (by decide)
+theorem par_25_44 : pairOK t25 t44 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t44 (by decide)
+theorem par_25_45 : pairOK t25 t45 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t45 (by decide)
+theorem par_25_46 : pairOK t25 t46 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t46 (by decide)
+theorem par_25_47 : pairOK t25 t47 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t47 (by decide)
+theorem par_25_48 : pairOK t25 t48 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t48 edges_t25 edges_t48 (by decide)
+theorem par_25_49 : pairOK t25 t49 = true :=
+  pairOK_of_edgesP bbox_t25 bbox_t49 edges_t25 edges_t49 (by decide)
+theorem par_25_50 : pairOK t25 t50 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t50 (by decide)
+theorem par_25_51 : pairOK t25 t51 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t51 (by decide)
+theorem par_25_52 : pairOK t25 t52 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t52 (by decide)
+theorem par_25_53 : pairOK t25 t53 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t53 (by decide)
+theorem par_25_54 : pairOK t25 t54 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t54 (by decide)
+theorem par_25_55 : pairOK t25 t55 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t55 (by decide)
+theorem par_25_56 : pairOK t25 t56 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t56 (by decide)
+theorem par_25_57 : pairOK t25 t57 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t57 (by decide)
+theorem par_25_58 : pairOK t25 t58 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t58 (by decide)
+theorem par_25_59 : pairOK t25 t59 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t59 (by decide)
+theorem par_25_60 : pairOK t25 t60 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t60 (by decide)
+theorem par_25_61 : pairOK t25 t61 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t61 (by decide)
+theorem par_25_62 : pairOK t25 t62 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t62 (by decide)
+theorem par_25_63 : pairOK t25 t63 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t63 (by decide)
+theorem par_25_64 : pairOK t25 t64 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t64 (by decide)
+theorem par_25_65 : pairOK t25 t65 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t65 (by decide)
+theorem par_25_66 : pairOK t25 t66 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t66 (by decide)
+theorem par_25_67 : pairOK t25 t67 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t67 (by decide)
+theorem par_25_68 : pairOK t25 t68 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t68 (by decide)
+theorem par_25_69 : pairOK t25 t69 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t69 (by decide)
+theorem par_25_70 : pairOK t25 t70 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t70 (by decide)
+theorem par_25_71 : pairOK t25 t71 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t71 (by decide)
+theorem par_25_72 : pairOK t25 t72 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t72 (by decide)
+theorem par_25_73 : pairOK t25 t73 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t73 (by decide)
+theorem par_25_74 : pairOK t25 t74 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t74 (by decide)
+theorem par_25_75 : pairOK t25 t75 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t75 (by decide)
+theorem par_25_76 : pairOK t25 t76 = true :=
+  pairOK_of_boxLitsP bbox_t25 bbox_t76 (by decide)
+theorem par_26_27 : pairOK t26 t27 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t27 edges_t26 edges_t27 (by decide)
+theorem par_26_28 : pairOK t26 t28 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t28 edges_t26 edges_t28 (by decide)
+theorem par_26_29 : pairOK t26 t29 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t29 edges_t26 edges_t29 (by decide)
+theorem par_26_30 : pairOK t26 t30 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t30 edges_t26 edges_t30 (by decide)
+theorem par_26_31 : pairOK t26 t31 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t31 (by decide)
+theorem par_26_32 : pairOK t26 t32 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t32 (by decide)
+theorem par_26_33 : pairOK t26 t33 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t33 (by decide)
+theorem par_26_34 : pairOK t26 t34 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t34 (by decide)
+theorem par_26_35 : pairOK t26 t35 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t35 (by decide)
+theorem par_26_36 : pairOK t26 t36 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t36 (by decide)
+theorem par_26_37 : pairOK t26 t37 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t37 (by decide)
+theorem par_26_38 : pairOK t26 t38 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t38 (by decide)
+theorem par_26_39 : pairOK t26 t39 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t39 (by decide)
+theorem par_26_40 : pairOK t26 t40 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t40 (by decide)
+theorem par_26_41 : pairOK t26 t41 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t41 (by decide)
+theorem par_26_42 : pairOK t26 t42 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t42 (by decide)
+theorem par_26_43 : pairOK t26 t43 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t43 (by decide)
+theorem par_26_44 : pairOK t26 t44 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t44 (by decide)
+theorem par_26_45 : pairOK t26 t45 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t45 (by decide)
+theorem par_26_46 : pairOK t26 t46 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t46 edges_t26 edges_t46 (by decide)
+theorem par_26_47 : pairOK t26 t47 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t47 edges_t26 edges_t47 (by decide)
+theorem par_26_48 : pairOK t26 t48 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t48 (by decide)
+theorem par_26_49 : pairOK t26 t49 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t49 (by decide)
+theorem par_26_50 : pairOK t26 t50 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t50 (by decide)
+theorem par_26_51 : pairOK t26 t51 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t51 (by decide)
+theorem par_26_52 : pairOK t26 t52 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t52 (by decide)
+theorem par_26_53 : pairOK t26 t53 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t53 (by decide)
+theorem par_26_54 : pairOK t26 t54 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t54 (by decide)
+theorem par_26_55 : pairOK t26 t55 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t55 (by decide)
+theorem par_26_56 : pairOK t26 t56 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t56 (by decide)
+theorem par_26_57 : pairOK t26 t57 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t57 (by decide)
+theorem par_26_58 : pairOK t26 t58 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t58 (by decide)
+theorem par_26_59 : pairOK t26 t59 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t59 (by decide)
+theorem par_26_60 : pairOK t26 t60 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t60 (by decide)
+theorem par_26_61 : pairOK t26 t61 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t61 (by decide)
+theorem par_26_62 : pairOK t26 t62 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t62 (by decide)
+theorem par_26_63 : pairOK t26 t63 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t63 (by decide)
+theorem par_26_64 : pairOK t26 t64 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t64 (by decide)
+theorem par_26_65 : pairOK t26 t65 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t65 (by decide)
+theorem par_26_66 : pairOK t26 t66 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t66 (by decide)
+theorem par_26_67 : pairOK t26 t67 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t67 (by decide)
+theorem par_26_68 : pairOK t26 t68 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t68 (by decide)
+theorem par_26_69 : pairOK t26 t69 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t69 (by decide)
+theorem par_26_70 : pairOK t26 t70 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t70 (by decide)
+theorem par_26_71 : pairOK t26 t71 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t71 (by decide)
+theorem par_26_72 : pairOK t26 t72 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t72 (by decide)
+theorem par_26_73 : pairOK t26 t73 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t73 (by decide)
+theorem par_26_74 : pairOK t26 t74 = true :=
+  pairOK_of_edgesP bbox_t26 bbox_t74 edges_t26 edges_t74 (by decide)
+theorem par_26_75 : pairOK t26 t75 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t75 (by decide)
+theorem par_26_76 : pairOK t26 t76 = true :=
+  pairOK_of_boxLitsP bbox_t26 bbox_t76 (by decide)
+theorem par_27_28 : pairOK t27 t28 = true :=
+  pairOK_of_edgesP bbox_t27 bbox_t28 edges_t27 edges_t28 (by decide)
+theorem par_27_29 : pairOK t27 t29 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t29 (by decide)
+theorem par_27_30 : pairOK t27 t30 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t30 (by decide)
+theorem par_27_31 : pairOK t27 t31 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t31 (by decide)
+theorem par_27_32 : pairOK t27 t32 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t32 (by decide)
+theorem par_27_33 : pairOK t27 t33 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t33 (by decide)
+theorem par_27_34 : pairOK t27 t34 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t34 (by decide)
+theorem par_27_35 : pairOK t27 t35 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t35 (by decide)
+theorem par_27_36 : pairOK t27 t36 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t36 (by decide)
+theorem par_27_37 : pairOK t27 t37 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t37 (by decide)
+theorem par_27_38 : pairOK t27 t38 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t38 (by decide)
+theorem par_27_39 : pairOK t27 t39 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t39 (by decide)
+theorem par_27_40 : pairOK t27 t40 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t40 (by decide)
+theorem par_27_41 : pairOK t27 t41 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t41 (by decide)
+theorem par_27_42 : pairOK t27 t42 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t42 (by decide)
+theorem par_27_43 : pairOK t27 t43 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t43 (by decide)
+theorem par_27_44 : pairOK t27 t44 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t44 (by decide)
+theorem par_27_45 : pairOK t27 t45 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t45 (by decide)
+theorem par_27_46 : pairOK t27 t46 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t46 (by decide)
+theorem par_27_47 : pairOK t27 t47 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t47 (by decide)
+theorem par_27_48 : pairOK t27 t48 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t48 (by decide)
+theorem par_27_49 : pairOK t27 t49 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t49 (by decide)
+theorem par_27_50 : pairOK t27 t50 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t50 (by decide)
+theorem par_27_51 : pairOK t27 t51 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t51 (by decide)
+theorem par_27_52 : pairOK t27 t52 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t52 (by decide)
+theorem par_27_53 : pairOK t27 t53 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t53 (by decide)
+theorem par_27_54 : pairOK t27 t54 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t54 (by decide)
+theorem par_27_55 : pairOK t27 t55 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t55 (by decide)
+theorem par_27_56 : pairOK t27 t56 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t56 (by decide)
+theorem par_27_57 : pairOK t27 t57 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t57 (by decide)
+theorem par_27_58 : pairOK t27 t58 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t58 (by decide)
+theorem par_27_59 : pairOK t27 t59 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t59 (by decide)
+theorem par_27_60 : pairOK t27 t60 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t60 (by decide)
+theorem par_27_61 : pairOK t27 t61 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t61 (by decide)
+theorem par_27_62 : pairOK t27 t62 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t62 (by decide)
+theorem par_27_63 : pairOK t27 t63 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t63 (by decide)
+theorem par_27_64 : pairOK t27 t64 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t64 (by decide)
+theorem par_27_65 : pairOK t27 t65 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t65 (by decide)
+theorem par_27_66 : pairOK t27 t66 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t66 (by decide)
+theorem par_27_67 : pairOK t27 t67 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t67 (by decide)
+theorem par_27_68 : pairOK t27 t68 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t68 (by decide)
+theorem par_27_69 : pairOK t27 t69 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t69 (by decide)
+theorem par_27_70 : pairOK t27 t70 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t70 (by decide)
+theorem par_27_71 : pairOK t27 t71 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t71 (by decide)
+theorem par_27_72 : pairOK t27 t72 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t72 (by decide)
+theorem par_27_73 : pairOK t27 t73 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t73 (by decide)
+theorem par_27_74 : pairOK t27 t74 = true :=
+  pairOK_of_edgesP bbox_t27 bbox_t74 edges_t27 edges_t74 (by decide)
+theorem par_27_75 : pairOK t27 t75 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t75 (by decide)
+theorem par_27_76 : pairOK t27 t76 = true :=
+  pairOK_of_boxLitsP bbox_t27 bbox_t76 (by decide)
+theorem par_28_29 : pairOK t28 t29 = true :=
+  pairOK_of_edgesP bbox_t28 bbox_t29 edges_t28 edges_t29 (by decide)
+theorem par_28_30 : pairOK t28 t30 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t30 (by decide)
+theorem par_28_31 : pairOK t28 t31 = true :=
+  pairOK_of_edgesP bbox_t28 bbox_t31 edges_t28 edges_t31 (by decide)
+theorem par_28_32 : pairOK t28 t32 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t32 (by decide)
+theorem par_28_33 : pairOK t28 t33 = true :=
+  pairOK_of_edgesP bbox_t28 bbox_t33 edges_t28 edges_t33 (by decide)
+theorem par_28_34 : pairOK t28 t34 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t34 (by decide)
+theorem par_28_35 : pairOK t28 t35 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t35 (by decide)
+theorem par_28_36 : pairOK t28 t36 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t36 (by decide)
+theorem par_28_37 : pairOK t28 t37 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t37 (by decide)
+theorem par_28_38 : pairOK t28 t38 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t38 (by decide)
+theorem par_28_39 : pairOK t28 t39 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t39 (by decide)
+theorem par_28_40 : pairOK t28 t40 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t40 (by decide)
+theorem par_28_41 : pairOK t28 t41 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t41 (by decide)
+theorem par_28_42 : pairOK t28 t42 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t42 (by decide)
+theorem par_28_43 : pairOK t28 t43 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t43 (by decide)
+theorem par_28_44 : pairOK t28 t44 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t44 (by decide)
+theorem par_28_45 : pairOK t28 t45 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t45 (by decide)
+theorem par_28_46 : pairOK t28 t46 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t46 (by decide)
+theorem par_28_47 : pairOK t28 t47 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t47 (by decide)
+theorem par_28_48 : pairOK t28 t48 = true :=
+  pairOK_of_edgesP bbox_t28 bbox_t48 edges_t28 edges_t48 (by decide)
+theorem par_28_49 : pairOK t28 t49 = true :=
+  pairOK_of_edgesP bbox_t28 bbox_t49 edges_t28 edges_t49 (by decide)
+theorem par_28_50 : pairOK t28 t50 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t50 (by decide)
+theorem par_28_51 : pairOK t28 t51 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t51 (by decide)
+theorem par_28_52 : pairOK t28 t52 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t52 (by decide)
+theorem par_28_53 : pairOK t28 t53 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t53 (by decide)
+theorem par_28_54 : pairOK t28 t54 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t54 (by decide)
+theorem par_28_55 : pairOK t28 t55 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t55 (by decide)
+theorem par_28_56 : pairOK t28 t56 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t56 (by decide)
+theorem par_28_57 : pairOK t28 t57 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t57 (by decide)
+theorem par_28_58 : pairOK t28 t58 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t58 (by decide)
+theorem par_28_59 : pairOK t28 t59 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t59 (by decide)
+theorem par_28_60 : pairOK t28 t60 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t60 (by decide)
+theorem par_28_61 : pairOK t28 t61 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t61 (by decide)
+theorem par_28_62 : pairOK t28 t62 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t62 (by decide)
+theorem par_28_63 : pairOK t28 t63 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t63 (by decide)
+theorem par_28_64 : pairOK t28 t64 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t64 (by decide)
+theorem par_28_65 : pairOK t28 t65 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t65 (by decide)
+theorem par_28_66 : pairOK t28 t66 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t66 (by decide)
+theorem par_28_67 : pairOK t28 t67 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t67 (by decide)
+theorem par_28_68 : pairOK t28 t68 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t68 (by decide)
+theorem par_28_69 : pairOK t28 t69 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t69 (by decide)
+theorem par_28_70 : pairOK t28 t70 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t70 (by decide)
+theorem par_28_71 : pairOK t28 t71 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t71 (by decide)
+theorem par_28_72 : pairOK t28 t72 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t72 (by decide)
+theorem par_28_73 : pairOK t28 t73 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t73 (by decide)
+theorem par_28_74 : pairOK t28 t74 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t74 (by decide)
+theorem par_28_75 : pairOK t28 t75 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t75 (by decide)
+theorem par_28_76 : pairOK t28 t76 = true :=
+  pairOK_of_boxLitsP bbox_t28 bbox_t76 (by decide)
+theorem par_29_30 : pairOK t29 t30 = true :=
+  pairOK_of_edgesP bbox_t29 bbox_t30 edges_t29 edges_t30 (by decide)
+theorem par_29_31 : pairOK t29 t31 = true :=
+  pairOK_of_edgesP bbox_t29 bbox_t31 edges_t29 edges_t31 (by decide)
+theorem par_29_32 : pairOK t29 t32 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t32 (by decide)
+theorem par_29_33 : pairOK t29 t33 = true :=
+  pairOK_of_edgesP bbox_t29 bbox_t33 edges_t29 edges_t33 (by decide)
+theorem par_29_34 : pairOK t29 t34 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t34 (by decide)
+theorem par_29_35 : pairOK t29 t35 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t35 (by decide)
+theorem par_29_36 : pairOK t29 t36 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t36 (by decide)
+theorem par_29_37 : pairOK t29 t37 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t37 (by decide)
+theorem par_29_38 : pairOK t29 t38 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t38 (by decide)
+theorem par_29_39 : pairOK t29 t39 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t39 (by decide)
+theorem par_29_40 : pairOK t29 t40 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t40 (by decide)
+theorem par_29_41 : pairOK t29 t41 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t41 (by decide)
+theorem par_29_42 : pairOK t29 t42 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t42 (by decide)
+theorem par_29_43 : pairOK t29 t43 = true :=
+  pairOK_of_edgesP bbox_t29 bbox_t43 edges_t29 edges_t43 (by decide)
+theorem par_29_44 : pairOK t29 t44 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t44 (by decide)
+theorem par_29_45 : pairOK t29 t45 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t45 (by decide)
+theorem par_29_46 : pairOK t29 t46 = true :=
+  pairOK_of_edgesP bbox_t29 bbox_t46 edges_t29 edges_t46 (by decide)
+theorem par_29_47 : pairOK t29 t47 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t47 (by decide)
+theorem par_29_48 : pairOK t29 t48 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t48 (by decide)
+theorem par_29_49 : pairOK t29 t49 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t49 (by decide)
+theorem par_29_50 : pairOK t29 t50 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t50 (by decide)
+theorem par_29_51 : pairOK t29 t51 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t51 (by decide)
+theorem par_29_52 : pairOK t29 t52 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t52 (by decide)
+theorem par_29_53 : pairOK t29 t53 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t53 (by decide)
+theorem par_29_54 : pairOK t29 t54 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t54 (by decide)
+theorem par_29_55 : pairOK t29 t55 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t55 (by decide)
+theorem par_29_56 : pairOK t29 t56 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t56 (by decide)
+theorem par_29_57 : pairOK t29 t57 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t57 (by decide)
+theorem par_29_58 : pairOK t29 t58 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t58 (by decide)
+theorem par_29_59 : pairOK t29 t59 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t59 (by decide)
+theorem par_29_60 : pairOK t29 t60 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t60 (by decide)
+theorem par_29_61 : pairOK t29 t61 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t61 (by decide)
+theorem par_29_62 : pairOK t29 t62 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t62 (by decide)
+theorem par_29_63 : pairOK t29 t63 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t63 (by decide)
+theorem par_29_64 : pairOK t29 t64 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t64 (by decide)
+theorem par_29_65 : pairOK t29 t65 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t65 (by decide)
+theorem par_29_66 : pairOK t29 t66 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t66 (by decide)
+theorem par_29_67 : pairOK t29 t67 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t67 (by decide)
+theorem par_29_68 : pairOK t29 t68 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t68 (by decide)
+theorem par_29_69 : pairOK t29 t69 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t69 (by decide)
+theorem par_29_70 : pairOK t29 t70 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t70 (by decide)
+theorem par_29_71 : pairOK t29 t71 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t71 (by decide)
+theorem par_29_72 : pairOK t29 t72 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t72 (by decide)
+theorem par_29_73 : pairOK t29 t73 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t73 (by decide)
+theorem par_29_74 : pairOK t29 t74 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t74 (by decide)
+theorem par_29_75 : pairOK t29 t75 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t75 (by decide)
+theorem par_29_76 : pairOK t29 t76 = true :=
+  pairOK_of_boxLitsP bbox_t29 bbox_t76 (by decide)
+theorem par_30_31 : pairOK t30 t31 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t31 (by decide)
+theorem par_30_32 : pairOK t30 t32 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t32 edges_t30 edges_t32 (by decide)
+theorem par_30_33 : pairOK t30 t33 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t33 edges_t30 edges_t33 (by decide)
+theorem par_30_34 : pairOK t30 t34 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t34 edges_t30 edges_t34 (by decide)
+theorem par_30_35 : pairOK t30 t35 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t35 edges_t30 edges_t35 (by decide)
+theorem par_30_36 : pairOK t30 t36 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t36 (by decide)
+theorem par_30_37 : pairOK t30 t37 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t37 (by decide)
+theorem par_30_38 : pairOK t30 t38 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t38 (by decide)
+theorem par_30_39 : pairOK t30 t39 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t39 (by decide)
+theorem par_30_40 : pairOK t30 t40 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t40 (by decide)
+theorem par_30_41 : pairOK t30 t41 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t41 (by decide)
+theorem par_30_42 : pairOK t30 t42 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t42 (by decide)
+theorem par_30_43 : pairOK t30 t43 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t43 edges_t30 edges_t43 (by decide)
+theorem par_30_44 : pairOK t30 t44 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t44 (by decide)
+theorem par_30_45 : pairOK t30 t45 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t45 (by decide)
+theorem par_30_46 : pairOK t30 t46 = true :=
+  pairOK_of_edgesP bbox_t30 bbox_t46 edges_t30 edges_t46 (by decide)
+theorem par_30_47 : pairOK t30 t47 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t47 (by decide)
+theorem par_30_48 : pairOK t30 t48 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t48 (by decide)
+theorem par_30_49 : pairOK t30 t49 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t49 (by decide)
+theorem par_30_50 : pairOK t30 t50 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t50 (by decide)
+theorem par_30_51 : pairOK t30 t51 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t51 (by decide)
+theorem par_30_52 : pairOK t30 t52 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t52 (by decide)
+theorem par_30_53 : pairOK t30 t53 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t53 (by decide)
+theorem par_30_54 : pairOK t30 t54 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t54 (by decide)
+theorem par_30_55 : pairOK t30 t55 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t55 (by decide)
+theorem par_30_56 : pairOK t30 t56 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t56 (by decide)
+theorem par_30_57 : pairOK t30 t57 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t57 (by decide)
+theorem par_30_58 : pairOK t30 t58 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t58 (by decide)
+theorem par_30_59 : pairOK t30 t59 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t59 (by decide)
+theorem par_30_60 : pairOK t30 t60 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t60 (by decide)
+theorem par_30_61 : pairOK t30 t61 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t61 (by decide)
+theorem par_30_62 : pairOK t30 t62 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t62 (by decide)
+theorem par_30_63 : pairOK t30 t63 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t63 (by decide)
+theorem par_30_64 : pairOK t30 t64 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t64 (by decide)
+theorem par_30_65 : pairOK t30 t65 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t65 (by decide)
+theorem par_30_66 : pairOK t30 t66 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t66 (by decide)
+theorem par_30_67 : pairOK t30 t67 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t67 (by decide)
+theorem par_30_68 : pairOK t30 t68 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t68 (by decide)
+theorem par_30_69 : pairOK t30 t69 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t69 (by decide)
+theorem par_30_70 : pairOK t30 t70 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t70 (by decide)
+theorem par_30_71 : pairOK t30 t71 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t71 (by decide)
+theorem par_30_72 : pairOK t30 t72 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t72 (by decide)
+theorem par_30_73 : pairOK t30 t73 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t73 (by decide)
+theorem par_30_74 : pairOK t30 t74 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t74 (by decide)
+theorem par_30_75 : pairOK t30 t75 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t75 (by decide)
+theorem par_30_76 : pairOK t30 t76 = true :=
+  pairOK_of_boxLitsP bbox_t30 bbox_t76 (by decide)
+theorem par_31_32 : pairOK t31 t32 = true :=
+  pairOK_of_edgesP bbox_t31 bbox_t32 edges_t31 edges_t32 (by decide)
+theorem par_31_33 : pairOK t31 t33 = true :=
+  pairOK_of_edgesP bbox_t31 bbox_t33 edges_t31 edges_t33 (by decide)
+theorem par_31_34 : pairOK t31 t34 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t34 (by decide)
+theorem par_31_35 : pairOK t31 t35 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t35 (by decide)
+theorem par_31_36 : pairOK t31 t36 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t36 (by decide)
+theorem par_31_37 : pairOK t31 t37 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t37 (by decide)
+theorem par_31_38 : pairOK t31 t38 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t38 (by decide)
+theorem par_31_39 : pairOK t31 t39 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t39 (by decide)
+theorem par_31_40 : pairOK t31 t40 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t40 (by decide)
+theorem par_31_41 : pairOK t31 t41 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t41 (by decide)
+theorem par_31_42 : pairOK t31 t42 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t42 (by decide)
+theorem par_31_43 : pairOK t31 t43 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t43 (by decide)
+theorem par_31_44 : pairOK t31 t44 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t44 (by decide)
+theorem par_31_45 : pairOK t31 t45 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t45 (by decide)
+theorem par_31_46 : pairOK t31 t46 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t46 (by decide)
+theorem par_31_47 : pairOK t31 t47 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t47 (by decide)
+theorem par_31_48 : pairOK t31 t48 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t48 (by decide)
+theorem par_31_49 : pairOK t31 t49 = true :=
+  pairOK_of_edgesP bbox_t31 bbox_t49 edges_t31 edges_t49 (by decide)
+theorem par_31_50 : pairOK t31 t50 = true :=
+  pairOK_of_edgesP bbox_t31 bbox_t50 edges_t31 edges_t50 (by decide)
+theorem par_31_51 : pairOK t31 t51 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t51 (by decide)
+theorem par_31_52 : pairOK t31 t52 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t52 (by decide)
+theorem par_31_53 : pairOK t31 t53 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t53 (by decide)
+theorem par_31_54 : pairOK t31 t54 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t54 (by decide)
+theorem par_31_55 : pairOK t31 t55 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t55 (by decide)
+theorem par_31_56 : pairOK t31 t56 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t56 (by decide)
+theorem par_31_57 : pairOK t31 t57 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t57 (by decide)
+theorem par_31_58 : pairOK t31 t58 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t58 (by decide)
+theorem par_31_59 : pairOK t31 t59 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t59 (by decide)
+theorem par_31_60 : pairOK t31 t60 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t60 (by decide)
+theorem par_31_61 : pairOK t31 t61 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t61 (by decide)
+theorem par_31_62 : pairOK t31 t62 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t62 (by decide)
+theorem par_31_63 : pairOK t31 t63 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t63 (by decide)
+theorem par_31_64 : pairOK t31 t64 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t64 (by decide)
+theorem par_31_65 : pairOK t31 t65 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t65 (by decide)
+theorem par_31_66 : pairOK t31 t66 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t66 (by decide)
+theorem par_31_67 : pairOK t31 t67 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t67 (by decide)
+theorem par_31_68 : pairOK t31 t68 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t68 (by decide)
+theorem par_31_69 : pairOK t31 t69 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t69 (by decide)
+theorem par_31_70 : pairOK t31 t70 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t70 (by decide)
+theorem par_31_71 : pairOK t31 t71 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t71 (by decide)
+theorem par_31_72 : pairOK t31 t72 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t72 (by decide)
+theorem par_31_73 : pairOK t31 t73 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t73 (by decide)
+theorem par_31_74 : pairOK t31 t74 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t74 (by decide)
+theorem par_31_75 : pairOK t31 t75 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t75 (by decide)
+theorem par_31_76 : pairOK t31 t76 = true :=
+  pairOK_of_boxLitsP bbox_t31 bbox_t76 (by decide)
+theorem par_32_33 : pairOK t32 t33 = true :=
+  pairOK_of_edgesP bbox_t32 bbox_t33 edges_t32 edges_t33 (by decide)
+theorem par_32_34 : pairOK t32 t34 = true :=
+  pairOK_of_edgesP bbox_t32 bbox_t34 edges_t32 edges_t34 (by decide)
+theorem par_32_35 : pairOK t32 t35 = true :=
+  pairOK_of_edgesP bbox_t32 bbox_t35 edges_t32 edges_t35 (by decide)
+theorem par_32_36 : pairOK t32 t36 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t36 (by decide)
+theorem par_32_37 : pairOK t32 t37 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t37 (by decide)
+theorem par_32_38 : pairOK t32 t38 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t38 (by decide)
+theorem par_32_39 : pairOK t32 t39 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t39 (by decide)
+theorem par_32_40 : pairOK t32 t40 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t40 (by decide)
+theorem par_32_41 : pairOK t32 t41 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t41 (by decide)
+theorem par_32_42 : pairOK t32 t42 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t42 (by decide)
+theorem par_32_43 : pairOK t32 t43 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t43 (by decide)
+theorem par_32_44 : pairOK t32 t44 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t44 (by decide)
+theorem par_32_45 : pairOK t32 t45 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t45 (by decide)
+theorem par_32_46 : pairOK t32 t46 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t46 (by decide)
+theorem par_32_47 : pairOK t32 t47 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t47 (by decide)
+theorem par_32_48 : pairOK t32 t48 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t48 (by decide)
+theorem par_32_49 : pairOK t32 t49 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t49 (by decide)
+theorem par_32_50 : pairOK t32 t50 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t50 (by decide)
+theorem par_32_51 : pairOK t32 t51 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t51 (by decide)
+theorem par_32_52 : pairOK t32 t52 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t52 (by decide)
+theorem par_32_53 : pairOK t32 t53 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t53 (by decide)
+theorem par_32_54 : pairOK t32 t54 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t54 (by decide)
+theorem par_32_55 : pairOK t32 t55 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t55 (by decide)
+theorem par_32_56 : pairOK t32 t56 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t56 (by decide)
+theorem par_32_57 : pairOK t32 t57 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t57 (by decide)
+theorem par_32_58 : pairOK t32 t58 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t58 (by decide)
+theorem par_32_59 : pairOK t32 t59 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t59 (by decide)
+theorem par_32_60 : pairOK t32 t60 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t60 (by decide)
+theorem par_32_61 : pairOK t32 t61 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t61 (by decide)
+theorem par_32_62 : pairOK t32 t62 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t62 (by decide)
+theorem par_32_63 : pairOK t32 t63 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t63 (by decide)
+theorem par_32_64 : pairOK t32 t64 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t64 (by decide)
+theorem par_32_65 : pairOK t32 t65 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t65 (by decide)
+theorem par_32_66 : pairOK t32 t66 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t66 (by decide)
+theorem par_32_67 : pairOK t32 t67 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t67 (by decide)
+theorem par_32_68 : pairOK t32 t68 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t68 (by decide)
+theorem par_32_69 : pairOK t32 t69 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t69 (by decide)
+theorem par_32_70 : pairOK t32 t70 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t70 (by decide)
+theorem par_32_71 : pairOK t32 t71 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t71 (by decide)
+theorem par_32_72 : pairOK t32 t72 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t72 (by decide)
+theorem par_32_73 : pairOK t32 t73 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t73 (by decide)
+theorem par_32_74 : pairOK t32 t74 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t74 (by decide)
+theorem par_32_75 : pairOK t32 t75 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t75 (by decide)
+theorem par_32_76 : pairOK t32 t76 = true :=
+  pairOK_of_boxLitsP bbox_t32 bbox_t76 (by decide)
+theorem par_33_34 : pairOK t33 t34 = true :=
+  pairOK_of_edgesP bbox_t33 bbox_t34 edges_t33 edges_t34 (by decide)
+theorem par_33_35 : pairOK t33 t35 = true :=
+  pairOK_of_edgesP bbox_t33 bbox_t35 edges_t33 edges_t35 (by decide)
+theorem par_33_36 : pairOK t33 t36 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t36 (by decide)
+theorem par_33_37 : pairOK t33 t37 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t37 (by decide)
+theorem par_33_38 : pairOK t33 t38 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t38 (by decide)
+theorem par_33_39 : pairOK t33 t39 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t39 (by decide)
+theorem par_33_40 : pairOK t33 t40 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t40 (by decide)
+theorem par_33_41 : pairOK t33 t41 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t41 (by decide)
+theorem par_33_42 : pairOK t33 t42 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t42 (by decide)
+theorem par_33_43 : pairOK t33 t43 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t43 (by decide)
+theorem par_33_44 : pairOK t33 t44 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t44 (by decide)
+theorem par_33_45 : pairOK t33 t45 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t45 (by decide)
+theorem par_33_46 : pairOK t33 t46 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t46 (by decide)
+theorem par_33_47 : pairOK t33 t47 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t47 (by decide)
+theorem par_33_48 : pairOK t33 t48 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t48 (by decide)
+theorem par_33_49 : pairOK t33 t49 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t49 (by decide)
+theorem par_33_50 : pairOK t33 t50 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t50 (by decide)
+theorem par_33_51 : pairOK t33 t51 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t51 (by decide)
+theorem par_33_52 : pairOK t33 t52 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t52 (by decide)
+theorem par_33_53 : pairOK t33 t53 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t53 (by decide)
+theorem par_33_54 : pairOK t33 t54 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t54 (by decide)
+theorem par_33_55 : pairOK t33 t55 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t55 (by decide)
+theorem par_33_56 : pairOK t33 t56 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t56 (by decide)
+theorem par_33_57 : pairOK t33 t57 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t57 (by decide)
+theorem par_33_58 : pairOK t33 t58 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t58 (by decide)
+theorem par_33_59 : pairOK t33 t59 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t59 (by decide)
+theorem par_33_60 : pairOK t33 t60 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t60 (by decide)
+theorem par_33_61 : pairOK t33 t61 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t61 (by decide)
+theorem par_33_62 : pairOK t33 t62 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t62 (by decide)
+theorem par_33_63 : pairOK t33 t63 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t63 (by decide)
+theorem par_33_64 : pairOK t33 t64 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t64 (by decide)
+theorem par_33_65 : pairOK t33 t65 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t65 (by decide)
+theorem par_33_66 : pairOK t33 t66 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t66 (by decide)
+theorem par_33_67 : pairOK t33 t67 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t67 (by decide)
+theorem par_33_68 : pairOK t33 t68 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t68 (by decide)
+theorem par_33_69 : pairOK t33 t69 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t69 (by decide)
+theorem par_33_70 : pairOK t33 t70 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t70 (by decide)
+theorem par_33_71 : pairOK t33 t71 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t71 (by decide)
+theorem par_33_72 : pairOK t33 t72 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t72 (by decide)
+theorem par_33_73 : pairOK t33 t73 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t73 (by decide)
+theorem par_33_74 : pairOK t33 t74 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t74 (by decide)
+theorem par_33_75 : pairOK t33 t75 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t75 (by decide)
+theorem par_33_76 : pairOK t33 t76 = true :=
+  pairOK_of_boxLitsP bbox_t33 bbox_t76 (by decide)
+theorem par_34_35 : pairOK t34 t35 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t35 edges_t34 edges_t35 (by decide)
+theorem par_34_36 : pairOK t34 t36 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t36 (by decide)
+theorem par_34_37 : pairOK t34 t37 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t37 edges_t34 edges_t37 (by decide)
+theorem par_34_38 : pairOK t34 t38 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t38 edges_t34 edges_t38 (by decide)
+theorem par_34_39 : pairOK t34 t39 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t39 (by decide)
+theorem par_34_40 : pairOK t34 t40 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t40 (by decide)
+theorem par_34_41 : pairOK t34 t41 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t41 (by decide)
+theorem par_34_42 : pairOK t34 t42 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t42 edges_t34 edges_t42 (by decide)
+theorem par_34_43 : pairOK t34 t43 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t43 edges_t34 edges_t43 (by decide)
+theorem par_34_44 : pairOK t34 t44 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t44 (by decide)
+theorem par_34_45 : pairOK t34 t45 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t45 (by decide)
+theorem par_34_46 : pairOK t34 t46 = true :=
+  pairOK_of_edgesP bbox_t34 bbox_t46 edges_t34 edges_t46 (by decide)
+theorem par_34_47 : pairOK t34 t47 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t47 (by decide)
+theorem par_34_48 : pairOK t34 t48 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t48 (by decide)
+theorem par_34_49 : pairOK t34 t49 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t49 (by decide)
+theorem par_34_50 : pairOK t34 t50 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t50 (by decide)
+theorem par_34_51 : pairOK t34 t51 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t51 (by decide)
+theorem par_34_52 : pairOK t34 t52 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t52 (by decide)
+theorem par_34_53 : pairOK t34 t53 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t53 (by decide)
+theorem par_34_54 : pairOK t34 t54 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t54 (by decide)
+theorem par_34_55 : pairOK t34 t55 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t55 (by decide)
+theorem par_34_56 : pairOK t34 t56 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t56 (by decide)
+theorem par_34_57 : pairOK t34 t57 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t57 (by decide)
+theorem par_34_58 : pairOK t34 t58 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t58 (by decide)
+theorem par_34_59 : pairOK t34 t59 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t59 (by decide)
+theorem par_34_60 : pairOK t34 t60 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t60 (by decide)
+theorem par_34_61 : pairOK t34 t61 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t61 (by decide)
+theorem par_34_62 : pairOK t34 t62 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t62 (by decide)
+theorem par_34_63 : pairOK t34 t63 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t63 (by decide)
+theorem par_34_64 : pairOK t34 t64 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t64 (by decide)
+theorem par_34_65 : pairOK t34 t65 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t65 (by decide)
+theorem par_34_66 : pairOK t34 t66 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t66 (by decide)
+theorem par_34_67 : pairOK t34 t67 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t67 (by decide)
+theorem par_34_68 : pairOK t34 t68 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t68 (by decide)
+theorem par_34_69 : pairOK t34 t69 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t69 (by decide)
+theorem par_34_70 : pairOK t34 t70 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t70 (by decide)
+theorem par_34_71 : pairOK t34 t71 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t71 (by decide)
+theorem par_34_72 : pairOK t34 t72 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t72 (by decide)
+theorem par_34_73 : pairOK t34 t73 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t73 (by decide)
+theorem par_34_74 : pairOK t34 t74 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t74 (by decide)
+theorem par_34_75 : pairOK t34 t75 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t75 (by decide)
+theorem par_34_76 : pairOK t34 t76 = true :=
+  pairOK_of_boxLitsP bbox_t34 bbox_t76 (by decide)
+theorem par_35_36 : pairOK t35 t36 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t36 (by decide)
+theorem par_35_37 : pairOK t35 t37 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t37 (by decide)
+theorem par_35_38 : pairOK t35 t38 = true :=
+  pairOK_of_edgesP bbox_t35 bbox_t38 edges_t35 edges_t38 (by decide)
+theorem par_35_39 : pairOK t35 t39 = true :=
+  pairOK_of_edgesP bbox_t35 bbox_t39 edges_t35 edges_t39 (by decide)
+theorem par_35_40 : pairOK t35 t40 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t40 (by decide)
+theorem par_35_41 : pairOK t35 t41 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t41 (by decide)
+theorem par_35_42 : pairOK t35 t42 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t42 (by decide)
+theorem par_35_43 : pairOK t35 t43 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t43 (by decide)
+theorem par_35_44 : pairOK t35 t44 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t44 (by decide)
+theorem par_35_45 : pairOK t35 t45 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t45 (by decide)
+theorem par_35_46 : pairOK t35 t46 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t46 (by decide)
+theorem par_35_47 : pairOK t35 t47 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t47 (by decide)
+theorem par_35_48 : pairOK t35 t48 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t48 (by decide)
+theorem par_35_49 : pairOK t35 t49 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t49 (by decide)
+theorem par_35_50 : pairOK t35 t50 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t50 (by decide)
+theorem par_35_51 : pairOK t35 t51 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t51 (by decide)
+theorem par_35_52 : pairOK t35 t52 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t52 (by decide)
+theorem par_35_53 : pairOK t35 t53 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t53 (by decide)
+theorem par_35_54 : pairOK t35 t54 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t54 (by decide)
+theorem par_35_55 : pairOK t35 t55 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t55 (by decide)
+theorem par_35_56 : pairOK t35 t56 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t56 (by decide)
+theorem par_35_57 : pairOK t35 t57 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t57 (by decide)
+theorem par_35_58 : pairOK t35 t58 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t58 (by decide)
+theorem par_35_59 : pairOK t35 t59 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t59 (by decide)
+theorem par_35_60 : pairOK t35 t60 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t60 (by decide)
+theorem par_35_61 : pairOK t35 t61 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t61 (by decide)
+theorem par_35_62 : pairOK t35 t62 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t62 (by decide)
+theorem par_35_63 : pairOK t35 t63 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t63 (by decide)
+theorem par_35_64 : pairOK t35 t64 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t64 (by decide)
+theorem par_35_65 : pairOK t35 t65 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t65 (by decide)
+theorem par_35_66 : pairOK t35 t66 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t66 (by decide)
+theorem par_35_67 : pairOK t35 t67 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t67 (by decide)
+theorem par_35_68 : pairOK t35 t68 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t68 (by decide)
+theorem par_35_69 : pairOK t35 t69 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t69 (by decide)
+theorem par_35_70 : pairOK t35 t70 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t70 (by decide)
+theorem par_35_71 : pairOK t35 t71 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t71 (by decide)
+theorem par_35_72 : pairOK t35 t72 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t72 (by decide)
+theorem par_35_73 : pairOK t35 t73 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t73 (by decide)
+theorem par_35_74 : pairOK t35 t74 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t74 (by decide)
+theorem par_35_75 : pairOK t35 t75 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t75 (by decide)
+theorem par_35_76 : pairOK t35 t76 = true :=
+  pairOK_of_boxLitsP bbox_t35 bbox_t76 (by decide)
+theorem par_36_37 : pairOK t36 t37 = true :=
+  pairOK_of_edgesP bbox_t36 bbox_t37 edges_t36 edges_t37 (by decide)
+theorem par_36_38 : pairOK t36 t38 = true :=
+  pairOK_of_edgesP bbox_t36 bbox_t38 edges_t36 edges_t38 (by decide)
+theorem par_36_39 : pairOK t36 t39 = true :=
+  pairOK_of_edgesP bbox_t36 bbox_t39 edges_t36 edges_t39 (by decide)
+theorem par_36_40 : pairOK t36 t40 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t40 (by decide)
+theorem par_36_41 : pairOK t36 t41 = true :=
+  pairOK_of_edgesP bbox_t36 bbox_t41 edges_t36 edges_t41 (by decide)
+theorem par_36_42 : pairOK t36 t42 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t42 (by decide)
+theorem par_36_43 : pairOK t36 t43 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t43 (by decide)
+theorem par_36_44 : pairOK t36 t44 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t44 (by decide)
+theorem par_36_45 : pairOK t36 t45 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t45 (by decide)
+theorem par_36_46 : pairOK t36 t46 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t46 (by decide)
+theorem par_36_47 : pairOK t36 t47 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t47 (by decide)
+theorem par_36_48 : pairOK t36 t48 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t48 (by decide)
+theorem par_36_49 : pairOK t36 t49 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t49 (by decide)
+theorem par_36_50 : pairOK t36 t50 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t50 (by decide)
+theorem par_36_51 : pairOK t36 t51 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t51 (by decide)
+theorem par_36_52 : pairOK t36 t52 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t52 (by decide)
+theorem par_36_53 : pairOK t36 t53 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t53 (by decide)
+theorem par_36_54 : pairOK t36 t54 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t54 (by decide)
+theorem par_36_55 : pairOK t36 t55 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t55 (by decide)
+theorem par_36_56 : pairOK t36 t56 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t56 (by decide)
+theorem par_36_57 : pairOK t36 t57 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t57 (by decide)
+theorem par_36_58 : pairOK t36 t58 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t58 (by decide)
+theorem par_36_59 : pairOK t36 t59 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t59 (by decide)
+theorem par_36_60 : pairOK t36 t60 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t60 (by decide)
+theorem par_36_61 : pairOK t36 t61 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t61 (by decide)
+theorem par_36_62 : pairOK t36 t62 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t62 (by decide)
+theorem par_36_63 : pairOK t36 t63 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t63 (by decide)
+theorem par_36_64 : pairOK t36 t64 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t64 (by decide)
+theorem par_36_65 : pairOK t36 t65 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t65 (by decide)
+theorem par_36_66 : pairOK t36 t66 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t66 (by decide)
+theorem par_36_67 : pairOK t36 t67 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t67 (by decide)
+theorem par_36_68 : pairOK t36 t68 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t68 (by decide)
+theorem par_36_69 : pairOK t36 t69 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t69 (by decide)
+theorem par_36_70 : pairOK t36 t70 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t70 (by decide)
+theorem par_36_71 : pairOK t36 t71 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t71 (by decide)
+theorem par_36_72 : pairOK t36 t72 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t72 (by decide)
+theorem par_36_73 : pairOK t36 t73 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t73 (by decide)
+theorem par_36_74 : pairOK t36 t74 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t74 (by decide)
+theorem par_36_75 : pairOK t36 t75 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t75 (by decide)
+theorem par_36_76 : pairOK t36 t76 = true :=
+  pairOK_of_boxLitsP bbox_t36 bbox_t76 (by decide)
+theorem par_37_38 : pairOK t37 t38 = true :=
+  pairOK_of_edgesP bbox_t37 bbox_t38 edges_t37 edges_t38 (by decide)
+theorem par_37_39 : pairOK t37 t39 = true :=
+  pairOK_of_edgesP bbox_t37 bbox_t39 edges_t37 edges_t39 (by decide)
+theorem par_37_40 : pairOK t37 t40 = true :=
+  pairOK_of_edgesP bbox_t37 bbox_t40 edges_t37 edges_t40 (by decide)
+theorem par_37_41 : pairOK t37 t41 = true :=
+  pairOK_of_edgesP bbox_t37 bbox_t41 edges_t37 edges_t41 (by decide)
+theorem par_37_42 : pairOK t37 t42 = true :=
+  pairOK_of_edgesP bbox_t37 bbox_t42 edges_t37 edges_t42 (by decide)
+theorem par_37_43 : pairOK t37 t43 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t43 (by decide)
+theorem par_37_44 : pairOK t37 t44 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t44 (by decide)
+theorem par_37_45 : pairOK t37 t45 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t45 (by decide)
+theorem par_37_46 : pairOK t37 t46 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t46 (by decide)
+theorem par_37_47 : pairOK t37 t47 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t47 (by decide)
+theorem par_37_48 : pairOK t37 t48 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t48 (by decide)
+theorem par_37_49 : pairOK t37 t49 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t49 (by decide)
+theorem par_37_50 : pairOK t37 t50 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t50 (by decide)
+theorem par_37_51 : pairOK t37 t51 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t51 (by decide)
+theorem par_37_52 : pairOK t37 t52 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t52 (by decide)
+theorem par_37_53 : pairOK t37 t53 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t53 (by decide)
+theorem par_37_54 : pairOK t37 t54 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t54 (by decide)
+theorem par_37_55 : pairOK t37 t55 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t55 (by decide)
+theorem par_37_56 : pairOK t37 t56 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t56 (by decide)
+theorem par_37_57 : pairOK t37 t57 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t57 (by decide)
+theorem par_37_58 : pairOK t37 t58 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t58 (by decide)
+theorem par_37_59 : pairOK t37 t59 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t59 (by decide)
+theorem par_37_60 : pairOK t37 t60 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t60 (by decide)
+theorem par_37_61 : pairOK t37 t61 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t61 (by decide)
+theorem par_37_62 : pairOK t37 t62 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t62 (by decide)
+theorem par_37_63 : pairOK t37 t63 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t63 (by decide)
+theorem par_37_64 : pairOK t37 t64 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t64 (by decide)
+theorem par_37_65 : pairOK t37 t65 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t65 (by decide)
+theorem par_37_66 : pairOK t37 t66 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t66 (by decide)
+theorem par_37_67 : pairOK t37 t67 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t67 (by decide)
+theorem par_37_68 : pairOK t37 t68 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t68 (by decide)
+theorem par_37_69 : pairOK t37 t69 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t69 (by decide)
+theorem par_37_70 : pairOK t37 t70 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t70 (by decide)
+theorem par_37_71 : pairOK t37 t71 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t71 (by decide)
+theorem par_37_72 : pairOK t37 t72 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t72 (by decide)
+theorem par_37_73 : pairOK t37 t73 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t73 (by decide)
+theorem par_37_74 : pairOK t37 t74 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t74 (by decide)
+theorem par_37_75 : pairOK t37 t75 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t75 (by decide)
+theorem par_37_76 : pairOK t37 t76 = true :=
+  pairOK_of_boxLitsP bbox_t37 bbox_t76 (by decide)
+theorem par_38_39 : pairOK t38 t39 = true :=
+  pairOK_of_edgesP bbox_t38 bbox_t39 edges_t38 edges_t39 (by decide)
+theorem par_38_40 : pairOK t38 t40 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t40 (by decide)
+theorem par_38_41 : pairOK t38 t41 = true :=
+  pairOK_of_edgesP bbox_t38 bbox_t41 edges_t38 edges_t41 (by decide)
+theorem par_38_42 : pairOK t38 t42 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t42 (by decide)
+theorem par_38_43 : pairOK t38 t43 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t43 (by decide)
+theorem par_38_44 : pairOK t38 t44 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t44 (by decide)
+theorem par_38_45 : pairOK t38 t45 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t45 (by decide)
+theorem par_38_46 : pairOK t38 t46 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t46 (by decide)
+theorem par_38_47 : pairOK t38 t47 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t47 (by decide)
+theorem par_38_48 : pairOK t38 t48 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t48 (by decide)
+theorem par_38_49 : pairOK t38 t49 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t49 (by decide)
+theorem par_38_50 : pairOK t38 t50 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t50 (by decide)
+theorem par_38_51 : pairOK t38 t51 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t51 (by decide)
+theorem par_38_52 : pairOK t38 t52 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t52 (by decide)
+theorem par_38_53 : pairOK t38 t53 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t53 (by decide)
+theorem par_38_54 : pairOK t38 t54 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t54 (by decide)
+theorem par_38_55 : pairOK t38 t55 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t55 (by decide)
+theorem par_38_56 : pairOK t38 t56 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t56 (by decide)
+theorem par_38_57 : pairOK t38 t57 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t57 (by decide)
+theorem par_38_58 : pairOK t38 t58 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t58 (by decide)
+theorem par_38_59 : pairOK t38 t59 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t59 (by decide)
+theorem par_38_60 : pairOK t38 t60 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t60 (by decide)
+theorem par_38_61 : pairOK t38 t61 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t61 (by decide)
+theorem par_38_62 : pairOK t38 t62 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t62 (by decide)
+theorem par_38_63 : pairOK t38 t63 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t63 (by decide)
+theorem par_38_64 : pairOK t38 t64 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t64 (by decide)
+theorem par_38_65 : pairOK t38 t65 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t65 (by decide)
+theorem par_38_66 : pairOK t38 t66 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t66 (by decide)
+theorem par_38_67 : pairOK t38 t67 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t67 (by decide)
+theorem par_38_68 : pairOK t38 t68 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t68 (by decide)
+theorem par_38_69 : pairOK t38 t69 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t69 (by decide)
+theorem par_38_70 : pairOK t38 t70 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t70 (by decide)
+theorem par_38_71 : pairOK t38 t71 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t71 (by decide)
+theorem par_38_72 : pairOK t38 t72 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t72 (by decide)
+theorem par_38_73 : pairOK t38 t73 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t73 (by decide)
+theorem par_38_74 : pairOK t38 t74 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t74 (by decide)
+theorem par_38_75 : pairOK t38 t75 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t75 (by decide)
+theorem par_38_76 : pairOK t38 t76 = true :=
+  pairOK_of_boxLitsP bbox_t38 bbox_t76 (by decide)
+theorem par_39_40 : pairOK t39 t40 = true :=
+  pairOK_of_edgesP bbox_t39 bbox_t40 edges_t39 edges_t40 (by decide)
+theorem par_39_41 : pairOK t39 t41 = true :=
+  pairOK_of_edgesP bbox_t39 bbox_t41 edges_t39 edges_t41 (by decide)
+theorem par_39_42 : pairOK t39 t42 = true :=
+  pairOK_of_edgesP bbox_t39 bbox_t42 edges_t39 edges_t42 (by decide)
+theorem par_39_43 : pairOK t39 t43 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t43 (by decide)
+theorem par_39_44 : pairOK t39 t44 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t44 (by decide)
+theorem par_39_45 : pairOK t39 t45 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t45 (by decide)
+theorem par_39_46 : pairOK t39 t46 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t46 (by decide)
+theorem par_39_47 : pairOK t39 t47 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t47 (by decide)
+theorem par_39_48 : pairOK t39 t48 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t48 (by decide)
+theorem par_39_49 : pairOK t39 t49 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t49 (by decide)
+theorem par_39_50 : pairOK t39 t50 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t50 (by decide)
+theorem par_39_51 : pairOK t39 t51 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t51 (by decide)
+theorem par_39_52 : pairOK t39 t52 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t52 (by decide)
+theorem par_39_53 : pairOK t39 t53 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t53 (by decide)
+theorem par_39_54 : pairOK t39 t54 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t54 (by decide)
+theorem par_39_55 : pairOK t39 t55 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t55 (by decide)
+theorem par_39_56 : pairOK t39 t56 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t56 (by decide)
+theorem par_39_57 : pairOK t39 t57 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t57 (by decide)
+theorem par_39_58 : pairOK t39 t58 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t58 (by decide)
+theorem par_39_59 : pairOK t39 t59 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t59 (by decide)
+theorem par_39_60 : pairOK t39 t60 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t60 (by decide)
+theorem par_39_61 : pairOK t39 t61 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t61 (by decide)
+theorem par_39_62 : pairOK t39 t62 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t62 (by decide)
+theorem par_39_63 : pairOK t39 t63 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t63 (by decide)
+theorem par_39_64 : pairOK t39 t64 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t64 (by decide)
+theorem par_39_65 : pairOK t39 t65 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t65 (by decide)
+theorem par_39_66 : pairOK t39 t66 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t66 (by decide)
+theorem par_39_67 : pairOK t39 t67 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t67 (by decide)
+theorem par_39_68 : pairOK t39 t68 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t68 (by decide)
+theorem par_39_69 : pairOK t39 t69 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t69 (by decide)
+theorem par_39_70 : pairOK t39 t70 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t70 (by decide)
+theorem par_39_71 : pairOK t39 t71 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t71 (by decide)
+theorem par_39_72 : pairOK t39 t72 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t72 (by decide)
+theorem par_39_73 : pairOK t39 t73 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t73 (by decide)
+theorem par_39_74 : pairOK t39 t74 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t74 (by decide)
+theorem par_39_75 : pairOK t39 t75 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t75 (by decide)
+theorem par_39_76 : pairOK t39 t76 = true :=
+  pairOK_of_boxLitsP bbox_t39 bbox_t76 (by decide)
+theorem par_40_41 : pairOK t40 t41 = true :=
+  pairOK_of_edgesP bbox_t40 bbox_t41 edges_t40 edges_t41 (by decide)
+theorem par_40_42 : pairOK t40 t42 = true :=
+  pairOK_of_edgesP bbox_t40 bbox_t42 edges_t40 edges_t42 (by decide)
+theorem par_40_43 : pairOK t40 t43 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t43 (by decide)
+theorem par_40_44 : pairOK t40 t44 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t44 (by decide)
+theorem par_40_45 : pairOK t40 t45 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t45 (by decide)
+theorem par_40_46 : pairOK t40 t46 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t46 (by decide)
+theorem par_40_47 : pairOK t40 t47 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t47 (by decide)
+theorem par_40_48 : pairOK t40 t48 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t48 (by decide)
+theorem par_40_49 : pairOK t40 t49 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t49 (by decide)
+theorem par_40_50 : pairOK t40 t50 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t50 (by decide)
+theorem par_40_51 : pairOK t40 t51 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t51 (by decide)
+theorem par_40_52 : pairOK t40 t52 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t52 (by decide)
+theorem par_40_53 : pairOK t40 t53 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t53 (by decide)
+theorem par_40_54 : pairOK t40 t54 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t54 (by decide)
+theorem par_40_55 : pairOK t40 t55 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t55 (by decide)
+theorem par_40_56 : pairOK t40 t56 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t56 (by decide)
+theorem par_40_57 : pairOK t40 t57 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t57 (by decide)
+theorem par_40_58 : pairOK t40 t58 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t58 (by decide)
+theorem par_40_59 : pairOK t40 t59 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t59 (by decide)
+theorem par_40_60 : pairOK t40 t60 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t60 (by decide)
+theorem par_40_61 : pairOK t40 t61 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t61 (by decide)
+theorem par_40_62 : pairOK t40 t62 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t62 (by decide)
+theorem par_40_63 : pairOK t40 t63 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t63 (by decide)
+theorem par_40_64 : pairOK t40 t64 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t64 (by decide)
+theorem par_40_65 : pairOK t40 t65 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t65 (by decide)
+theorem par_40_66 : pairOK t40 t66 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t66 (by decide)
+theorem par_40_67 : pairOK t40 t67 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t67 (by decide)
+theorem par_40_68 : pairOK t40 t68 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t68 (by decide)
+theorem par_40_69 : pairOK t40 t69 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t69 (by decide)
+theorem par_40_70 : pairOK t40 t70 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t70 (by decide)
+theorem par_40_71 : pairOK t40 t71 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t71 (by decide)
+theorem par_40_72 : pairOK t40 t72 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t72 (by decide)
+theorem par_40_73 : pairOK t40 t73 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t73 (by decide)
+theorem par_40_74 : pairOK t40 t74 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t74 (by decide)
+theorem par_40_75 : pairOK t40 t75 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t75 (by decide)
+theorem par_40_76 : pairOK t40 t76 = true :=
+  pairOK_of_boxLitsP bbox_t40 bbox_t76 (by decide)
+theorem par_41_42 : pairOK t41 t42 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t42 (by decide)
+theorem par_41_43 : pairOK t41 t43 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t43 (by decide)
+theorem par_41_44 : pairOK t41 t44 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t44 (by decide)
+theorem par_41_45 : pairOK t41 t45 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t45 (by decide)
+theorem par_41_46 : pairOK t41 t46 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t46 (by decide)
+theorem par_41_47 : pairOK t41 t47 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t47 (by decide)
+theorem par_41_48 : pairOK t41 t48 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t48 (by decide)
+theorem par_41_49 : pairOK t41 t49 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t49 (by decide)
+theorem par_41_50 : pairOK t41 t50 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t50 (by decide)
+theorem par_41_51 : pairOK t41 t51 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t51 (by decide)
+theorem par_41_52 : pairOK t41 t52 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t52 (by decide)
+theorem par_41_53 : pairOK t41 t53 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t53 (by decide)
+theorem par_41_54 : pairOK t41 t54 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t54 (by decide)
+theorem par_41_55 : pairOK t41 t55 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t55 (by decide)
+theorem par_41_56 : pairOK t41 t56 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t56 (by decide)
+theorem par_41_57 : pairOK t41 t57 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t57 (by decide)
+theorem par_41_58 : pairOK t41 t58 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t58 (by decide)
+theorem par_41_59 : pairOK t41 t59 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t59 (by decide)
+theorem par_41_60 : pairOK t41 t60 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t60 (by decide)
+theorem par_41_61 : pairOK t41 t61 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t61 (by decide)
+theorem par_41_62 : pairOK t41 t62 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t62 (by decide)
+theorem par_41_63 : pairOK t41 t63 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t63 (by decide)
+theorem par_41_64 : pairOK t41 t64 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t64 (by decide)
+theorem par_41_65 : pairOK t41 t65 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t65 (by decide)
+theorem par_41_66 : pairOK t41 t66 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t66 (by decide)
+theorem par_41_67 : pairOK t41 t67 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t67 (by decide)
+theorem par_41_68 : pairOK t41 t68 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t68 (by decide)
+theorem par_41_69 : pairOK t41 t69 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t69 (by decide)
+theorem par_41_70 : pairOK t41 t70 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t70 (by decide)
+theorem par_41_71 : pairOK t41 t71 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t71 (by decide)
+theorem par_41_72 : pairOK t41 t72 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t72 (by decide)
+theorem par_41_73 : pairOK t41 t73 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t73 (by decide)
+theorem par_41_74 : pairOK t41 t74 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t74 (by decide)
+theorem par_41_75 : pairOK t41 t75 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t75 (by decide)
+theorem par_41_76 : pairOK t41 t76 = true :=
+  pairOK_of_boxLitsP bbox_t41 bbox_t76 (by decide)
+theorem par_42_43 : pairOK t42 t43 = true :=
+  pairOK_of_edgesP bbox_t42 bbox_t43 edges_t42 edges_t43 (by decide)
+theorem par_42_44 : pairOK t42 t44 = true :=
+  pairOK_of_edgesP bbox_t42 bbox_t44 edges_t42 edges_t44 (by decide)
+theorem par_42_45 : pairOK t42 t45 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t45 (by decide)
+theorem par_42_46 : pairOK t42 t46 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t46 (by decide)
+theorem par_42_47 : pairOK t42 t47 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t47 (by decide)
+theorem par_42_48 : pairOK t42 t48 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t48 (by decide)
+theorem par_42_49 : pairOK t42 t49 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t49 (by decide)
+theorem par_42_50 : pairOK t42 t50 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t50 (by decide)
+theorem par_42_51 : pairOK t42 t51 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t51 (by decide)
+theorem par_42_52 : pairOK t42 t52 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t52 (by decide)
+theorem par_42_53 : pairOK t42 t53 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t53 (by decide)
+theorem par_42_54 : pairOK t42 t54 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t54 (by decide)
+theorem par_42_55 : pairOK t42 t55 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t55 (by decide)
+theorem par_42_56 : pairOK t42 t56 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t56 (by decide)
+theorem par_42_57 : pairOK t42 t57 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t57 (by decide)
+theorem par_42_58 : pairOK t42 t58 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t58 (by decide)
+theorem par_42_59 : pairOK t42 t59 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t59 (by decide)
+theorem par_42_60 : pairOK t42 t60 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t60 (by decide)
+theorem par_42_61 : pairOK t42 t61 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t61 (by decide)
+theorem par_42_62 : pairOK t42 t62 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t62 (by decide)
+theorem par_42_63 : pairOK t42 t63 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t63 (by decide)
+theorem par_42_64 : pairOK t42 t64 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t64 (by decide)
+theorem par_42_65 : pairOK t42 t65 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t65 (by decide)
+theorem par_42_66 : pairOK t42 t66 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t66 (by decide)
+theorem par_42_67 : pairOK t42 t67 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t67 (by decide)
+theorem par_42_68 : pairOK t42 t68 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t68 (by decide)
+theorem par_42_69 : pairOK t42 t69 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t69 (by decide)
+theorem par_42_70 : pairOK t42 t70 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t70 (by decide)
+theorem par_42_71 : pairOK t42 t71 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t71 (by decide)
+theorem par_42_72 : pairOK t42 t72 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t72 (by decide)
+theorem par_42_73 : pairOK t42 t73 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t73 (by decide)
+theorem par_42_74 : pairOK t42 t74 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t74 (by decide)
+theorem par_42_75 : pairOK t42 t75 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t75 (by decide)
+theorem par_42_76 : pairOK t42 t76 = true :=
+  pairOK_of_boxLitsP bbox_t42 bbox_t76 (by decide)
+theorem par_43_44 : pairOK t43 t44 = true :=
+  pairOK_of_edgesP bbox_t43 bbox_t44 edges_t43 edges_t44 (by decide)
+theorem par_43_45 : pairOK t43 t45 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t45 (by decide)
+theorem par_43_46 : pairOK t43 t46 = true :=
+  pairOK_of_edgesP bbox_t43 bbox_t46 edges_t43 edges_t46 (by decide)
+theorem par_43_47 : pairOK t43 t47 = true :=
+  pairOK_of_edgesP bbox_t43 bbox_t47 edges_t43 edges_t47 (by decide)
+theorem par_43_48 : pairOK t43 t48 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t48 (by decide)
+theorem par_43_49 : pairOK t43 t49 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t49 (by decide)
+theorem par_43_50 : pairOK t43 t50 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t50 (by decide)
+theorem par_43_51 : pairOK t43 t51 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t51 (by decide)
+theorem par_43_52 : pairOK t43 t52 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t52 (by decide)
+theorem par_43_53 : pairOK t43 t53 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t53 (by decide)
+theorem par_43_54 : pairOK t43 t54 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t54 (by decide)
+theorem par_43_55 : pairOK t43 t55 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t55 (by decide)
+theorem par_43_56 : pairOK t43 t56 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t56 (by decide)
+theorem par_43_57 : pairOK t43 t57 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t57 (by decide)
+theorem par_43_58 : pairOK t43 t58 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t58 (by decide)
+theorem par_43_59 : pairOK t43 t59 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t59 (by decide)
+theorem par_43_60 : pairOK t43 t60 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t60 (by decide)
+theorem par_43_61 : pairOK t43 t61 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t61 (by decide)
+theorem par_43_62 : pairOK t43 t62 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t62 (by decide)
+theorem par_43_63 : pairOK t43 t63 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t63 (by decide)
+theorem par_43_64 : pairOK t43 t64 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t64 (by decide)
+theorem par_43_65 : pairOK t43 t65 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t65 (by decide)
+theorem par_43_66 : pairOK t43 t66 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t66 (by decide)
+theorem par_43_67 : pairOK t43 t67 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t67 (by decide)
+theorem par_43_68 : pairOK t43 t68 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t68 (by decide)
+theorem par_43_69 : pairOK t43 t69 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t69 (by decide)
+theorem par_43_70 : pairOK t43 t70 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t70 (by decide)
+theorem par_43_71 : pairOK t43 t71 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t71 (by decide)
+theorem par_43_72 : pairOK t43 t72 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t72 (by decide)
+theorem par_43_73 : pairOK t43 t73 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t73 (by decide)
+theorem par_43_74 : pairOK t43 t74 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t74 (by decide)
+theorem par_43_75 : pairOK t43 t75 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t75 (by decide)
+theorem par_43_76 : pairOK t43 t76 = true :=
+  pairOK_of_boxLitsP bbox_t43 bbox_t76 (by decide)
+theorem par_44_45 : pairOK t44 t45 = true :=
+  pairOK_of_edgesP bbox_t44 bbox_t45 edges_t44 edges_t45 (by decide)
+theorem par_44_46 : pairOK t44 t46 = true :=
+  pairOK_of_edgesP bbox_t44 bbox_t46 edges_t44 edges_t46 (by decide)
+theorem par_44_47 : pairOK t44 t47 = true :=
+  pairOK_of_edgesP bbox_t44 bbox_t47 edges_t44 edges_t47 (by decide)
+theorem par_44_48 : pairOK t44 t48 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t48 (by decide)
+theorem par_44_49 : pairOK t44 t49 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t49 (by decide)
+theorem par_44_50 : pairOK t44 t50 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t50 (by decide)
+theorem par_44_51 : pairOK t44 t51 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t51 (by decide)
+theorem par_44_52 : pairOK t44 t52 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t52 (by decide)
+theorem par_44_53 : pairOK t44 t53 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t53 (by decide)
+theorem par_44_54 : pairOK t44 t54 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t54 (by decide)
+theorem par_44_55 : pairOK t44 t55 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t55 (by decide)
+theorem par_44_56 : pairOK t44 t56 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t56 (by decide)
+theorem par_44_57 : pairOK t44 t57 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t57 (by decide)
+theorem par_44_58 : pairOK t44 t58 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t58 (by decide)
+theorem par_44_59 : pairOK t44 t59 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t59 (by decide)
+theorem par_44_60 : pairOK t44 t60 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t60 (by decide)
+theorem par_44_61 : pairOK t44 t61 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t61 (by decide)
+theorem par_44_62 : pairOK t44 t62 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t62 (by decide)
+theorem par_44_63 : pairOK t44 t63 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t63 (by decide)
+theorem par_44_64 : pairOK t44 t64 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t64 (by decide)
+theorem par_44_65 : pairOK t44 t65 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t65 (by decide)
+theorem par_44_66 : pairOK t44 t66 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t66 (by decide)
+theorem par_44_67 : pairOK t44 t67 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t67 (by decide)
+theorem par_44_68 : pairOK t44 t68 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t68 (by decide)
+theorem par_44_69 : pairOK t44 t69 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t69 (by decide)
+theorem par_44_70 : pairOK t44 t70 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t70 (by decide)
+theorem par_44_71 : pairOK t44 t71 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t71 (by decide)
+theorem par_44_72 : pairOK t44 t72 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t72 (by decide)
+theorem par_44_73 : pairOK t44 t73 = true :=
+  pairOK_of_edgesP bbox_t44 bbox_t73 edges_t44 edges_t73 (by decide)
+theorem par_44_74 : pairOK t44 t74 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t74 (by decide)
+theorem par_44_75 : pairOK t44 t75 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t75 (by decide)
+theorem par_44_76 : pairOK t44 t76 = true :=
+  pairOK_of_boxLitsP bbox_t44 bbox_t76 (by decide)
+theorem par_45_46 : pairOK t45 t46 = true :=
+  pairOK_of_edgesP bbox_t45 bbox_t46 edges_t45 edges_t46 (by decide)
+theorem par_45_47 : pairOK t45 t47 = true :=
+  pairOK_of_edgesP bbox_t45 bbox_t47 edges_t45 edges_t47 (by decide)
+theorem par_45_48 : pairOK t45 t48 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t48 (by decide)
+theorem par_45_49 : pairOK t45 t49 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t49 (by decide)
+theorem par_45_50 : pairOK t45 t50 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t50 (by decide)
+theorem par_45_51 : pairOK t45 t51 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t51 (by decide)
+theorem par_45_52 : pairOK t45 t52 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t52 (by decide)
+theorem par_45_53 : pairOK t45 t53 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t53 (by decide)
+theorem par_45_54 : pairOK t45 t54 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t54 (by decide)
+theorem par_45_55 : pairOK t45 t55 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t55 (by decide)
+theorem par_45_56 : pairOK t45 t56 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t56 (by decide)
+theorem par_45_57 : pairOK t45 t57 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t57 (by decide)
+theorem par_45_58 : pairOK t45 t58 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t58 (by decide)
+theorem par_45_59 : pairOK t45 t59 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t59 (by decide)
+theorem par_45_60 : pairOK t45 t60 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t60 (by decide)
+theorem par_45_61 : pairOK t45 t61 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t61 (by decide)
+theorem par_45_62 : pairOK t45 t62 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t62 (by decide)
+theorem par_45_63 : pairOK t45 t63 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t63 (by decide)
+theorem par_45_64 : pairOK t45 t64 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t64 (by decide)
+theorem par_45_65 : pairOK t45 t65 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t65 (by decide)
+theorem par_45_66 : pairOK t45 t66 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t66 (by decide)
+theorem par_45_67 : pairOK t45 t67 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t67 (by decide)
+theorem par_45_68 : pairOK t45 t68 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t68 (by decide)
+theorem par_45_69 : pairOK t45 t69 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t69 (by decide)
+theorem par_45_70 : pairOK t45 t70 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t70 (by decide)
+theorem par_45_71 : pairOK t45 t71 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t71 (by decide)
+theorem par_45_72 : pairOK t45 t72 = true :=
+  pairOK_of_edgesP bbox_t45 bbox_t72 edges_t45 edges_t72 (by decide)
+theorem par_45_73 : pairOK t45 t73 = true :=
+  pairOK_of_edgesP bbox_t45 bbox_t73 edges_t45 edges_t73 (by decide)
+theorem par_45_74 : pairOK t45 t74 = true :=
+  pairOK_of_edgesP bbox_t45 bbox_t74 edges_t45 edges_t74 (by decide)
+theorem par_45_75 : pairOK t45 t75 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t75 (by decide)
+theorem par_45_76 : pairOK t45 t76 = true :=
+  pairOK_of_boxLitsP bbox_t45 bbox_t76 (by decide)
+theorem par_46_47 : pairOK t46 t47 = true :=
+  pairOK_of_edgesP bbox_t46 bbox_t47 edges_t46 edges_t47 (by decide)
+theorem par_46_48 : pairOK t46 t48 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t48 (by decide)
+theorem par_46_49 : pairOK t46 t49 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t49 (by decide)
+theorem par_46_50 : pairOK t46 t50 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t50 (by decide)
+theorem par_46_51 : pairOK t46 t51 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t51 (by decide)
+theorem par_46_52 : pairOK t46 t52 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t52 (by decide)
+theorem par_46_53 : pairOK t46 t53 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t53 (by decide)
+theorem par_46_54 : pairOK t46 t54 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t54 (by decide)
+theorem par_46_55 : pairOK t46 t55 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t55 (by decide)
+theorem par_46_56 : pairOK t46 t56 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t56 (by decide)
+theorem par_46_57 : pairOK t46 t57 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t57 (by decide)
+theorem par_46_58 : pairOK t46 t58 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t58 (by decide)
+theorem par_46_59 : pairOK t46 t59 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t59 (by decide)
+theorem par_46_60 : pairOK t46 t60 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t60 (by decide)
+theorem par_46_61 : pairOK t46 t61 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t61 (by decide)
+theorem par_46_62 : pairOK t46 t62 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t62 (by decide)
+theorem par_46_63 : pairOK t46 t63 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t63 (by decide)
+theorem par_46_64 : pairOK t46 t64 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t64 (by decide)
+theorem par_46_65 : pairOK t46 t65 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t65 (by decide)
+theorem par_46_66 : pairOK t46 t66 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t66 (by decide)
+theorem par_46_67 : pairOK t46 t67 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t67 (by decide)
+theorem par_46_68 : pairOK t46 t68 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t68 (by decide)
+theorem par_46_69 : pairOK t46 t69 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t69 (by decide)
+theorem par_46_70 : pairOK t46 t70 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t70 (by decide)
+theorem par_46_71 : pairOK t46 t71 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t71 (by decide)
+theorem par_46_72 : pairOK t46 t72 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t72 (by decide)
+theorem par_46_73 : pairOK t46 t73 = true :=
+  pairOK_of_edgesP bbox_t46 bbox_t73 edges_t46 edges_t73 (by decide)
+theorem par_46_74 : pairOK t46 t74 = true :=
+  pairOK_of_edgesP bbox_t46 bbox_t74 edges_t46 edges_t74 (by decide)
+theorem par_46_75 : pairOK t46 t75 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t75 (by decide)
+theorem par_46_76 : pairOK t46 t76 = true :=
+  pairOK_of_boxLitsP bbox_t46 bbox_t76 (by decide)
+theorem par_47_48 : pairOK t47 t48 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t48 (by decide)
+theorem par_47_49 : pairOK t47 t49 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t49 (by decide)
+theorem par_47_50 : pairOK t47 t50 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t50 (by decide)
+theorem par_47_51 : pairOK t47 t51 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t51 (by decide)
+theorem par_47_52 : pairOK t47 t52 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t52 (by decide)
+theorem par_47_53 : pairOK t47 t53 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t53 (by decide)
+theorem par_47_54 : pairOK t47 t54 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t54 (by decide)
+theorem par_47_55 : pairOK t47 t55 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t55 (by decide)
+theorem par_47_56 : pairOK t47 t56 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t56 (by decide)
+theorem par_47_57 : pairOK t47 t57 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t57 (by decide)
+theorem par_47_58 : pairOK t47 t58 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t58 (by decide)
+theorem par_47_59 : pairOK t47 t59 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t59 (by decide)
+theorem par_47_60 : pairOK t47 t60 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t60 (by decide)
+theorem par_47_61 : pairOK t47 t61 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t61 (by decide)
+theorem par_47_62 : pairOK t47 t62 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t62 (by decide)
+theorem par_47_63 : pairOK t47 t63 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t63 (by decide)
+theorem par_47_64 : pairOK t47 t64 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t64 (by decide)
+theorem par_47_65 : pairOK t47 t65 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t65 (by decide)
+theorem par_47_66 : pairOK t47 t66 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t66 (by decide)
+theorem par_47_67 : pairOK t47 t67 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t67 (by decide)
+theorem par_47_68 : pairOK t47 t68 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t68 (by decide)
+theorem par_47_69 : pairOK t47 t69 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t69 (by decide)
+theorem par_47_70 : pairOK t47 t70 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t70 (by decide)
+theorem par_47_71 : pairOK t47 t71 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t71 (by decide)
+theorem par_47_72 : pairOK t47 t72 = true :=
+  pairOK_of_edgesP bbox_t47 bbox_t72 edges_t47 edges_t72 (by decide)
+theorem par_47_73 : pairOK t47 t73 = true :=
+  pairOK_of_edgesP bbox_t47 bbox_t73 edges_t47 edges_t73 (by decide)
+theorem par_47_74 : pairOK t47 t74 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t74 (by decide)
+theorem par_47_75 : pairOK t47 t75 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t75 (by decide)
+theorem par_47_76 : pairOK t47 t76 = true :=
+  pairOK_of_boxLitsP bbox_t47 bbox_t76 (by decide)
+theorem par_48_49 : pairOK t48 t49 = true :=
+  pairOK_of_edgesP bbox_t48 bbox_t49 edges_t48 edges_t49 (by decide)
+theorem par_48_50 : pairOK t48 t50 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t50 (by decide)
+theorem par_48_51 : pairOK t48 t51 = true :=
+  pairOK_of_edgesP bbox_t48 bbox_t51 edges_t48 edges_t51 (by decide)
+theorem par_48_52 : pairOK t48 t52 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t52 (by decide)
+theorem par_48_53 : pairOK t48 t53 = true :=
+  pairOK_of_edgesP bbox_t48 bbox_t53 edges_t48 edges_t53 (by decide)
+theorem par_48_54 : pairOK t48 t54 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t54 (by decide)
+theorem par_48_55 : pairOK t48 t55 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t55 (by decide)
+theorem par_48_56 : pairOK t48 t56 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t56 (by decide)
+theorem par_48_57 : pairOK t48 t57 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t57 (by decide)
+theorem par_48_58 : pairOK t48 t58 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t58 (by decide)
+theorem par_48_59 : pairOK t48 t59 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t59 (by decide)
+theorem par_48_60 : pairOK t48 t60 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t60 (by decide)
+theorem par_48_61 : pairOK t48 t61 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t61 (by decide)
+theorem par_48_62 : pairOK t48 t62 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t62 (by decide)
+theorem par_48_63 : pairOK t48 t63 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t63 (by decide)
+theorem par_48_64 : pairOK t48 t64 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t64 (by decide)
+theorem par_48_65 : pairOK t48 t65 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t65 (by decide)
+theorem par_48_66 : pairOK t48 t66 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t66 (by decide)
+theorem par_48_67 : pairOK t48 t67 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t67 (by decide)
+theorem par_48_68 : pairOK t48 t68 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t68 (by decide)
+theorem par_48_69 : pairOK t48 t69 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t69 (by decide)
+theorem par_48_70 : pairOK t48 t70 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t70 (by decide)
+theorem par_48_71 : pairOK t48 t71 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t71 (by decide)
+theorem par_48_72 : pairOK t48 t72 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t72 (by decide)
+theorem par_48_73 : pairOK t48 t73 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t73 (by decide)
+theorem par_48_74 : pairOK t48 t74 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t74 (by decide)
+theorem par_48_75 : pairOK t48 t75 = true :=
+  pairOK_of_edgesP bbox_t48 bbox_t75 edges_t48 edges_t75 (by decide)
+theorem par_48_76 : pairOK t48 t76 = true :=
+  pairOK_of_boxLitsP bbox_t48 bbox_t76 (by decide)
+theorem par_49_50 : pairOK t49 t50 = true :=
+  pairOK_of_edgesP bbox_t49 bbox_t50 edges_t49 edges_t50 (by decide)
+theorem par_49_51 : pairOK t49 t51 = true :=
+  pairOK_of_edgesP bbox_t49 bbox_t51 edges_t49 edges_t51 (by decide)
+theorem par_49_52 : pairOK t49 t52 = true :=
+  pairOK_of_edgesP bbox_t49 bbox_t52 edges_t49 edges_t52 (by decide)
+theorem par_49_53 : pairOK t49 t53 = true :=
+  pairOK_of_edgesP bbox_t49 bbox_t53 edges_t49 edges_t53 (by decide)
+theorem par_49_54 : pairOK t49 t54 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t54 (by decide)
+theorem par_49_55 : pairOK t49 t55 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t55 (by decide)
+theorem par_49_56 : pairOK t49 t56 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t56 (by decide)
+theorem par_49_57 : pairOK t49 t57 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t57 (by decide)
+theorem par_49_58 : pairOK t49 t58 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t58 (by decide)
+theorem par_49_59 : pairOK t49 t59 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t59 (by decide)
+theorem par_49_60 : pairOK t49 t60 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t60 (by decide)
+theorem par_49_61 : pairOK t49 t61 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t61 (by decide)
+theorem par_49_62 : pairOK t49 t62 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t62 (by decide)
+theorem par_49_63 : pairOK t49 t63 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t63 (by decide)
+theorem par_49_64 : pairOK t49 t64 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t64 (by decide)
+theorem par_49_65 : pairOK t49 t65 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t65 (by decide)
+theorem par_49_66 : pairOK t49 t66 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t66 (by decide)
+theorem par_49_67 : pairOK t49 t67 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t67 (by decide)
+theorem par_49_68 : pairOK t49 t68 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t68 (by decide)
+theorem par_49_69 : pairOK t49 t69 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t69 (by decide)
+theorem par_49_70 : pairOK t49 t70 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t70 (by decide)
+theorem par_49_71 : pairOK t49 t71 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t71 (by decide)
+theorem par_49_72 : pairOK t49 t72 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t72 (by decide)
+theorem par_49_73 : pairOK t49 t73 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t73 (by decide)
+theorem par_49_74 : pairOK t49 t74 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t74 (by decide)
+theorem par_49_75 : pairOK t49 t75 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t75 (by decide)
+theorem par_49_76 : pairOK t49 t76 = true :=
+  pairOK_of_boxLitsP bbox_t49 bbox_t76 (by decide)
+theorem par_50_51 : pairOK t50 t51 = true :=
+  pairOK_of_edgesP bbox_t50 bbox_t51 edges_t50 edges_t51 (by decide)
+theorem par_50_52 : pairOK t50 t52 = true :=
+  pairOK_of_edgesP bbox_t50 bbox_t52 edges_t50 edges_t52 (by decide)
+theorem par_50_53 : pairOK t50 t53 = true :=
+  pairOK_of_edgesP bbox_t50 bbox_t53 edges_t50 edges_t53 (by decide)
+theorem par_50_54 : pairOK t50 t54 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t54 (by decide)
+theorem par_50_55 : pairOK t50 t55 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t55 (by decide)
+theorem par_50_56 : pairOK t50 t56 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t56 (by decide)
+theorem par_50_57 : pairOK t50 t57 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t57 (by decide)
+theorem par_50_58 : pairOK t50 t58 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t58 (by decide)
+theorem par_50_59 : pairOK t50 t59 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t59 (by decide)
+theorem par_50_60 : pairOK t50 t60 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t60 (by decide)
+theorem par_50_61 : pairOK t50 t61 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t61 (by decide)
+theorem par_50_62 : pairOK t50 t62 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t62 (by decide)
+theorem par_50_63 : pairOK t50 t63 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t63 (by decide)
+theorem par_50_64 : pairOK t50 t64 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t64 (by decide)
+theorem par_50_65 : pairOK t50 t65 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t65 (by decide)
+theorem par_50_66 : pairOK t50 t66 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t66 (by decide)
+theorem par_50_67 : pairOK t50 t67 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t67 (by decide)
+theorem par_50_68 : pairOK t50 t68 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t68 (by decide)
+theorem par_50_69 : pairOK t50 t69 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t69 (by decide)
+theorem par_50_70 : pairOK t50 t70 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t70 (by decide)
+theorem par_50_71 : pairOK t50 t71 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t71 (by decide)
+theorem par_50_72 : pairOK t50 t72 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t72 (by decide)
+theorem par_50_73 : pairOK t50 t73 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t73 (by decide)
+theorem par_50_74 : pairOK t50 t74 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t74 (by decide)
+theorem par_50_75 : pairOK t50 t75 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t75 (by decide)
+theorem par_50_76 : pairOK t50 t76 = true :=
+  pairOK_of_boxLitsP bbox_t50 bbox_t76 (by decide)
+theorem par_51_52 : pairOK t51 t52 = true :=
+  pairOK_of_edgesP bbox_t51 bbox_t52 edges_t51 edges_t52 (by decide)
+theorem par_51_53 : pairOK t51 t53 = true :=
+  pairOK_of_edgesP bbox_t51 bbox_t53 edges_t51 edges_t53 (by decide)
+theorem par_51_54 : pairOK t51 t54 = true :=
+  pairOK_of_edgesP bbox_t51 bbox_t54 edges_t51 edges_t54 (by decide)
+theorem par_51_55 : pairOK t51 t55 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t55 (by decide)
+theorem par_51_56 : pairOK t51 t56 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t56 (by decide)
+theorem par_51_57 : pairOK t51 t57 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t57 (by decide)
+theorem par_51_58 : pairOK t51 t58 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t58 (by decide)
+theorem par_51_59 : pairOK t51 t59 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t59 (by decide)
+theorem par_51_60 : pairOK t51 t60 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t60 (by decide)
+theorem par_51_61 : pairOK t51 t61 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t61 (by decide)
+theorem par_51_62 : pairOK t51 t62 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t62 (by decide)
+theorem par_51_63 : pairOK t51 t63 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t63 (by decide)
+theorem par_51_64 : pairOK t51 t64 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t64 (by decide)
+theorem par_51_65 : pairOK t51 t65 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t65 (by decide)
+theorem par_51_66 : pairOK t51 t66 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t66 (by decide)
+theorem par_51_67 : pairOK t51 t67 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t67 (by decide)
+theorem par_51_68 : pairOK t51 t68 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t68 (by decide)
+theorem par_51_69 : pairOK t51 t69 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t69 (by decide)
+theorem par_51_70 : pairOK t51 t70 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t70 (by decide)
+theorem par_51_71 : pairOK t51 t71 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t71 (by decide)
+theorem par_51_72 : pairOK t51 t72 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t72 (by decide)
+theorem par_51_73 : pairOK t51 t73 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t73 (by decide)
+theorem par_51_74 : pairOK t51 t74 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t74 (by decide)
+theorem par_51_75 : pairOK t51 t75 = true :=
+  pairOK_of_edgesP bbox_t51 bbox_t75 edges_t51 edges_t75 (by decide)
+theorem par_51_76 : pairOK t51 t76 = true :=
+  pairOK_of_boxLitsP bbox_t51 bbox_t76 (by decide)
+theorem par_52_53 : pairOK t52 t53 = true :=
+  pairOK_of_edgesP bbox_t52 bbox_t53 edges_t52 edges_t53 (by decide)
+theorem par_52_54 : pairOK t52 t54 = true :=
+  pairOK_of_edgesP bbox_t52 bbox_t54 edges_t52 edges_t54 (by decide)
+theorem par_52_55 : pairOK t52 t55 = true :=
+  pairOK_of_edgesP bbox_t52 bbox_t55 edges_t52 edges_t55 (by decide)
+theorem par_52_56 : pairOK t52 t56 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t56 (by decide)
+theorem par_52_57 : pairOK t52 t57 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t57 (by decide)
+theorem par_52_58 : pairOK t52 t58 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t58 (by decide)
+theorem par_52_59 : pairOK t52 t59 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t59 (by decide)
+theorem par_52_60 : pairOK t52 t60 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t60 (by decide)
+theorem par_52_61 : pairOK t52 t61 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t61 (by decide)
+theorem par_52_62 : pairOK t52 t62 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t62 (by decide)
+theorem par_52_63 : pairOK t52 t63 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t63 (by decide)
+theorem par_52_64 : pairOK t52 t64 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t64 (by decide)
+theorem par_52_65 : pairOK t52 t65 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t65 (by decide)
+theorem par_52_66 : pairOK t52 t66 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t66 (by decide)
+theorem par_52_67 : pairOK t52 t67 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t67 (by decide)
+theorem par_52_68 : pairOK t52 t68 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t68 (by decide)
+theorem par_52_69 : pairOK t52 t69 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t69 (by decide)
+theorem par_52_70 : pairOK t52 t70 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t70 (by decide)
+theorem par_52_71 : pairOK t52 t71 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t71 (by decide)
+theorem par_52_72 : pairOK t52 t72 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t72 (by decide)
+theorem par_52_73 : pairOK t52 t73 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t73 (by decide)
+theorem par_52_74 : pairOK t52 t74 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t74 (by decide)
+theorem par_52_75 : pairOK t52 t75 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t75 (by decide)
+theorem par_52_76 : pairOK t52 t76 = true :=
+  pairOK_of_boxLitsP bbox_t52 bbox_t76 (by decide)
+theorem par_53_54 : pairOK t53 t54 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t54 (by decide)
+theorem par_53_55 : pairOK t53 t55 = true :=
+  pairOK_of_edgesP bbox_t53 bbox_t55 edges_t53 edges_t55 (by decide)
+theorem par_53_56 : pairOK t53 t56 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t56 (by decide)
+theorem par_53_57 : pairOK t53 t57 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t57 (by decide)
+theorem par_53_58 : pairOK t53 t58 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t58 (by decide)
+theorem par_53_59 : pairOK t53 t59 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t59 (by decide)
+theorem par_53_60 : pairOK t53 t60 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t60 (by decide)
+theorem par_53_61 : pairOK t53 t61 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t61 (by decide)
+theorem par_53_62 : pairOK t53 t62 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t62 (by decide)
+theorem par_53_63 : pairOK t53 t63 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t63 (by decide)
+theorem par_53_64 : pairOK t53 t64 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t64 (by decide)
+theorem par_53_65 : pairOK t53 t65 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t65 (by decide)
+theorem par_53_66 : pairOK t53 t66 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t66 (by decide)
+theorem par_53_67 : pairOK t53 t67 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t67 (by decide)
+theorem par_53_68 : pairOK t53 t68 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t68 (by decide)
+theorem par_53_69 : pairOK t53 t69 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t69 (by decide)
+theorem par_53_70 : pairOK t53 t70 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t70 (by decide)
+theorem par_53_71 : pairOK t53 t71 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t71 (by decide)
+theorem par_53_72 : pairOK t53 t72 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t72 (by decide)
+theorem par_53_73 : pairOK t53 t73 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t73 (by decide)
+theorem par_53_74 : pairOK t53 t74 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t74 (by decide)
+theorem par_53_75 : pairOK t53 t75 = true :=
+  pairOK_of_edgesP bbox_t53 bbox_t75 edges_t53 edges_t75 (by decide)
+theorem par_53_76 : pairOK t53 t76 = true :=
+  pairOK_of_boxLitsP bbox_t53 bbox_t76 (by decide)
+theorem par_54_55 : pairOK t54 t55 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t55 edges_t54 edges_t55 (by decide)
+theorem par_54_56 : pairOK t54 t56 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t56 (by decide)
+theorem par_54_57 : pairOK t54 t57 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t57 edges_t54 edges_t57 (by decide)
+theorem par_54_58 : pairOK t54 t58 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t58 edges_t54 edges_t58 (by decide)
+theorem par_54_59 : pairOK t54 t59 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t59 edges_t54 edges_t59 (by decide)
+theorem par_54_60 : pairOK t54 t60 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t60 (by decide)
+theorem par_54_61 : pairOK t54 t61 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t61 (by decide)
+theorem par_54_62 : pairOK t54 t62 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t62 (by decide)
+theorem par_54_63 : pairOK t54 t63 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t63 (by decide)
+theorem par_54_64 : pairOK t54 t64 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t64 (by decide)
+theorem par_54_65 : pairOK t54 t65 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t65 (by decide)
+theorem par_54_66 : pairOK t54 t66 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t66 (by decide)
+theorem par_54_67 : pairOK t54 t67 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t67 (by decide)
+theorem par_54_68 : pairOK t54 t68 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t68 (by decide)
+theorem par_54_69 : pairOK t54 t69 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t69 (by decide)
+theorem par_54_70 : pairOK t54 t70 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t70 (by decide)
+theorem par_54_71 : pairOK t54 t71 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t71 (by decide)
+theorem par_54_72 : pairOK t54 t72 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t72 (by decide)
+theorem par_54_73 : pairOK t54 t73 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t73 (by decide)
+theorem par_54_74 : pairOK t54 t74 = true :=
+  pairOK_of_boxLitsP bbox_t54 bbox_t74 (by decide)
+theorem par_54_75 : pairOK t54 t75 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t75 edges_t54 edges_t75 (by decide)
+theorem par_54_76 : pairOK t54 t76 = true :=
+  pairOK_of_edgesP bbox_t54 bbox_t76 edges_t54 edges_t76 (by decide)
+theorem par_55_56 : pairOK t55 t56 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t56 (by decide)
+theorem par_55_57 : pairOK t55 t57 = true :=
+  pairOK_of_edgesP bbox_t55 bbox_t57 edges_t55 edges_t57 (by decide)
+theorem par_55_58 : pairOK t55 t58 = true :=
+  pairOK_of_edgesP bbox_t55 bbox_t58 edges_t55 edges_t58 (by decide)
+theorem par_55_59 : pairOK t55 t59 = true :=
+  pairOK_of_edgesP bbox_t55 bbox_t59 edges_t55 edges_t59 (by decide)
+theorem par_55_60 : pairOK t55 t60 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t60 (by decide)
+theorem par_55_61 : pairOK t55 t61 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t61 (by decide)
+theorem par_55_62 : pairOK t55 t62 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t62 (by decide)
+theorem par_55_63 : pairOK t55 t63 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t63 (by decide)
+theorem par_55_64 : pairOK t55 t64 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t64 (by decide)
+theorem par_55_65 : pairOK t55 t65 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t65 (by decide)
+theorem par_55_66 : pairOK t55 t66 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t66 (by decide)
+theorem par_55_67 : pairOK t55 t67 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t67 (by decide)
+theorem par_55_68 : pairOK t55 t68 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t68 (by decide)
+theorem par_55_69 : pairOK t55 t69 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t69 (by decide)
+theorem par_55_70 : pairOK t55 t70 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t70 (by decide)
+theorem par_55_71 : pairOK t55 t71 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t71 (by decide)
+theorem par_55_72 : pairOK t55 t72 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t72 (by decide)
+theorem par_55_73 : pairOK t55 t73 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t73 (by decide)
+theorem par_55_74 : pairOK t55 t74 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t74 (by decide)
+theorem par_55_75 : pairOK t55 t75 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t75 (by decide)
+theorem par_55_76 : pairOK t55 t76 = true :=
+  pairOK_of_boxLitsP bbox_t55 bbox_t76 (by decide)
+theorem par_56_57 : pairOK t56 t57 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t57 edges_t56 edges_t57 (by decide)
+theorem par_56_58 : pairOK t56 t58 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t58 edges_t56 edges_t58 (by decide)
+theorem par_56_59 : pairOK t56 t59 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t59 edges_t56 edges_t59 (by decide)
+theorem par_56_60 : pairOK t56 t60 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t60 edges_t56 edges_t60 (by decide)
+theorem par_56_61 : pairOK t56 t61 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t61 edges_t56 edges_t61 (by decide)
+theorem par_56_62 : pairOK t56 t62 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t62 (by decide)
+theorem par_56_63 : pairOK t56 t63 = true :=
+  pairOK_of_edgesP bbox_t56 bbox_t63 edges_t56 edges_t63 (by decide)
+theorem par_56_64 : pairOK t56 t64 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t64 (by decide)
+theorem par_56_65 : pairOK t56 t65 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t65 (by decide)
+theorem par_56_66 : pairOK t56 t66 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t66 (by decide)
+theorem par_56_67 : pairOK t56 t67 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t67 (by decide)
+theorem par_56_68 : pairOK t56 t68 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t68 (by decide)
+theorem par_56_69 : pairOK t56 t69 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t69 (by decide)
+theorem par_56_70 : pairOK t56 t70 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t70 (by decide)
+theorem par_56_71 : pairOK t56 t71 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t71 (by decide)
+theorem par_56_72 : pairOK t56 t72 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t72 (by decide)
+theorem par_56_73 : pairOK t56 t73 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t73 (by decide)
+theorem par_56_74 : pairOK t56 t74 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t74 (by decide)
+theorem par_56_75 : pairOK t56 t75 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t75 (by decide)
+theorem par_56_76 : pairOK t56 t76 = true :=
+  pairOK_of_boxLitsP bbox_t56 bbox_t76 (by decide)
+theorem par_57_58 : pairOK t57 t58 = true :=
+  pairOK_of_edgesP bbox_t57 bbox_t58 edges_t57 edges_t58 (by decide)
+theorem par_57_59 : pairOK t57 t59 = true :=
+  pairOK_of_edgesP bbox_t57 bbox_t59 edges_t57 edges_t59 (by decide)
+theorem par_57_60 : pairOK t57 t60 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t60 (by decide)
+theorem par_57_61 : pairOK t57 t61 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t61 (by decide)
+theorem par_57_62 : pairOK t57 t62 = true :=
+  pairOK_of_edgesP bbox_t57 bbox_t62 edges_t57 edges_t62 (by decide)
+theorem par_57_63 : pairOK t57 t63 = true :=
+  pairOK_of_edgesP bbox_t57 bbox_t63 edges_t57 edges_t63 (by decide)
+theorem par_57_64 : pairOK t57 t64 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t64 (by decide)
+theorem par_57_65 : pairOK t57 t65 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t65 (by decide)
+theorem par_57_66 : pairOK t57 t66 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t66 (by decide)
+theorem par_57_67 : pairOK t57 t67 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t67 (by decide)
+theorem par_57_68 : pairOK t57 t68 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t68 (by decide)
+theorem par_57_69 : pairOK t57 t69 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t69 (by decide)
+theorem par_57_70 : pairOK t57 t70 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t70 (by decide)
+theorem par_57_71 : pairOK t57 t71 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t71 (by decide)
+theorem par_57_72 : pairOK t57 t72 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t72 (by decide)
+theorem par_57_73 : pairOK t57 t73 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t73 (by decide)
+theorem par_57_74 : pairOK t57 t74 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t74 (by decide)
+theorem par_57_75 : pairOK t57 t75 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t75 (by decide)
+theorem par_57_76 : pairOK t57 t76 = true :=
+  pairOK_of_boxLitsP bbox_t57 bbox_t76 (by decide)
+theorem par_58_59 : pairOK t58 t59 = true :=
+  pairOK_of_edgesP bbox_t58 bbox_t59 edges_t58 edges_t59 (by decide)
+theorem par_58_60 : pairOK t58 t60 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t60 (by decide)
+theorem par_58_61 : pairOK t58 t61 = true :=
+  pairOK_of_edgesP bbox_t58 bbox_t61 edges_t58 edges_t61 (by decide)
+theorem par_58_62 : pairOK t58 t62 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t62 (by decide)
+theorem par_58_63 : pairOK t58 t63 = true :=
+  pairOK_of_edgesP bbox_t58 bbox_t63 edges_t58 edges_t63 (by decide)
+theorem par_58_64 : pairOK t58 t64 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t64 (by decide)
+theorem par_58_65 : pairOK t58 t65 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t65 (by decide)
+theorem par_58_66 : pairOK t58 t66 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t66 (by decide)
+theorem par_58_67 : pairOK t58 t67 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t67 (by decide)
+theorem par_58_68 : pairOK t58 t68 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t68 (by decide)
+theorem par_58_69 : pairOK t58 t69 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t69 (by decide)
+theorem par_58_70 : pairOK t58 t70 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t70 (by decide)
+theorem par_58_71 : pairOK t58 t71 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t71 (by decide)
+theorem par_58_72 : pairOK t58 t72 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t72 (by decide)
+theorem par_58_73 : pairOK t58 t73 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t73 (by decide)
+theorem par_58_74 : pairOK t58 t74 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t74 (by decide)
+theorem par_58_75 : pairOK t58 t75 = true :=
+  pairOK_of_boxLitsP bbox_t58 bbox_t75 (by decide)
+theorem par_58_76 : pairOK t58 t76 = true :=
+  pairOK_of_edgesP bbox_t58 bbox_t76 edges_t58 edges_t76 (by decide)
+theorem par_59_60 : pairOK t59 t60 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t60 (by decide)
+theorem par_59_61 : pairOK t59 t61 = true :=
+  pairOK_of_edgesP bbox_t59 bbox_t61 edges_t59 edges_t61 (by decide)
+theorem par_59_62 : pairOK t59 t62 = true :=
+  pairOK_of_edgesP bbox_t59 bbox_t62 edges_t59 edges_t62 (by decide)
+theorem par_59_63 : pairOK t59 t63 = true :=
+  pairOK_of_edgesP bbox_t59 bbox_t63 edges_t59 edges_t63 (by decide)
+theorem par_59_64 : pairOK t59 t64 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t64 (by decide)
+theorem par_59_65 : pairOK t59 t65 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t65 (by decide)
+theorem par_59_66 : pairOK t59 t66 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t66 (by decide)
+theorem par_59_67 : pairOK t59 t67 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t67 (by decide)
+theorem par_59_68 : pairOK t59 t68 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t68 (by decide)
+theorem par_59_69 : pairOK t59 t69 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t69 (by decide)
+theorem par_59_70 : pairOK t59 t70 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t70 (by decide)
+theorem par_59_71 : pairOK t59 t71 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t71 (by decide)
+theorem par_59_72 : pairOK t59 t72 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t72 (by decide)
+theorem par_59_73 : pairOK t59 t73 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t73 (by decide)
+theorem par_59_74 : pairOK t59 t74 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t74 (by decide)
+theorem par_59_75 : pairOK t59 t75 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t75 (by decide)
+theorem par_59_76 : pairOK t59 t76 = true :=
+  pairOK_of_boxLitsP bbox_t59 bbox_t76 (by decide)
+theorem par_60_61 : pairOK t60 t61 = true :=
+  pairOK_of_edgesP bbox_t60 bbox_t61 edges_t60 edges_t61 (by decide)
+theorem par_60_62 : pairOK t60 t62 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t62 (by decide)
+theorem par_60_63 : pairOK t60 t63 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t63 (by decide)
+theorem par_60_64 : pairOK t60 t64 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t64 (by decide)
+theorem par_60_65 : pairOK t60 t65 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t65 (by decide)
+theorem par_60_66 : pairOK t60 t66 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t66 (by decide)
+theorem par_60_67 : pairOK t60 t67 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t67 (by decide)
+theorem par_60_68 : pairOK t60 t68 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t68 (by decide)
+theorem par_60_69 : pairOK t60 t69 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t69 (by decide)
+theorem par_60_70 : pairOK t60 t70 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t70 (by decide)
+theorem par_60_71 : pairOK t60 t71 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t71 (by decide)
+theorem par_60_72 : pairOK t60 t72 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t72 (by decide)
+theorem par_60_73 : pairOK t60 t73 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t73 (by decide)
+theorem par_60_74 : pairOK t60 t74 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t74 (by decide)
+theorem par_60_75 : pairOK t60 t75 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t75 (by decide)
+theorem par_60_76 : pairOK t60 t76 = true :=
+  pairOK_of_boxLitsP bbox_t60 bbox_t76 (by decide)
+theorem par_61_62 : pairOK t61 t62 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t62 (by decide)
+theorem par_61_63 : pairOK t61 t63 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t63 (by decide)
+theorem par_61_64 : pairOK t61 t64 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t64 (by decide)
+theorem par_61_65 : pairOK t61 t65 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t65 (by decide)
+theorem par_61_66 : pairOK t61 t66 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t66 (by decide)
+theorem par_61_67 : pairOK t61 t67 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t67 (by decide)
+theorem par_61_68 : pairOK t61 t68 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t68 (by decide)
+theorem par_61_69 : pairOK t61 t69 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t69 (by decide)
+theorem par_61_70 : pairOK t61 t70 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t70 (by decide)
+theorem par_61_71 : pairOK t61 t71 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t71 (by decide)
+theorem par_61_72 : pairOK t61 t72 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t72 (by decide)
+theorem par_61_73 : pairOK t61 t73 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t73 (by decide)
+theorem par_61_74 : pairOK t61 t74 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t74 (by decide)
+theorem par_61_75 : pairOK t61 t75 = true :=
+  pairOK_of_boxLitsP bbox_t61 bbox_t75 (by decide)
+theorem par_61_76 : pairOK t61 t76 = true :=
+  pairOK_of_edgesP bbox_t61 bbox_t76 edges_t61 edges_t76 (by decide)
+theorem par_62_63 : pairOK t62 t63 = true :=
+  pairOK_of_edgesP bbox_t62 bbox_t63 edges_t62 edges_t63 (by decide)
+theorem par_62_64 : pairOK t62 t64 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t64 (by decide)
+theorem par_62_65 : pairOK t62 t65 = true :=
+  pairOK_of_edgesP bbox_t62 bbox_t65 edges_t62 edges_t65 (by decide)
+theorem par_62_66 : pairOK t62 t66 = true :=
+  pairOK_of_edgesP bbox_t62 bbox_t66 edges_t62 edges_t66 (by decide)
+theorem par_62_67 : pairOK t62 t67 = true :=
+  pairOK_of_edgesP bbox_t62 bbox_t67 edges_t62 edges_t67 (by decide)
+theorem par_62_68 : pairOK t62 t68 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t68 (by decide)
+theorem par_62_69 : pairOK t62 t69 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t69 (by decide)
+theorem par_62_70 : pairOK t62 t70 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t70 (by decide)
+theorem par_62_71 : pairOK t62 t71 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t71 (by decide)
+theorem par_62_72 : pairOK t62 t72 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t72 (by decide)
+theorem par_62_73 : pairOK t62 t73 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t73 (by decide)
+theorem par_62_74 : pairOK t62 t74 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t74 (by decide)
+theorem par_62_75 : pairOK t62 t75 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t75 (by decide)
+theorem par_62_76 : pairOK t62 t76 = true :=
+  pairOK_of_boxLitsP bbox_t62 bbox_t76 (by decide)
+theorem par_63_64 : pairOK t63 t64 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t64 (by decide)
+theorem par_63_65 : pairOK t63 t65 = true :=
+  pairOK_of_edgesP bbox_t63 bbox_t65 edges_t63 edges_t65 (by decide)
+theorem par_63_66 : pairOK t63 t66 = true :=
+  pairOK_of_edgesP bbox_t63 bbox_t66 edges_t63 edges_t66 (by decide)
+theorem par_63_67 : pairOK t63 t67 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t67 (by decide)
+theorem par_63_68 : pairOK t63 t68 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t68 (by decide)
+theorem par_63_69 : pairOK t63 t69 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t69 (by decide)
+theorem par_63_70 : pairOK t63 t70 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t70 (by decide)
+theorem par_63_71 : pairOK t63 t71 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t71 (by decide)
+theorem par_63_72 : pairOK t63 t72 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t72 (by decide)
+theorem par_63_73 : pairOK t63 t73 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t73 (by decide)
+theorem par_63_74 : pairOK t63 t74 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t74 (by decide)
+theorem par_63_75 : pairOK t63 t75 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t75 (by decide)
+theorem par_63_76 : pairOK t63 t76 = true :=
+  pairOK_of_boxLitsP bbox_t63 bbox_t76 (by decide)
+theorem par_64_65 : pairOK t64 t65 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t65 (by decide)
+theorem par_64_66 : pairOK t64 t66 = true :=
+  pairOK_of_edgesP bbox_t64 bbox_t66 edges_t64 edges_t66 (by decide)
+theorem par_64_67 : pairOK t64 t67 = true :=
+  pairOK_of_edgesP bbox_t64 bbox_t67 edges_t64 edges_t67 (by decide)
+theorem par_64_68 : pairOK t64 t68 = true :=
+  pairOK_of_edgesP bbox_t64 bbox_t68 edges_t64 edges_t68 (by decide)
+theorem par_64_69 : pairOK t64 t69 = true :=
+  pairOK_of_edgesP bbox_t64 bbox_t69 edges_t64 edges_t69 (by decide)
+theorem par_64_70 : pairOK t64 t70 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t70 (by decide)
+theorem par_64_71 : pairOK t64 t71 = true :=
+  pairOK_of_edgesP bbox_t64 bbox_t71 edges_t64 edges_t71 (by decide)
+theorem par_64_72 : pairOK t64 t72 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t72 (by decide)
+theorem par_64_73 : pairOK t64 t73 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t73 (by decide)
+theorem par_64_74 : pairOK t64 t74 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t74 (by decide)
+theorem par_64_75 : pairOK t64 t75 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t75 (by decide)
+theorem par_64_76 : pairOK t64 t76 = true :=
+  pairOK_of_boxLitsP bbox_t64 bbox_t76 (by decide)
+theorem par_65_66 : pairOK t65 t66 = true :=
+  pairOK_of_edgesP bbox_t65 bbox_t66 edges_t65 edges_t66 (by decide)
+theorem par_65_67 : pairOK t65 t67 = true :=
+  pairOK_of_edgesP bbox_t65 bbox_t67 edges_t65 edges_t67 (by decide)
+theorem par_65_68 : pairOK t65 t68 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t68 (by decide)
+theorem par_65_69 : pairOK t65 t69 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t69 (by decide)
+theorem par_65_70 : pairOK t65 t70 = true :=
+  pairOK_of_edgesP bbox_t65 bbox_t70 edges_t65 edges_t70 (by decide)
+theorem par_65_71 : pairOK t65 t71 = true :=
+  pairOK_of_edgesP bbox_t65 bbox_t71 edges_t65 edges_t71 (by decide)
+theorem par_65_72 : pairOK t65 t72 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t72 (by decide)
+theorem par_65_73 : pairOK t65 t73 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t73 (by decide)
+theorem par_65_74 : pairOK t65 t74 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t74 (by decide)
+theorem par_65_75 : pairOK t65 t75 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t75 (by decide)
+theorem par_65_76 : pairOK t65 t76 = true :=
+  pairOK_of_boxLitsP bbox_t65 bbox_t76 (by decide)
+theorem par_66_67 : pairOK t66 t67 = true :=
+  pairOK_of_edgesP bbox_t66 bbox_t67 edges_t66 edges_t67 (by decide)
+theorem par_66_68 : pairOK t66 t68 = true :=
+  pairOK_of_edgesP bbox_t66 bbox_t68 edges_t66 edges_t68 (by decide)
+theorem par_66_69 : pairOK t66 t69 = true :=
+  pairOK_of_edgesP bbox_t66 bbox_t69 edges_t66 edges_t69 (by decide)
+theorem par_66_70 : pairOK t66 t70 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t70 (by decide)
+theorem par_66_71 : pairOK t66 t71 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t71 (by decide)
+theorem par_66_72 : pairOK t66 t72 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t72 (by decide)
+theorem par_66_73 : pairOK t66 t73 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t73 (by decide)
+theorem par_66_74 : pairOK t66 t74 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t74 (by decide)
+theorem par_66_75 : pairOK t66 t75 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t75 (by decide)
+theorem par_66_76 : pairOK t66 t76 = true :=
+  pairOK_of_boxLitsP bbox_t66 bbox_t76 (by decide)
+theorem par_67_68 : pairOK t67 t68 = true :=
+  pairOK_of_edgesP bbox_t67 bbox_t68 edges_t67 edges_t68 (by decide)
+theorem par_67_69 : pairOK t67 t69 = true :=
+  pairOK_of_edgesP bbox_t67 bbox_t69 edges_t67 edges_t69 (by decide)
+theorem par_67_70 : pairOK t67 t70 = true :=
+  pairOK_of_edgesP bbox_t67 bbox_t70 edges_t67 edges_t70 (by decide)
+theorem par_67_71 : pairOK t67 t71 = true :=
+  pairOK_of_edgesP bbox_t67 bbox_t71 edges_t67 edges_t71 (by decide)
+theorem par_67_72 : pairOK t67 t72 = true :=
+  pairOK_of_boxLitsP bbox_t67 bbox_t72 (by decide)
+theorem par_67_73 : pairOK t67 t73 = true :=
+  pairOK_of_boxLitsP bbox_t67 bbox_t73 (by decide)
+theorem par_67_74 : pairOK t67 t74 = true :=
+  pairOK_of_boxLitsP bbox_t67 bbox_t74 (by decide)
+theorem par_67_75 : pairOK t67 t75 = true :=
+  pairOK_of_boxLitsP bbox_t67 bbox_t75 (by decide)
+theorem par_67_76 : pairOK t67 t76 = true :=
+  pairOK_of_boxLitsP bbox_t67 bbox_t76 (by decide)
+theorem par_68_69 : pairOK t68 t69 = true :=
+  pairOK_of_edgesP bbox_t68 bbox_t69 edges_t68 edges_t69 (by decide)
+theorem par_68_70 : pairOK t68 t70 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t70 (by decide)
+theorem par_68_71 : pairOK t68 t71 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t71 (by decide)
+theorem par_68_72 : pairOK t68 t72 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t72 (by decide)
+theorem par_68_73 : pairOK t68 t73 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t73 (by decide)
+theorem par_68_74 : pairOK t68 t74 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t74 (by decide)
+theorem par_68_75 : pairOK t68 t75 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t75 (by decide)
+theorem par_68_76 : pairOK t68 t76 = true :=
+  pairOK_of_boxLitsP bbox_t68 bbox_t76 (by decide)
+theorem par_69_70 : pairOK t69 t70 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t70 (by decide)
+theorem par_69_71 : pairOK t69 t71 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t71 (by decide)
+theorem par_69_72 : pairOK t69 t72 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t72 (by decide)
+theorem par_69_73 : pairOK t69 t73 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t73 (by decide)
+theorem par_69_74 : pairOK t69 t74 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t74 (by decide)
+theorem par_69_75 : pairOK t69 t75 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t75 (by decide)
+theorem par_69_76 : pairOK t69 t76 = true :=
+  pairOK_of_boxLitsP bbox_t69 bbox_t76 (by decide)
+theorem par_70_71 : pairOK t70 t71 = true :=
+  pairOK_of_edgesP bbox_t70 bbox_t71 edges_t70 edges_t71 (by decide)
+theorem par_70_72 : pairOK t70 t72 = true :=
+  pairOK_of_boxLitsP bbox_t70 bbox_t72 (by decide)
+theorem par_70_73 : pairOK t70 t73 = true :=
+  pairOK_of_boxLitsP bbox_t70 bbox_t73 (by decide)
+theorem par_70_74 : pairOK t70 t74 = true :=
+  pairOK_of_boxLitsP bbox_t70 bbox_t74 (by decide)
+theorem par_70_75 : pairOK t70 t75 = true :=
+  pairOK_of_boxLitsP bbox_t70 bbox_t75 (by decide)
+theorem par_70_76 : pairOK t70 t76 = true :=
+  pairOK_of_boxLitsP bbox_t70 bbox_t76 (by decide)
+theorem par_71_72 : pairOK t71 t72 = true :=
+  pairOK_of_boxLitsP bbox_t71 bbox_t72 (by decide)
+theorem par_71_73 : pairOK t71 t73 = true :=
+  pairOK_of_boxLitsP bbox_t71 bbox_t73 (by decide)
+theorem par_71_74 : pairOK t71 t74 = true :=
+  pairOK_of_boxLitsP bbox_t71 bbox_t74 (by decide)
+theorem par_71_75 : pairOK t71 t75 = true :=
+  pairOK_of_boxLitsP bbox_t71 bbox_t75 (by decide)
+theorem par_71_76 : pairOK t71 t76 = true :=
+  pairOK_of_boxLitsP bbox_t71 bbox_t76 (by decide)
+theorem par_72_73 : pairOK t72 t73 = true :=
+  pairOK_of_edgesP bbox_t72 bbox_t73 edges_t72 edges_t73 (by decide)
+theorem par_72_74 : pairOK t72 t74 = true :=
+  pairOK_of_boxLitsP bbox_t72 bbox_t74 (by decide)
+theorem par_72_75 : pairOK t72 t75 = true :=
+  pairOK_of_boxLitsP bbox_t72 bbox_t75 (by decide)
+theorem par_72_76 : pairOK t72 t76 = true :=
+  pairOK_of_boxLitsP bbox_t72 bbox_t76 (by decide)
+theorem par_73_74 : pairOK t73 t74 = true :=
+  pairOK_of_boxLitsP bbox_t73 bbox_t74 (by decide)
+theorem par_73_75 : pairOK t73 t75 = true :=
+  pairOK_of_boxLitsP bbox_t73 bbox_t75 (by decide)
+theorem par_73_76 : pairOK t73 t76 = true :=
+  pairOK_of_boxLitsP bbox_t73 bbox_t76 (by decide)
+theorem par_74_75 : pairOK t74 t75 = true :=
+  pairOK_of_boxLitsP bbox_t74 bbox_t75 (by decide)
+theorem par_74_76 : pairOK t74 t76 = true :=
+  pairOK_of_boxLitsP bbox_t74 bbox_t76 (by decide)
+theorem par_75_76 : pairOK t75 t76 = true :=
+  pairOK_of_edgesP bbox_t75 bbox_t76 edges_t75 edges_t76 (by decide)
+
+-- `allOK` por sufijos: cada paso cita solo las parejas de su cabeza
+theorem allOK_76 : allOK [t76] = true := by
+  rw [allOK_cons]
+  simp [allOK_nil, self_t76]
+theorem allOK_75 : allOK [t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t75, par_75_76, allOK_76]
+theorem allOK_74 : allOK [t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t74, par_74_75, par_74_76, allOK_75]
+theorem allOK_73 : allOK [t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t73, par_73_74, par_73_75, par_73_76, allOK_74]
+theorem allOK_72 : allOK [t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t72, par_72_73, par_72_74, par_72_75, par_72_76, allOK_73]
+theorem allOK_71 : allOK [t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t71, par_71_72, par_71_73, par_71_74, par_71_75, par_71_76, allOK_72]
+theorem allOK_70 : allOK [t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t70, par_70_71, par_70_72, par_70_73, par_70_74, par_70_75, par_70_76, allOK_71]
+theorem allOK_69 : allOK [t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t69, par_69_70, par_69_71, par_69_72, par_69_73, par_69_74, par_69_75, par_69_76, allOK_70]
+theorem allOK_68 : allOK [t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t68, par_68_69, par_68_70, par_68_71, par_68_72, par_68_73, par_68_74, par_68_75, par_68_76, allOK_69]
+theorem allOK_67 : allOK [t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t67, par_67_68, par_67_69, par_67_70, par_67_71, par_67_72, par_67_73, par_67_74, par_67_75, par_67_76, allOK_68]
+theorem allOK_66 : allOK [t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t66, par_66_67, par_66_68, par_66_69, par_66_70, par_66_71, par_66_72, par_66_73, par_66_74, par_66_75, par_66_76, allOK_67]
+theorem allOK_65 : allOK [t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t65, par_65_66, par_65_67, par_65_68, par_65_69, par_65_70, par_65_71, par_65_72, par_65_73, par_65_74, par_65_75, par_65_76, allOK_66]
+theorem allOK_64 : allOK [t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t64, par_64_65, par_64_66, par_64_67, par_64_68, par_64_69, par_64_70, par_64_71, par_64_72, par_64_73, par_64_74, par_64_75, par_64_76, allOK_65]
+theorem allOK_63 : allOK [t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t63, par_63_64, par_63_65, par_63_66, par_63_67, par_63_68, par_63_69, par_63_70, par_63_71, par_63_72, par_63_73, par_63_74, par_63_75, par_63_76, allOK_64]
+theorem allOK_62 : allOK [t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t62, par_62_63, par_62_64, par_62_65, par_62_66, par_62_67, par_62_68, par_62_69, par_62_70, par_62_71, par_62_72, par_62_73, par_62_74, par_62_75, par_62_76, allOK_63]
+theorem allOK_61 : allOK [t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t61, par_61_62, par_61_63, par_61_64, par_61_65, par_61_66, par_61_67, par_61_68, par_61_69, par_61_70, par_61_71, par_61_72, par_61_73, par_61_74, par_61_75, par_61_76, allOK_62]
+theorem allOK_60 : allOK [t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t60, par_60_61, par_60_62, par_60_63, par_60_64, par_60_65, par_60_66, par_60_67, par_60_68, par_60_69, par_60_70, par_60_71, par_60_72, par_60_73, par_60_74, par_60_75, par_60_76, allOK_61]
+theorem allOK_59 : allOK [t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t59, par_59_60, par_59_61, par_59_62, par_59_63, par_59_64, par_59_65, par_59_66, par_59_67, par_59_68, par_59_69, par_59_70, par_59_71, par_59_72, par_59_73, par_59_74, par_59_75, par_59_76, allOK_60]
+theorem allOK_58 : allOK [t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t58, par_58_59, par_58_60, par_58_61, par_58_62, par_58_63, par_58_64, par_58_65, par_58_66, par_58_67, par_58_68, par_58_69, par_58_70, par_58_71, par_58_72, par_58_73, par_58_74, par_58_75, par_58_76, allOK_59]
+theorem allOK_57 : allOK [t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t57, par_57_58, par_57_59, par_57_60, par_57_61, par_57_62, par_57_63, par_57_64, par_57_65, par_57_66, par_57_67, par_57_68, par_57_69, par_57_70, par_57_71, par_57_72, par_57_73, par_57_74, par_57_75, par_57_76, allOK_58]
+theorem allOK_56 : allOK [t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t56, par_56_57, par_56_58, par_56_59, par_56_60, par_56_61, par_56_62, par_56_63, par_56_64, par_56_65, par_56_66, par_56_67, par_56_68, par_56_69, par_56_70, par_56_71, par_56_72, par_56_73, par_56_74, par_56_75, par_56_76, allOK_57]
+theorem allOK_55 : allOK [t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t55, par_55_56, par_55_57, par_55_58, par_55_59, par_55_60, par_55_61, par_55_62, par_55_63, par_55_64, par_55_65, par_55_66, par_55_67, par_55_68, par_55_69, par_55_70, par_55_71, par_55_72, par_55_73, par_55_74, par_55_75, par_55_76, allOK_56]
+theorem allOK_54 : allOK [t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t54, par_54_55, par_54_56, par_54_57, par_54_58, par_54_59, par_54_60, par_54_61, par_54_62, par_54_63, par_54_64, par_54_65, par_54_66, par_54_67, par_54_68, par_54_69, par_54_70, par_54_71, par_54_72, par_54_73, par_54_74, par_54_75, par_54_76, allOK_55]
+theorem allOK_53 : allOK [t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t53, par_53_54, par_53_55, par_53_56, par_53_57, par_53_58, par_53_59, par_53_60, par_53_61, par_53_62, par_53_63, par_53_64, par_53_65, par_53_66, par_53_67, par_53_68, par_53_69, par_53_70, par_53_71, par_53_72, par_53_73, par_53_74, par_53_75, par_53_76, allOK_54]
+theorem allOK_52 : allOK [t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t52, par_52_53, par_52_54, par_52_55, par_52_56, par_52_57, par_52_58, par_52_59, par_52_60, par_52_61, par_52_62, par_52_63, par_52_64, par_52_65, par_52_66, par_52_67, par_52_68, par_52_69, par_52_70, par_52_71, par_52_72, par_52_73, par_52_74, par_52_75, par_52_76, allOK_53]
+theorem allOK_51 : allOK [t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t51, par_51_52, par_51_53, par_51_54, par_51_55, par_51_56, par_51_57, par_51_58, par_51_59, par_51_60, par_51_61, par_51_62, par_51_63, par_51_64, par_51_65, par_51_66, par_51_67, par_51_68, par_51_69, par_51_70, par_51_71, par_51_72, par_51_73, par_51_74, par_51_75, par_51_76, allOK_52]
+theorem allOK_50 : allOK [t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t50, par_50_51, par_50_52, par_50_53, par_50_54, par_50_55, par_50_56, par_50_57, par_50_58, par_50_59, par_50_60, par_50_61, par_50_62, par_50_63, par_50_64, par_50_65, par_50_66, par_50_67, par_50_68, par_50_69, par_50_70, par_50_71, par_50_72, par_50_73, par_50_74, par_50_75, par_50_76, allOK_51]
+theorem allOK_49 : allOK [t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t49, par_49_50, par_49_51, par_49_52, par_49_53, par_49_54, par_49_55, par_49_56, par_49_57, par_49_58, par_49_59, par_49_60, par_49_61, par_49_62, par_49_63, par_49_64, par_49_65, par_49_66, par_49_67, par_49_68, par_49_69, par_49_70, par_49_71, par_49_72, par_49_73, par_49_74, par_49_75, par_49_76, allOK_50]
+theorem allOK_48 : allOK [t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t48, par_48_49, par_48_50, par_48_51, par_48_52, par_48_53, par_48_54, par_48_55, par_48_56, par_48_57, par_48_58, par_48_59, par_48_60, par_48_61, par_48_62, par_48_63, par_48_64, par_48_65, par_48_66, par_48_67, par_48_68, par_48_69, par_48_70, par_48_71, par_48_72, par_48_73, par_48_74, par_48_75, par_48_76, allOK_49]
+theorem allOK_47 : allOK [t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t47, par_47_48, par_47_49, par_47_50, par_47_51, par_47_52, par_47_53, par_47_54, par_47_55, par_47_56, par_47_57, par_47_58, par_47_59, par_47_60, par_47_61, par_47_62, par_47_63, par_47_64, par_47_65, par_47_66, par_47_67, par_47_68, par_47_69, par_47_70, par_47_71, par_47_72, par_47_73, par_47_74, par_47_75, par_47_76, allOK_48]
+theorem allOK_46 : allOK [t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t46, par_46_47, par_46_48, par_46_49, par_46_50, par_46_51, par_46_52, par_46_53, par_46_54, par_46_55, par_46_56, par_46_57, par_46_58, par_46_59, par_46_60, par_46_61, par_46_62, par_46_63, par_46_64, par_46_65, par_46_66, par_46_67, par_46_68, par_46_69, par_46_70, par_46_71, par_46_72, par_46_73, par_46_74, par_46_75, par_46_76, allOK_47]
+theorem allOK_45 : allOK [t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t45, par_45_46, par_45_47, par_45_48, par_45_49, par_45_50, par_45_51, par_45_52, par_45_53, par_45_54, par_45_55, par_45_56, par_45_57, par_45_58, par_45_59, par_45_60, par_45_61, par_45_62, par_45_63, par_45_64, par_45_65, par_45_66, par_45_67, par_45_68, par_45_69, par_45_70, par_45_71, par_45_72, par_45_73, par_45_74, par_45_75, par_45_76, allOK_46]
+theorem allOK_44 : allOK [t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t44, par_44_45, par_44_46, par_44_47, par_44_48, par_44_49, par_44_50, par_44_51, par_44_52, par_44_53, par_44_54, par_44_55, par_44_56, par_44_57, par_44_58, par_44_59, par_44_60, par_44_61, par_44_62, par_44_63, par_44_64, par_44_65, par_44_66, par_44_67, par_44_68, par_44_69, par_44_70, par_44_71, par_44_72, par_44_73, par_44_74, par_44_75, par_44_76, allOK_45]
+theorem allOK_43 : allOK [t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t43, par_43_44, par_43_45, par_43_46, par_43_47, par_43_48, par_43_49, par_43_50, par_43_51, par_43_52, par_43_53, par_43_54, par_43_55, par_43_56, par_43_57, par_43_58, par_43_59, par_43_60, par_43_61, par_43_62, par_43_63, par_43_64, par_43_65, par_43_66, par_43_67, par_43_68, par_43_69, par_43_70, par_43_71, par_43_72, par_43_73, par_43_74, par_43_75, par_43_76, allOK_44]
+theorem allOK_42 : allOK [t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t42, par_42_43, par_42_44, par_42_45, par_42_46, par_42_47, par_42_48, par_42_49, par_42_50, par_42_51, par_42_52, par_42_53, par_42_54, par_42_55, par_42_56, par_42_57, par_42_58, par_42_59, par_42_60, par_42_61, par_42_62, par_42_63, par_42_64, par_42_65, par_42_66, par_42_67, par_42_68, par_42_69, par_42_70, par_42_71, par_42_72, par_42_73, par_42_74, par_42_75, par_42_76, allOK_43]
+theorem allOK_41 : allOK [t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t41, par_41_42, par_41_43, par_41_44, par_41_45, par_41_46, par_41_47, par_41_48, par_41_49, par_41_50, par_41_51, par_41_52, par_41_53, par_41_54, par_41_55, par_41_56, par_41_57, par_41_58, par_41_59, par_41_60, par_41_61, par_41_62, par_41_63, par_41_64, par_41_65, par_41_66, par_41_67, par_41_68, par_41_69, par_41_70, par_41_71, par_41_72, par_41_73, par_41_74, par_41_75, par_41_76, allOK_42]
+theorem allOK_40 : allOK [t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t40, par_40_41, par_40_42, par_40_43, par_40_44, par_40_45, par_40_46, par_40_47, par_40_48, par_40_49, par_40_50, par_40_51, par_40_52, par_40_53, par_40_54, par_40_55, par_40_56, par_40_57, par_40_58, par_40_59, par_40_60, par_40_61, par_40_62, par_40_63, par_40_64, par_40_65, par_40_66, par_40_67, par_40_68, par_40_69, par_40_70, par_40_71, par_40_72, par_40_73, par_40_74, par_40_75, par_40_76, allOK_41]
+theorem allOK_39 : allOK [t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t39, par_39_40, par_39_41, par_39_42, par_39_43, par_39_44, par_39_45, par_39_46, par_39_47, par_39_48, par_39_49, par_39_50, par_39_51, par_39_52, par_39_53, par_39_54, par_39_55, par_39_56, par_39_57, par_39_58, par_39_59, par_39_60, par_39_61, par_39_62, par_39_63, par_39_64, par_39_65, par_39_66, par_39_67, par_39_68, par_39_69, par_39_70, par_39_71, par_39_72, par_39_73, par_39_74, par_39_75, par_39_76, allOK_40]
+theorem allOK_38 : allOK [t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t38, par_38_39, par_38_40, par_38_41, par_38_42, par_38_43, par_38_44, par_38_45, par_38_46, par_38_47, par_38_48, par_38_49, par_38_50, par_38_51, par_38_52, par_38_53, par_38_54, par_38_55, par_38_56, par_38_57, par_38_58, par_38_59, par_38_60, par_38_61, par_38_62, par_38_63, par_38_64, par_38_65, par_38_66, par_38_67, par_38_68, par_38_69, par_38_70, par_38_71, par_38_72, par_38_73, par_38_74, par_38_75, par_38_76, allOK_39]
+theorem allOK_37 : allOK [t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t37, par_37_38, par_37_39, par_37_40, par_37_41, par_37_42, par_37_43, par_37_44, par_37_45, par_37_46, par_37_47, par_37_48, par_37_49, par_37_50, par_37_51, par_37_52, par_37_53, par_37_54, par_37_55, par_37_56, par_37_57, par_37_58, par_37_59, par_37_60, par_37_61, par_37_62, par_37_63, par_37_64, par_37_65, par_37_66, par_37_67, par_37_68, par_37_69, par_37_70, par_37_71, par_37_72, par_37_73, par_37_74, par_37_75, par_37_76, allOK_38]
+theorem allOK_36 : allOK [t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t36, par_36_37, par_36_38, par_36_39, par_36_40, par_36_41, par_36_42, par_36_43, par_36_44, par_36_45, par_36_46, par_36_47, par_36_48, par_36_49, par_36_50, par_36_51, par_36_52, par_36_53, par_36_54, par_36_55, par_36_56, par_36_57, par_36_58, par_36_59, par_36_60, par_36_61, par_36_62, par_36_63, par_36_64, par_36_65, par_36_66, par_36_67, par_36_68, par_36_69, par_36_70, par_36_71, par_36_72, par_36_73, par_36_74, par_36_75, par_36_76, allOK_37]
+theorem allOK_35 : allOK [t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t35, par_35_36, par_35_37, par_35_38, par_35_39, par_35_40, par_35_41, par_35_42, par_35_43, par_35_44, par_35_45, par_35_46, par_35_47, par_35_48, par_35_49, par_35_50, par_35_51, par_35_52, par_35_53, par_35_54, par_35_55, par_35_56, par_35_57, par_35_58, par_35_59, par_35_60, par_35_61, par_35_62, par_35_63, par_35_64, par_35_65, par_35_66, par_35_67, par_35_68, par_35_69, par_35_70, par_35_71, par_35_72, par_35_73, par_35_74, par_35_75, par_35_76, allOK_36]
+theorem allOK_34 : allOK [t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t34, par_34_35, par_34_36, par_34_37, par_34_38, par_34_39, par_34_40, par_34_41, par_34_42, par_34_43, par_34_44, par_34_45, par_34_46, par_34_47, par_34_48, par_34_49, par_34_50, par_34_51, par_34_52, par_34_53, par_34_54, par_34_55, par_34_56, par_34_57, par_34_58, par_34_59, par_34_60, par_34_61, par_34_62, par_34_63, par_34_64, par_34_65, par_34_66, par_34_67, par_34_68, par_34_69, par_34_70, par_34_71, par_34_72, par_34_73, par_34_74, par_34_75, par_34_76, allOK_35]
+theorem allOK_33 : allOK [t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t33, par_33_34, par_33_35, par_33_36, par_33_37, par_33_38, par_33_39, par_33_40, par_33_41, par_33_42, par_33_43, par_33_44, par_33_45, par_33_46, par_33_47, par_33_48, par_33_49, par_33_50, par_33_51, par_33_52, par_33_53, par_33_54, par_33_55, par_33_56, par_33_57, par_33_58, par_33_59, par_33_60, par_33_61, par_33_62, par_33_63, par_33_64, par_33_65, par_33_66, par_33_67, par_33_68, par_33_69, par_33_70, par_33_71, par_33_72, par_33_73, par_33_74, par_33_75, par_33_76, allOK_34]
+theorem allOK_32 : allOK [t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t32, par_32_33, par_32_34, par_32_35, par_32_36, par_32_37, par_32_38, par_32_39, par_32_40, par_32_41, par_32_42, par_32_43, par_32_44, par_32_45, par_32_46, par_32_47, par_32_48, par_32_49, par_32_50, par_32_51, par_32_52, par_32_53, par_32_54, par_32_55, par_32_56, par_32_57, par_32_58, par_32_59, par_32_60, par_32_61, par_32_62, par_32_63, par_32_64, par_32_65, par_32_66, par_32_67, par_32_68, par_32_69, par_32_70, par_32_71, par_32_72, par_32_73, par_32_74, par_32_75, par_32_76, allOK_33]
+theorem allOK_31 : allOK [t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t31, par_31_32, par_31_33, par_31_34, par_31_35, par_31_36, par_31_37, par_31_38, par_31_39, par_31_40, par_31_41, par_31_42, par_31_43, par_31_44, par_31_45, par_31_46, par_31_47, par_31_48, par_31_49, par_31_50, par_31_51, par_31_52, par_31_53, par_31_54, par_31_55, par_31_56, par_31_57, par_31_58, par_31_59, par_31_60, par_31_61, par_31_62, par_31_63, par_31_64, par_31_65, par_31_66, par_31_67, par_31_68, par_31_69, par_31_70, par_31_71, par_31_72, par_31_73, par_31_74, par_31_75, par_31_76, allOK_32]
+theorem allOK_30 : allOK [t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t30, par_30_31, par_30_32, par_30_33, par_30_34, par_30_35, par_30_36, par_30_37, par_30_38, par_30_39, par_30_40, par_30_41, par_30_42, par_30_43, par_30_44, par_30_45, par_30_46, par_30_47, par_30_48, par_30_49, par_30_50, par_30_51, par_30_52, par_30_53, par_30_54, par_30_55, par_30_56, par_30_57, par_30_58, par_30_59, par_30_60, par_30_61, par_30_62, par_30_63, par_30_64, par_30_65, par_30_66, par_30_67, par_30_68, par_30_69, par_30_70, par_30_71, par_30_72, par_30_73, par_30_74, par_30_75, par_30_76, allOK_31]
+theorem allOK_29 : allOK [t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t29, par_29_30, par_29_31, par_29_32, par_29_33, par_29_34, par_29_35, par_29_36, par_29_37, par_29_38, par_29_39, par_29_40, par_29_41, par_29_42, par_29_43, par_29_44, par_29_45, par_29_46, par_29_47, par_29_48, par_29_49, par_29_50, par_29_51, par_29_52, par_29_53, par_29_54, par_29_55, par_29_56, par_29_57, par_29_58, par_29_59, par_29_60, par_29_61, par_29_62, par_29_63, par_29_64, par_29_65, par_29_66, par_29_67, par_29_68, par_29_69, par_29_70, par_29_71, par_29_72, par_29_73, par_29_74, par_29_75, par_29_76, allOK_30]
+theorem allOK_28 : allOK [t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t28, par_28_29, par_28_30, par_28_31, par_28_32, par_28_33, par_28_34, par_28_35, par_28_36, par_28_37, par_28_38, par_28_39, par_28_40, par_28_41, par_28_42, par_28_43, par_28_44, par_28_45, par_28_46, par_28_47, par_28_48, par_28_49, par_28_50, par_28_51, par_28_52, par_28_53, par_28_54, par_28_55, par_28_56, par_28_57, par_28_58, par_28_59, par_28_60, par_28_61, par_28_62, par_28_63, par_28_64, par_28_65, par_28_66, par_28_67, par_28_68, par_28_69, par_28_70, par_28_71, par_28_72, par_28_73, par_28_74, par_28_75, par_28_76, allOK_29]
+theorem allOK_27 : allOK [t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t27, par_27_28, par_27_29, par_27_30, par_27_31, par_27_32, par_27_33, par_27_34, par_27_35, par_27_36, par_27_37, par_27_38, par_27_39, par_27_40, par_27_41, par_27_42, par_27_43, par_27_44, par_27_45, par_27_46, par_27_47, par_27_48, par_27_49, par_27_50, par_27_51, par_27_52, par_27_53, par_27_54, par_27_55, par_27_56, par_27_57, par_27_58, par_27_59, par_27_60, par_27_61, par_27_62, par_27_63, par_27_64, par_27_65, par_27_66, par_27_67, par_27_68, par_27_69, par_27_70, par_27_71, par_27_72, par_27_73, par_27_74, par_27_75, par_27_76, allOK_28]
+theorem allOK_26 : allOK [t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t26, par_26_27, par_26_28, par_26_29, par_26_30, par_26_31, par_26_32, par_26_33, par_26_34, par_26_35, par_26_36, par_26_37, par_26_38, par_26_39, par_26_40, par_26_41, par_26_42, par_26_43, par_26_44, par_26_45, par_26_46, par_26_47, par_26_48, par_26_49, par_26_50, par_26_51, par_26_52, par_26_53, par_26_54, par_26_55, par_26_56, par_26_57, par_26_58, par_26_59, par_26_60, par_26_61, par_26_62, par_26_63, par_26_64, par_26_65, par_26_66, par_26_67, par_26_68, par_26_69, par_26_70, par_26_71, par_26_72, par_26_73, par_26_74, par_26_75, par_26_76, allOK_27]
+theorem allOK_25 : allOK [t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t25, par_25_26, par_25_27, par_25_28, par_25_29, par_25_30, par_25_31, par_25_32, par_25_33, par_25_34, par_25_35, par_25_36, par_25_37, par_25_38, par_25_39, par_25_40, par_25_41, par_25_42, par_25_43, par_25_44, par_25_45, par_25_46, par_25_47, par_25_48, par_25_49, par_25_50, par_25_51, par_25_52, par_25_53, par_25_54, par_25_55, par_25_56, par_25_57, par_25_58, par_25_59, par_25_60, par_25_61, par_25_62, par_25_63, par_25_64, par_25_65, par_25_66, par_25_67, par_25_68, par_25_69, par_25_70, par_25_71, par_25_72, par_25_73, par_25_74, par_25_75, par_25_76, allOK_26]
+theorem allOK_24 : allOK [t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t24, par_24_25, par_24_26, par_24_27, par_24_28, par_24_29, par_24_30, par_24_31, par_24_32, par_24_33, par_24_34, par_24_35, par_24_36, par_24_37, par_24_38, par_24_39, par_24_40, par_24_41, par_24_42, par_24_43, par_24_44, par_24_45, par_24_46, par_24_47, par_24_48, par_24_49, par_24_50, par_24_51, par_24_52, par_24_53, par_24_54, par_24_55, par_24_56, par_24_57, par_24_58, par_24_59, par_24_60, par_24_61, par_24_62, par_24_63, par_24_64, par_24_65, par_24_66, par_24_67, par_24_68, par_24_69, par_24_70, par_24_71, par_24_72, par_24_73, par_24_74, par_24_75, par_24_76, allOK_25]
+theorem allOK_23 : allOK [t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t23, par_23_24, par_23_25, par_23_26, par_23_27, par_23_28, par_23_29, par_23_30, par_23_31, par_23_32, par_23_33, par_23_34, par_23_35, par_23_36, par_23_37, par_23_38, par_23_39, par_23_40, par_23_41, par_23_42, par_23_43, par_23_44, par_23_45, par_23_46, par_23_47, par_23_48, par_23_49, par_23_50, par_23_51, par_23_52, par_23_53, par_23_54, par_23_55, par_23_56, par_23_57, par_23_58, par_23_59, par_23_60, par_23_61, par_23_62, par_23_63, par_23_64, par_23_65, par_23_66, par_23_67, par_23_68, par_23_69, par_23_70, par_23_71, par_23_72, par_23_73, par_23_74, par_23_75, par_23_76, allOK_24]
+theorem allOK_22 : allOK [t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t22, par_22_23, par_22_24, par_22_25, par_22_26, par_22_27, par_22_28, par_22_29, par_22_30, par_22_31, par_22_32, par_22_33, par_22_34, par_22_35, par_22_36, par_22_37, par_22_38, par_22_39, par_22_40, par_22_41, par_22_42, par_22_43, par_22_44, par_22_45, par_22_46, par_22_47, par_22_48, par_22_49, par_22_50, par_22_51, par_22_52, par_22_53, par_22_54, par_22_55, par_22_56, par_22_57, par_22_58, par_22_59, par_22_60, par_22_61, par_22_62, par_22_63, par_22_64, par_22_65, par_22_66, par_22_67, par_22_68, par_22_69, par_22_70, par_22_71, par_22_72, par_22_73, par_22_74, par_22_75, par_22_76, allOK_23]
+theorem allOK_21 : allOK [t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t21, par_21_22, par_21_23, par_21_24, par_21_25, par_21_26, par_21_27, par_21_28, par_21_29, par_21_30, par_21_31, par_21_32, par_21_33, par_21_34, par_21_35, par_21_36, par_21_37, par_21_38, par_21_39, par_21_40, par_21_41, par_21_42, par_21_43, par_21_44, par_21_45, par_21_46, par_21_47, par_21_48, par_21_49, par_21_50, par_21_51, par_21_52, par_21_53, par_21_54, par_21_55, par_21_56, par_21_57, par_21_58, par_21_59, par_21_60, par_21_61, par_21_62, par_21_63, par_21_64, par_21_65, par_21_66, par_21_67, par_21_68, par_21_69, par_21_70, par_21_71, par_21_72, par_21_73, par_21_74, par_21_75, par_21_76, allOK_22]
+theorem allOK_20 : allOK [t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t20, par_20_21, par_20_22, par_20_23, par_20_24, par_20_25, par_20_26, par_20_27, par_20_28, par_20_29, par_20_30, par_20_31, par_20_32, par_20_33, par_20_34, par_20_35, par_20_36, par_20_37, par_20_38, par_20_39, par_20_40, par_20_41, par_20_42, par_20_43, par_20_44, par_20_45, par_20_46, par_20_47, par_20_48, par_20_49, par_20_50, par_20_51, par_20_52, par_20_53, par_20_54, par_20_55, par_20_56, par_20_57, par_20_58, par_20_59, par_20_60, par_20_61, par_20_62, par_20_63, par_20_64, par_20_65, par_20_66, par_20_67, par_20_68, par_20_69, par_20_70, par_20_71, par_20_72, par_20_73, par_20_74, par_20_75, par_20_76, allOK_21]
+theorem allOK_19 : allOK [t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t19, par_19_20, par_19_21, par_19_22, par_19_23, par_19_24, par_19_25, par_19_26, par_19_27, par_19_28, par_19_29, par_19_30, par_19_31, par_19_32, par_19_33, par_19_34, par_19_35, par_19_36, par_19_37, par_19_38, par_19_39, par_19_40, par_19_41, par_19_42, par_19_43, par_19_44, par_19_45, par_19_46, par_19_47, par_19_48, par_19_49, par_19_50, par_19_51, par_19_52, par_19_53, par_19_54, par_19_55, par_19_56, par_19_57, par_19_58, par_19_59, par_19_60, par_19_61, par_19_62, par_19_63, par_19_64, par_19_65, par_19_66, par_19_67, par_19_68, par_19_69, par_19_70, par_19_71, par_19_72, par_19_73, par_19_74, par_19_75, par_19_76, allOK_20]
+theorem allOK_18 : allOK [t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t18, par_18_19, par_18_20, par_18_21, par_18_22, par_18_23, par_18_24, par_18_25, par_18_26, par_18_27, par_18_28, par_18_29, par_18_30, par_18_31, par_18_32, par_18_33, par_18_34, par_18_35, par_18_36, par_18_37, par_18_38, par_18_39, par_18_40, par_18_41, par_18_42, par_18_43, par_18_44, par_18_45, par_18_46, par_18_47, par_18_48, par_18_49, par_18_50, par_18_51, par_18_52, par_18_53, par_18_54, par_18_55, par_18_56, par_18_57, par_18_58, par_18_59, par_18_60, par_18_61, par_18_62, par_18_63, par_18_64, par_18_65, par_18_66, par_18_67, par_18_68, par_18_69, par_18_70, par_18_71, par_18_72, par_18_73, par_18_74, par_18_75, par_18_76, allOK_19]
+theorem allOK_17 : allOK [t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t17, par_17_18, par_17_19, par_17_20, par_17_21, par_17_22, par_17_23, par_17_24, par_17_25, par_17_26, par_17_27, par_17_28, par_17_29, par_17_30, par_17_31, par_17_32, par_17_33, par_17_34, par_17_35, par_17_36, par_17_37, par_17_38, par_17_39, par_17_40, par_17_41, par_17_42, par_17_43, par_17_44, par_17_45, par_17_46, par_17_47, par_17_48, par_17_49, par_17_50, par_17_51, par_17_52, par_17_53, par_17_54, par_17_55, par_17_56, par_17_57, par_17_58, par_17_59, par_17_60, par_17_61, par_17_62, par_17_63, par_17_64, par_17_65, par_17_66, par_17_67, par_17_68, par_17_69, par_17_70, par_17_71, par_17_72, par_17_73, par_17_74, par_17_75, par_17_76, allOK_18]
+theorem allOK_16 : allOK [t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t16, par_16_17, par_16_18, par_16_19, par_16_20, par_16_21, par_16_22, par_16_23, par_16_24, par_16_25, par_16_26, par_16_27, par_16_28, par_16_29, par_16_30, par_16_31, par_16_32, par_16_33, par_16_34, par_16_35, par_16_36, par_16_37, par_16_38, par_16_39, par_16_40, par_16_41, par_16_42, par_16_43, par_16_44, par_16_45, par_16_46, par_16_47, par_16_48, par_16_49, par_16_50, par_16_51, par_16_52, par_16_53, par_16_54, par_16_55, par_16_56, par_16_57, par_16_58, par_16_59, par_16_60, par_16_61, par_16_62, par_16_63, par_16_64, par_16_65, par_16_66, par_16_67, par_16_68, par_16_69, par_16_70, par_16_71, par_16_72, par_16_73, par_16_74, par_16_75, par_16_76, allOK_17]
+theorem allOK_15 : allOK [t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t15, par_15_16, par_15_17, par_15_18, par_15_19, par_15_20, par_15_21, par_15_22, par_15_23, par_15_24, par_15_25, par_15_26, par_15_27, par_15_28, par_15_29, par_15_30, par_15_31, par_15_32, par_15_33, par_15_34, par_15_35, par_15_36, par_15_37, par_15_38, par_15_39, par_15_40, par_15_41, par_15_42, par_15_43, par_15_44, par_15_45, par_15_46, par_15_47, par_15_48, par_15_49, par_15_50, par_15_51, par_15_52, par_15_53, par_15_54, par_15_55, par_15_56, par_15_57, par_15_58, par_15_59, par_15_60, par_15_61, par_15_62, par_15_63, par_15_64, par_15_65, par_15_66, par_15_67, par_15_68, par_15_69, par_15_70, par_15_71, par_15_72, par_15_73, par_15_74, par_15_75, par_15_76, allOK_16]
+theorem allOK_14 : allOK [t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t14, par_14_15, par_14_16, par_14_17, par_14_18, par_14_19, par_14_20, par_14_21, par_14_22, par_14_23, par_14_24, par_14_25, par_14_26, par_14_27, par_14_28, par_14_29, par_14_30, par_14_31, par_14_32, par_14_33, par_14_34, par_14_35, par_14_36, par_14_37, par_14_38, par_14_39, par_14_40, par_14_41, par_14_42, par_14_43, par_14_44, par_14_45, par_14_46, par_14_47, par_14_48, par_14_49, par_14_50, par_14_51, par_14_52, par_14_53, par_14_54, par_14_55, par_14_56, par_14_57, par_14_58, par_14_59, par_14_60, par_14_61, par_14_62, par_14_63, par_14_64, par_14_65, par_14_66, par_14_67, par_14_68, par_14_69, par_14_70, par_14_71, par_14_72, par_14_73, par_14_74, par_14_75, par_14_76, allOK_15]
+theorem allOK_13 : allOK [t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t13, par_13_14, par_13_15, par_13_16, par_13_17, par_13_18, par_13_19, par_13_20, par_13_21, par_13_22, par_13_23, par_13_24, par_13_25, par_13_26, par_13_27, par_13_28, par_13_29, par_13_30, par_13_31, par_13_32, par_13_33, par_13_34, par_13_35, par_13_36, par_13_37, par_13_38, par_13_39, par_13_40, par_13_41, par_13_42, par_13_43, par_13_44, par_13_45, par_13_46, par_13_47, par_13_48, par_13_49, par_13_50, par_13_51, par_13_52, par_13_53, par_13_54, par_13_55, par_13_56, par_13_57, par_13_58, par_13_59, par_13_60, par_13_61, par_13_62, par_13_63, par_13_64, par_13_65, par_13_66, par_13_67, par_13_68, par_13_69, par_13_70, par_13_71, par_13_72, par_13_73, par_13_74, par_13_75, par_13_76, allOK_14]
+theorem allOK_12 : allOK [t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t12, par_12_13, par_12_14, par_12_15, par_12_16, par_12_17, par_12_18, par_12_19, par_12_20, par_12_21, par_12_22, par_12_23, par_12_24, par_12_25, par_12_26, par_12_27, par_12_28, par_12_29, par_12_30, par_12_31, par_12_32, par_12_33, par_12_34, par_12_35, par_12_36, par_12_37, par_12_38, par_12_39, par_12_40, par_12_41, par_12_42, par_12_43, par_12_44, par_12_45, par_12_46, par_12_47, par_12_48, par_12_49, par_12_50, par_12_51, par_12_52, par_12_53, par_12_54, par_12_55, par_12_56, par_12_57, par_12_58, par_12_59, par_12_60, par_12_61, par_12_62, par_12_63, par_12_64, par_12_65, par_12_66, par_12_67, par_12_68, par_12_69, par_12_70, par_12_71, par_12_72, par_12_73, par_12_74, par_12_75, par_12_76, allOK_13]
+theorem allOK_11 : allOK [t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t11, par_11_12, par_11_13, par_11_14, par_11_15, par_11_16, par_11_17, par_11_18, par_11_19, par_11_20, par_11_21, par_11_22, par_11_23, par_11_24, par_11_25, par_11_26, par_11_27, par_11_28, par_11_29, par_11_30, par_11_31, par_11_32, par_11_33, par_11_34, par_11_35, par_11_36, par_11_37, par_11_38, par_11_39, par_11_40, par_11_41, par_11_42, par_11_43, par_11_44, par_11_45, par_11_46, par_11_47, par_11_48, par_11_49, par_11_50, par_11_51, par_11_52, par_11_53, par_11_54, par_11_55, par_11_56, par_11_57, par_11_58, par_11_59, par_11_60, par_11_61, par_11_62, par_11_63, par_11_64, par_11_65, par_11_66, par_11_67, par_11_68, par_11_69, par_11_70, par_11_71, par_11_72, par_11_73, par_11_74, par_11_75, par_11_76, allOK_12]
+theorem allOK_10 : allOK [t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t10, par_10_11, par_10_12, par_10_13, par_10_14, par_10_15, par_10_16, par_10_17, par_10_18, par_10_19, par_10_20, par_10_21, par_10_22, par_10_23, par_10_24, par_10_25, par_10_26, par_10_27, par_10_28, par_10_29, par_10_30, par_10_31, par_10_32, par_10_33, par_10_34, par_10_35, par_10_36, par_10_37, par_10_38, par_10_39, par_10_40, par_10_41, par_10_42, par_10_43, par_10_44, par_10_45, par_10_46, par_10_47, par_10_48, par_10_49, par_10_50, par_10_51, par_10_52, par_10_53, par_10_54, par_10_55, par_10_56, par_10_57, par_10_58, par_10_59, par_10_60, par_10_61, par_10_62, par_10_63, par_10_64, par_10_65, par_10_66, par_10_67, par_10_68, par_10_69, par_10_70, par_10_71, par_10_72, par_10_73, par_10_74, par_10_75, par_10_76, allOK_11]
+theorem allOK_9 : allOK [t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t9, par_9_10, par_9_11, par_9_12, par_9_13, par_9_14, par_9_15, par_9_16, par_9_17, par_9_18, par_9_19, par_9_20, par_9_21, par_9_22, par_9_23, par_9_24, par_9_25, par_9_26, par_9_27, par_9_28, par_9_29, par_9_30, par_9_31, par_9_32, par_9_33, par_9_34, par_9_35, par_9_36, par_9_37, par_9_38, par_9_39, par_9_40, par_9_41, par_9_42, par_9_43, par_9_44, par_9_45, par_9_46, par_9_47, par_9_48, par_9_49, par_9_50, par_9_51, par_9_52, par_9_53, par_9_54, par_9_55, par_9_56, par_9_57, par_9_58, par_9_59, par_9_60, par_9_61, par_9_62, par_9_63, par_9_64, par_9_65, par_9_66, par_9_67, par_9_68, par_9_69, par_9_70, par_9_71, par_9_72, par_9_73, par_9_74, par_9_75, par_9_76, allOK_10]
+theorem allOK_8 : allOK [t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t8, par_8_9, par_8_10, par_8_11, par_8_12, par_8_13, par_8_14, par_8_15, par_8_16, par_8_17, par_8_18, par_8_19, par_8_20, par_8_21, par_8_22, par_8_23, par_8_24, par_8_25, par_8_26, par_8_27, par_8_28, par_8_29, par_8_30, par_8_31, par_8_32, par_8_33, par_8_34, par_8_35, par_8_36, par_8_37, par_8_38, par_8_39, par_8_40, par_8_41, par_8_42, par_8_43, par_8_44, par_8_45, par_8_46, par_8_47, par_8_48, par_8_49, par_8_50, par_8_51, par_8_52, par_8_53, par_8_54, par_8_55, par_8_56, par_8_57, par_8_58, par_8_59, par_8_60, par_8_61, par_8_62, par_8_63, par_8_64, par_8_65, par_8_66, par_8_67, par_8_68, par_8_69, par_8_70, par_8_71, par_8_72, par_8_73, par_8_74, par_8_75, par_8_76, allOK_9]
+theorem allOK_7 : allOK [t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t7, par_7_8, par_7_9, par_7_10, par_7_11, par_7_12, par_7_13, par_7_14, par_7_15, par_7_16, par_7_17, par_7_18, par_7_19, par_7_20, par_7_21, par_7_22, par_7_23, par_7_24, par_7_25, par_7_26, par_7_27, par_7_28, par_7_29, par_7_30, par_7_31, par_7_32, par_7_33, par_7_34, par_7_35, par_7_36, par_7_37, par_7_38, par_7_39, par_7_40, par_7_41, par_7_42, par_7_43, par_7_44, par_7_45, par_7_46, par_7_47, par_7_48, par_7_49, par_7_50, par_7_51, par_7_52, par_7_53, par_7_54, par_7_55, par_7_56, par_7_57, par_7_58, par_7_59, par_7_60, par_7_61, par_7_62, par_7_63, par_7_64, par_7_65, par_7_66, par_7_67, par_7_68, par_7_69, par_7_70, par_7_71, par_7_72, par_7_73, par_7_74, par_7_75, par_7_76, allOK_8]
+theorem allOK_6 : allOK [t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t6, par_6_7, par_6_8, par_6_9, par_6_10, par_6_11, par_6_12, par_6_13, par_6_14, par_6_15, par_6_16, par_6_17, par_6_18, par_6_19, par_6_20, par_6_21, par_6_22, par_6_23, par_6_24, par_6_25, par_6_26, par_6_27, par_6_28, par_6_29, par_6_30, par_6_31, par_6_32, par_6_33, par_6_34, par_6_35, par_6_36, par_6_37, par_6_38, par_6_39, par_6_40, par_6_41, par_6_42, par_6_43, par_6_44, par_6_45, par_6_46, par_6_47, par_6_48, par_6_49, par_6_50, par_6_51, par_6_52, par_6_53, par_6_54, par_6_55, par_6_56, par_6_57, par_6_58, par_6_59, par_6_60, par_6_61, par_6_62, par_6_63, par_6_64, par_6_65, par_6_66, par_6_67, par_6_68, par_6_69, par_6_70, par_6_71, par_6_72, par_6_73, par_6_74, par_6_75, par_6_76, allOK_7]
+theorem allOK_5 : allOK [t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t5, par_5_6, par_5_7, par_5_8, par_5_9, par_5_10, par_5_11, par_5_12, par_5_13, par_5_14, par_5_15, par_5_16, par_5_17, par_5_18, par_5_19, par_5_20, par_5_21, par_5_22, par_5_23, par_5_24, par_5_25, par_5_26, par_5_27, par_5_28, par_5_29, par_5_30, par_5_31, par_5_32, par_5_33, par_5_34, par_5_35, par_5_36, par_5_37, par_5_38, par_5_39, par_5_40, par_5_41, par_5_42, par_5_43, par_5_44, par_5_45, par_5_46, par_5_47, par_5_48, par_5_49, par_5_50, par_5_51, par_5_52, par_5_53, par_5_54, par_5_55, par_5_56, par_5_57, par_5_58, par_5_59, par_5_60, par_5_61, par_5_62, par_5_63, par_5_64, par_5_65, par_5_66, par_5_67, par_5_68, par_5_69, par_5_70, par_5_71, par_5_72, par_5_73, par_5_74, par_5_75, par_5_76, allOK_6]
+theorem allOK_4 : allOK [t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t4, par_4_5, par_4_6, par_4_7, par_4_8, par_4_9, par_4_10, par_4_11, par_4_12, par_4_13, par_4_14, par_4_15, par_4_16, par_4_17, par_4_18, par_4_19, par_4_20, par_4_21, par_4_22, par_4_23, par_4_24, par_4_25, par_4_26, par_4_27, par_4_28, par_4_29, par_4_30, par_4_31, par_4_32, par_4_33, par_4_34, par_4_35, par_4_36, par_4_37, par_4_38, par_4_39, par_4_40, par_4_41, par_4_42, par_4_43, par_4_44, par_4_45, par_4_46, par_4_47, par_4_48, par_4_49, par_4_50, par_4_51, par_4_52, par_4_53, par_4_54, par_4_55, par_4_56, par_4_57, par_4_58, par_4_59, par_4_60, par_4_61, par_4_62, par_4_63, par_4_64, par_4_65, par_4_66, par_4_67, par_4_68, par_4_69, par_4_70, par_4_71, par_4_72, par_4_73, par_4_74, par_4_75, par_4_76, allOK_5]
+theorem allOK_3 : allOK [t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t3, par_3_4, par_3_5, par_3_6, par_3_7, par_3_8, par_3_9, par_3_10, par_3_11, par_3_12, par_3_13, par_3_14, par_3_15, par_3_16, par_3_17, par_3_18, par_3_19, par_3_20, par_3_21, par_3_22, par_3_23, par_3_24, par_3_25, par_3_26, par_3_27, par_3_28, par_3_29, par_3_30, par_3_31, par_3_32, par_3_33, par_3_34, par_3_35, par_3_36, par_3_37, par_3_38, par_3_39, par_3_40, par_3_41, par_3_42, par_3_43, par_3_44, par_3_45, par_3_46, par_3_47, par_3_48, par_3_49, par_3_50, par_3_51, par_3_52, par_3_53, par_3_54, par_3_55, par_3_56, par_3_57, par_3_58, par_3_59, par_3_60, par_3_61, par_3_62, par_3_63, par_3_64, par_3_65, par_3_66, par_3_67, par_3_68, par_3_69, par_3_70, par_3_71, par_3_72, par_3_73, par_3_74, par_3_75, par_3_76, allOK_4]
+theorem allOK_2 : allOK [t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t2, par_2_3, par_2_4, par_2_5, par_2_6, par_2_7, par_2_8, par_2_9, par_2_10, par_2_11, par_2_12, par_2_13, par_2_14, par_2_15, par_2_16, par_2_17, par_2_18, par_2_19, par_2_20, par_2_21, par_2_22, par_2_23, par_2_24, par_2_25, par_2_26, par_2_27, par_2_28, par_2_29, par_2_30, par_2_31, par_2_32, par_2_33, par_2_34, par_2_35, par_2_36, par_2_37, par_2_38, par_2_39, par_2_40, par_2_41, par_2_42, par_2_43, par_2_44, par_2_45, par_2_46, par_2_47, par_2_48, par_2_49, par_2_50, par_2_51, par_2_52, par_2_53, par_2_54, par_2_55, par_2_56, par_2_57, par_2_58, par_2_59, par_2_60, par_2_61, par_2_62, par_2_63, par_2_64, par_2_65, par_2_66, par_2_67, par_2_68, par_2_69, par_2_70, par_2_71, par_2_72, par_2_73, par_2_74, par_2_75, par_2_76, allOK_3]
+theorem allOK_1 : allOK [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true := by
+  rw [allOK_cons]
+  simp [self_t1, par_1_2, par_1_3, par_1_4, par_1_5, par_1_6, par_1_7, par_1_8, par_1_9, par_1_10, par_1_11, par_1_12, par_1_13, par_1_14, par_1_15, par_1_16, par_1_17, par_1_18, par_1_19, par_1_20, par_1_21, par_1_22, par_1_23, par_1_24, par_1_25, par_1_26, par_1_27, par_1_28, par_1_29, par_1_30, par_1_31, par_1_32, par_1_33, par_1_34, par_1_35, par_1_36, par_1_37, par_1_38, par_1_39, par_1_40, par_1_41, par_1_42, par_1_43, par_1_44, par_1_45, par_1_46, par_1_47, par_1_48, par_1_49, par_1_50, par_1_51, par_1_52, par_1_53, par_1_54, par_1_55, par_1_56, par_1_57, par_1_58, par_1_59, par_1_60, par_1_61, par_1_62, par_1_63, par_1_64, par_1_65, par_1_66, par_1_67, par_1_68, par_1_69, par_1_70, par_1_71, par_1_72, par_1_73, par_1_74, par_1_75, par_1_76, allOK_2]
+theorem allOK_0 : allOK tiles = true := by
+  show allOK [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76] = true
+  rw [allOK_cons]
+  simp [self_t0, par_0_1, par_0_2, par_0_3, par_0_4, par_0_5, par_0_6, par_0_7, par_0_8, par_0_9, par_0_10, par_0_11, par_0_12, par_0_13, par_0_14, par_0_15, par_0_16, par_0_17, par_0_18, par_0_19, par_0_20, par_0_21, par_0_22, par_0_23, par_0_24, par_0_25, par_0_26, par_0_27, par_0_28, par_0_29, par_0_30, par_0_31, par_0_32, par_0_33, par_0_34, par_0_35, par_0_36, par_0_37, par_0_38, par_0_39, par_0_40, par_0_41, par_0_42, par_0_43, par_0_44, par_0_45, par_0_46, par_0_47, par_0_48, par_0_49, par_0_50, par_0_51, par_0_52, par_0_53, par_0_54, par_0_55, par_0_56, par_0_57, par_0_58, par_0_59, par_0_60, par_0_61, par_0_62, par_0_63, par_0_64, par_0_65, par_0_66, par_0_67, par_0_68, par_0_69, par_0_70, par_0_71, par_0_72, par_0_73, par_0_74, par_0_75, par_0_76, allOK_1]
+
+theorem selfs : tiles.all selfOK = true := by
+  show [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42, t43, t44, t45, t46, t47, t48, t49, t50, t51, t52, t53, t54, t55, t56, t57, t58, t59, t60, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76].all selfOK = true
+  simp [self_t0, self_t1, self_t2, self_t3, self_t4, self_t5, self_t6, self_t7, self_t8, self_t9, self_t10, self_t11, self_t12, self_t13, self_t14, self_t15, self_t16, self_t17, self_t18, self_t19, self_t20, self_t21, self_t22, self_t23, self_t24, self_t25, self_t26, self_t27, self_t28, self_t29, self_t30, self_t31, self_t32, self_t33, self_t34, self_t35, self_t36, self_t37, self_t38, self_t39, self_t40, self_t41, self_t42, self_t43, self_t44, self_t45, self_t46, self_t47, self_t48, self_t49, self_t50, self_t51, self_t52, self_t53, self_t54, self_t55, self_t56, self_t57, self_t58, self_t59, self_t60, self_t61, self_t62, self_t63, self_t64, self_t65, self_t66, self_t67, self_t68, self_t69, self_t70, self_t71, self_t72, self_t73, self_t74, self_t75, self_t76]
+
+/-- `check tiles = true` con el predicado **débil** de P0. No afirma que los
+interiores sean disjuntos: la pareja (55, 57) satisface `check` y sus interiores
+se solapan (`RECIBO_PARCHE_Z12.json`, `Hat.P1_Exacto`). El parche limpio es el de
+76 fichas de `LAYOUT_LIMPIO_Z12.json`. -/
+theorem patch_disjoint : check tiles = true := by
+  simp [check, selfs, allOK_0]
 
 #print axioms HatP0.patch_disjoint
 

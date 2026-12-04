@@ -26,7 +26,7 @@ el árbol y con qué axiomas se demuestra*, sin recompilar para leerlo.
 Cifras del cierre de `H8` (medidas, no estimadas):
 
 * **13 módulos** `.lean`, **13 hojas** Merkle, **32 teoremas** con axiomas preguntados a Lean.
-* Raíz Merkle: `9f4d43cf275e58be8c4a7c4500e46d86a7bfae85d9a8cfaef6e7d83eecf10cc6`.
+* Raíz Merkle: `55cc4be884905575b4fa695cdd694f2c3a79e4234676dd1f07d96a3e2cfe18b0`.
 * Axiomas permitidos declarados: `propext`, `Quot.sound`, `Classical.choice`.
 * Único teorema fuera de esa lista: `HatP0.patch_disjoint`, el `native_decide` de P0 que ya era
   deuda declarada. **No** hay axioma nuevo introducido por `H5` ni por `H8`.
@@ -207,6 +207,46 @@ compre el gate Merkle de la sección A puede citar ese teorema con nombre y axio
 
 ---
 
+## C. Entrada desde dibujos: JSON de vértices y SVG
+
+El recibo de la sección B′ exigía escribir los vértices en `ℤ[ζ₁₂]` a mano, que es correcto y
+hostil. `scripts/ingestar_layout_b2b.py` (stdlib pura, `Fraction`) acepta dos dialectos corrientes y
+emite el mismo `b2b-layout-v1` verificado:
+
+```bash
+# lista de polígonos con vertices [x, y] (o {"x":..,"y":..})
+python3 -B scripts/ingestar_layout_b2b.py \
+    --formato json-vertices --entrada EJEMPLO_INGESTA_VERTICES.json \
+    --salida LAYOUT_INGESTA_B2B.json --recibo RECIBO_INGESTA_B2B.json
+
+# SVG simple: polygon / polyline / path con M L H V Z absolutos
+python3 -B scripts/ingestar_layout_b2b.py \
+    --formato svg --entrada dibujo.svg \
+    --salida LAYOUT_INGESTA_B2B.json --recibo RECIBO_INGESTA_B2B.json
+
+# recalcula desde la entrada y compara bytes (RC 1 si algo no cuadra)
+python3 -B scripts/ingestar_layout_b2b.py \
+    --formato json-vertices --entrada EJEMPLO_INGESTA_VERTICES.json \
+    --salida LAYOUT_INGESTA_B2B.json --recibo RECIBO_INGESTA_B2B.json --verificar
+```
+
+Tres decisiones que el adaptador **no** toma por ti:
+
+1. **Decimales exactos.** El JSON se lee con `parse_float=str` y cada número se convierte a
+   `Fraction`; nunca pasa por `float`. La escala es el mínimo común múltiplo de los denominadores:
+   un vértice `(x, y)` se guarda como `[s·x, 0, 0, s·y]` y decodifica a `2s·(x, y)`.
+2. **Nada de transformaciones silenciosas.** Un `<g transform=…>`, un comando relativo (`m`, `l`,
+   `h`, `v`, `z`) o una curva dan RC 1: certificar el dibujo transformado sería certificar otro
+   dibujo. Tampoco se invierte el eje Y: se conserva tal cual.
+3. **Sólo parte racional.** El adaptador escribe `[a, 0, 0, d]`; un vértice con componente `√3`
+   sigue exigiendo el layout escrito a mano. Es una frontera del formato, no del verificador.
+
+El ejemplo versionado son dos triángulos con medios (`EJEMPLO_INGESTA_VERTICES.json`, escala 2) y
+producen `RECIBO_INGESTA_B2B.json` con `SIN_COLISION` y `sha256` interno `781963e5…`. El flujo
+ingesta → recibo → verificación → mutación de 1 byte está en el `--self-test` del kernel.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -234,16 +274,23 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h10_exacto.py --verificar
 # verificador B2B autonomo (sin imports internos)
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py RECIBO_B2B.json
 
+# H12: hueco de la ficha 57 (barrido exacto, ~80 s) e ingesta externa
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/resolver_hueco_t57.py
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/resolver_hueco_t57.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py \
+    --formato json-vertices --entrada EJEMPLO_INGESTA_VERTICES.json \
+    --salida LAYOUT_INGESTA_B2B.json --recibo RECIBO_INGESTA_B2B.json --verificar
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~47 s y cubre 1 693 958 casos (11 grupos, incluidos los tres recibos de
-layout de H11 y sus dos mutaciones); el `--benchmark` es determinista en sus conteos (la raíz no
-cambia), aunque los milisegundos dependen de la máquina, por eso el cociente se calcula dentro de
-la misma corrida.
+El `--self-test` tarda ~36 s y cubre 1 693 966 casos (12 grupos, incluidos los tres recibos de
+layout de H11, sus dos mutaciones y el flujo de ingesta JSON/SVG); el `--benchmark` es determinista
+en sus conteos (la raíz no cambia), aunque los milisegundos dependen de la máquina, por eso el
+cociente se calcula dentro de la misma corrida.
 
 ---
 
@@ -251,9 +298,10 @@ la misma corrida.
 
 | oferta | quién la usa | qué se lleva | cifra que la sostiene |
 |---|---|---|---|
-| **A. Gate Merkle Lean 4** | equipos con CI de Lean 4 | índice + recibo determinista, RC por contenido | 13 módulos, 32 teoremas, raíz `9f4d43cf…`, 0 axiomas nuevos de H11 |
+| **A. Gate Merkle Lean 4** | equipos con CI de Lean 4 | índice + recibo determinista, RC por contenido | 13 módulos, 32 teoremas, raíz `55cc4be8…`, 0 axiomas nuevos de H12 |
 | **B. Verificador sin ε** | nesting textil, CAD, prensa de corte | prefiltro entero de separación en `ℤ[ζ₁₂]` | 95.01 % en el parche real, 1.70× CPU; 94.85 % y 2.4–2.8× en benchmark; 0 error de redondeo |
 | **B'. Recibo de layout exacto** | quien necesita el veredicto final «toca / no toca» | layout `b2b-layout-v1` + testigo racional, verificado sin `float` | 77 fichas, 5 852 pares, solape `(55,57)` con `(15, −43/10)`; RC 1 a 1 byte o veredicto manipulado |
+| **B''. Ingesta de dibujos** | CAD, SVG y nesting ya existentes | JSON de vértices o SVG absoluto → `b2b-layout-v1` + recibo | 2 dialectos, `Fraction` exacta, RC 1 ante `transform`, comando relativo o byte mutado |
 | **A'. `pairOK_exacto` en Lean** | auditoría formal del predicado geométrico | teorema de las 5 852 parejas, `false` en `(55,57)` y `(57,55)` | `[propext, Classical.choice, Quot.sound]`, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su

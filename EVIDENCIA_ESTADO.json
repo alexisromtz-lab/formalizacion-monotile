@@ -6,9 +6,9 @@
    "sha256": "da92f3244818148cef932a4dae0465f00e0fe47b32bcfea69c59fb6b70296956"
   },
   "FormalizacionMonotile/Hat/P0.lean": {
-   "bytes": 39572,
-   "lineas": 1462,
-   "sha256": "6f57850c60c56605ec83bc071383033aa4b70be6605e8170bbcdddef21b8d972"
+   "bytes": 452987,
+   "lineas": 8941,
+   "sha256": "f253628ac055722f0d409b5895aa15980d16d9bf4fa4eb085182e5e83cda545d"
   },
   "FormalizacionMonotile/Hat/P1_Exacto.lean": {
    "bytes": 898011,
@@ -51,9 +51,9 @@
    "sha256": "cae85cf3d9f09ace6a6f90493db38d9da375b1d2454fa7b4d64ba8c97e32a0cf"
   },
   "FormalizacionMonotile/Hat/P3_Interfaz.lean": {
-   "bytes": 6816,
-   "lineas": 137,
-   "sha256": "71938326717982541728baae22fd65b76d3a301fd9c018dec74a28f8d2c2751a"
+   "bytes": 6901,
+   "lineas": 139,
+   "sha256": "4e9c02f47a4f76526b3657b362f9746842f55c15f54119b293b21d5e3c7b3477"
   },
   "FormalizacionMonotile/Spectre/ContactoZ12.lean": {
    "bytes": 17234,
@@ -61,9 +61,9 @@
    "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 36691,
+   "bytes": 41180,
    "lineas": 1,
-   "sha256": "0fa9e48874454e03c6a7f5a17f30cdf44b5f862159ad12704bbca0bd3112f09b"
+   "sha256": "4f49b77df04d89c2b888de5df7d8c9059bdd41abcfacbd594639940ee4cdd61a"
   },
   "scripts/certificado_p1.py": {
    "bytes": 12040,
@@ -76,9 +76,9 @@
    "sha256": "4c0cd21fef3887388200ac589cd79239a5dc161aa52c65929afae3c1a5db48d3"
   },
   "scripts/estado.py": {
-   "bytes": 8766,
-   "lineas": 231,
-   "sha256": "b9d1615530c3bc2de2a1f47bef25c4f903173933e43226bfbcd2d0e9f0240114"
+   "bytes": 9073,
+   "lineas": 235,
+   "sha256": "37bda5fabd98c92e5d468016d22af38146a4632f332ab164c24c9ea5cc618972"
   },
   "scripts/generar_layouts_h11.py": {
    "bytes": 5276,
@@ -86,9 +86,9 @@
    "sha256": "8ceab71bf9ebfba30aee78fc9213ad9568460cb0ecc14ae224a35c4cb88ad851"
   },
   "scripts/generar_p0_hat.py": {
-   "bytes": 9665,
-   "lineas": 289,
-   "sha256": "b3384976ae03ff8559b9fbd8c44b6130102e05c1a4ed20b0ea6cbf696a3f81de"
+   "bytes": 16081,
+   "lineas": 430,
+   "sha256": "983ec6dfadff38f0d6376532419bf29abc7a015252455f018f3c30bddaa58c22"
   },
   "scripts/generar_p1_exacto.py": {
    "bytes": 11779,
@@ -115,10 +115,15 @@
    "lineas": 421,
    "sha256": "d6cf572651a9c7525870bc17e6b45f63f7970ffee289d39895f0792025299d92"
   },
+  "scripts/ingestar_layout_b2b.py": {
+   "bytes": 15405,
+   "lineas": 417,
+   "sha256": "4ab4415099d273a491c6cad0cb638df6f3331cdbedb1e3919f62198af1581001"
+  },
   "scripts/kernel_separacion_exacta.py": {
-   "bytes": 36184,
-   "lineas": 977,
-   "sha256": "6e3fa87bc5f1c966828ceaec2ef6f5c90b6177f0e4ac042e680da6163996f16f"
+   "bytes": 40746,
+   "lineas": 1064,
+   "sha256": "7b72195dcd282a304bba261c317bdb58e8794e695806115cd54f34aca7c28958"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,
@@ -149,6 +154,11 @@
    "bytes": 6701,
    "lineas": 266,
    "sha256": "ad07ef2829b68aad10266df459df09f48b88b672019ac228389b5e3e537464b4"
+  },
+  "scripts/resolver_hueco_t57.py": {
+   "bytes": 14851,
+   "lineas": 408,
+   "sha256": "b987f3443b6865df8fcd3383a374086b91de39807d5175ab153a958e17546a20"
   },
   "scripts/sonda_decide_p0.py": {
    "bytes": 7858,

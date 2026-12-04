@@ -5,8 +5,10 @@
   python3 scripts/generar_p0_hat.py --emitir      # escribe FormalizacionMonotile/Hat/P0.lean
 
 El objeto certificado: los 77 sombreros de media escala que las 28 reglas de
-emparejamiento del sistema de metatiles del Hat colocan en el parche de nivel 1,
-tienen interiores disjuntos dos a dos.
+emparejamiento del sistema de metatiles del Hat colocan en el parche de nivel 1
+satisfacen `check`, el predicado **débil** de P0 (cajas disjuntas, sin cruces
+propios, sin testigos anidados). `check` no equivale a «interiores disjuntos»:
+la pareja (55, 57) lo satisface y se solapa. Ver `PLAN_PUENTE.md` §15.
 """
 import argparse
 import os
@@ -85,11 +87,18 @@ def verificar(tiles):
     return ok, tiles, wits
 
 
-LEAN_PRELUDE = r'''/-! # P0 — certificado exacto de disjunción del parche del Hat
+LEAN_PRELUDE = r'''/-! # P0 — `check` sobre el parche de 77 fichas del Hat
 
-Los 77 sombreros de media escala que las 28 reglas de emparejamiento del sistema
-de metatiles del Hat colocan en el parche de nivel 1 tienen interiores disjuntos
-dos a dos.
+`check tiles = true` para las 77 fichas que las 28 reglas de emparejamiento del
+sistema de metatiles del Hat colocan en el parche de nivel 1.
+
+`check` es el predicado **débil** de P0: cajas envolventes disjuntas, ningún
+cruce propio de aristas y ningún testigo interior dentro de la otra ficha. Ese
+predicado no equivale a «interiores disjuntos». La pareja `(55, 57)` lo
+satisface y aun así sus interiores se solapan: el testigo racional exacto está
+en `RECIBO_PARCHE_Z12.json`, la refutación formal en `Hat.P1_Exacto` y el
+parche geométricamente limpio en `LAYOUT_LIMPIO_Z12.json` (76 fichas, la 57
+retirada). Este archivo certifica `check`, no la disjunción estricta.
 
 Aritmética exacta sobre ℤ[√3]: un valor `u + v*√3` se guarda como `⟨u, v⟩` y
 todo predicado se decide por el signo de `u + v*√3`, que se decide comparando
@@ -99,6 +108,8 @@ Datos generados por `scripts/generar_p0_hat.py`: no se teclean a mano.
 -/
 
 namespace HatP0
+
+set_option maxRecDepth 100000
 
 structure Q where
   u : Int
@@ -216,7 +227,66 @@ def allOK : List Tile → Bool
   | [] => true
   | t :: rest => selfOK t && rest.all (fun s => pairOK t s) && allOK rest
 
+/-- Ecuación de `allOK` para una lista no vacía: la forma que cita el generador
+para no volver a evaluar `pairOK` sobre todo el parche en un solo `decide`. -/
+theorem allOK_cons (t : Tile) (rest : List Tile) :
+    allOK (t :: rest) = (selfOK t && rest.all (fun s => pairOK t s) && allOK rest) :=
+  rfl
+
+/-- El caso base de `allOK`, citable. -/
+theorem allOK_nil : allOK [] = true :=
+  rfl
+
 def check (ts : List Tile) : Bool := ts.all selfOK && allOK ts
+
+/-- Igualdad de `Box` por componentes: `Box` no tiene `DecidableEq`, así que el
+`decide` se queda sobre cuatro `Q`, que sí lo tienen. -/
+theorem box_eq_mkP {A : Box} {a b c d : Q}
+    (h1 : A.x0 = a) (h2 : A.x1 = b) (h3 : A.y0 = c) (h4 : A.y1 = d) :
+    A = ⟨a, b, c, d⟩ := by
+  cases A
+  simp_all
+
+/-- El atajo de `pairOK`, citables: la disyunción de cajas disjuntas decide la
+pareja sin mirar una sola arista. -/
+theorem pairOK_of_boxDisjP {t s : Tile}
+    (h : ((bbox t.verts).x1.lt (bbox s.verts).x0
+        || (bbox s.verts).x1.lt (bbox t.verts).x0
+        || (bbox t.verts).y1.lt (bbox s.verts).y0
+        || (bbox s.verts).y1.lt (bbox t.verts).y0) = true) :
+    pairOK t s = true := by
+  unfold pairOK
+  dsimp only
+  rw [h]
+  rfl
+
+/-- La forma que consume el generador para cajas con literales: la condición se
+decide sobre cuatro `Q` y no sobre dos `foldl`. -/
+theorem pairOK_of_boxLitsP {t s : Tile} {a0 a1 b0 b1 c0 c1 d0 d1 : Q}
+    (hA : bbox t.verts = ⟨a0, a1, b0, b1⟩)
+    (hB : bbox s.verts = ⟨c0, c1, d0, d1⟩)
+    (h : (a1.lt c0 || c1.lt a0 || b1.lt d0 || d1.lt b0) = true) :
+    pairOK t s = true := by
+  refine pairOK_of_boxDisjP (t := t) (s := s) ?_
+  rw [hA, hB]
+  exact h
+
+/-- La forma para parejas con caja solapada: las aristas y los testigos llegan
+como literales, así que el `decide` evalúa `properCross` sobre enteros en vez de
+reconstruir `edgesOf` en cada uno de los 13 × 13 productos. -/
+theorem pairOK_of_edgesP {t s : Tile} {A B : Box} {e1 e2 : List (Pt × Pt)}
+    (hA : bbox t.verts = A) (hB : bbox s.verts = B)
+    (hE1 : edgesOf t.verts = e1) (hE2 : edgesOf s.verts = e2)
+    (h : (e1.all (fun x => e2.all (fun y => properCross x.1 x.2 y.1 y.2 == false))
+          && inside t.wit s.verts == false
+          && inside s.wit t.verts == false) = true) :
+    pairOK t s = true := by
+  unfold pairOK
+  dsimp only
+  rw [hA, hB, hE1, hE2]
+  split
+  · rfl
+  · exact h
 
 '''
 
@@ -231,19 +301,90 @@ def emit(tiles, wits, n_den):
         assert Fraction(r).denominator == 1, (z, n_den)
         return int(r)
 
-    lines = [LEAN_PRELUDE, "", f"-- Escala común: cada coordenada emitida es {n_den} × la real.", ""]
-    for i, (t, w) in enumerate(zip(tiles, wits)):
-        pts = ",\n      ".join(
-            f"P ({q(p.x.u)}) ({q(p.x.v)}) ({q(p.y.u)}) ({q(p.y.v)})" for p in t)
+    def qlit(z):
+        return f"\u27e8{q(z.u)}, {q(z.v)}\u27e9"
+
+    pts = [[(q(p.x.u), q(p.x.v), q(p.y.u), q(p.y.v)) for p in t] for t in tiles]
+    boxes = [bbox(t) for t in tiles]
+    n = len(tiles)
+
+    def box_lit(b):
+        return "\u27e8" + ", ".join(qlit(z) for z in b) + "\u27e9"
+
+    def pt_lit(a):
+        return f"P ({a[0]}) ({a[1]}) ({a[2]}) ({a[3]})"
+
+    def edge_lit(a, b):
+        return f"({pt_lit(a)}, {pt_lit(b)})"
+
+    lines = [LEAN_PRELUDE, "",
+             f"-- Escala común: cada coordenada emitida es {n_den} × la real.", ""]
+    for i, w in enumerate(wits):
+        pts_txt = ",\n      ".join(pt_lit(a) for a in pts[i])
         lines.append(f"def t{i} : Tile := {{\n"
-                     f"  verts := [\n      {pts}]\n"
+                     f"  verts := [\n      {pts_txt}]\n"
                      f"  wit := P ({q(w.x.u)}) ({q(w.x.v)}) ({q(w.y.u)}) ({q(w.y.v)}) }}")
     lines.append("")
-    body = ",\n  ".join(f"t{i}" for i in range(len(tiles)))
-    lines.append(f"def tiles : List Tile := [\n  {body}]")
-    lines.append("""
-/-- Los 77 sombreros tienen interiores disjuntos dos a dos. -/
-theorem patch_disjoint : check tiles = true := by native_decide
+    lines.append("def tiles : List Tile := [\n  "
+                 + ",\n  ".join(f"t{i}" for i in range(n)) + "]")
+    lines.append("")
+    lines.append("-- una caja por ficha: 77 cálculos, no 2 926")
+    for i in range(n):
+        lines.append(f"theorem bbox_t{i} : bbox t{i}.verts = {box_lit(boxes[i])} :=\n"
+                     "  box_eq_mkP (by decide) (by decide) (by decide) (by decide)")
+    lines.append("")
+    lines.append("-- una lista de aristas por ficha: 77 cálculos, no 85 514")
+    for i in range(n):
+        e = [edge_lit(pts[i][k], pts[i][(k + 1) % len(pts[i])])
+             for k in range(len(pts[i]))]
+        lines.append(f"theorem edges_t{i} : edgesOf t{i}.verts = [\n    "
+                     + ",\n    ".join(e) + "] := by decide")
+    lines.append("")
+    lines.append("-- auto-chequeo de cada ficha: longitud, área y testigo interior")
+    for i in range(n):
+        lines.append(f"theorem self_t{i} : selfOK t{i} = true := by decide")
+    lines.append("")
+    lines.append("-- parejas: caja disjunta sin aristas; caja solapada con aristas literales")
+    for i in range(n):
+        for j in range(i + 1, n):
+            if bbox_overlap(boxes[i], boxes[j]):
+                lines.append(f"theorem par_{i}_{j} : pairOK t{i} t{j} = true :=\n"
+                             f"  pairOK_of_edgesP bbox_t{i} bbox_t{j} edges_t{i} edges_t{j} (by decide)")
+            else:
+                lines.append(f"theorem par_{i}_{j} : pairOK t{i} t{j} = true :=\n"
+                             f"  pairOK_of_boxLitsP bbox_t{i} bbox_t{j} (by decide)")
+    lines.append("")
+    lines.append("-- `allOK` por sufijos: cada paso cita solo las parejas de su cabeza")
+    for i in range(n - 1, 0, -1):
+        lits = ", ".join(f"t{k}" for k in range(i, n))
+        cites = [f"self_t{i}"] + [f"par_{i}_{j}" for j in range(i + 1, n)]
+        if i + 1 < n:
+            cites.append(f"allOK_{i + 1}")
+        # `allOK []` sólo aparece en el último paso; citar `allOK_nil` antes
+        # dispararía el linter de argumentos de `simp` sin usar.
+        extra = "allOK_nil, " if i + 1 == n else ""
+        lines.append(f"theorem allOK_{i} : allOK [{lits}] = true := by\n"
+                     "  rw [allOK_cons]\n"
+                     f"  simp [{extra}{', '.join(cites)}]")
+    lits = ", ".join(f"t{k}" for k in range(n))
+    cites = ["self_t0"] + [f"par_0_{j}" for j in range(1, n)]
+    if n > 1:
+        cites.append("allOK_1")
+    lines.append(f"theorem allOK_0 : allOK tiles = true := by\n"
+                 f"  show allOK [{lits}] = true\n"
+                 "  rw [allOK_cons]\n"
+                 f"  simp [{', '.join(cites)}]")
+    lines.append("")
+    lines.append(f"theorem selfs : tiles.all selfOK = true := by\n"
+                 f"  show [{lits}].all selfOK = true\n"
+                 f"  simp [{', '.join(f'self_t{k}' for k in range(n))}]")
+    lines.append("")
+    lines.append("""/-- `check tiles = true` con el predicado **débil** de P0. No afirma que los
+interiores sean disjuntos: la pareja (55, 57) satisface `check` y sus interiores
+se solapan (`RECIBO_PARCHE_Z12.json`, `Hat.P1_Exacto`). El parche limpio es el de
+76 fichas de `LAYOUT_LIMPIO_Z12.json`. -/
+theorem patch_disjoint : check tiles = true := by
+  simp [check, selfs, allOK_0]
 
 #print axioms HatP0.patch_disjoint
 

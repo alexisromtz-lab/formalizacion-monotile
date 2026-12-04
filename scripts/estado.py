@@ -160,7 +160,11 @@ def texto(e):
              "python3 scripts/generar_p2_sustitucion.py --verificar && "
              "python3 scripts/poda_aristas.py --verificar && "
              "python3 -B scripts/poda_spectre_z12.py --verificar && "
-             "python3 -B scripts/generar_p1_podado.py --verificar && lake build")
+             "python3 -B scripts/generar_p1_podado.py --verificar && "
+             "python3 -B scripts/resolver_hueco_t57.py --verificar && "
+             "python3 -B scripts/ingestar_layout_b2b.py --formato json-vertices "
+             "--entrada EJEMPLO_INGESTA_VERTICES.json --salida LAYOUT_INGESTA_B2B.json "
+             "--recibo RECIBO_INGESTA_B2B.json --verificar && lake build")
     return "\n".join(L)
 
 

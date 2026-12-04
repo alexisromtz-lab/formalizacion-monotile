@@ -823,6 +823,92 @@ def prueba_layouts_h11():
     return casos
 
 
+def prueba_ingesta_b2b():
+    """Ingesta JSON/SVG -> layout -> recibo -> verificacion -> mutacion.
+
+    Se ejecuta el adaptador como lo haria un tercero (`subprocess`, rutas
+    explicitas) y se compara byte a byte con los dos ficheros versionados. El
+    SVG ejercita `polygon`, `polyline` y `path` absoluto; se rechazan comandos
+    relativos, que desplazarian el dibujo sin avisar.
+    """
+    script = os.path.join("scripts", "ingestar_layout_b2b.py")
+    ejemplo = "EJEMPLO_INGESTA_VERTICES.json"
+    layout_ok = "LAYOUT_INGESTA_B2B.json"
+    recibo_ok = "RECIBO_INGESTA_B2B.json"
+    for ruta in (script, ejemplo, layout_ok, recibo_ok):
+        _check(os.path.exists(ruta), "ingesta_b2b", f"falta {ruta}")
+    casos = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        out_l = os.path.join(tmp, "layout.json")
+        out_r = os.path.join(tmp, "recibo.json")
+        base = [sys.executable, "-B", script, "--formato"]
+        r = subprocess.run(base + ["json-vertices", "--entrada", ejemplo,
+                                   "--salida", out_l, "--recibo", out_r],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0, "ingesta_b2b",
+               f"ingesta rechazada: {r.stdout}{r.stderr}")
+        for generado, versionado in ((out_l, layout_ok), (out_r, recibo_ok)):
+            with open(generado, "rb") as fh:
+                a = fh.read()
+            with open(versionado, "rb") as fh:
+                b = fh.read()
+            _check(a == b, "ingesta_b2b",
+                   f"{versionado} no coincide con la ingesta")
+            casos += 1
+        r = subprocess.run(base + ["json-vertices", "--entrada", ejemplo,
+                                        "--salida", out_l, "--recibo", out_r,
+                                        "--verificar"],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0 and "RC 0" in r.stdout, "ingesta_b2b",
+               f"verificacion rechazada: {r.stdout}{r.stderr}")
+        casos += 1
+
+        # Un byte cambiado en el recibo: la ingesta ya no lo reproduce.
+        b = bytearray(open(out_r, "rb").read())
+        b[40] = ord("9") if b[40] != ord("9") else ord("8")
+        with open(out_r, "wb") as fh:
+            fh.write(bytes(b))
+        r = subprocess.run(base + ["json-vertices", "--entrada", ejemplo,
+                                        "--salida", out_l, "--recibo", out_r,
+                                        "--verificar"],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "no es el que produce" in r.stdout,
+               "ingesta_b2b", f"mutacion de 1 byte aceptada: {r.stdout}")
+        casos += 1
+
+        # SVG: polygon + polyline + path (M con pares implicitos, H, V, Z).
+        svg = os.path.join(tmp, "dibujo.svg")
+        with open(svg, "w", encoding="utf-8") as fh:
+            fh.write('<svg><polygon points="0,0 1.5,0 0,1.5"/>'
+                     '<polyline points="2.5,0 4,0 2.5,1.5"/>'
+                     '<path d="M 10 0 L 11 0 L 10 1 Z M 20 0 H 21 V 1 Z"/></svg>')
+        r = subprocess.run(base + ["svg", "--entrada", svg,
+                                   "--salida", out_l, "--recibo", out_r],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0, "ingesta_b2b",
+               f"SVG rechazado: {r.stdout}{r.stderr}")
+        d = _leer_json(out_l)
+        _check(d["n"] == 4 and d["escala"] == 2, "ingesta_b2b",
+               f"SVG mal decodificado: n={d['n']} escala={d['escala']}")
+        _check(d["poligonos"][0] == [[0, 0, 0, 0], [3, 0, 0, 0], [0, 0, 0, 3]],
+               "ingesta_b2b", f"primer triangulo: {d['poligonos'][0]}")
+        _check(d["poligonos"][3] == [[40, 0, 0, 0], [42, 0, 0, 0], [42, 0, 0, 2]],
+               "ingesta_b2b", f"path H/V: {d['poligonos'][3]}")
+        casos += 3
+
+        # Comando relativo: se rechaza en vez de desplazar el dibujo.
+        svg_rel = os.path.join(tmp, "relativo.svg")
+        with open(svg_rel, "w", encoding="utf-8") as fh:
+            fh.write('<svg><path d="m 0 0 l 2 0 l 0 2 z"/></svg>')
+        r = subprocess.run(base + ["svg", "--entrada", svg_rel,
+                                   "--salida", out_l, "--recibo", out_r],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "relativo" in r.stdout, "ingesta_b2b",
+               f"comando relativo aceptado: {r.stdout}")
+        casos += 1
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -836,6 +922,7 @@ def self_test():
         ("recibo B2B (anillo radio 5)", prueba_recibo_b2b),
         ("verificador B2B autonomo + mutacion", prueba_b2b_autonomo),
         ("recibos de layout H11 (anillo, parche, limpio)", prueba_layouts_h11),
+        ("ingesta JSON/SVG -> recibo -> mutacion", prueba_ingesta_b2b),
     ]
     total = 0
     for nombre, fn in pruebas:

@@ -521,7 +521,7 @@ anterior, lo contiene.
 verificador autónomo por `subprocess`, comprueba el dictamen de cada uno, la igualdad de recuentos
 con `RECIBO_B2B.json` y rechaza (RC 1) un byte mutado del anillo y un veredicto manipulado del
 parche **con el `sha256` recalculado**: la geometría manda, no el hash. Total: **11 grupos,
-1 693 958 casos, RC 0**.
+1 693 958 casos, RC 0** (H12 añade un grupo de ingesta: 12 grupos, 1 693 966 casos, §15).
 
 **Límites que quedan escritos.** (1) La completitud del criterio de cuatro cláusulas invoca Jordan
 para polígonos simples; es exacto como cómputo determinista, no un teorema Lean de completitud.
@@ -530,3 +530,106 @@ para polígonos simples; es exacto como cómputo determinista, no un teorema Lea
 obtiene retirando una ficha, no recolocándola. (4) El coste del verificador es cuadrático en pares
 de aristas: 494 494 pares del parche en ~5 s por corrida en esta máquina; para mallas grandes, la
 poda bi-sombra de H8/H9 sigue siendo el prefiltro.
+## 15. H12: el último `native_decide`, el hueco de la ficha 57 y la ingesta externa (2026-12-03)
+
+**Hipótesis preregistrada.** Tres partes, cada una con su falsador escrito antes de medir.
+
+* `H12_1`: `HatP0.patch_disjoint` se demuestra **sin `native_decide`** descomponiendo sus 2 926 parejas
+  en las de cajas disjuntas y `decide` sobre las restantes; `lake build` RC 0, **0 warnings**, y
+  `#print axioms` contenido en `[propext, Classical.choice, Quot.sound]`. Falsador: si un `decide`
+  pasa de 120 s por meta, se documenta y no se rompe el build.
+* `H12_2`: barrido determinista de **12 giros × 28 561 traslaciones = 342 732 candidatos** alrededor
+  de la ficha retirada 57, contra las 76 restantes, con poda por cajas y las cuatro cláusulas exactas
+  de H10; evidencia canónica con `sha256` reproducible. Si aparece una colocación válida, recibo
+  `b2b-layout-v1` de 77 fichas `SIN_COLISION`.
+* `H12_3`: `scripts/ingestar_layout_b2b.py` (stdlib puro, `Fraction`) que convierte JSON de vértices
+  y SVG simple a `b2b-layout-v1`, con RC 0 en flujo válido y RC 1 ante 1 byte mutado.
+
+**`H12_1` — P0 sin `native_decide`.**
+
+`scripts/generar_p0_hat.py` emite ahora `FormalizacionMonotile/Hat/P0.lean` (8 941 líneas,
+452 987 B) con **3 242 teoremas** y cero `native_decide`. La descomposición:
+
+| bloque | cardinal | cierre |
+|---|---|---|
+| `bbox_t*` — caja de cada ficha | 77 | `box_eq_mkP` + 4 `decide` |
+| `edges_t*` — aristas de cada ficha | 77 | `decide` sobre literales de `Pt` |
+| `self_t*` — `selfOK` | 77 | `decide` |
+| `par_i_j` con cajas disjuntas | 2 673 | `pairOK_of_boxLitsP … (by decide)` |
+| `par_i_j` con caja solapada | 253 | `pairOK_of_edgesP … (by decide)` |
+| `allOK_i` por sufijos | 76 | `rw [allOK_cons]` + `simp` |
+| `selfs`, `patch_disjoint` | 2 | `simp` |
+
+El módulo `P0` compila en **190 s** en esta máquina; cada `decide` ve literales de `Q` y de `Pt`,
+no `foldl` reconstruidos, y el `decide` monolítico se descartó antes por agotar la recursión.
+`Box` no tiene
+`DecidableEq`, así que la igualdad de cajas se hace con `box_eq_mkP` (cuatro `decide` sobre `Q`).
+`set_option maxRecDepth 100000` es **obligatorio**: sin él Lean agota la recursión al normalizar las
+listas de 77 fichas. No hizo falta renombrar nada: `patch_disjoint` y `referencia_p0`
+(`P3_Interfaz`) siguen siendo el mismo nombre.
+
+**Corrección semántica, escrita en el módulo.** `check` es el predicado **débil**: cajas disjuntas,
+ningún cruce propio de aristas y ningún testigo interior dentro de la otra ficha. Eso **no** equivale
+a «interiores disjuntos»: la pareja `(55, 57)` satisface `check` y se solapa, como demuestran el
+testigo racional de `RECIBO_PARCHE_Z12.json` y el teorema `pairOK_exacto t55 t57 = false` de
+`Hat.P1_Exacto`. El docstring antiguo («los 77 sombreros tienen interiores disjuntos») era falso y
+está corregido. Lo que H12_1 compra es que **la afirmación que P0 realmente hace** ya no depende de
+`native_decide`.
+
+**`H12_2` — el hueco de la ficha 57 no es un hueco.**
+
+`scripts/resolver_hueco_t57.py` recorre los 342 732 candidatos con `int` en `ℤ[ζ₁₂]` y `Fraction` en
+`Q(√3)`, sin `float` y sin red. Poda y resultado:
+
+| etapa | cardinal |
+|---|---|
+| candidatos (12 giros × 13⁴ traslaciones) | 342 732 |
+| caja que toca la de la ficha retirada | 13 601 |
+| solape positivo con el footprint retirado | 9 617 |
+| colocaciones `SIN_COLISION` con las 76 fichas | **89** |
+| de ellas, con algún contacto de borde | **0** |
+
+Las 89 son todas de giro `k = 0` y **ninguna comparte una sola arista completa** con el parche: sólo
+2 cubren media arista (longitud 1/2) y las otras 87, cero. En el parche original cada ficha comparte
+**al menos 6 aristas completas** (mediana 12, máximo 13). El criterio de cierre —decidido en H12, no
+preregistrado, y declarado en la evidencia— exige alcanzar ese mínimo: una ficha del parche encaja
+compartiendo bordes, no flotando en el hueco. Veredicto: **`SIN_REINSERCION`**. La ficha 57 es
+redundante; el parche limpio se obtiene **retirándola** (76 fichas, `RECIBO_LIMPIO_Z12.json`), no
+recolocándola.
+
+La evidencia `EVIDENCIA_H12_HUECO_T57.json` guarda los dos hechos a la vez —89 colocaciones libres de
+colisión y 0 con contacto— para que nadie lea «hay 89 soluciones» como «el hueco está resuelto». El
+recibo de 77 fichas con la colocación canónica `t57 → (−5, 6, 5, −5)` se emite igualmente, etiquetado
+como **ficha libre** (`LAYOUT_H12_77_Z12.json`, `RECIBO_H12_77_Z12.json`, `SIN_COLISION`,
+`sha256 4fcf1747…`): es un layout válido, no una reparación.
+
+**`H12_3` — ingesta de formatos poligonales estándar.**
+
+`scripts/ingestar_layout_b2b.py` (stdlib puro: `argparse`, `json`, `re`, `Fraction`) acepta dos
+dialectos y sella layout + recibo:
+
+* `--formato json-vertices`: lista de polígonos (o `{"poligonos": …}`), vértices `[x, y]` o
+  `{"x": …, "y": …}`. El JSON se lee con `parse_float=str`: los decimales entran como texto exacto y
+  nunca pasan por binario.
+* `--formato svg`: `polygon`/`polyline` con `points` y `path` con comandos absolutos `M L H V Z`.
+  Se rechazan `transform`, comandos relativos y curvas: transformar en silencio sería certificar un
+  dibujo que no es el dibujo.
+
+Un vértice racional `(x, y)` se codifica como `[s·x, 0, 0, s·y]` en `ℤ[ζ₁₂]` (`2s·(x, y)` al
+decodificar); `s` es el mínimo común múltiplo de los denominadores y `--escala` sólo puede subirlo.
+Ejemplo versionado: `EJEMPLO_INGESTA_VERTICES.json` (2 triángulos, escala 2) → `LAYOUT_INGESTA_B2B.json`
+y `RECIBO_INGESTA_B2B.json` (`SIN_COLISION`, `sha256 781963e5…`). Los dos dialectos se ejercitan en el
+self-test, incluido un `path` con `H`/`V` y el rechazo de `m … l … z`.
+
+**Cierre.** `lake build` RC 0, 0 warnings. `#print axioms HatP0.patch_disjoint` y
+`HatP3.certificado` devuelven `[propext, Classical.choice, Quot.sound]`; ya no queda ningún
+`native_decide` en el árbol de `Hat`. El self-test del kernel pasa a **12 grupos / 1 693 966 casos**:
+el grupo nuevo reproduce la ingesta byte a byte, verifica el recibo, lo muta en 1 byte y exige RC 1.
+
+**Límites que quedan escritos.** (1) `H12_2` decide una **ventana**: `[−6, 6]⁴` por giro; el negativo
+es «no hay reinserción con contacto en esa ventana», no un teorema sobre todo `ℤ⁴`. (2) El criterio de
+contacto (≥ mínimo del parche) se decidió en H12 y está declarado en la evidencia; con el criterio
+débil «sólo no colisionar» habría 89 soluciones, y por eso se publican ambas cifras. (3) El adaptador
+de ingesta sólo acepta coordenadas racionales puras (`b = c = 0`): un vértice con parte `√3` exige
+escribir el layout `Z[ζ₁₂]` a mano. (4) SVG sin `transform`, sin comandos relativos y sin curvas; el
+eje Y no se invierte, se conserva el dibujo tal cual.

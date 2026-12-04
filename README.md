@@ -1,8 +1,9 @@
-# P0 y P1 — 77 sombreros con interiores disjuntos, verificado en Lean 4
+# P0 y P1 — 77 sombreros, dos verificaciones y una frontera
 
-`P0` lo demuestra con `native_decide` (8 s, un axioma de compilación). `P1` lo demuestra **sólo
-con el kernel** (32 s, sin `native_decide`). Misma proposición, mismos 77 sombreros, dos
-fronteras de confianza distintas — y un puente en Lean que prueba que hablan del mismo objeto.
+`P0` certifica `check tiles = true` con el kernel desde H12 (§24): 3 242 teoremas y cero
+`native_decide`. `P1` demuestra la misma conjunción **sólo con el kernel** (32 s). Misma
+proposición, mismos 77 sombreros, dos desarrollos — y un puente en Lean que prueba que hablan del
+mismo objeto.
 
 La proposición que ambos demuestran es una conjunción **booleana**, `check tiles = true`. Su lectura
 geométrica —«los interiores son disjuntos»— se apoya además en el teorema de Jordan para polígonos,
@@ -110,10 +111,12 @@ MacBook Air, 8 GB de RAM, 2026-12-02.
 
 ## 5. Frontera de confianza, dicha en voz alta
 
-`P0` usa `native_decide`, que compila el decisor a código nativo y confía en el compilador:
+Hasta H12, `P0` usaba `native_decide`, que compila el decisor a código nativo y confía en el
+compilador. El contraste histórico sigue siendo la forma más corta de explicar qué compra `P1`; hoy
+`P0` ya no lleva ese axioma (§24), pero su `check` sigue siendo el predicado débil:
 
 ```
-#print axioms HatP0.patch_disjoint
+#print axioms HatP0.patch_disjoint   -- hasta H12
 -- [propext, Classical.choice, Quot.sound, patch_disjoint._native.native_decide.ax_1_1]
 ```
 
@@ -233,7 +236,7 @@ sombreros en vez de contornos de metatile.
 | `scripts/generar_p0_hat.py` | **entregable P0**: verifica en `ℚ(√3)`, emite el `.lean` con el preludio de kernel |
 | `scripts/certificado_p1.py` | **entregable P1**: verifica en enteros, ejecuta el falsador, emite `P1_Kernel.lean` |
 | `scripts/v_hats.py`, `scripts/v_nest.py` | verificadores independientes (cruces, anidamientos, área, quiralidad) |
-| `FormalizacionMonotile/Hat/P0.lean` | certificado P0 (39 572 B): preludio + 77 sombreros + `native_decide` |
+| `FormalizacionMonotile/Hat/P0.lean` | certificado P0 (8 941 líneas, 452 987 B): preludio + 77 sombreros + 3 242 teoremas, sin `native_decide` |
 | `FormalizacionMonotile/Hat/P1_Kernel.lean` | certificado P1 (93 620 B): enteros + 46 lotes + puente con P0 |
 | `scripts/generar_p2_sustitucion.py` | **entregable P2**: deriva `M` de las etiquetas de `hat.py`, característico, autovector, emite el `.lean` |
 | `FormalizacionMonotile/Hat/P1_Reescala.lean` | cierre del puente entero ↔ ℤ[√3] (§10) |
@@ -350,8 +353,8 @@ Mathlib, sin red y sin `native_decide`.
 **`P3_Interfaz.lean`** no demuestra nada nuevo: ensambla. `HatP3.certificado` reúne en un solo
 objeto el parche disjunto en kernel, el puente `(2xu, 2yv) ↔ ℤ[√3]`, el autovector exacto en
 ℤ[√5], las cotas de `φ⁴` y la sonoridad de la poda por caja de arista (`poda_arista`). P0 queda
-**fuera** del bundle, como `referencia_p0`, para que el `#print axioms` del objeto público no
-arrastre `native_decide.ax_1_1`:
+**fuera** del bundle, como `referencia_p0`: desde H12 no arrastra `native_decide`, pero su `check`
+es el predicado débil y no afirma interiores disjuntos, así que no se mezcla con lo certificado:
 
 ```
 'HatP3.certificado' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -795,7 +798,7 @@ parche real: allí la poda por arista cierra **40 624 / 42 757 = 95.01 %** y baj
 
 **Aplicaciones externas.** `APLICACIONES_EXTERNAS.md` traduce lo anterior a dos ofertas medidas:
 (A) el recibo Merkle determinista como gate de CI para un repositorio Lean 4 (13 módulos, 32
-teoremas, raíz `9f4d43cf…`, ningún axioma nuevo de H11); (B) el verificador geométrico sin `ε` para
+teoremas, raíz `55cc4be8…`, ningún axioma nuevo de H12); (B) el verificador geométrico sin `ε` para
 nesting textil y CAD, con la frontera escrita: decide separación de cajas y ausencia de punto
 entero común, **no** «interiores disjuntos» —`pairOK_sound` sigue abierto y con falsador.
 
@@ -915,7 +918,8 @@ verificando.
 
 Los tres se validan con `python3 -B scripts/verificar_geometria_b2b.py RECIBO_*.json`, que no
 importa nada de este repositorio. El `--self-test` del kernel añade el grupo correspondiente
-(11 grupos, **1 693 958** casos): RC 0 para los tres recibos, RC 0 para el dictamen de colisión del
+(11 grupos, **1 693 958** casos; H12 añade la ingesta y deja 12 grupos y 1 693 966, §24): RC 0 para
+los tres recibos, RC 0 para el dictamen de colisión del
 parche, RC 1 para un byte mutado del anillo y RC 1 para un veredicto manipulado del parche **con el
 `sha256` recalculado**, de modo que lo que rechaza no es el hash sino la geometría.
 
@@ -923,3 +927,77 @@ parche, RC 1 para un byte mutado del anillo y RC 1 para un veredicto manipulado 
 sub-parche limpio se obtiene retirando una ficha, no recolocándola; y decidir solape de interiores
 no decide áreas ni empaquetabilidad. Un motor `float` con `ε` sigue siendo más rápido en mallas
 grandes: lo que aquí se compra es que la frontera «toca / no toca» no dependa de `ε`.
+## 24. `H12`: el último `native_decide`, el hueco que no era hueco y la puerta de entrada
+
+Tres deudas quedaban tras H11: `Hat.P0` todavía certificaba su parche con `native_decide`; el solape
+`(55, 57)` se había refutado pero nadie había buscado si la ficha 57 cabía en otro sitio; y el
+layout `b2b-layout-v1` sólo entraba escribiendo vértices en `ℤ[ζ₁₂]` a mano.
+
+**El último `native_decide`.** `P0.lean` pasa de 1 462 líneas y un `native_decide` a 8 941
+líneas y **3 242 teoremas** generados por `scripts/generar_p0_hat.py`. La idea es la de H11: no
+decidir el parche entero de golpe, sino partir y citar.
+
+| bloque | cardinal | cómo se cierra |
+|---|---|---|
+| caja envolvente de cada ficha (`bbox_t*`) | 77 | `box_eq_mkP` + 4 `decide` sobre `Q` |
+| aristas de cada ficha (`edges_t*`) | 77 | `decide` sobre literales de `Pt` |
+| `selfOK` de cada ficha (`self_t*`) | 77 | `decide` |
+| parejas con cajas disjuntas (`par_i_j`) | 2 673 | `pairOK_of_boxLitsP … (by decide)` |
+| parejas con caja solapada (`par_i_j`) | 253 | `pairOK_of_edgesP … (by decide)` |
+| `allOK` por sufijos | 76 | `rw [allOK_cons]` + `simp` |
+| `selfs` y `patch_disjoint` | 2 | `simp` |
+
+Cada `decide` ve literales: las cajas y las listas de aristas se calculan **una vez por ficha**, no
+dentro de cada uno de los 2 926 productos. `Box` no tiene `DecidableEq`, de ahí `box_eq_mkP`. Y
+`set_option maxRecDepth 100000` no es cosmético: sin él Lean agota la pila al normalizar listas de
+77 fichas. `lake build` da RC 0 sin warnings y `#print axioms HatP0.patch_disjoint` devuelve
+`[propext, Classical.choice, Quot.sound]`: el árbol de `Hat` se queda sin `native_decide`.
+
+De paso se corrigió lo que P0 **afirmaba**. `check` es débil —cajas, cruces propios y testigos, no
+interiores—; el docstring decía «interiores disjuntos» y eso es falso en `(55, 57)`, con testigo
+racional y con el teorema `pairOK_exacto t55 t57 = false` de H11. El teorema se conserva con su
+nombre porque `P3_Interfaz.referencia_p0` lo consume, pero ahora dice lo que prueba.
+
+**El hueco de la ficha 57.** `scripts/resolver_hueco_t57.py` recorre **342 732** candidatos (12 giros
+× `[−6, 6]⁴` traslaciones) alrededor del footprint retirado, todo en `ℤ[ζ₁₂]` y `Q(√3)` con `int` y
+`Fraction`:
+
+| etapa | cardinal |
+|---|---|
+| candidatos | 342 732 |
+| caja que toca la de la ficha retirada | 13 601 |
+| solape positivo con el footprint retirado | 9 617 |
+| colocaciones sin colisión con las 76 fichas | 89 |
+| de ellas, con contacto de borde | 0 |
+
+Las 89 son todas de giro nulo y **ninguna comparte una arista completa** con el parche; sólo dos
+cubren media arista y las 87 restantes, nada. Cada ficha del parche original comparte al menos **6**
+aristas completas (mediana 12, máximo 13). El veredicto es `SIN_REINSERCION`: la ficha 57 **sobra**, y el parche limpio se
+obtiene retirándola, que es exactamente lo que ya hacía `LAYOUT_LIMPIO_Z12.json`.
+
+La evidencia deja los dos hechos juntos —89 libres y 0 con contacto— para que la cifra grande no se
+lea como un arreglo. El layout de 77 fichas con la colocación canónica `(−5, 6, 5, −5)` también se
+emite (`RECIBO_H12_77_Z12.json`, `SIN_COLISION`, `sha256` interno `4fcf1747…`), etiquetado como ficha
+libre: válido como layout, no como reparación.
+
+**La puerta de entrada.** `scripts/ingestar_layout_b2b.py` convierte dibujos corrientes al esquema
+del recibo. `--formato json-vertices` toma listas de polígonos con vértices `[x, y]` (o `{"x","y"}`)
+y lee el JSON con `parse_float=str`, de modo que un decimal se convierte en `Fraction` exacta sin
+tocar binario. `--formato svg` toma `polygon`/`polyline` y `path` con `M L H V Z` absolutos; rechaza
+`transform`, comandos relativos y curvas, porque transformar en silencio sería certificar un dibujo
+distinto del dibujo. La escala es el mínimo común múltiplo de los denominadores: un vértice `(x, y)`
+se guarda como `[s·x, 0, 0, s·y]` y decodifica a `2s·(x, y)`.
+
+`EJEMPLO_INGESTA_VERTICES.json` (dos triángulos con medios) produce `LAYOUT_INGESTA_B2B.json` y
+`RECIBO_INGESTA_B2B.json` (`SIN_COLISION`, `sha256` interno `781963e5…`). El flujo se cierra con
+`--verificar`: recalcula desde la entrada y compara bytes; un byte cambiado en el recibo da RC 1.
+
+**Cierre.** `lake build` RC 0, 0 warnings; el self-test del kernel pasa a **12 grupos y 1 693 966
+casos**, con un grupo nuevo que hace ingesta JSON → recibo → verificación → mutación, ejercita el SVG
+(incluido `M 20 0 H 21 V 1 Z`) y rechaza un `path` relativo. El índice progresivo y
+`EVIDENCIA_ESTADO.json` se resellan con los artefactos nuevos.
+
+**Lo que no se afirma.** La búsqueda de la ficha 57 decide una ventana de traslaciones, no todo `ℤ⁴`.
+El criterio de «reinserción con contacto» se decidió en H12 —y se publica junto al criterio débil
+para que la diferencia sea auditable—. La ingesta sólo admite coordenadas racionales puras, y el SVG
+no admite transformaciones ni curvas.

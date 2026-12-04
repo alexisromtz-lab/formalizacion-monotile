@@ -13,9 +13,10 @@ objeto lo que hoy vive repartido en cuatro módulos, sin tener que leerlos.
 Lo que `certificado` reúne, con su procedencia:
 
 * `referencia_p0` (fuera del bundle) — P0: el parche verifica bajo la
-  comprobación original. Usa `native_decide`, así que arrastra
-  `native_decide.ax_1_1`: queda **fuera** de `Certificado` a propósito, para que
-  `#print axioms HatP3.certificado` no muestre ningún axioma de compilación.
+  comprobación **débil** original. Desde H12 no usa `native_decide` —sus
+  axiomas son `[propext, Classical.choice, Quot.sound]`—, pero sigue **fuera**
+  de `Certificado` porque `check` no afirma interiores disjuntos: su refutación
+  formal es `Hat.P1_Exacto`.
 * `p1_kernel` — P1: la misma afirmación decidida por el kernel, sin axiomas de
   compilación.
 * `puente_xy` — P1: los 77 tiles son la imagen exacta de los de P0 bajo
@@ -86,8 +87,9 @@ def AutovectorPos : Prop :=
 
 theorem autovector_pos : AutovectorPos := HatP2.perron_w_pos
 
-/-- P0 como referencia histórica. Arrastra `native_decide.ax_1_1` por diseño:
-es lo que P1 sustituye, y por eso **no** entra en `Certificado`. -/
+/-- P0 como referencia histórica: desde H12 certifica el `check` débil sin
+`native_decide`, pero no afirma interiores disjuntos (`Hat.P1_Exacto`). Por eso
+**no** entra en `Certificado`. -/
 theorem referencia_p0 : HatP0.check HatP0.tiles = true := HatP0.patch_disjoint
 
 /-- Lo certificado hoy, en un objeto, con la frontera de confianza limpia. -/
