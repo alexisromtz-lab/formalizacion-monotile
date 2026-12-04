@@ -380,3 +380,58 @@ La lección que sí se exporta: cuando el consumidor necesita «estos dos conjun
 enunciado correcto es sobre conjuntos y la prueba es `omega`; cuando necesita el valor de un decisor,
 hay que demostrar además que el decisor *significa* lo que se cree. La primera pieza ya viaja; la
 segunda es la deuda nombrada.
+
+## 13. H10: oráculo exacto de solape y refutación del parche (2026-12-03)
+
+**Hipótesis preregistrada.** Un oráculo de cuatro cláusulas sobre `Q(√3)` decide el solape de
+interiores, incluido el contraejemplo Q/T de H9, y devuelve `SIN_SOLAPE` en el anillo de radio 5 y
+en el parche de 77 fichas. `CONFIRMADA` sólo si (1) Q/T sale `COLISION_INTERIOR`, (2) anillo y
+parche salen `SIN_SOLAPE` con área entera invariante y (3) dos corridas dan el mismo `sha256`.
+
+**El oráculo.** `scripts/testigos_h10_exacto.py` normaliza ambos polígonos a sentido antihorario y
+declara `COLISION_INTERIOR` si se cumple alguna de estas condiciones:
+
+1. alguna arista de un polígono cruza **propiamente** a alguna del otro;
+2. dos aristas son colineales, se solapan en un tramo de longitud **positiva** y, normalizadas al
+   mismo sentido, apuntan en la **misma** dirección (los interiores quedan del mismo lado);
+3. algún vértice de uno está estrictamente dentro del otro;
+4. un punto interior exacto de uno está estrictamente dentro del otro.
+
+Si no se cumple ninguna, devuelve `SIN_SOLAPE`. La aritmética es `Fraction` en `Q(√3)` y enteros
+en `ℤ[ζ₁₂]`; no hay `float`, red ni reloj. La **completitud** del criterio invoca Jordan para
+polígonos simples: es exacto como cómputo determinista, no un teorema Lean nuevo.
+
+**Resultado (1): Q/T, sí.** El cuadrado y el triángulo de H9 comparten el tramo `x = 0`,
+`1/2 ≤ y ≤ 1`, con los interiores del mismo lado y sin cruce propio. El oráculo los clasifica
+`COLISION_INTERIOR` en ambas direcciones y verifica que `(1/4, 4/5)` cae estrictamente dentro de
+los dos. Un test de vértices — el de H9a — no lo ve, porque el punto de solape no es vértice.
+
+**Resultado (2): el anillo, sí; el parche, no.** El anillo de 12 copias del Spectre da **132**
+casos ordenados `SIN_SOLAPE` y **12 936** pares de aristas con **0** contactos; `area2_z12` de la
+baldosa vale `[24, 24]`, es única e invariante bajo giro y traslación. Pero el parche de 77 fichas
+da **5 852** casos ordenados con **2 colisiones**: `(55, 57)` y `(57, 55)`. La arista `A2` de la
+ficha 55 contiene a la `B11` de la 57 en el mismo sentido, así que se cumplen las cláusulas 2 y 4;
+el punto exacto `(15, −43/10)` está estrictamente dentro de ambas. Las 77 fichas tienen la misma
+área exacta en valor absoluto, de modo que no hay contención estricta: es solape de borde.
+
+**Consecuencia: `pairOK` es falso en este parche.** `pairOK` sólo mira cruces propios y un testigo
+interior; para `t55`/`t57` devuelve `true` porque cada testigo queda fuera del otro polígono y no
+hay cruce propio. El solape colineal se le escapa. Por tanto `pairOK_sound` no está «sin probar»:
+es **falso sobre el parche concreto**. El mismo par de vértices aparece en la implementación de
+referencia `isohedral/hatviz` (`constructPatch`), de la que este repositorio es un port fiel: no es
+un bug del port. La causa es estructural y ya estaba escrita en `README.md` §8: los contornos de
+metatil no son la unión de sus hijos, y un hijo del metatil 19 (`P`) se sale y se solapa con uno del
+20 (`H`). El teorema Lean `check tiles = true` sigue siendo cierto como proposición booleana; lo
+que se refuta es su lectura geométrica.
+
+**Veredicto honesto: `REFUTADA_EN_EL_PARCHE`.** Se cumple (1), se cumple (3) —el `sha256` es el
+mismo en dos corridas—, pero (2) falla por el parche. La evidencia queda en
+`EVIDENCIA_H10_EXACTO.json` (`sha256 d9872f01…`) con `h10_oraculo_validado = true` y
+`h10_confirmada = false`. No se añaden axiomas ni `sorry`; la deuda `pairOK_sound` se actualiza de
+«indemostrada» a «refutada en el parche de referencia».
+
+**Paquete B2B autónomo.** `scripts/verificar_geometria_b2b.py` (179 líneas, sólo stdlib, sin
+imports internos) recalcula por su cuenta los 12 936 pares del anillo y acepta el recibo
+`RECIBO_B2B.json`; un byte cambiado en el recibo devuelve RC 1. El `--self-test` de
+`kernel_separacion_exacta.py` lo ejecuta por `subprocess` en un directorio temporal, comprueba el
+RC 0 del recibo válido y el RC 1 de la mutación, y sube el total a **1 693 941** casos.

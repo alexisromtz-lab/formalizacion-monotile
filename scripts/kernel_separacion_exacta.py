@@ -44,7 +44,9 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import time
 from fractions import Fraction
 from itertools import product
@@ -627,6 +629,38 @@ def prueba_recibo_b2b():
     return d["pares"]
 
 
+def prueba_b2b_autonomo():
+    """Extremo a extremo: el verificador empaquetable acepta el recibo canonico
+    y rechaza la misma linea con un solo byte cambiado."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "verificar_geometria_b2b.py")
+    _check(os.path.exists(script), "b2b_autonomo", "falta el verificador autonomo")
+    d = recibo_payload()
+    h = hashlib.sha256(canonico(d).encode("utf-8")).hexdigest()
+    linea = canonico({**d, "sha256": h})
+    with tempfile.TemporaryDirectory() as tmp:
+        bueno = os.path.join(tmp, "recibo.json")
+        with open(bueno, "w", encoding="utf-8") as fh:
+            fh.write(linea + "\n")
+        r = subprocess.run([sys.executable, "-B", script, bueno],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0, "b2b_autonomo",
+               f"recibo valido rechazado: {r.stdout}{r.stderr}")
+        _check("RECIBO VALIDO" in r.stdout, "b2b_autonomo", r.stdout)
+
+        b = bytearray((linea + "\n").encode("utf-8"))
+        i = bytes(b).index(b'"poda_num":12936') + len(b'"poda_num":1293')
+        b[i] = ord("7") if b[i] != ord("7") else ord("6")
+        malo = os.path.join(tmp, "malo.json")
+        with open(malo, "wb") as fh:
+            fh.write(bytes(b))
+        r = subprocess.run([sys.executable, "-B", script, malo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "RECHAZADO" in r.stdout, "b2b_autonomo",
+               f"mutacion de 1 byte aceptada: {r.stdout}{r.stderr}")
+    return 3
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -638,6 +672,7 @@ def self_test():
         ("no_contact_of_either_shadow_boxDisj", prueba_no_contacto),
         ("testigo de no-contencion (anillo + Q/T)", prueba_testigo_no_contencion),
         ("recibo B2B (anillo radio 5)", prueba_recibo_b2b),
+        ("verificador B2B autonomo + mutacion", prueba_b2b_autonomo),
     ]
     total = 0
     for nombre, fn in pruebas:

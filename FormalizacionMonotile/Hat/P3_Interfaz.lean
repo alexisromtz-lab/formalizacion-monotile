@@ -123,7 +123,7 @@ def certificado : Certificado where
 /-- Lo que **no** está certificado, por nombre. No son teoremas: son deudas. -/
 def huecos : List String :=
   [ "crecimiento ∀ k: pide matPow_add y distributividad del producto de matrices",
-    "semántica del decisor `pairOK`: que `pairOK = true` implique interiores disjuntos no está demostrado en Lean (necesita Jordan para polígonos; el testigo interno no delata el solapamiento con contacto colineal y sin cruce propio). En el parche lo verifica geometría exacta en Python. La poda por caja NO tiene este hueco: `not_exists_onSeg_of_boxDisj` la cierra para toda noción de intersección",
+    "semántica del decisor `pairOK`: que `pairOK = true` implique interiores disjuntos no está demostrado en Lean (necesita Jordan para polígonos; el testigo interno no delata el solapamiento con contacto colineal y sin cruce propio). En el parche la geometría exacta en Python lo **refuta**: las fichas 55 y 57 se solapan (H10). La poda por caja NO tiene este hueco: `not_exists_onSeg_of_boxDisj` la cierra para toda noción de intersección",
     "Perron–Frobenius como teorema: se certifican sus hipótesis, no el teorema",
     "aperiodicidad del parche: no se afirma; el factor de inflación no entero no la implica",
     "que la tabla de sustitucion de hatviz este completa: reclama 22 de 29 hijos" ]

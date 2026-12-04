@@ -834,3 +834,37 @@ testigo existe y los interiores se solapan. El testigo prueba no contención de 
 disjunción de interiores; el salto sigue siendo Jordan. En su lugar se entrega el **recibo B2B**
 (`--recibo-b2b` / `--verificar-recibo`): 12 936 pares, poda `12936/12936`, 0 contactos,
 `SIN_COLISION`, `sha256 1480c27f…`, verificable sin Lean y sin red.
+
+## 22. `H10`: oráculo exacto de solape y refutación del parche (`REFUTADA_EN_EL_PARCHE`)
+
+`scripts/testigos_h10_exacto.py` sustituye el criterio débil de H9a por un oráculo de cuatro
+cláusulas en `Q(√3)` con `Fraction` y enteros: cruce propio de aristas; borde colineal solapado en
+longitud positiva y del mismo sentido; vértice estrictamente dentro del otro; y punto interior
+estrictamente dentro del otro. Normaliza ambos polígonos a sentido antihorario. No usa `float`, red
+ni reloj.
+
+El oráculo clasifica el par Q/T de H9 como `COLISION_INTERIOR` en ambas direcciones y verifica
+`(1/4, 4/5)` dentro de los dos: el tramo colineal `x = 0`, `1/2 ≤ y ≤ 1` delata el solape que un
+test de vértices no ve. Sobre el anillo de radio 5 da **132** casos ordenados `SIN_SOLAPE` y
+**12 936** pares de aristas con **0** contactos; `area2_z12` vale `[24, 24]`, es única e invariante
+bajo giro y traslación.
+
+Pero al aplicarlo al parche de 77 fichas aparecen **2 colisiones**: `(55, 57)` y `(57, 55)`. La
+arista `A2` de la ficha 55 contiene a la `B11` de la 57 en el mismo sentido, y `(15, −43/10)` está
+estrictamente dentro de ambas; las áreas son iguales en valor absoluto, así que es solape de borde,
+no contención. `pairOK` devuelve `true` para ese par porque no hay cruce propio y cada testigo
+interior queda fuera del otro: **`pairOK_sound` es falso en este parche**, no sólo indemostrado. El
+mismo par de vértices aparece en `isohedral/hatviz`, de la que este repositorio es port fiel; la
+causa es la de §8, contornos de metatil que no son la unión de sus hijos.
+
+La pre-registración exigía `SIN_SOLAPE` también en el parche, así que H10 no se declara
+`CONFIRMADA`: se registra `h10_oraculo_validado = true`, `h10_confirmada = false` y estado
+`REFUTADA_EN_EL_PARCHE` en `EVIDENCIA_H10_EXACTO.json` (`sha256 d9872f01…`). Dos corridas dan el
+mismo hash. La completitud del oráculo invoca Jordan para polígonos y **no** está en Lean: es
+exacto como cómputo, no un teorema nuevo. El teorema `check tiles = true` sigue siendo cierto como
+proposición booleana; lo refutado es su lectura geométrica.
+
+Para el consumidor externo, `scripts/verificar_geometria_b2b.py` (179 líneas, stdlib pura, sin
+imports internos) recalcula el anillo y valida `RECIBO_B2B.json`; un byte cambiado da RC 1. El
+`--self-test` del kernel lo prueba extremo a extremo en un directorio temporal y sube a
+**1 693 941** casos.

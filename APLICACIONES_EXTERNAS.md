@@ -89,6 +89,9 @@ del módulo Lean.
 | recibo B2B sobre el anillo de radio 5 | **12 936 / 12 936** pares podados, **0** contactos, `SIN_COLISION` | `--recibo-b2b` |
 | `proj1` sola frente a `proj1 ∥ proj2` en ese anillo | **12 044** vs **12 936** (los 892 falsos solapamientos se resuelven) | `--recibo-b2b` |
 | testigo extremo H9a sobre el parche | **5 852** casos ordenados sin fallo | `scripts/testigos_h9.py` |
+| oráculo H10 sobre Q/T y el anillo | Q/T `COLISION_INTERIOR`; **132** ordenados y **12 936** aristas `SIN_SOLAPE` | `scripts/testigos_h10_exacto.py` |
+| oráculo H10 sobre el parche de 77 fichas | **2 colisiones** (`55/57`), `pairOK` diría `true` | `EVIDENCIA_H10_EXACTO.json` |
+| verificador B2B autónomo | **179** líneas, stdlib, acepta el recibo y rechaza 1 byte mutado | `scripts/verificar_geometria_b2b.py` |
 | paridad `onSegZ` contra pertenencia racional | **1 679 616** casos | `--self-test` |
 
 El benchmark usa cinco familias del contorno (original, copia girada 30° y tres traslaciones
@@ -138,6 +141,24 @@ disjunción de interiores; el mismo script incluye el par cuadrado/triángulo do
 en ambas direcciones y los interiores se solapan. Es la razón por la que `pairOK_sound` sigue
 abierto y no se declara cerrado.
 
+### Oráculo de solape de interiores (H10), exacto y con su límite escrito
+
+`scripts/testigos_h10_exacto.py` decide el solape de **interiores** con cuatro cláusulas exactas:
+cruce propio, borde colineal solapado del mismo lado, vértice estrictamente dentro y punto interior
+estrictamente dentro; normaliza a sentido antihorario y trabaja en `Q(√3)` con `Fraction` y en
+`ℤ[ζ₁₂]` con enteros. Cierra el contraejemplo Q/T (`COLISION_INTERIOR`, testigo `(1/4, 4/5)`) y
+deja el anillo de radio 5 en `SIN_SOLAPE` con **12 936** pares de aristas y **0** contactos.
+
+La misma corrida **refuta** la lectura geométrica del parche de 77 fichas: las fichas 55 y 57
+comparten un tramo colineal del mismo lado y `(15, −43/10)` cae dentro de ambas. `pairOK` devuelve
+`true` para ese par, así que `pairOK_sound` es falso en el parche de referencia. El verificador no
+lo oculta: la evidencia se emite con `h10_confirmada = false` y estado `REFUTADA_EN_EL_PARCHE`.
+Este es el límite que un integrador debe leer antes de vender «interiores disjuntos»: el oráculo es
+exacto como cómputo determinista, pero su completitud invoca Jordan para polígonos y no está en Lean.
+
+Para el paquete autónomo, `scripts/verificar_geometria_b2b.py` (179 líneas, stdlib pura, sin
+imports internos) recalcula el anillo y valida `RECIBO_B2B.json`; un byte cambiado en el recibo
+devuelve RC 1. El `--self-test` del kernel lo ejecuta extremo a extremo y comprueba ambos RC.
 
 ---
 
@@ -154,6 +175,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/kernel_separacion_exacta.py --verif
 
 # testigo extremo H9a (mide, no prueba)
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h9.py
+
+# oraculo H10 y su evidencia (refutacion del parche incluida)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h10_exacto.py --generar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/testigos_h10_exacto.py --verificar
+
+# verificador B2B autonomo (sin imports internos)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py RECIBO_B2B.json
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
