@@ -35,6 +35,11 @@
    "lineas": 152,
    "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d"
   },
+  "FormalizacionMonotile/Hat/P1_Reparado.lean": {
+   "bytes": 534873,
+   "lineas": 8930,
+   "sha256": "88c4a60872077e30f830242412f99f12a12533dd693b0c55bf7e9a6177473314"
+  },
   "FormalizacionMonotile/Hat/P2_Asintotico_K.lean": {
    "bytes": 5806,
    "lineas": 146,
@@ -61,9 +66,9 @@
    "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 41180,
+   "bytes": 61805,
    "lineas": 1,
-   "sha256": "4f49b77df04d89c2b888de5df7d8c9059bdd41abcfacbd594639940ee4cdd61a"
+   "sha256": "4e73ab1473bf8ae394a04307fdfd5bd027996f0fbf3d0edd66163fb86f400232"
   },
   "scripts/certificado_p1.py": {
    "bytes": 12040,
@@ -76,9 +81,9 @@
    "sha256": "4c0cd21fef3887388200ac589cd79239a5dc161aa52c65929afae3c1a5db48d3"
   },
   "scripts/estado.py": {
-   "bytes": 9073,
-   "lineas": 235,
-   "sha256": "37bda5fabd98c92e5d468016d22af38146a4632f332ab164c24c9ea5cc618972"
+   "bytes": 9146,
+   "lineas": 236,
+   "sha256": "2598f2e2c0ca5f5d937c1c30854b2a7b8245f0d329e982f8f2b4fa333f4ea9ae"
   },
   "scripts/generar_layouts_h11.py": {
    "bytes": 5276,
@@ -100,6 +105,11 @@
    "lineas": 361,
    "sha256": "d6a1fb2320ef8a0ff06e2e98b081629471f31b4f29c88c4aa6880b951448dbc5"
   },
+  "scripts/generar_p1_reparado.py": {
+   "bytes": 19773,
+   "lineas": 531,
+   "sha256": "ed7bff57678dfadc44170893acd2c57b6e86b00b13d0f379239e682ed8fc4686"
+  },
   "scripts/generar_p2_sustitucion.py": {
    "bytes": 21449,
    "lineas": 591,
@@ -111,19 +121,19 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 15059,
-   "lineas": 421,
-   "sha256": "d6cf572651a9c7525870bc17e6b45f63f7970ffee289d39895f0792025299d92"
+   "bytes": 15213,
+   "lineas": 426,
+   "sha256": "3a962a6cb24ad61fcb6e5d9ccb34d1bb8b39ccf8fa9207b530cbb4a6b9bb3c01"
   },
   "scripts/ingestar_layout_b2b.py": {
-   "bytes": 15405,
-   "lineas": 417,
-   "sha256": "4ab4415099d273a491c6cad0cb638df6f3331cdbedb1e3919f62198af1581001"
+   "bytes": 22759,
+   "lineas": 597,
+   "sha256": "f1511edf3e49488d490f9b49dddb30dd23d553916c1fd5e560198641b7a3c38e"
   },
   "scripts/kernel_separacion_exacta.py": {
-   "bytes": 40746,
-   "lineas": 1064,
-   "sha256": "7b72195dcd282a304bba261c317bdb58e8794e695806115cd54f34aca7c28958"
+   "bytes": 44178,
+   "lineas": 1132,
+   "sha256": "1cde21cc1f1cf750a3ee61ac5f54290658eeb0bc9963ecca4f443552d16a8239"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,

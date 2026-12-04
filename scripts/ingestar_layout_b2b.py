@@ -33,8 +33,18 @@ Salidas: el layout (`LAYOUT_INGESTA_B2B.json`) y su recibo sellado
 (`RECIBO_INGESTA_B2B.json`). RC 0 si el dibujo es `SIN_COLISION`; RC 1 si hay
 colision, entrada invalida, o `--verificar` no reproduce los ficheros byte a
 byte.
+
+Paquete B2B autonomo. `--paquete-b2b --entrada LAYOUT.json --salida-dir DIR`
+toma un layout `b2b-layout-v1` ya codificado (o su recibo), recalcula la
+geometria desde `poligonos` y `escala`, y escribe exactamente cuatro ficheros:
+`recibo_layout.json`, `verificar_geometria_b2b.py` (copia autonomada, sin
+imports internos), `DICTAMEN_GEOMETRICO.md` y `MANIFIESTO_SHA256.txt`. El
+paquete no contiene rutas absolutas ni marcas de tiempo: dos ejecuciones
+producen bytes identicos. RC 0 si el veredicto es `SIN_COLISION`; el paquete se
+escribe igualmente cuando hay colision, con RC 1.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -52,6 +62,12 @@ ESQUEMA = "b2b-layout-v1"
 FORMATOS = ("json-vertices", "svg")
 LAYOUT_POR_DEFECTO = os.path.join(ROOT, "LAYOUT_INGESTA_B2B.json")
 RECIBO_POR_DEFECTO = os.path.join(ROOT, "RECIBO_INGESTA_B2B.json")
+PAQUETE = (
+    ("recibo_layout.json", None),
+    ("verificar_geometria_b2b.py", "verificar_geometria_b2b.py"),
+    ("DICTAMEN_GEOMETRICO.md", None),
+    ("MANIFIESTO_SHA256.txt", None),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -382,16 +398,180 @@ def resumen(poligonos, escala, layout, recibo):
     print(f"{'sha256 recibo':24s}: {r['sha256']}")
 
 
+# ---------------------------------------------------------------------------
+# Paquete B2B autonomo: recibo + verificador + dictamen + manifiesto.
+# ---------------------------------------------------------------------------
+
+
+def _leer_una_linea(ruta):
+    with open(ruta, "r", encoding="utf-8") as fh:
+        texto = fh.read().strip()
+    if "\n" in texto:
+        raise ValueError("el layout debe ser una sola linea JSON")
+    return texto
+
+
+def _dictamen(recibo):
+    """Markdown deterministico: sin rutas, sin reloj, sin `float`."""
+    c = recibo["conteo"]
+    ar = recibo["aristas"]
+    lineas = [
+        "# Dictamen geometrico B2B",
+        "",
+        "Este paquete es autonomo: no importa codigo del repositorio que lo",
+        "genero, no usa red y no usa coma flotante. Todo se recalcula desde",
+        "`recibo_layout.json` con aritmetica entera exacta en `Z[zeta12]` y",
+        "`Fraction` sobre `Q(sqrt3)`.",
+        "",
+        "## Identidad del layout",
+        "",
+        f"- caso: `{recibo['caso']}`",
+        f"- esquema: `{recibo['esquema']}`",
+        f"- poligonos: {recibo['n']}",
+        f"- vertices: {recibo['vertices']}",
+        f"- escala entera: {recibo['escala']}",
+        f"- pares ordenados: {recibo['pares_ordenados']}",
+        "",
+        "## Veredicto",
+        "",
+        f"**{recibo['veredicto']}**",
+        "",
+        f"- `SIN_SOLAPE`: {c['SIN_SOLAPE']}",
+        f"- `COLISION_INTERIOR`: {c['COLISION_INTERIOR']}",
+        "",
+        "## Auditoria de aristas",
+        "",
+        f"- parejas de aristas: {ar['pares']}",
+        f"- podadas por la primera sombra: {ar['poda_proj1']}",
+        f"- podadas por la doble sombra: {ar['poda_num']}",
+        f"- contactos exactos: {ar['contactos']}",
+        "",
+        "Un contacto de aristas es un contacto de frontera: no es colision. El",
+        "veredicto `SIN_COLISION` no afirma que el layout sea un embaldosado",
+        "edge-to-edge ni que las fichas no floten; solo que ninguna pareja",
+        "incurre en las cuatro clausulas de colision del esquema.",
+        "",
+        "## Clausulas verificadas",
+        "",
+        "1. cajas de vertices disjuntas;",
+        "2. cruce propio de aristas;",
+        "3. borde colineal del mismo lado con tramo positivo;",
+        "4. vertice o punto interior estrictamente dentro del otro poligono.",
+        "",
+        "Queda fuera del contrato la monotonia del area (teorema de Jordan): la",
+        "no-contencion se certifica punto a punto con los testigos anteriores,",
+        "no por area. Un consumidor que necesite interiores metricamente",
+        "disjuntos para poligonos no convexos debe anadir esa prueba.",
+        "",
+        "## Reproducir",
+        "",
+        "```",
+        "python3 -B verificar_geometria_b2b.py recibo_layout.json",
+        "python3 -B verificar_geometria_b2b.py --layout recibo_layout.json",
+        "```",
+        "",
+        "## Sello",
+        "",
+        f"- `sha256` del recibo: `{recibo['sha256']}`",
+        f"- manifiesto: `MANIFIESTO_SHA256.txt`",
+        "",
+    ]
+    return "\n".join(lineas)
+
+
+def _manifiesto(salida_dir, nombres):
+    lineas = []
+    for nombre in sorted(nombres):
+        with open(os.path.join(salida_dir, nombre), "rb") as fh:
+            h = hashlib.sha256(fh.read()).hexdigest()
+        lineas.append(f"{h}  {nombre}")
+    return "\n".join(lineas) + "\n"
+
+
+def paquete_b2b(entrada, salida_dir, caso=None):
+    """Escribe los cuatro ficheros del paquete. Devuelve (recibo, rutas)."""
+    texto = _leer_una_linea(entrada)
+    try:
+        obj = json.loads(texto)
+    except ValueError as e:
+        raise ValueError(f"layout JSON invalido ({e})")
+    if not isinstance(obj, dict):
+        raise ValueError("el layout debe ser un objeto JSON")
+    if obj.get("esquema") not in (None, ESQUEMA):
+        raise ValueError(f"esquema no soportado: {obj.get('esquema')!r}")
+    sha = obj.get("sha256")
+    if sha is not None:
+        sin_sello = dict(obj)
+        sin_sello.pop("sha256")
+        if sha != hashlib.sha256(V.canonico(sin_sello).encode("utf-8")).hexdigest():
+            raise ValueError("el sha256 de la entrada no coincide con su contenido")
+    recibo = V.sellar(V.calcular(obj.get("poligonos"), obj.get("escala"),
+                                 caso or obj.get("caso") or "layout",
+                                 obj.get("testigo")))
+    os.makedirs(salida_dir, exist_ok=True)
+    rutas = {}
+    for nombre, copia in PAQUETE:
+        ruta = os.path.join(salida_dir, nombre)
+        if copia is None:
+            if nombre == "recibo_layout.json":
+                contenido = V.canonico(recibo) + "\n"
+            elif nombre == "DICTAMEN_GEOMETRICO.md":
+                contenido = _dictamen(recibo)
+            else:
+                contenido = None
+        else:
+            with open(os.path.join(HERE, copia), "r", encoding="utf-8") as fh:
+                contenido = fh.read()
+        if contenido is not None:
+            with open(ruta, "w", encoding="utf-8") as fh:
+                fh.write(contenido)
+        rutas[nombre] = ruta
+    manifiesto = _manifiesto(salida_dir, ("recibo_layout.json",
+                                          "verificar_geometria_b2b.py",
+                                          "DICTAMEN_GEOMETRICO.md"))
+    with open(rutas["MANIFIESTO_SHA256.txt"], "w", encoding="utf-8") as fh:
+        fh.write(manifiesto)
+    return recibo, rutas
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--formato", choices=FORMATOS, required=True)
+    ap.add_argument("--formato", choices=FORMATOS)
     ap.add_argument("--entrada", required=True)
     ap.add_argument("--caso", default=None)
     ap.add_argument("--escala", type=int, default=None)
     ap.add_argument("--salida", default=LAYOUT_POR_DEFECTO)
     ap.add_argument("--recibo", default=RECIBO_POR_DEFECTO)
+    ap.add_argument("--paquete-b2b", action="store_true")
+    ap.add_argument("--salida-dir", default=None)
     ap.add_argument("--verificar", action="store_true")
     a = ap.parse_args(argv)
+    if a.paquete_b2b:
+        if not a.salida_dir:
+            print("RC 1: --paquete-b2b requiere --salida-dir")
+            return 1
+        if a.verificar:
+            print("RC 1: --paquete-b2b no combina con --verificar")
+            return 1
+        try:
+            recibo, rutas = paquete_b2b(a.entrada, a.salida_dir, a.caso)
+        except (ValueError, OSError) as e:
+            print(f"RC 1: {e}")
+            return 1
+        print(f"{'caso':24s}: {recibo['caso']}")
+        print(f"{'poligonos':24s}: {recibo['n']}")
+        print(f"{'pares ordenados':24s}: {recibo['pares_ordenados']}")
+        print(f"{'veredicto':24s}: {recibo['veredicto']}")
+        print(f"{'sha256 recibo':24s}: {recibo['sha256']}")
+        print("escrito: " + ", ".join(sorted(rutas)))
+        if recibo["veredicto"] != "SIN_COLISION":
+            print("RC 1: el layout tiene colisiones; el dictamen lo declara")
+            return 1
+        print("RC 0")
+        return 0
+    if not a.formato:
+        print("RC 1: hace falta --formato o --paquete-b2b")
+        return 1
     caso = a.caso or os.path.splitext(os.path.basename(a.entrada))[0]
     try:
         if a.verificar:

@@ -623,8 +623,9 @@ self-test, incluido un `path` con `H`/`V` y el rechazo de `m … l … z`.
 
 **Cierre.** `lake build` RC 0, 0 warnings. `#print axioms HatP0.patch_disjoint` y
 `HatP3.certificado` devuelven `[propext, Classical.choice, Quot.sound]`; ya no queda ningún
-`native_decide` en el árbol de `Hat`. El self-test del kernel pasa a **12 grupos / 1 693 966 casos**:
-el grupo nuevo reproduce la ingesta byte a byte, verifica el recibo, lo muta en 1 byte y exige RC 1.
+`native_decide` en el árbol de `Hat`. El self-test del kernel cierra H12 con **12 grupos / 1 693 966
+casos** —el grupo nuevo reproduce la ingesta byte a byte, verifica el recibo, lo muta en 1 byte y
+exige RC 1—; H13 lo lleva a **13 grupos / 1 693 977 casos**.
 
 **Límites que quedan escritos.** (1) `H12_2` decide una **ventana**: `[−6, 6]⁴` por giro; el negativo
 es «no hay reinserción con contacto en esa ventana», no un teorema sobre todo `ℤ⁴`. (2) El criterio de
@@ -633,3 +634,111 @@ débil «sólo no colisionar» habría 89 soluciones, y por eso se publican amba
 de ingesta sólo acepta coordenadas racionales puras (`b = c = 0`): un vértice con parte `√3` exige
 escribir el layout `Z[ζ₁₂]` a mano. (4) SVG sin `transform`, sin comandos relativos y sin curvas; el
 eje Y no se invierte, se conserva el dibujo tal cual.
+
+---
+
+## 16. H13: el parche de 77 fichas formalizado sin colisión, el área exacta y el paquete B2B (2026-12-03)
+
+H12 dejó dos hechos separados: el layout de 77 fichas con la ficha 57 reinsertada **no colisiona**,
+pero tampoco es una reparación edge-to-edge (`SIN_REINSERCION`: 0 aristas completas compartidas). H13
+no vuelve a buscar la ficha: toma ese layout como objeto y demuestra en Lean lo que sí es cierto,
+sin venderlo como lo que no es.
+
+**`H13_1` — las 5 852 parejas ordenadas, certificadas.**
+
+`scripts/generar_p1_reparado.py` emite `FormalizacionMonotile/Hat/P1_Reparado.lean` (8 930 líneas).
+Las 76 fichas que no son la 57 se declaran como alias definicionales de `Hat.P0`; por eso sus
+2 850 parejas citan `HatP0.par_i_j` sin volver a decidir. Sólo se decide lo nuevo:
+
+| bloque | cardinal | cómo se cierra |
+|---|---|---|
+| caja envolvente (`bbox_t*`) | 77 | `box_eq_mkP` + 4 `decide` sobre `Q` |
+| aristas (`edges_t*`) | 77 | `decide` sobre literales de `Pt` |
+| `selfOK` de cada ficha | 77 | `decide` |
+| área y signo por ficha | 154 | `decide` |
+| `areaOK` por ficha | 77 | `decide` |
+| parejas con caja solapada: borde colineal (`colf_i_j`) | 250 | literales de aristas + `decide` |
+| parejas con caja solapada: `pairOK` | 250 | `pairOK_of_edgesP … (by decide)` |
+| parejas con cajas disjuntas | 2 676 | `pairOK_exacto_of_boxP … (by decide)` |
+| `exacto_i_j` (i < j) | 2 926 | cita `pairOK` y `colf`, o la caja |
+| `allExacto_i` por sufijos | 77 | `rw [allExacto_cons]` + `simp` |
+
+El total son 2 926 parejas no ordenadas, es decir **5 852 ordenadas**, cada una con
+`pairOK_exacto = true`. La ficha 57 se traslada por
+
+```
+Δ = (−65, 78, −52, 65)   en las coordenadas de P0
+  = (−5, 6, 5, −5)       en Z[ζ₁₂],
+```
+
+que es exactamente la colocación canónica de H12. Como `c ≠ 0`, sus vértices tienen componente
+`√3` y el certificado vive en `Hat.P0` (`Q = u + v√3`), no en el retículo entero de `P1_Kernel`.
+La aritmética sigue siendo exacta y sin `native_decide`: el signo se decide comparando `u²` con
+`3v²`.
+
+`#print axioms` devuelve:
+
+| teorema | axiomas |
+|---|---|
+| `HatP1R.parche_reparado` | `[propext, Classical.choice, Quot.sound]` |
+| `HatP1R.parche_area` | `[propext]` |
+| `HatP1R.parche_selfs` | `[propext, Classical.choice, Quot.sound]` |
+
+**`H13_2` — el área doblada es la misma para las 77, y qué significa.**
+
+Cada ficha satisface un teorema literal de área:
+
+```
+area2 t_i.verts = ⟨0, 10816⟩  o  ⟨0, −10816⟩        (en Q(√3), escala de P0)
+|area2 t_i.verts| = 10816·√3
+```
+
+`parche_area : tiles.all areaOK = true` une los 77 casos. En la reescala entera de `P1_Kernel`
+(`X = 2·x_u`, `Y = 2·y_v`) el mismo invariante vale **43 264**: el determinante entero es
+`4 · 10816`, porque `x_v = y_u = 0` en todas las fichas y el factor `√3` del eje Y desaparece al
+pasar a la sombra entera. Las dos cifras son el mismo hecho en dos unidades; la de P0 es
+`10816·√3` y la de P1 es `43 264`.
+
+Este teorema **no** sustituye a Jordan. El área igual no prueba que los interiores sean disjuntos:
+una ficha podría estar estrictamente contenida en otra sin cambiar su área. La no-contención se
+certifica punto a punto con los testigos de `pairOK_exacto` (vértices y punto interior), que es
+justo la cláusula que el predicado decide. H13 deja esa frontera escrita en el módulo y aquí.
+
+**`H13_3` — el paquete B2B de cuatro ficheros.**
+
+`scripts/ingestar_layout_b2b.py` gana un modo que no ingesta dibujos, sino que **empaqueta** un
+layout ya codificado:
+
+```bash
+python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H12_77_Z12.json --caso h13-parche-reparado-77 \
+    --salida-dir PAQUETE_B2B
+```
+
+Escribe exactamente:
+
+| fichero | contenido |
+|---|---|
+| `recibo_layout.json` | recibo `b2b-layout-v1` resellado desde `poligonos` y `escala` |
+| `verificar_geometria_b2b.py` | copia autónoma del verificador, sin imports del repositorio |
+| `DICTAMEN_GEOMETRICO.md` | veredicto, conteos, cláusulas y límites, en texto |
+| `MANIFIESTO_SHA256.txt` | SHA-256 de los otros tres, con nombres relativos |
+
+El paquete no contiene ninguna ruta `/Users/marlene`, ni rutas absolutas, ni marcas de tiempo: dos
+ejecuciones producen bytes idénticos (`cmp`). El recibo del layout reparado tiene
+`sha256 803e27d7c4dad4663a1fd39fbfb29198a401fa05aab86d9e3608a2bacff17458` y veredicto
+`SIN_COLISION` con 77 polígonos, 5 852 pares ordenados y 1 963 contactos de aristas. Un byte
+cambiado en el recibo hace que el verificador empaquetado responda `RECHAZADO` con RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings con `P1_Reparado` en la raíz. El self-test del kernel
+pasa a **13 grupos / 1 693 977 casos**: el grupo nuevo genera el paquete dos veces, compara los
+cuatro ficheros byte a byte, comprueba el manifiesto, ejecuta el verificador empaquetado y muta el
+recibo en 1 byte exigiendo RC 1. El índice progresivo se reemite con **14 módulos / 35 teoremas**
+(entra `P1_Reparado` con sus tres `#print axioms`) y raíz Merkle `bce30eb1…`; `estado.py` resella
+`EVIDENCIA_ESTADO.json` con el módulo nuevo y `scripts/generar_p1_reparado.py`.
+
+**Lo que no se afirma.** (1) El layout de 77 es **sin colisión**, no un embaldosado: la ficha 57
+flota, y H12 ya demostró que no hay reinserción con contacto en la ventana explorada. (2) El área
+igual no implica interiores disjuntos sin monotonía del área; la contención se descarta con los
+testigos, no con Jordan. (3) El paquete certifica las cuatro cláusulas del esquema B2B, no una
+disjunción métrica de interiores para polígonos no convexos.

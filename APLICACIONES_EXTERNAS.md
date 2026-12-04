@@ -247,6 +247,40 @@ ingesta → recibo → verificación → mutación de 1 byte está en el `--self
 
 ---
 
+## D. Paquete B2B autónomo: recibo, verificador, dictamen y manifiesto
+
+H13 añade un modo de **empaquetado**, no de ingesta: toma un layout `b2b-layout-v1` ya codificado y
+entrega todo lo que un tercero necesita para auditar el veredicto sin el repositorio.
+
+```bash
+python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H12_77_Z12.json --caso h13-parche-reparado-77 \
+    --salida-dir PAQUETE_B2B
+```
+
+Escribe exactamente cuatro ficheros:
+
+| fichero | contenido |
+|---|---|
+| `recibo_layout.json` | recibo resellado desde `poligonos` y `escala`, con `sha256` |
+| `verificar_geometria_b2b.py` | copia autónoma del verificador, sin imports internos |
+| `DICTAMEN_GEOMETRICO.md` | veredicto, conteos, cláusulas y frontera de confianza |
+| `MANIFIESTO_SHA256.txt` | SHA-256 de los otros tres, con nombres relativos |
+
+Garantías mecánicas: el paquete no contiene rutas absolutas ni marcas de tiempo, dos ejecuciones
+producen bytes idénticos (`cmp`) y un byte cambiado en el recibo hace que el verificador empaquetado
+responda `RECHAZADO` con RC 1. Para el layout reparado de H13 el recibo da `SIN_COLISION`, 77
+polígonos, 5 852 pares ordenados y `sha256 803e27d7…`; los 1 963 contactos de aristas son contactos
+de frontera, no colisiones. El índice con el módulo nuevo tiene 14 módulos, 35 teoremas con axiomas
+y raíz Merkle `bce30eb128eeeb5f930d2b11dfe7bace342300dc19d5246e78348e9e3a28d80b` (las cifras de
+la sección A son el cierre histórico de H8).
+
+El dictamen dice también lo que el paquete **no** prueba: el layout es sin colisión, no un
+embaldosado edge-to-edge; el área doblada constante (`10816·√3` en P0, `43 264` en la reescala de
+P1) no sustituye a Jordan; y la no-contención se certifica con testigos, no por monotonía del área.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -281,16 +315,22 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py \
     --formato json-vertices --entrada EJEMPLO_INGESTA_VERTICES.json \
     --salida LAYOUT_INGESTA_B2B.json --recibo RECIBO_INGESTA_B2B.json --verificar
 
+# H13: certificado del layout reparado y paquete B2B autonomo
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_p1_reparado.py --verificar
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H12_77_Z12.json --caso h13-parche-reparado-77 \
+    --salida-dir PAQUETE_B2B
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~36 s y cubre 1 693 966 casos (12 grupos, incluidos los tres recibos de
-layout de H11, sus dos mutaciones y el flujo de ingesta JSON/SVG); el `--benchmark` es determinista
-en sus conteos (la raíz no cambia), aunque los milisegundos dependen de la máquina, por eso el
-cociente se calcula dentro de la misma corrida.
+El `--self-test` tarda ~27 s y cubre 1 693 977 casos (13 grupos, incluidos los tres recibos de
+layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG y el paquete B2B de cuatro
+ficheros); el `--benchmark` es determinista en sus conteos (la raíz no cambia), aunque los
+milisegundos dependen de la máquina, por eso el cociente se calcula dentro de la misma corrida.
 
 ---
 
@@ -303,6 +343,8 @@ cociente se calcula dentro de la misma corrida.
 | **B'. Recibo de layout exacto** | quien necesita el veredicto final «toca / no toca» | layout `b2b-layout-v1` + testigo racional, verificado sin `float` | 77 fichas, 5 852 pares, solape `(55,57)` con `(15, −43/10)`; RC 1 a 1 byte o veredicto manipulado |
 | **B''. Ingesta de dibujos** | CAD, SVG y nesting ya existentes | JSON de vértices o SVG absoluto → `b2b-layout-v1` + recibo | 2 dialectos, `Fraction` exacta, RC 1 ante `transform`, comando relativo o byte mutado |
 | **A'. `pairOK_exacto` en Lean** | auditoría formal del predicado geométrico | teorema de las 5 852 parejas, `false` en `(55,57)` y `(57,55)` | `[propext, Classical.choice, Quot.sound]`, 0 `sorry`, 0 `native_decide` |
+| **A''. Parche reparado formalizado** | quien necesita el layout de 77 sin colisión, probado | `pairOK_exacto` para las 5 852 parejas ordenadas y área doblada constante | 2 926 parejas, `10816·√3` en P0 / `43 264` en P1, 0 `sorry`, 0 `native_decide` |
+| **B'''. Paquete B2B autónomo** | auditoría externa sin acceso al repositorio | recibo + verificador + dictamen + manifiesto, deterministas | 4 ficheros, 0 rutas absolutas, RC 1 a 1 byte |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

@@ -75,6 +75,11 @@ AXIOMAS = {
         "HatP1.exacto_55_57",
         "HatP1.exacto_57_55",
     ],
+    "FormalizacionMonotile/Hat/P1_Reparado.lean": [
+        "HatP1R.parche_reparado",
+        "HatP1R.parche_selfs",
+        "HatP1R.parche_area",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

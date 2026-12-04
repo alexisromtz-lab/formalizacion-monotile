@@ -909,6 +909,73 @@ def prueba_ingesta_b2b():
     return casos
 
 
+def prueba_paquete_b2b():
+    """Paquete autonomo de 4 ficheros: determinismo, sello y mutacion.
+
+    Se genera dos veces desde el layout reparado de H13 y se exige `cmp` byte a
+    byte. El paquete se verifica con su propia copia de
+    `verificar_geometria_b2b.py` (sin imports del repositorio) y se comprueba
+    que no filtre rutas absolutas. Un byte cambiado en el recibo debe dar RC 1.
+    """
+    script = os.path.join("scripts", "ingestar_layout_b2b.py")
+    layout = "LAYOUT_H12_77_Z12.json"
+    esperados = {"recibo_layout.json", "verificar_geometria_b2b.py",
+                 "DICTAMEN_GEOMETRICO.md", "MANIFIESTO_SHA256.txt"}
+    for ruta in (script, layout):
+        _check(os.path.exists(ruta), "paquete_b2b", f"falta {ruta}")
+    casos = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        a = os.path.join(tmp, "a")
+        b = os.path.join(tmp, "b")
+        base = [sys.executable, "-B", script, "--paquete-b2b",
+                "--entrada", layout, "--caso", "h13-parche-reparado-77"]
+        for destino in (a, b):
+            r = subprocess.run(base + ["--salida-dir", destino],
+                               capture_output=True, text=True)
+            _check(r.returncode == 0 and "RC 0" in r.stdout, "paquete_b2b",
+                   f"paquete rechazado: {r.stdout}{r.stderr}")
+            casos += 1
+        _check(set(os.listdir(a)) == esperados, "paquete_b2b",
+               f"ficheros del paquete: {sorted(os.listdir(a))}")
+        for nombre in sorted(esperados):
+            with open(os.path.join(a, nombre), "rb") as fh:
+                x = fh.read()
+            with open(os.path.join(b, nombre), "rb") as fh:
+                y = fh.read()
+            _check(x == y, "paquete_b2b", f"{nombre} no es determinista")
+            _check(b"/Users/" not in x and b"/home/" not in x, "paquete_b2b",
+                   f"{nombre} filtra una ruta absoluta")
+            casos += 1
+        manifiesto = os.path.join(a, "MANIFIESTO_SHA256.txt")
+        for linea in open(manifiesto, encoding="utf-8"):
+            h, nombre = linea.split()
+            with open(os.path.join(a, nombre), "rb") as fh:
+                _check(hashlib.sha256(fh.read()).hexdigest() == h,
+                       "paquete_b2b", f"{nombre} no coincide con el manifiesto")
+            casos += 1
+        verificador = os.path.join(a, "verificar_geometria_b2b.py")
+        recibo = os.path.join(a, "recibo_layout.json")
+        r = subprocess.run([sys.executable, "-B", verificador, recibo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 0 and "SIN_COLISION" in r.stdout, "paquete_b2b",
+               f"el recibo del paquete no verifica: {r.stdout}{r.stderr}")
+        casos += 1
+        with open(recibo, "rb") as fh:
+            original = fh.read()
+        mutado = bytearray(original)
+        mutado[30] = ord("0") if mutado[30] != ord("0") else ord("1")
+        with open(recibo, "wb") as fh:
+            fh.write(bytes(mutado))
+        r = subprocess.run([sys.executable, "-B", verificador, recibo],
+                           capture_output=True, text=True)
+        _check(r.returncode == 1 and "RECHAZADO" in r.stdout, "paquete_b2b",
+               f"mutacion de 1 byte aceptada: {r.stdout}{r.stderr}")
+        casos += 1
+        with open(recibo, "wb") as fh:
+            fh.write(original)
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -923,6 +990,7 @@ def self_test():
         ("verificador B2B autonomo + mutacion", prueba_b2b_autonomo),
         ("recibos de layout H11 (anillo, parche, limpio)", prueba_layouts_h11),
         ("ingesta JSON/SVG -> recibo -> mutacion", prueba_ingesta_b2b),
+        ("paquete B2B autonomo (4 ficheros)", prueba_paquete_b2b),
     ]
     total = 0
     for nombre, fn in pruebas:

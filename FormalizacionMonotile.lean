@@ -10,3 +10,4 @@ import FormalizacionMonotile.Hat.P2_Asintotico_K
 import FormalizacionMonotile.Hat.P1_Poda_BBox
 import FormalizacionMonotile.Hat.P1_Podado
 import FormalizacionMonotile.Hat.P1_Exacto
+import FormalizacionMonotile.Hat.P1_Reparado

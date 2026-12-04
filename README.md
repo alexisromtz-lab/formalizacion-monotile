@@ -992,12 +992,75 @@ se guarda como `[s·x, 0, 0, s·y]` y decodifica a `2s·(x, y)`.
 `RECIBO_INGESTA_B2B.json` (`SIN_COLISION`, `sha256` interno `781963e5…`). El flujo se cierra con
 `--verificar`: recalcula desde la entrada y compara bytes; un byte cambiado en el recibo da RC 1.
 
-**Cierre.** `lake build` RC 0, 0 warnings; el self-test del kernel pasa a **12 grupos y 1 693 966
-casos**, con un grupo nuevo que hace ingesta JSON → recibo → verificación → mutación, ejercita el SVG
-(incluido `M 20 0 H 21 V 1 Z`) y rechaza un `path` relativo. El índice progresivo y
-`EVIDENCIA_ESTADO.json` se resellan con los artefactos nuevos.
+**Cierre.** `lake build` RC 0, 0 warnings; el self-test del kernel cierra H12 con **12 grupos y
+1 693 966 casos**, con un grupo nuevo que hace ingesta JSON → recibo → verificación → mutación,
+ejercita el SVG (incluido `M 20 0 H 21 V 1 Z`) y rechaza un `path` relativo. El índice progresivo y
+`EVIDENCIA_ESTADO.json` se resellan con los artefactos nuevos. H13 lo lleva a **13 grupos / 1 693 977
+casos**.
 
 **Lo que no se afirma.** La búsqueda de la ficha 57 decide una ventana de traslaciones, no todo `ℤ⁴`.
 El criterio de «reinserción con contacto» se decidió en H12 —y se publica junto al criterio débil
 para que la diferencia sea auditable—. La ingesta sólo admite coordenadas racionales puras, y el SVG
 no admite transformaciones ni curvas.
+
+## 25. `H13`: las 77 fichas sin colisión, el área exacta y el paquete B2B
+
+H12 había dejado el layout de 77 fichas con la ficha 57 reinsertada en una posición `SIN_COLISION`
+pero **sin contacto de borde**: válido como layout, no como reparación. H13 formaliza exactamente ese
+hecho, sin convertirlo en otro.
+
+**El certificado.** `FormalizacionMonotile/Hat/P1_Reparado.lean` (8 930 líneas, generado por
+`scripts/generar_p1_reparado.py`) demuestra `pairOK_exacto = true` para las 2 926 parejas no
+ordenadas —5 852 ordenadas— de las 77 fichas. Las 76 fichas que no son la 57 son alias
+definicionales de `Hat.P0`, así que sus 2 850 parejas citan los teoremas de P0 y no se vuelven a
+decidir. Lo nuevo es sólo la ficha 57:
+
+| bloque | cardinal |
+|---|---|
+| cajas, aristas y `selfOK` por ficha | 77 + 77 + 77 |
+| área, signo y `areaOK` por ficha | 154 + 77 |
+| parejas con caja solapada: borde y `pairOK` | 250 + 250 |
+| parejas con cajas disjuntas | 2 676 |
+| `exacto_i_j`, sufijos y agregados | 2 926 + 77 + 3 |
+
+La traslación es `Δ = (−5, 6, 5, −5)` en `ℤ[ζ₁₂]`, es decir `(−65, 78, −52, 65)` en la escala de
+P0. Como la componente `c` no es nula, los vértices salen del retículo entero de `P1_Kernel` y
+entran en `Q(√3)²`: por eso el certificado vive en `Hat.P0`, con la misma aritmética exacta y sin
+`native_decide`. `#print axioms HatP1R.parche_reparado` devuelve
+`[propext, Classical.choice, Quot.sound]`; `parche_area` sólo depende de `propext`.
+
+**El área.** Cada ficha tiene un teorema literal `area2 t_i.verts = ⟨0, ±10816⟩`, y
+`parche_area` demuestra que las 77 tienen el mismo valor absoluto, `10816·√3`. En la reescala entera
+de `P1_Kernel` (`X = 2·x_u`, `Y = 2·y_v`) ese mismo invariante vale **43 264**; las dos cifras son el
+mismo hecho en unidades distintas. El área igual **no** sustituye a Jordan: la no-contención se
+certifica con los testigos de `pairOK_exacto`, punto a punto, no por monotonía del área.
+
+**El paquete.** `scripts/ingestar_layout_b2b.py --paquete-b2b` toma un layout ya codificado y emite
+exactamente cuatro ficheros:
+
+```bash
+python3 -B scripts/ingestar_layout_b2b.py --paquete-b2b \
+    --entrada LAYOUT_H12_77_Z12.json --caso h13-parche-reparado-77 \
+    --salida-dir PAQUETE_B2B
+```
+
+| fichero | para qué |
+|---|---|
+| `recibo_layout.json` | layout + veredicto + `sha256` recalculado desde `poligonos` |
+| `verificar_geometria_b2b.py` | verificador autónomo, sin imports del repositorio |
+| `DICTAMEN_GEOMETRICO.md` | veredicto, conteos, cláusulas y límites |
+| `MANIFIESTO_SHA256.txt` | hashes de los otros tres, con nombres relativos |
+
+El paquete no filtra rutas absolutas ni usa reloj: dos ejecuciones dan bytes idénticos. El recibo del
+layout reparado tiene `sha256 803e27d7…`, `SIN_COLISION`, 77 polígonos, 5 852 pares y 1 963
+contactos de aristas. Un byte mutado en el recibo da RC 1 en el verificador empaquetado.
+
+**Cierre.** `lake build` RC 0, 0 warnings. El self-test del kernel pasa a **13 grupos / 1 693 977
+casos**, con un grupo que genera el paquete dos veces, compara los cuatro ficheros, valida el
+manifiesto, ejecuta el verificador y muta el recibo. El índice se reemite con **14 módulos y 35
+teoremas** con axiomas preguntados a Lean (los tres de `P1_Reparado` incluidos) y raíz Merkle
+`bce30eb1…`; `estado.py` se resella con el módulo y el generador nuevos.
+
+**Lo que no se afirma.** El layout es **sin colisión**, no edge-to-edge; la ficha 57 flota. El área
+igual no implica interiores disjuntos sin Jordan. El paquete certifica las cuatro cláusulas del
+esquema B2B, no una disjunción métrica de interiores para polígonos no convexos.
