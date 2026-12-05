@@ -915,6 +915,54 @@ conteo sí es una identidad combinatoria general. Kostant y los caracteres son �
 una teoría de representaciones del material. `χ(diag(1,ω,ω²))` no es central; el carácter central
 es `χ(ωI)`. Nada de esto decide fabricabilidad.
 
+### Índice de Dynkin entero y Euler celular (H30)
+
+H30 une dos invariantes enteros que estaban separados: el segundo índice de Dynkin de `A2` y la
+característica de Euler celular de los cuatro parches. Se usa
+`I₂(a,b) = dim(a,b)·3C₂(a,b)/12`, **el doble** del índice físico `T(R) = dim·C₂/dim(adj)`.
+
+Con `ρ = (1,1)`, `(ρ,ρ) = 2`, `h∨ = 3` y `dim(8) = 8`, Freudenthal–de Vries toma la forma entera
+
+```
+12·(ρ,ρ) = h∨·dim(8) = 24,        3C₂(ρ) = 9 = 3·h∨.
+```
+
+En los 15 dominantes (`a+b ≤ 4`), `3C₂ = a²+ab+b²+3a+3b` y `dim = (a+1)(b+1)(a+b+2)/2` dan
+
+```
+dim = [1,3,3,6,6,8,10,10,15,15,15,15,24,24,27]
+I₂  = [0,1,1,5,5,6,15,15,20,20,35,35,50,50,54],   residuos mod 12 = [0]*15.
+```
+
+Dos correcciones: `(2,0),(0,2)` dan `5,5` (no `6,5`) y `(2,2)` da `54` (no `27`; `27` es `dim`).
+La aditividad tensorial cierra `3⊗3̄ = 8⊕1` y `3⊗3 = 6⊕3̄` como `1·3+1·3 = 6 = 6+0` y
+`1·3+1·3 = 6 = 5+1`.
+
+En el 2-complejo, `χ = V − E + F = 2 − b` y `Σ_f L(∂f) = 2·E_int + E_bdr`:
+
+```json
+{"indice_dynkin_euler_a2": {"dominantes": 15,
+                            "indice_tabla": [0,1,1,5,5,6,15,15,20,20,35,35,50,50,54],
+                            "freudenthal": [2,3,8,24,24], "tensor": [[6,6],[6,6]],
+                            "euler": [2365,2694,331,2,1759,935,6,4453,4453]}}
+```
+
+Por parche: H14 `526/603/77 → χ=0` (anillo, 2 ciclos); H15 `530/606/77 → χ=1` (disco);
+H14\{57} `519/594/76 → χ=1` (disco); corona `790/891/101 → χ=0` (anillo). `Σχ = 2` y
+`ΣL = 4453 = 2·1759 + 935`. **Corrección registrada:** la propuesta inicial invertía H14 y
+H14\{57}; la medición real es H14 anillo y H14\{57} disco, como corresponde a escindir una cara.
+
+En Lean, `IndiceDynkinEulerA2H30.lean` (120 líneas) prueba Freudenthal–de Vries, la integralidad en
+los 15 dominantes y la caja `a+b ≤ 4`, la tabla, la aditividad tensorial, la escisión y los censos
+de los cuatro parches; 0 `sorry`, 0 `native_decide`, 0 warnings, sin axiomas propios. En el paquete
+B2B, `--indice-dynkin-euler-a2` añade el bloque anterior sin alterar ninguna salida sin el flag
+(`bad=0` en 430 corridas contra `c9beff1`).
+
+**Frontera de confianza (H30).** La integralidad de `I₂` se certifica en los 15 dominantes y en la
+caja acotada, no para todo `(a,b)`. `I₂` es el doble de `T(R)`; la normalización se declara.
+Freudenthal–de Vries se evalúa en `A2`, no se formaliza en general. Anillo/disco y `V,E,F` son de
+estos cuatro layouts; `χ = 2−b` e incidencia son combinatorias. Nada de esto decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir

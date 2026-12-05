@@ -3674,6 +3674,129 @@ end ConservacionTeselaWeylA2H29
 '''
 
 
+PLANTILLA_INDICE_DYNKIN_EULER_A2 = r'''import FormalizacionMonotile.Topologia.ConservacionTeselaWeylA2H29
+
+/-!
+# IndiceDynkinEulerA2H30: indice de Dynkin entero y Euler celular
+
+H29 cerro las leyes por tesela.  H30 une dos invariantes enteros de `A2`:
+
+* **Formula extraña de Freudenthal-de Vries.**  Con `rho = (1,1)`,
+  `(rho,rho) = 2`, `hvee = 3` y `dim(8) = 8`, la forma entera es
+  `12 * (rho,rho) = hvee * dim(8) = 24`, equivalente a
+  `3C2(rho) = 9 = 3 hvee`.
+* **Indice de Dynkin entero.**  `I2(a,b) = dim(a,b) * 3C2(a,b) / 12`
+  es entero en los 15 dominantes (`0` residuos) y en la caja
+  `0 <= a`, `0 <= b`, `a + b <= 4`; la aditividad tensorial da
+  `3 x 3b = 8 + 1` y `3 x 3 = 6 + 3b`, ambas `6 = 6`.
+* **Euler celular.**  En los cuatro parches `V - E + F = 2 - b` y
+  `sum L(df) = 2 Ei + Eb`: H14 y CORONA son anillos (`chi = 0`, `2`
+  ciclos) y H15 y H14 \ {57} son discos (`chi = 1`, `1` ciclo).  La
+  escision de una cara pasa `chi = 1` a `chi - 1 = 0`.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace IndiceDynkinEulerA2H30
+
+set_option maxRecDepth 100000
+
+open WeylCasimirA2H28
+
+/-! ## 1. Formula extraña de Freudenthal-de Vries -/
+
+def hvee : Int := __HVEE__
+def rho2 : Int := __RHO2__
+
+/-- **Formula extraña**: `12 (rho,rho) = hvee dim(8) = 24` y
+`3C2(rho) = 3 hvee`. -/
+theorem freudenthal_de_vries_a2 :
+    12 * rho2 = __STRANGE__ ∧ (__STRANGE__:Int) = hvee * weylDim 1 1 ∧
+    casimir3 1 1 = __C3RHO__ ∧ (__C3RHO__:Int) = 3 * hvee ∧
+    weylDim 1 1 = __DIMADJ__ := by decide
+
+/-! ## 2. Segundo indice de Dynkin -/
+
+/-- `I2(a,b) = dim(a,b) * 3C2(a,b) / 12`. -/
+def indiceDynkin (a b : Int) : Int := weylDim a b * casimir3 a b / 12
+
+/-- **Integralidad en los 15 dominantes**: `12 | dim * 3C2`. -/
+theorem indice_dynkin_dominantes :
+    dominantes.all (fun w => 12 ∣ weylDim w.1 w.2 * casimir3 w.1 w.2) = true := by
+  decide
+
+/-- **Tabla de los 15 indices** `I2`. -/
+theorem indice_dynkin_tabla :
+    dominantes.map (fun w => indiceDynkin w.1 w.2) =
+      __TABLA__ := by decide
+
+/-- **Integralidad en la caja** `0 <= a`, `0 <= b`, `a + b <= 4`. -/
+theorem indice_dynkin_caja (a b : Int) (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
+    (hs : a + b ≤ 4) : 12 ∣ weylDim a b * casimir3 a b := by
+  have ha4 : a ≤ 4 := by omega
+  have hb4 : b ≤ 4 := by omega
+  have ha : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by omega
+  have hb : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 := by omega
+  rcases ha with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- **Aditividad tensorial**: `3 x 3b = 8 + 1` y `3 x 3 = 6 + 3b`. -/
+theorem dynkin_aditividad_tensorial :
+    indiceDynkin 1 0 * weylDim 0 1 + indiceDynkin 0 1 * weylDim 1 0 =
+      indiceDynkin 1 1 + indiceDynkin 0 0 ∧
+    indiceDynkin 1 0 * weylDim 1 0 + indiceDynkin 1 0 * weylDim 1 0 =
+      indiceDynkin 2 0 + indiceDynkin 0 1 := by decide
+
+/-! ## 3. Escision y Euler celular -/
+
+/-- **Escision**: un disco (`chi = 1`) menos una cara da `chi = 0`. -/
+theorem euler_escision_tesela (V E F : Int) (h : V - E + F = 1) :
+    V - E + (F - 1) = 0 := by omega
+
+theorem euler_h14 : (__H14_V__:Int) - __H14_E__ + __H14_F__ = __H14_CHI__ ∧
+    (__H14_CHI__:Int) = 2 - __H14_CIC__ := by decide
+
+theorem euler_h15 : (__H15_V__:Int) - __H15_E__ + __H15_F__ = __H15_CHI__ ∧
+    (__H15_CHI__:Int) = 2 - __H15_CIC__ := by decide
+
+theorem euler_limpio : (__LIMPIO_V__:Int) - __LIMPIO_E__ + __LIMPIO_F__ = __LIMPIO_CHI__ ∧
+    (__LIMPIO_CHI__:Int) = 2 - __LIMPIO_CIC__ := by decide
+
+theorem euler_corona : (__CORONA_V__:Int) - __CORONA_E__ + __CORONA_F__ = __CORONA_CHI__ ∧
+    (__CORONA_CHI__:Int) = 2 - __CORONA_CIC__ := by decide
+
+/-- **Suma de Euler**: cuatro parches de genero `0` dan `8 - 6 = 2`. -/
+theorem euler_suma :
+    ((__H14_V__:Int) - __H14_E__ + __H14_F__) +
+    ((__H15_V__:Int) - __H15_E__ + __H15_F__) +
+    ((__LIMPIO_V__:Int) - __LIMPIO_E__ + __LIMPIO_F__) +
+    ((__CORONA_V__:Int) - __CORONA_E__ + __CORONA_F__) = __TOT_CHI__ ∧
+    (__TOT_CHI__:Int) = 2 * 4 - __TOT_CIC__ := by decide
+
+/-- **Incidencia**: `sum L(df) = 2 Ei + Eb`. -/
+theorem incidencia_h14 : (__H14_LS__:Int) = 2 * __H14_EI__ + __H14_FR__ := by decide
+theorem incidencia_h15 : (__H15_LS__:Int) = 2 * __H15_EI__ + __H15_FR__ := by decide
+theorem incidencia_limpio : (__LIMPIO_LS__:Int) = 2 * __LIMPIO_EI__ + __LIMPIO_FR__ := by decide
+theorem incidencia_corona : (__CORONA_LS__:Int) = 2 * __CORONA_EI__ + __CORONA_FR__ := by decide
+
+theorem incidencia_total :
+    (__H14_LS__:Int) + __H15_LS__ + __LIMPIO_LS__ + __CORONA_LS__ =
+      2 * (__H14_EI__ + __H15_EI__ + __LIMPIO_EI__ + __CORONA_EI__) +
+      (__H14_FR__ + __H15_FR__ + __LIMPIO_FR__ + __CORONA_FR__) := by decide
+
+#print axioms freudenthal_de_vries_a2
+#print axioms indice_dynkin_dominantes
+#print axioms indice_dynkin_tabla
+#print axioms indice_dynkin_caja
+#print axioms dynkin_aditividad_tensorial
+#print axioms euler_escision_tesela
+#print axioms euler_suma
+#print axioms incidencia_total
+
+end IndiceDynkinEulerA2H30
+'''
+
+
 PLANTILLA_WEYL_CASIMIR_A2 = r'''import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
 
 /-!
@@ -4675,6 +4798,97 @@ def emitir_conservacion_tesela_weyl_a2(layout_h14, layout_h15, layout_limpio,
     return texto, info
 
 
+def emitir_indice_dynkin_euler_a2(layout_h14, layout_h15, layout_limpio,
+                                  layout_corona):
+    """Genera `IndiceDynkinEulerA2H30.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H30: `I2 = dim * 3C2 / 12` entero en los 15
+    dominantes, la formula extraña `12 (rho,rho) = hvee dim(8) = 24`, la
+    aditividad tensorial `6 = 6` y el Euler celular `V - E + F = 2 - b`
+    con la incidencia `sum L(df) = 2 Ei + Eb`.  El texto es determinista:
+    sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    layouts = [("H14", layout_h14), ("H15", layout_h15),
+               ("LIMPIO", layout_limpio), ("CORONA", layout_corona)]
+
+    def certificado(tag, ruta):
+        d = H.indice_dynkin_euler_a2(H._cargar(ruta))
+        if d["dominantes"] != 15 or d["residuos"] != [0] * 15:
+            raise ValueError(f"IndiceDynkinEulerA2H30: indice no entero en {tag}")
+        if d["indice_tabla"] != [0, 1, 1, 5, 5, 6, 15, 15, 20, 20,
+                                 35, 35, 50, 50, 54]:
+            raise ValueError(f"IndiceDynkinEulerA2H30: tabla rota en {tag}")
+        if d["freudenthal"] != [2, 3, 8, 24, 24]:
+            raise ValueError(f"IndiceDynkinEulerA2H30: formula extraña en {tag}")
+        if d["tensor"] != [[6, 6], [6, 6]]:
+            raise ValueError(f"IndiceDynkinEulerA2H30: aditividad rota en {tag}")
+        e = d["euler"]
+        if e[3] != 2 - e[6] or e[7] != 2 * e[4] + e[5]:
+            raise ValueError(f"IndiceDynkinEulerA2H30: Euler roto en {tag}")
+        if e[3] not in (0, 1) or d["tipo"] != ("anillo" if e[3] == 0 else "disco"):
+            raise ValueError(f"IndiceDynkinEulerA2H30: tipo roto en {tag}")
+        return d
+
+    ds = {tag: certificado(tag, ruta) for tag, ruta in layouts}
+    d0 = ds["H14"]
+    for tag, _ in layouts[1:]:
+        for clave in ("representaciones", "indice_tabla", "freudenthal", "tensor"):
+            if ds[tag][clave] != d0[clave]:
+                raise ValueError(
+                    f"IndiceDynkinEulerA2H30: {clave} difiere en {tag}")
+
+    sustituciones = {}
+    sustituciones["__HVEE__"] = "3"
+    sustituciones["__RHO2__"] = str(d0["freudenthal"][0])
+    sustituciones["__STRANGE__"] = str(d0["freudenthal"][3])
+    sustituciones["__C3RHO__"] = "9"
+    sustituciones["__DIMADJ__"] = str(d0["freudenthal"][2])
+    tabla = d0["indice_tabla"]
+    sustituciones["__TABLA__"] = "[" + ", ".join(str(x) for x in tabla) + "]"
+
+    for tag, _ in layouts:
+        V, E, F, chi, ei, fr, cic, ls = ds[tag]["euler"][:8]
+        for clave, valor in (("V", V), ("E", E), ("F", F), ("CHI", chi),
+                             ("EI", ei), ("FR", fr), ("CIC", cic), ("LS", ls)):
+            sustituciones[f"__{tag}_{clave}__"] = str(valor)
+
+    tot_v = sum(ds[tag]["euler"][0] for tag, _ in layouts)
+    tot_e = sum(ds[tag]["euler"][1] for tag, _ in layouts)
+    tot_f = sum(ds[tag]["euler"][2] for tag, _ in layouts)
+    tot_chi = sum(ds[tag]["euler"][3] for tag, _ in layouts)
+    tot_cic = sum(ds[tag]["euler"][6] for tag, _ in layouts)
+    tot_ls = sum(ds[tag]["euler"][7] for tag, _ in layouts)
+    tot_ei = sum(ds[tag]["euler"][4] for tag, _ in layouts)
+    tot_fr = sum(ds[tag]["euler"][5] for tag, _ in layouts)
+    sustituciones["__TOT_CHI__"] = str(tot_chi)
+    sustituciones["__TOT_CIC__"] = str(tot_cic)
+    if (tot_v, tot_e, tot_f, tot_chi, tot_ei, tot_fr, tot_cic, tot_ls) != (
+            2365, 2694, 331, 2, 1759, 935, 6, 4453):
+        raise ValueError("IndiceDynkinEulerA2H30: totales inesperados")
+    if tot_v - tot_e + tot_f != tot_chi or tot_chi != 2 * 4 - tot_cic:
+        raise ValueError("IndiceDynkinEulerA2H30: Euler total roto")
+    if tot_ls != 2 * tot_ei + tot_fr:
+        raise ValueError("IndiceDynkinEulerA2H30: incidencia total rota")
+
+    texto = PLANTILLA_INDICE_DYNKIN_EULER_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "dominantes": d0["dominantes"],
+        "tabla": ",".join(str(x) for x in tabla),
+        "euler": f"{tot_v}/{tot_e}/{tot_f}",
+        "chi": tot_chi,
+        "ciclos": tot_cic,
+        "incidencia": tot_ls,
+        "tipos": ",".join(ds[tag]["tipo"] for tag, _ in layouts),
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -4861,6 +5075,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_dynkin = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                               "IndiceDynkinEulerA2H30.lean")
+    texto_dynkin, dynkin = emitir_indice_dynkin_euler_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -4920,6 +5141,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_tesela)
                 or open(ruta_tesela, encoding="utf-8").read() != texto_tesela):
             print("RC 1: ConservacionTeselaWeylA2H29.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_dynkin)
+                or open(ruta_dynkin, encoding="utf-8").read() != texto_dynkin):
+            print("RC 1: IndiceDynkinEulerA2H30.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -5026,6 +5251,13 @@ def main(argv=None):
           f"adjunto={tesela['adjunto']} "
           f"lineas={texto_tesela.count(chr(10)) + 1} "
           f"bytes={len(texto_tesela.encode())}")
+    open(ruta_dynkin, "w", encoding="utf-8").write(texto_dynkin)
+    print(f"IndiceDynkinEulerA2H30.lean: dominantes={dynkin['dominantes']} "
+          f"tabla={dynkin['tabla']} euler={dynkin['euler']} "
+          f"chi={dynkin['chi']} ciclos={dynkin['ciclos']} "
+          f"incidencia={dynkin['incidencia']} tipos={dynkin['tipos']} "
+          f"lineas={texto_dynkin.count(chr(10)) + 1} "
+          f"bytes={len(texto_dynkin.encode())}")
     return 0
 
 

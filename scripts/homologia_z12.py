@@ -2637,6 +2637,86 @@ def conservacion_tesela_weyl_a2(polys):
     }
 
 
+def indice_dynkin_euler_a2(polys):
+    """Certificado H30: indice de Dynkin entero y Euler celular de `A2`.
+
+    * **Segundo indice de Dynkin.**  `I2(a,b) = dim(a,b) * 3C2(a,b) / 12`
+      es entero (`0` residuos mod `12`) en los 15 dominantes
+      `a,b >= 0`, `a+b <= 4`, con tabla
+      `0,1,1,5,5,6,15,15,20,20,35,35,50,50,54`.  `I2` es el doble del
+      indice de Dynkin fisico `T(R) = dim * C2 / dim(adj)`, de modo que
+      tambien es entero.
+    * **Formula extraña de Freudenthal-de Vries.**  Con `rho = (1,1)`,
+      `(rho,rho) = 2`, `hvee = 3` y `dim(8) = 8`:
+      `12 * (rho,rho) = hvee * dim(8) = 24`, equivalente a
+      `3C2(rho) = 9 = 3 hvee`.
+    * **Aditividad tensorial.**  `I2(3) dim(3b) + I2(3b) dim(3)
+      = I2(8) + I2(1)` (`6 = 6`) y
+      `I2(3) dim(3) + I2(3) dim(3) = I2(6) + I2(3b)` (`6 = 6`).
+    * **Euler celular.**  En el complejo de caras, `V - E + F = 2 - b`,
+      donde `b` es el numero de ciclos de frontera, y
+      `sum_f L(df) = 2 E_int + E_bdr`.  Los cuatro parches son discos
+      (`chi = 1`, un ciclo) o anillos (`chi = 0`, dos ciclos).
+
+    Solo enteros: sin `float`, sin red y sin reloj.
+    """
+    dominantes = _pesos_dominantes_a2(4)
+    reps = []
+    for a, b in dominantes:
+        dim = _weyl_dim_a2(a, b)
+        c3 = _casimir3_a2(a, b)
+        num = dim * c3
+        if num % 12:
+            raise ValueError("indice-dynkin: residuo no nulo")
+        reps.append([a, b, dim, c3, num // 12, num % 12])
+
+    def indice(a, b):
+        return _weyl_dim_a2(a, b) * _casimir3_a2(a, b) // 12
+
+    # Formula extraña: (rho,rho) = 2, hvee = 3, dim(8) = 8.
+    dim_adj = _weyl_dim_a2(1, 1)
+    c3_rho = _casimir3_a2(1, 1)
+    if dim_adj != 8 or c3_rho != 3 * 3 or 12 * 2 != 3 * dim_adj:
+        raise ValueError("indice-dynkin: formula extraña rota")
+    freudenthal = [2, 3, dim_adj, 12 * 2, 3 * dim_adj]
+    # Aditividad tensorial: 3 x 3b = 8 + 1 y 3 x 3 = 6 + 3b.
+    t1 = indice(1, 0) * _weyl_dim_a2(0, 1) + indice(0, 1) * _weyl_dim_a2(1, 0)
+    t1b = indice(1, 1) + indice(0, 0)
+    t2 = indice(1, 0) * _weyl_dim_a2(1, 0) + indice(1, 0) * _weyl_dim_a2(1, 0)
+    t2b = indice(2, 0) + indice(0, 1)
+    if t1 != t1b or t2 != t2b:
+        raise ValueError("indice-dynkin: aditividad tensorial rota")
+
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    chi = V - E + F
+    frontera = len(c["frontera"])
+    interior = E - frontera
+    ciclos = len(c["ciclos"])
+    perimetros = sum(len(cara) for cara in c["caras"])
+    if perimetros != 2 * interior + frontera:
+        raise ValueError("indice-dynkin: incidencia rota")
+    if chi != 2 - ciclos:
+        raise ValueError("indice-dynkin: Euler != 2 - ciclos")
+    if c["componentes"] != 1:
+        raise ValueError("indice-dynkin: complejo no conexo")
+    if chi not in (0, 1):
+        raise ValueError("indice-dynkin: chi fuera de {0, 1}")
+
+    return {
+        "dominantes": len(reps),
+        "representaciones": reps,
+        "residuos": [r[5] for r in reps],
+        "indice_entero": True,
+        "indice_tabla": [r[4] for r in reps],
+        "freudenthal": freudenthal,
+        "tensor": [[t1, t1b], [t2, t2b]],
+        "euler": [V, E, F, chi, interior, frontera, ciclos, perimetros,
+                  2 * interior + frontera],
+        "tipo": "anillo" if chi == 0 else "disco",
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -3384,6 +3464,34 @@ def _self_test():
     assert centro == [[1, 0], [0, 3], [-3, -3], [-6, -6], [0, 6], [8, 0],
                       [10, 0], [10, 0], [0, 15], [-15, -15], [0, 15],
                       [-15, -15], [-24, -24], [0, 24], [27, 0]]
+
+    # H30: indice de Dynkin entero y Euler celular.
+    # I2 = dim * 3C2 / 12 es entero en los 15 dominantes; la formula
+    # extraña 12 (rho,rho) = hvee dim(8) = 24; la aditividad tensorial da
+    # 6 = 6.  En cada parche V - E + F = 2 - b y sum L(df) = 2 Ei + Eb.
+    tabla30 = [0, 1, 1, 5, 5, 6, 15, 15, 20, 20, 35, 35, 50, 50, 54]
+    h30 = {
+        "LAYOUT_H14_77_Z12.json": (526, 603, 77, 0, 436, 167, 2, 1039),
+        "LAYOUT_H15_77_Z12.json": (530, 606, 77, 1, 432, 174, 1, 1038),
+        "LAYOUT_LIMPIO_Z12.json": (519, 594, 76, 1, 431, 163, 1, 1025),
+        "LAYOUT_CORONA_Z12.json": (790, 891, 101, 0, 460, 431, 2, 1351),
+    }
+    totales30 = [0, 0, 0, 0, 0, 0, 0, 0]
+    for nombre, esperado in h30.items():
+        r = indice_dynkin_euler_a2(_cargar(os.path.join(ROOT, nombre)))
+        assert r["dominantes"] == 15, nombre
+        assert r["indice_tabla"] == tabla30, nombre
+        assert r["residuos"] == [0] * 15, nombre
+        assert r["indice_entero"] is True, nombre
+        assert r["freudenthal"] == [2, 3, 8, 24, 24], nombre
+        assert r["tensor"] == [[6, 6], [6, 6]], nombre
+        assert r["euler"] == list(esperado) + [2 * esperado[4] + esperado[5]], nombre
+        assert r["tipo"] == ("anillo" if esperado[3] == 0 else "disco"), nombre
+        for kk in range(8):
+            totales30[kk] += esperado[kk]
+    assert totales30 == [2365, 2694, 331, 2, 1759, 935, 6, 4453], totales30
+    assert totales30[0] - totales30[1] + totales30[2] == 2
+    assert totales30[7] == 2 * 1759 + 935
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

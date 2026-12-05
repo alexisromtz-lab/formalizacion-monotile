@@ -2423,3 +2423,115 @@ Kostant y los caracteres son álgebra de `𝔰𝔩₃`; no son una teoría de re
 ni una medida de fabricabilidad. `χ(diag(1,ω,ω²))` no es un carácter central: el centro de `SU(3)`
 es `ℤ/3` y el carácter central es `χ(ωI)`. La corrección queda registrada porque la propuesta
 inicial lo trataba como central.
+
+## 42. `H30`: índice de Dynkin entero y Euler celular de los cuatro parches
+
+H29 cerró las leyes por tesela. H30 une dos invariantes enteros que hasta ahora vivían separados:
+el **segundo índice de Dynkin** de `A2` (álgebra de Lie) y la **característica de Euler celular**
+`χ = V − E + F` de los cuatro parches (topología). La unión es una identidad de normalización, no
+una teoría nueva del material.
+
+**Normalización.** Se usa `I₂(a,b) = dim(a,b) · 3C₂(a,b) / 12`, donde
+`3C₂ = a² + ab + b² + 3a + 3b` y `dim = (a+1)(b+1)(a+b+2)/2`. `I₂` es **el doble** del índice de
+Dynkin físico `T(R) = dim·C₂ / dim(adj)` (porque `dim(adj) = 8` y `3C₂` es tres veces `C₂`); por
+eso también `T(R)` es entero. La normalización se declara de forma explícita para no confundir
+`T(R)` con `I₂`.
+
+**`H30_1` — fórmula extraña de Freudenthal–de Vries.** Con `ρ = (1,1)`, `(ρ,ρ) = 2`, `h∨ = 3` y
+`dim(8) = 8`:
+
+```
+12·(ρ,ρ) = h∨·dim(8) = 24,        3C₂(ρ) = 9 = 3·h∨,
+8·3C₂(ρ) = 8·9 = 72 = 12·6,        12·(ρ,ρ) = 24 = 3·8.
+```
+
+Lo que certifica Lean es la forma entera `12·2 = 3·8 = 24` y `casimir3 1 1 = 3·h∨ = 9`
+(`freudenthal_de_vries_a2`). No se formaliza aquí el teorema general de Freudenthal–de Vries: sólo
+esta evaluación exacta en `A2`.
+
+**`H30_2` — índice de Dynkin entero.** En los 15 pesos dominantes con `a,b ≥ 0`, `a+b ≤ 4`:
+
+| `λ` | `dim` | `3C₂` | `I₂` |
+|---|---|---|---|
+| `(0,0)` | 1 | 0 | 0 |
+| `(1,0)`, `(0,1)` | 3 | 4 | 1, 1 |
+| `(2,0)`, `(0,2)` | 6 | 10 | 5, 5 |
+| `(1,1)` | 8 | 9 | 6 |
+| `(3,0)`, `(0,3)` | 10 | 18 | 15, 15 |
+| `(2,1)`, `(1,2)` | 15 | 16 | 20, 20 |
+| `(4,0)`, `(0,4)` | 15 | 28 | 35, 35 |
+| `(3,1)`, `(1,3)` | 24 | 25 | 50, 50 |
+| `(2,2)` | 27 | 24 | 54 |
+
+La tabla real es `[0,1,1,5,5,6,15,15,20,20,35,35,50,50,54]` y los **15 residuos** de
+`dim·3C₂` módulo `12` son `0`. Dos correcciones a la propuesta inicial: el orden de los pares
+`(2,0),(0,2)` da `5,5` (no `6,5`) y el valor de `(2,2)` es `54`, no `27` (el `27` es `dim`, no
+`I₂`). `indice_dynkin_dominantes` e `indice_dynkin_tabla` fijan la tabla; `indice_dynkin_caja`
+prueba la integralidad en la caja `0 ≤ a`, `0 ≤ b`, `a+b ≤ 4` por casos con `omega`, sin afirmar
+el `∀` general (que no se formaliza aquí).
+
+**`H30_3` — aditividad tensorial.** Con `3 ⊗ 3̄ = 8 ⊕ 1` y `3 ⊗ 3 = 6 ⊕ 3̄`:
+
+```
+I₂(3)·dim(3̄) + I₂(3̄)·dim(3) = 1·3 + 1·3 = 6 = I₂(8) + I₂(1) = 6 + 0,
+I₂(3)·dim(3) + I₂(3)·dim(3) = 1·3 + 1·3 = 6 = I₂(6) + I₂(3̄) = 5 + 1.
+```
+
+Ambas dan `6 = 6` (`dynkin_aditividad_tensorial`). Es la compatibilidad de `I₂` con las
+descomposiciones de `𝔰𝔩₃`, no una descomposición del material.
+
+**`H30_4` — Euler celular y escisión.** En el 2-complejo de caras de cada parche,
+
+```
+χ = V − E + F = 2 − b,        Σ_f L(∂f) = 2·E_int + E_bdr,
+```
+
+donde `b` es el número de ciclos de frontera. Los cuatro parches se reparten así:
+
+| layout | `V` | `E` | `F` | `χ` | `E_int` | `E_bdr` | ciclos | `ΣL` | tipo |
+|---|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 436 | 167 | 2 | 1039 | anillo |
+| H15 | 530 | 606 | 77 | 1 | 432 | 174 | 1 | 1038 | disco |
+| H14\{57} | 519 | 594 | 76 | 1 | 431 | 163 | 1 | 1025 | disco |
+| corona H16 | 790 | 891 | 101 | 0 | 460 | 431 | 2 | 1351 | anillo |
+| **total** | **2365** | **2694** | **331** | **2** | **1759** | **935** | **6** | **4453** | |
+
+`Σ χ = 0 + 1 + 1 + 0 = 2` y `ΣL = 4453 = 2·1759 + 935`. La escisión de una cara convierte un
+disco (`χ = 1`) en un anillo (`χ − 1 = 0`), que es exactamente la relación H14 → H14\{57}.
+**Corrección registrada:** la propuesta inicial asignaba H14 a disco y H14\{57} a anillo; la
+medición real es la inversa (H14 es anillo, H14\{57} es disco). La identidad `V − E + F = 2 − b` y
+la incidencia `ΣL = 2E_int + E_bdr` sí son generales para un complejo celular conexo de este tipo;
+los valores concretos son de estos cuatro layouts (`euler_escision_tesela` prueba la escisión
+algebraica).
+
+**`H30_5` — certificado en Lean y paquete B2B.** `IndiceDynkinEulerA2H30.lean` (120 líneas, 4438
+bytes, generado, sin Mathlib) prueba Freudenthal–de Vries, la integralidad en los 15 dominantes y
+la caja acotada, la tabla `I₂`, la aditividad tensorial, la escisión, los `V,E,F,χ,ciclos` de los
+cuatro parches, la suma `Σχ = 2` y las cuatro identidades de incidencia más su total. 0 `sorry`, 0
+`admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings; los teoremas aritméticos no dependen de
+axioma alguno y los estructurales usan sólo `[propext, Quot.sound]`.
+
+`verificar_geometria_b2b.py --layout L --indice-dynkin-euler-a2` añade el bloque
+`indice_dynkin_euler_a2` (representaciones con `dim, 3C₂, I₂`, tabla, residuos, Freudenthal,
+tensor, `V/E/F/χ/interior/frontera/ciclos/ΣL` y tipo). Sin el flag la salida es **byte a byte** la
+de `c9beff1` en los 4 layouts × (14 flags sueltos + 91 pares + combo de 14) y los 6 recibos base
+(`bad = 0`, 430 corridas). El bloque se recalcula con `_indice_dynkin_euler_a2_layout` (reutiliza
+`_topologia_layout` y `_celdas`, sin importar `homologia_z12`) y debe coincidir clave por clave;
+mutar un byte da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --indice-dynkin-euler-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --indice-dynkin-euler-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **35 módulos y 235 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **70 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La integralidad de `I₂` se certifica en los 15 dominantes y en la caja
+acotada `a+b ≤ 4`, no como teorema para todo `(a,b)`. `I₂` es el doble del índice físico `T(R)`;
+la normalización se declara. Freudenthal–de Vries se evalúa en `A2`, no se formaliza en general. La
+asignación anillo/disco y los conteos `V,E,F` son de **estos cuatro layouts**; las identidades
+`χ = 2 − b` e incidencia son combinatorias. Nada de esto decide fabricabilidad ni el valor físico
+de una representación.

@@ -2674,6 +2674,92 @@ def _conservacion_tesela_weyl_a2_layout(poligonos):
     }
 
 
+def _indice_dynkin_euler_a2_layout(poligonos):
+    """Certificado H30, sin importar `homologia_z12`.
+
+    Repite con `int` el segundo indice de Dynkin `I2 = dim * 3C2 / 12` de
+    `A2` (entero en los 15 dominantes con `a+b <= 4` y en la caja
+    `0 <= a,b`, `a+b <= 4`), la formula extraña de Freudenthal-de Vries
+    `12 (rho,rho) = hvee dim(8) = 24` y la aditividad tensorial
+    `3 x 3b = 8 + 1`, `3 x 3 = 6 + 3b` (`6 = 6`).  Del 2-complejo toma
+    `V - E + F = 2 - #ciclos` y `sum L(df) = 2 Ei + Eb`.
+    """
+    def casimir3(a, b):
+        return a * a + a * b + b * b + 3 * a + 3 * b
+
+    def weyl_dim(a, b):
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("indice-dynkin: dimension de Weyl no entera")
+        return num // 2
+
+    def indice(a, b):
+        num = weyl_dim(a, b) * casimir3(a, b)
+        if num % 12:
+            raise ValueError("indice-dynkin: indice no entero")
+        return num // 12
+
+    dominantes = []
+    for n in range(5):
+        for j in range(n // 2 + 1):
+            dominantes.append((n - j, j))
+            if j != n - j:
+                dominantes.append((j, n - j))
+    reps = [[a, b, weyl_dim(a, b), casimir3(a, b), indice(a, b)]
+            for a, b in dominantes]
+    tabla = [r[4] for r in reps]
+    if len(reps) != 15 or tabla != [0, 1, 1, 5, 5, 6, 15, 15, 20, 20,
+                                    35, 35, 50, 50, 54]:
+        raise ValueError(f"indice-dynkin: tabla rota {tabla}")
+
+    # Integralidad fuera de los dominantes: caja 0 <= a,b, a+b <= 4.
+    for a in range(5):
+        for b in range(5 - a):
+            if weyl_dim(a, b) * casimir3(a, b) % 12:
+                raise ValueError(f"indice-dynkin: residuo en ({a},{b})")
+
+    dim_adj = weyl_dim(1, 1)
+    c3_rho = casimir3(1, 1)
+    if dim_adj != 8 or c3_rho != 9 or 12 * 2 != 3 * dim_adj:
+        raise ValueError("indice-dynkin: formula extraña rota")
+    freudenthal = [2, 3, dim_adj, 12 * 2, 3 * dim_adj]
+
+    t1 = indice(1, 0) * weyl_dim(0, 1) + indice(0, 1) * weyl_dim(1, 0)
+    t1b = indice(1, 1) + indice(0, 0)
+    t2 = 2 * indice(1, 0) * weyl_dim(1, 0)
+    t2b = indice(2, 0) + indice(0, 1)
+    if t1 != t1b or t2 != t2b:
+        raise ValueError("indice-dynkin: aditividad tensorial rota")
+
+    topo = _topologia_layout(poligonos)
+    V, E, F = topo["V"], topo["E"], topo["F"]
+    chi = topo["chi"]
+    frontera = topo["frontera"]
+    interior = E - frontera
+    ciclos = len(topo["ciclos"])
+    if topo["componentes"] != 1:
+        raise ValueError("indice-dynkin: complejo no conexo")
+    if chi != 2 - ciclos:
+        raise ValueError("indice-dynkin: Euler != 2 - ciclos")
+    if chi not in (0, 1):
+        raise ValueError("indice-dynkin: chi fuera de {0, 1}")
+    perimetros = sum(len(cara) for cara in _celdas(poligonos)[2])
+    if perimetros != 2 * interior + frontera:
+        raise ValueError("indice-dynkin: incidencia rota")
+
+    return {
+        "dominantes": len(reps),
+        "representaciones": reps,
+        "indice_tabla": tabla,
+        "indice_entero": True,
+        "freudenthal": freudenthal,
+        "tensor": [[t1, t1b], [t2, t2b]],
+        "euler": [V, E, F, chi, interior, frontera, ciclos, perimetros,
+                  2 * interior + frontera],
+        "tipo": "anillo" if chi == 0 else "disco",
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3299,7 +3385,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              gauss_bonnet_d6=False, raices_a2=False,
              fusion_pesos_a2=False, coxeter_invariantes_a2=False,
              mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
-             weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False):
+             weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
+             indice_dynkin_euler_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -3400,6 +3487,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `Phi + b = 5`), el doble conteo interior/frontera, los ciclos de
     frontera, la particion de Kostant y los caracteres de `sl3` en
     `diag(1,omega,omega^2)` y en `omega I`. Solo `int`.
+
+    Con `indice_dynkin_euler_a2 = True` anade `indice_dynkin_euler_a2`: el
+    segundo indice de Dynkin `I2 = dim * 3C2 / 12` entero en los 15
+    dominantes con `a+b <= 4` y en la caja `0 <= a,b`, `a+b <= 4`, la
+    formula extraña de Freudenthal-de Vries `12 (rho,rho) = hvee dim(8) =
+    24`, la aditividad tensorial `3 x 3b = 8 + 1` y `3 x 3 = 6 + 3b`, y el
+    Euler celular `V - E + F = 2 - #ciclos` con `sum L(df) = 2 Ei + Eb`.
+    Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3507,6 +3602,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if conservacion_tesela_weyl_a2:
         d["conservacion_tesela_weyl_a2"] = _conservacion_tesela_weyl_a2_layout(
             poligonos)
+    if indice_dynkin_euler_a2:
+        d["indice_dynkin_euler_a2"] = _indice_dynkin_euler_a2_layout(poligonos)
     return d
 
 
@@ -3657,7 +3754,8 @@ def verificar(ruta):
                             "mordell_dualidad_a2" in obj,
                             "chevalley_verlinde_a2" in obj,
                             "weyl_casimir_a2" in obj,
-                            "conservacion_tesela_weyl_a2" in obj)
+                            "conservacion_tesela_weyl_a2" in obj,
+                            "indice_dynkin_euler_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3786,6 +3884,12 @@ def verificar(ruta):
               f"frontera={ct_['frontera']} "
               f"dominantes={ct_['dominantes']} adjunto={ct_['adjunto']} "
               f"clases={ct_['clases']}")
+    id_ = obj.get("indice_dynkin_euler_a2")
+    if id_ is not None:
+        z += (f", indice-dynkin I2={id_['indice_tabla']} "
+              f"freudenthal={id_['freudenthal']} "
+              f"tensor={id_['tensor']} euler={id_['euler']} "
+              f"tipo={id_['tipo']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -3832,7 +3936,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      gauss_bonnet_d6=False, raices_a2=False,
                      fusion_pesos_a2=False, coxeter_invariantes_a2=False,
                      mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
-                     weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False):
+                     weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
+                     indice_dynkin_euler_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -3850,7 +3955,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      giro_eisenstein, gauss_bonnet_d6, raices_a2,
                      fusion_pesos_a2, coxeter_invariantes_a2,
                      mordell_dualidad_a2, chevalley_verlinde_a2,
-                     weyl_casimir_a2, conservacion_tesela_weyl_a2)
+                     weyl_casimir_a2, conservacion_tesela_weyl_a2,
+                     indice_dynkin_euler_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3858,7 +3964,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
             or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
             or mordell_dualidad_a2 or chevalley_verlinde_a2
-            or weyl_casimir_a2 or conservacion_tesela_weyl_a2):
+            or weyl_casimir_a2 or conservacion_tesela_weyl_a2
+            or indice_dynkin_euler_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4000,6 +4107,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: conservacion_tesela_weyl_a2 almacenada "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if indice_dynkin_euler_a2:
+        guardada = obj.get("indice_dynkin_euler_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("indice_dynkin_euler_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: indice_dynkin_euler_a2 almacenada no "
+                          f"coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -4193,6 +4310,7 @@ def main(argv):
     ap.add_argument("--chevalley-verlinde-a2", action="store_true")
     ap.add_argument("--weyl-casimir-a2", action="store_true")
     ap.add_argument("--conservacion-tesela-weyl-a2", action="store_true")
+    ap.add_argument("--indice-dynkin-euler-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -4205,7 +4323,8 @@ def main(argv):
              or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2
              or a.coxeter_invariantes_a2 or a.mordell_dualidad_a2
              or a.chevalley_verlinde_a2 or a.weyl_casimir_a2
-             or a.conservacion_tesela_weyl_a2)
+             or a.conservacion_tesela_weyl_a2
+             or a.indice_dynkin_euler_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -4257,14 +4376,17 @@ def main(argv):
     if a.conservacion_tesela_weyl_a2 and a.layout is None:
         print("uso: --conservacion-tesela-weyl-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.indice_dynkin_euler_a2 and a.layout is None:
+        print("uso: --indice-dynkin-euler-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
               "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
               "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
               "--chevalley-verlinde-a2/--weyl-casimir-a2/"
-              "--conservacion-tesela-weyl-a2 no combinan "
-              "con --comparar-contra")
+              "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2 "
+              "no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -4279,7 +4401,8 @@ def main(argv):
                                 a.raices_a2, a.fusion_pesos_a2,
                                 a.coxeter_invariantes_a2, a.mordell_dualidad_a2,
                                 a.chevalley_verlinde_a2, a.weyl_casimir_a2,
-                                a.conservacion_tesela_weyl_a2)
+                                a.conservacion_tesela_weyl_a2,
+                                a.indice_dynkin_euler_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

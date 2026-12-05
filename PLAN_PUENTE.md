@@ -2081,3 +2081,86 @@ certificado Python los exige y fallaría si un layout futuro los rompiera. El do
 general. Kostant y los caracteres son álgebra de `𝔰𝔩₃`, no una teoría de representaciones del
 material. `χ(diag(1,ω,ω²))` no es central; el carácter central es `χ(ωI)`. Nada decide
 fabricabilidad.
+
+## 33. H30: índice de Dynkin entero y Euler celular (2026-12-05)
+
+H30 une el álgebra de Lie de `A2` con la topología celular de los cuatro parches mediante dos
+invariantes enteros. No introduce geometría nueva: normaliza, certifica y corrige dos datos.
+
+### 33.1 `H30_1`: fórmula extraña de Freudenthal–de Vries
+
+Con `ρ = (1,1)`, `(ρ,ρ) = 2`, `h∨ = 3`, `dim(8) = 8` y `3C₂ = a²+ab+b²+3a+3b`:
+
+```
+12·(ρ,ρ) = h∨·dim(8) = 24,        3C₂(ρ) = 9 = 3·h∨.
+```
+
+Lean certifica `freudenthal_de_vries_a2` con la forma entera `12·2 = 3·8 = 24` y
+`casimir3 1 1 = 9`. No se formaliza el teorema general, sólo la evaluación en `A2`.
+
+### 33.2 `H30_2`: índice de Dynkin entero
+
+Se define `I₂(a,b) = dim(a,b)·3C₂(a,b)/12`, que es **el doble** del índice físico
+`T(R) = dim·C₂/dim(adj)` (con `dim(adj) = 8`). En los 15 dominantes con `a+b ≤ 4`:
+
+```
+dim      = [1,3,3,6,6,8,10,10,15,15,15,15,24,24,27]
+3C₂      = [0,4,4,10,10,9,18,18,16,16,28,28,25,25,24]
+I₂       = [0,1,1,5,5,6,15,15,20,20,35,35,50,50,54]
+residuos = [0]*15
+```
+
+Dos correcciones a la propuesta inicial: `(2,0),(0,2)` dan `5,5` (no `6,5`) y `(2,2)` da `54` (no
+`27`; `27` es `dim`). `indice_dynkin_dominantes` fija la integralidad, `indice_dynkin_tabla` la
+tabla e `indice_dynkin_caja` la caja `0 ≤ a`, `0 ≤ b`, `a+b ≤ 4` por casos con `omega`. No se
+afirma el `∀` general.
+
+### 33.3 `H30_3`: aditividad tensorial
+
+```
+3 ⊗ 3̄ = 8 ⊕ 1:   1·3 + 1·3 = 6 = 6 + 0,
+3 ⊗ 3  = 6 ⊕ 3̄:  1·3 + 1·3 = 6 = 5 + 1.
+```
+
+`dynkin_aditividad_tensorial` prueba ambas igualdades `6 = 6`. Es compatibilidad de `I₂` con las
+descomposiciones de `𝔰𝔩₃`, no una descomposición del material.
+
+### 33.4 `H30_4`: Euler celular y escisión
+
+En el 2-complejo de caras, `χ = V − E + F = 2 − b` (con `b` ciclos de frontera) y
+`Σ_f L(∂f) = 2·E_int + E_bdr`:
+
+| layout | `V` | `E` | `F` | `χ` | `E_int` | `E_bdr` | ciclos | `ΣL` | tipo |
+|---|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 436 | 167 | 2 | 1039 | anillo |
+| H15 | 530 | 606 | 77 | 1 | 432 | 174 | 1 | 1038 | disco |
+| H14\{57} | 519 | 594 | 76 | 1 | 431 | 163 | 1 | 1025 | disco |
+| corona H16 | 790 | 891 | 101 | 0 | 460 | 431 | 2 | 1351 | anillo |
+| **total** | **2365** | **2694** | **331** | **2** | **1759** | **935** | **6** | **4453** | |
+
+`Σχ = 0+1+1+0 = 2` y `ΣL = 4453 = 2·1759 + 935`. Quitar una cara pasa un disco (`χ=1`) a anillo
+(`χ=0`): es la relación H14 → H14\{57}. **Corrección registrada:** la propuesta inicial invertía
+la asignación (H14 disco, H14\{57} anillo); la medición da lo contrario. La escisión algebraica
+está en `euler_escision_tesela`; los conteos son de estos cuatro layouts.
+
+### 33.5 `H30_5`: certificado Lean y paquete B2B
+
+`IndiceDynkinEulerA2H30.lean` (120 líneas, 4438 bytes, generado, sin Mathlib) prueba Freudenthal–de
+Vries, la integralidad en los 15 dominantes y la caja, la tabla `I₂`, la aditividad tensorial, la
+escisión, los `V,E,F,χ,ciclos` por parche, `Σχ = 2` y las cuatro identidades de incidencia más su
+total. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+`--indice-dynkin-euler-a2` añade el bloque homónimo. Garantías: (1) sin el flag, salida byte a byte
+igual a `c9beff1` en 4 layouts × (14 flags + 91 pares + combo) y 6 recibos (`bad=0`, 430 corridas);
+(2) el bloque se recalcula con `_indice_dynkin_euler_a2_layout` (reutiliza `_topologia_layout` y
+`_celdas`, sin importar `homologia_z12`) y coincide clave por clave; (3) mutar un byte y re-sellar
+da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **35 módulos / 235 teoremas**; `estado.py --verificar` RC 0 con **70
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La integralidad de `I₂` se certifica en los 15 dominantes y en la caja
+`a+b ≤ 4`, no para todo `(a,b)`. `I₂` es el doble de `T(R)`; la normalización se declara.
+Freudenthal–de Vries se evalúa en `A2`, no en general. Anillo/disco y `V,E,F` son de estos cuatro
+layouts; `χ = 2−b` e incidencia son combinatorias. Nada decide fabricabilidad.
