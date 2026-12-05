@@ -22,3 +22,4 @@ import FormalizacionMonotile.Topologia.CohomologiaH17
 import FormalizacionMonotile.Topologia.InvarianciaH18
 import FormalizacionMonotile.Topologia.SimetriaAreaH19
 import FormalizacionMonotile.Topologia.GaloisIsometriaH20
+import FormalizacionMonotile.Topologia.GiroEstabilidadH21

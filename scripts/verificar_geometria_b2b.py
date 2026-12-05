@@ -1558,6 +1558,180 @@ def _galois_isometria_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Giro de Eisenstein (opcion --giro-eisenstein).
+# ---------------------------------------------------------------------------
+# `H_L` es el estabilizador de `L = Z + Z*zeta6` en `G48 = <D12, Gal>`; tiene
+# 24 elementos (`b` par) e indice 2.  La forma `Q(a,c) = a^2+a*c+c^2` es la
+# norma de `a + c*zeta6`.  El indice de giro se lee con exponentes exactos en
+# `Z/12`: cada arista es `r*zeta^k` con `r > 0` real, y `Rot` es la suma de
+# pasos reducidos a `{-5,...,5}` dividida entre 12.
+_H21_U = (1, 5, 7, 11)
+
+
+def _signo_h21(u):
+    """Signo de orientacion de `sigma_u` sobre el plano fisico."""
+    return 1 if u in (1, 7) else -1
+
+
+def _z3_positivo(u, v):
+    """`u + v*sqrt3 > 0` con enteros, sin `float`."""
+    if u >= 0 and v >= 0:
+        return u + v > 0
+    if u <= 0 and v <= 0:
+        return False
+    if u > 0:
+        return u * u > 3 * v * v
+    return 3 * v * v > u * u
+
+
+def _real_positivo_zeta12(p):
+    """`p` es `u + v*sqrt3 > 0` en la base `(1, zeta, zeta^2, zeta^3)`."""
+    if p[2] != 0 or p[1] % 2 or p[3] != -(p[1] // 2):
+        return False
+    return _z3_positivo(p[0], p[1] // 2)
+
+
+def _direccion_zeta12(w):
+    """Exponente `k` con `w = r*zeta^k` y `r > 0` real; solo `int`."""
+    if not any(w):
+        raise ValueError("giro-eisenstein: arista de longitud cero")
+    sol = [k for k in range(12)
+           if _real_positivo_zeta12(
+               _mul_zeta12(w, _potencia_zeta12((12 - k) % 12)))]
+    if len(sol) != 1:
+        raise ValueError(
+            f"giro-eisenstein: direccion no es raiz 12-esima exacta: {w}")
+    return sol[0]
+
+
+def _paso_giro(d):
+    """Representante de `d mod 12` en `{-5,...,5}`; rechaza el antipodal."""
+    d %= 12
+    if d == 6:
+        raise ValueError("giro-eisenstein: paso antipodal de 180 grados")
+    return d - 12 if d > 6 else d
+
+
+def _giro_ciclo_h21(pts):
+    """Indice de giro exacto de un ciclo de vertices `(a, c)`."""
+    n = len(pts)
+    thetas = []
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        thetas.append(_direccion_zeta12((x1 - x0, 0, y1 - y0, 0)))
+    pasos = [_paso_giro(thetas[(i + 1) % n] - thetas[i]) for i in range(n)]
+    s = sum(pasos)
+    if s % 12:
+        raise ValueError(f"giro-eisenstein: suma de giros {s} no es 12*k")
+    return {"n": n, "thetas": thetas, "pasos": pasos, "suma": s,
+            "rot": s // 12}
+
+
+def _conserva_eisenstein(C):
+    """`C^T*G*C = G` con `G = ((2,1),(1,2))`, equivalente a `Q` invariante."""
+    a, b = C[0]
+    c, d = C[1]
+    return (2 * a * a + 2 * a * c + 2 * c * c == 2
+            and 2 * a * b + a * d + b * c + 2 * c * d == 1
+            and 2 * b * b + 2 * b * d + 2 * d * d == 2)
+
+
+def _giro_eisenstein_layout(poligonos):
+    """Certificado H21: estabilizador de `L`, forma de Eisenstein y giro.
+
+    Comprueba con `int`, sin red ni reloj, que `G48` tiene 48 elementos
+    `g = m_b*sigma_u` y es cerrado; que `H_L` (`b` par) tiene 24, indice 2, con
+    nucleo de cartas `{1, sigma7}` e imagen de orden 12; que las 24 cartas
+    conservan `Q(a,c) = a^2+a*c+c^2` con determinantes `12 + 12` de signos
+    opuestos; que cada ciclo de frontera gira `+1` o `-1` sin paso antipodal; y
+    que `Rot(g*C) = signo(u)*Rot(C)` para los 48 elementos.
+    """
+    sig = {u: _mat_galois(u) for u in _H21_U}
+    g48 = [(u, b, _mat_mul(_mat_potencia(_MAT_R, b), sig[u]))
+           for u in _H21_U for b in range(12)]
+    if len(set(M for _u, _b, M in g48)) != 48:
+        raise ValueError("giro-eisenstein: G48 con matrices repetidas")
+    conjunto = set(M for _u, _b, M in g48)
+    cerrado = all(_mat_mul(A, B) in conjunto for A in conjunto for B in conjunto)
+
+    cartas = []
+    for (u, b, M) in g48:
+        if b % 2:
+            continue
+        C, girado = _carta_d12(M)
+        if girado:
+            raise ValueError(f"giro-eisenstein: g=({u},{b}) no estabiliza L")
+        cartas.append((u, b, C, _det2_d12(C)))
+    if len(cartas) != 24:
+        raise ValueError(f"giro-eisenstein: estabilizador {len(cartas)} != 24")
+    ident = ((1, 0), (0, 1))
+    kernel = [(u, b) for (u, b, C, _d) in cartas if C == ident]
+    imagen = set(C for (_u, _b, C, _d) in cartas)
+    if kernel != [(1, 0), (7, 0)]:
+        raise ValueError(f"giro-eisenstein: nucleo {kernel}")
+    if len(imagen) != 12:
+        raise ValueError(f"giro-eisenstein: imagen {len(imagen)} != 12")
+    if any(det != _signo_h21(u) for (u, _b, _C, det) in cartas):
+        raise ValueError("giro-eisenstein: det de carta distinto del signo")
+    if not all(_conserva_eisenstein(C) for (_u, _b, C, _d) in cartas):
+        raise ValueError("giro-eisenstein: Q no invariante")
+    det_pos = sum(1 for (_u, _b, _C, d) in cartas if d == 1)
+    det_neg = sum(1 for (_u, _b, _C, d) in cartas if d == -1)
+
+    pts, aristas, _caras, incidencia, _tj = _celdas(poligonos)
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        ac = []
+        for i in vs:
+            x, y = pts[i]
+            if (x - y) % 2:
+                raise ValueError("giro-eisenstein: punto fuera de L")
+            ac.append(((x - y) // 2, y))
+        ciclos.append(_giro_ciclo_h21(ac))
+    if not ciclos:
+        raise ValueError("giro-eisenstein: el complejo no tiene ciclos")
+    rots = [c["rot"] for c in ciclos]
+
+    comprobaciones = 0
+    for u in _H21_U:
+        s = _signo_h21(u)
+        for b in range(12):
+            for g in ciclos:
+                th = g["thetas"]
+                n = len(th)
+                nt = [(s * th[i] + b) % 12 for i in range(n)]
+                pasos = [_paso_giro(nt[(i + 1) % n] - nt[i]) for i in range(n)]
+                if sum(pasos) // 12 != s * g["rot"]:
+                    raise ValueError(
+                        f"giro-eisenstein: giro no equivariante u={u}, b={b}")
+                comprobaciones += 1
+
+    return {
+        "g48_orden": 48,
+        "g48_cerrado": cerrado,
+        "estabilizador": len(cartas),
+        "indice_estabilizador": 48 // len(cartas),
+        "kernel_cartas": len(kernel),
+        "imagen_cartas": len(imagen),
+        "det_positivo": det_pos,
+        "det_negativo": det_neg,
+        "eisenstein": "a^2+a*c+c^2",
+        "eisenstein_invariante": True,
+        "eisenstein_comprobaciones": len(cartas),
+        "vertices": sum(len(p) for p in poligonos),
+        "ciclos": [{"n": g["n"], "rot": g["rot"], "suma": g["suma"]}
+                   for g in ciclos],
+        "rots": rots,
+        "giro_total": sum(rots),
+        "anillo": len(ciclos) > 1,
+        "antipodal": False,
+        "equivariancia": True,
+        "comprobaciones_giro": comprobaciones,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -1637,7 +1811,7 @@ def _testigo_normalizado(testigo):
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
              area_green=False, simetria_modular=False,
-             galois_isometria=False):
+             galois_isometria=False, giro_eisenstein=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -1670,6 +1844,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `Gal(Q(zeta12)/Q) = C2 x C2`, su interseccion con `D12`, el orden `48` del
     grupo generado, la normalizacion de `D12`, las cartas fisicas con
     determinantes `(+1, -1, +1, -1)` y la isometria exacta en `Z[sqrt3]`.
+
+    Con `giro_eisenstein = True` anade `giro_eisenstein`: el estabilizador
+    `H_L` de `L = Z + Z*zeta6` en `G48` (orden `24`, indice `2`), la forma de
+    Eisenstein `Q(a,c) = a^2+a*c+c^2` invariante con reparto `12 + 12` de
+    determinantes, el indice de giro exacto `+-1` de cada ciclo de frontera
+    (sin paso antipodal) y la equivariancia `Rot(g*C) = signo(u)*Rot(C)`. Solo
+    `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1758,6 +1939,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["simetria_modular"] = _simetria_modular_layout(poligonos)
     if galois_isometria:
         d["galois_isometria"] = _galois_isometria_layout(poligonos)
+    if giro_eisenstein:
+        d["giro_eisenstein"] = _giro_eisenstein_layout(poligonos)
     return d
 
 
@@ -1899,7 +2082,8 @@ def verificar(ruta):
                             obj.get("holgura_minima"), "topologia" in obj,
                             "homologia" in obj, "ciclos_homologia" in obj,
                             "area_green" in obj, "simetria_modular" in obj,
-                            "galois_isometria" in obj)
+                            "galois_isometria" in obj,
+                            "giro_eisenstein" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1952,6 +2136,12 @@ def verificar(ruta):
               f"extension={gi_['extension_orden']} "
               f"det_cartas={gi_['det_cartas']} "
               f"isometria={gi_['isometria_exacta']}")
+    ge_ = obj.get("giro_eisenstein")
+    if ge_ is not None:
+        z += (f", giro H_L={ge_['estabilizador']} "
+              f"indice={ge_['indice_estabilizador']} "
+              f"det=({ge_['det_positivo']},{ge_['det_negativo']}) "
+              f"rots={ge_['rots']} giro_total={ge_['giro_total']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1994,7 +2184,7 @@ def _verificar_comparacion(obj):
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
                      area_green=False, simetria_modular=False,
-                     galois_isometria=False):
+                     galois_isometria=False, giro_eisenstein=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -2008,12 +2198,13 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
-                     area_green, simetria_modular, galois_isometria)
+                     area_green, simetria_modular, galois_isometria,
+                     giro_eisenstein)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
-            or galois_isometria):
+            or galois_isometria or giro_eisenstein):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -2064,6 +2255,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: galois_isometria almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if giro_eisenstein:
+        guardada = obj.get("giro_eisenstein")
+        if isinstance(guardada, dict):
+            recalculada = d.get("giro_eisenstein") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: giro_eisenstein almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -2134,6 +2335,20 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"comprobaciones={gi['comprobaciones']} "
               f"isometria={gi['isometria_exacta']} "
               f"area_equivariante={gi['area_equivariante']}")
+    if d.get("giro_eisenstein") is not None:
+        ge = d["giro_eisenstein"]
+        print(f"GIRO-EISENSTEIN: G48={ge['g48_orden']} "
+              f"cerrado={ge['g48_cerrado']} "
+              f"estabilizador={ge['estabilizador']} "
+              f"indice={ge['indice_estabilizador']} "
+              f"kernel={ge['kernel_cartas']} imagen={ge['imagen_cartas']} "
+              f"det=({ge['det_positivo']},{ge['det_negativo']}) "
+              f"eisenstein={ge['eisenstein_invariante']} "
+              f"ciclos={[c['rot'] for c in ge['ciclos']]} "
+              f"rots={ge['rots']} giro_total={ge['giro_total']} "
+              f"anillo={ge['anillo']} antipodal={ge['antipodal']} "
+              f"equivariancia={ge['equivariancia']} "
+              f"comprobaciones={ge['comprobaciones_giro']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -2171,6 +2386,7 @@ def main(argv):
     ap.add_argument("--area-green", action="store_true")
     ap.add_argument("--simetria-modular", action="store_true")
     ap.add_argument("--galois-isometria", action="store_true")
+    ap.add_argument("--giro-eisenstein", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -2179,7 +2395,7 @@ def main(argv):
         print(f"RECHAZADO: {e}")
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
-             or a.simetria_modular or a.galois_isometria)
+             or a.simetria_modular or a.galois_isometria or a.giro_eisenstein)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -2204,10 +2420,13 @@ def main(argv):
     if a.galois_isometria and a.layout is None:
         print("uso: --galois-isometria requiere --layout LAYOUT.json")
         return 2
+    if a.giro_eisenstein and a.layout is None:
+        print("uso: --giro-eisenstein requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
-              "--simetria-modular/--galois-isometria no combinan con "
-              "--comparar-contra")
+              "--simetria-modular/--galois-isometria/--giro-eisenstein no "
+              "combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -2217,7 +2436,8 @@ def main(argv):
     if a.layout is not None:
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
                                 a.ciclos_homologia, a.area_green,
-                                a.simetria_modular, a.galois_isometria)
+                                a.simetria_modular, a.galois_isometria,
+                                a.giro_eisenstein)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

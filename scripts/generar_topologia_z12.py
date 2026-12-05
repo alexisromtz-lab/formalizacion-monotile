@@ -1874,6 +1874,287 @@ end GaloisIsometriaH20
 '''
 
 
+PLANTILLA_GIRO = r'''import FormalizacionMonotile.Topologia.GaloisIsometriaH20
+
+/-!
+# GiroEstabilidadH21: forma de Eisenstein, estabilizador de `L` e indice de giro
+
+El reticulo fisico es `L = Z + Z*zeta6`.  La forma de Eisenstein
+`Q(a,c) = a^2 + a*c + c^2 = |a + c*zeta6|^2` es definida positiva; en
+particular `4*Q = (2*a+c)^2 + 3*c^2`.  El estabilizador `H_L` de `L` dentro de
+`G48 = <D12, Gal>` tiene `24` elementos (los de `b` par), indice `2`; su
+proyeccion a `GL_2(Z)` tiene nucleo `{1, sigma7}` e imagen de orden `12`.
+
+Cada ciclo de frontera se lee con exponentes de direccion `theta` en `Z/12`.
+El paso `theta(i+1)-theta(i)` se reduce a `{-5,...,5}`; ningun paso antipodal
+`+-6` es posible.  La suma de los pasos de un ciclo simple es `12` o `-12`, de
+modo que el indice de giro es `+1` (hueco interior) o `-1` (frontera exterior).
+Los 48 elementos de `G48` actuan como `k -> s_u*k + b` y multiplican el indice
+por `s_u = +1` para `u` en `{1,7}` y `-1` para `u` en `{5,11}`.
+
+La doble obstruccion queda separada: la cuantizacion de area (H19) excluye una
+cavidad de area doblada `32`, y el indice de giro distingue un anillo (dos
+ciclos `+-1`, indice total `0`) de un disco (un ciclo `+-1`).  Sin `sorry`, sin
+`native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace GiroEstabilidadH21
+
+open SimetriaAreaH19
+
+/-! ## 1. La forma de Eisenstein -/
+
+/-- `Q(a,c) = a^2 + a*c + c^2 = |a + c*zeta6|^2`. -/
+def Q (a c : Int) : Int := a*a + a*c + c*c
+
+theorem cuadrado_nonneg (x : Int) : 0 ≤ x*x := by
+  rw [← Int.natAbs_mul_self]
+  exact Int.natCast_nonneg _
+
+/-- Identidad clave: `4*Q = (2a+c)^2 + 3*c^2`. -/
+theorem Q_cuatro (a c : Int) :
+    4 * Q a c = (2*a+c)*(2*a+c) + 3*(c*c) := by
+  simp only [Q, Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_comm,
+    Int.mul_left_comm]
+  have h22 : (2:Int)*2 = 4 := by decide
+  rw [h22]
+  simp only [← Int.mul_assoc]
+  omega
+
+/-- `Q` es no negativa: es la norma de `a + c*zeta6`. -/
+theorem Q_nonneg (a c : Int) : 0 ≤ Q a c := by
+  have h : 0 ≤ 4 * Q a c := by
+    rw [Q_cuatro]
+    exact Int.add_nonneg (cuadrado_nonneg _)
+      (Int.mul_nonneg (by decide) (cuadrado_nonneg c))
+  have h' : 0 ≤ Q a c * 4 := by rw [Int.mul_comm]; exact h
+  exact Int.nonneg_of_mul_nonneg_left h' (by decide)
+
+/-- `Q` es definida: solo se anula en el origen. -/
+theorem Q_eq_zero (a c : Int) : Q a c = 0 ↔ a = 0 ∧ c = 0 := by
+  constructor
+  · intro h
+    have h4 : 4 * Q a c = 0 := by rw [h, Int.mul_zero]
+    rw [Q_cuatro] at h4
+    have hsq : 0 ≤ (2*a+c)*(2*a+c) := cuadrado_nonneg _
+    have h3 : 0 ≤ 3*(c*c) :=
+      Int.mul_nonneg (by decide) (cuadrado_nonneg c)
+    have hs : (2*a+c)*(2*a+c) = 0 := by omega
+    have ht : 3*(c*c) = 0 := by omega
+    have hcc : c*c = 0 := by omega
+    have hc : c = 0 := by
+      rcases Int.mul_eq_zero.mp hcc with h' | h'
+      · exact h'
+      · exact h'
+    have h2 : 2*a+c = 0 := by
+      rcases Int.mul_eq_zero.mp hs with h' | h'
+      · exact h'
+      · exact h'
+    exact ⟨by omega, hc⟩
+  · rintro ⟨rfl, rfl⟩
+    decide
+
+/-! ## 2. Indice de giro -/
+
+/-- Un ciclo simple cierra con suma de exponentes `+-12`. -/
+abbrev Rot (s : Int) : Prop := s = 12 ∨ s = -12
+
+/-- Dos ciclos de `+-12` que se cancelan: lectura de un anillo. -/
+abbrev Anillo (se si : Int) : Prop := Rot se ∧ Rot si ∧ se + si = 0
+
+/-- Indice de giro: la suma de pasos dividida entre `12`. -/
+def Indice (s : Int) : Int := s / 12
+
+theorem rot_neg {s : Int} (h : Rot s) : Rot (-s) := by
+  rcases h with h | h <;> rw [h] <;> decide
+
+theorem anillo_total_cero {se si : Int} (h : Anillo se si) : se + si = 0 := h.2.2
+
+/-- Un anillo (dos ciclos que se cancelan) no es un disco (`Rot 0` es falso):
+es la obstruccion de giro, independiente de la de area. -/
+theorem anillo_no_disco {se si : Int} (h : Anillo se si) :
+    ¬ Rot (se + si) := by
+  intro hr
+  rw [anillo_total_cero h] at hr
+  rcases hr with h' | h' <;> omega
+
+/-- Doble obstruccion: area no cuantizada y giro de anillo. -/
+theorem obstruccion_doble {S se si : Int} (ha : ¬ AreaCuantizada S)
+    (hg : Anillo se si) : ¬ AreaCuantizada S ∧ ¬ Rot (se + si) :=
+  ⟨ha, anillo_no_disco hg⟩
+
+theorem indice_rot {s : Int} (h : Rot s) : Indice s = 1 ∨ Indice s = -1 := by
+  rcases h with h | h <;> rw [Indice, h] <;> decide
+
+theorem indice_anillo {se si : Int} (h : Anillo se si) :
+    Indice (se + si) = 0 := by
+  rw [anillo_total_cero h]
+  decide
+
+/-- Ningun paso de un ciclo es antipodal: `+-6` queda fuera de `[-5,5]`. -/
+theorem paso_no_antipodal {d : Int} (h : -5 ≤ d ∧ d ≤ 5) :
+    d ≠ 6 ∧ d ≠ -6 := by omega
+
+/-! ## 3. Signo de las cartas e accion sobre direcciones -/
+
+/-- Signo de orientacion de `sigma_u` sobre el plano fisico. -/
+def signo (u : Int) : Int := if u = 5 ∨ u = 11 then -1 else 1
+
+theorem signo_uno : signo 1 = 1 := by decide
+theorem signo_cinco : signo 5 = -1 := by decide
+theorem signo_siete : signo 7 = 1 := by decide
+theorem signo_once : signo 11 = -1 := by decide
+
+theorem signo_cuadrado {u : Int} (h : u = 1 ∨ u = 5 ∨ u = 7 ∨ u = 11) :
+    signo u * signo u = 1 := by
+  rcases h with rfl | rfl | rfl | rfl <;> decide
+
+theorem signo_no_cero {u : Int} (h : u = 1 ∨ u = 5 ∨ u = 7 ∨ u = 11) :
+    signo u ≠ 0 := by
+  rcases h with rfl | rfl | rfl | rfl <;> decide
+
+/-- Accion de `g = m_b * sigma_u` sobre exponentes de direccion. -/
+def dir (u b k : Int) : Int := (signo u * k + b) % 12
+
+theorem dir_identidad (b k : Int) : dir 1 b k = (k + b) % 12 := by
+  simp [dir, signo]
+
+theorem dir_reflejo (b k : Int) : dir 5 b k = (b - k) % 12 := by
+  simp only [dir, signo_cinco]
+  congr 1
+  omega
+
+/-! ## 4. Totales de los cuatro layouts
+
+Los valores los emite `homologia_z12.giro_estabilidad`; `decide` comprueba que
+son exactamente `+-12` (y, en los anillos, que se cancelan). -/
+
+theorem g48_orden : (__G48_ORDEN__ : Int) = 48 := by decide
+theorem estabilizador_orden : (__HL_ORDEN__ : Int) = 24 := by decide
+theorem indice_estabilizador : (__INDICE_HL__ : Int) = 2 := by decide
+theorem kernel_cartas : (__KERNEL_HL__ : Int) = 2 := by decide
+theorem imagen_cartas : (__IMAGEN_HL__ : Int) = 12 := by decide
+theorem eisenstein_cartas : (__EISENSTEIN_HL__ : Int) = 24 := by decide
+theorem det_positivo : (__DET_POS__ : Int) = 12 := by decide
+theorem det_negativo : (__DET_NEG__ : Int) = 12 := by decide
+
+theorem h14_ciclos : (__H14_NCICLOS__ : Int) = 2 := by decide
+theorem h14_exterior : Rot (__H14_EXT__) := by decide
+theorem h14_interior : Rot (__H14_INT__) := by decide
+theorem h14_anillo : Anillo (__H14_EXT__) (__H14_INT__) := by decide
+theorem h14_indice_cero : Indice ((__H14_EXT__ : Int) + __H14_INT__) = 0 := by decide
+
+theorem h15_ciclos : (__H15_NCICLOS__ : Int) = 1 := by decide
+theorem h15_disco : Rot (__H15_EXT__) := by decide
+theorem h15_indice : Indice (__H15_EXT__) = __H15_ROT__ := by decide
+
+theorem limpio_ciclos : (__LIMPIO_NCICLOS__ : Int) = 1 := by decide
+theorem limpio_disco : Rot (__LIMPIO_EXT__) := by decide
+theorem limpio_indice : Indice (__LIMPIO_EXT__) = __LIMPIO_ROT__ := by decide
+
+theorem corona_ciclos : (__CORONA_NCICLOS__ : Int) = 2 := by decide
+theorem corona_exterior : Rot (__CORONA_EXT__) := by decide
+theorem corona_interior : Rot (__CORONA_INT__) := by decide
+theorem corona_anillo : Anillo (__CORONA_EXT__) (__CORONA_INT__) := by decide
+theorem corona_indice_cero : Indice ((__CORONA_EXT__ : Int) + __CORONA_INT__) = 0 := by decide
+
+/-- La cavidad de H14 mide media ficha y su frontera es un anillo: no hay
+relleno ni por area ni por giro. -/
+theorem h14_obstruccion_doble : ¬ AreaCuantizada (32 : Int) ∧
+    ¬ Rot ((__H14_EXT__ : Int) + __H14_INT__) :=
+  obstruccion_doble no_relleno_modular_cavidad_32 h14_anillo
+
+#print axioms Q_cuatro
+#print axioms Q_nonneg
+#print axioms Q_eq_zero
+#print axioms anillo_no_disco
+#print axioms indice_rot
+#print axioms h14_obstruccion_doble
+#print axioms h14_anillo
+#print axioms h15_disco
+
+end GiroEstabilidadH21
+'''
+
+
+def emitir_giro(layout_h14, layout_h15, layout_limpio, layout_corona):
+    """Genera `GiroEstabilidadH21.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H21 (estabilizador `H_L` de orden 24, forma de
+    Eisenstein invariante, indice de giro `+-1` sin paso antipodal y
+    equivariancia para los 48 elementos) y emite los totales enteros.  El texto
+    es determinista: sin reloj, sin red y solo con enteros.
+    """
+    import homologia_z12 as H
+
+    def certificado(ruta):
+        d = H.giro_estabilidad(H._cargar(ruta))
+        if (d["g48_orden"] != 48 or d["estabilizador"] != 24
+                or d["indice_estabilizador"] != 2 or d["kernel_cartas"] != 2
+                or d["imagen_cartas"] != 12
+                or d["det_positivo"] != 12 or d["det_negativo"] != 12
+                or not d["eisenstein_invariante"] or not d["equivariancia"]
+                or d["antipodal"]):
+            raise ValueError("GiroEstabilidadH21: certificado inesperado")
+        if any(c["suma"] != 12 * c["rot"] or c["rot"] not in (-1, 1)
+               for c in d["ciclos"]):
+            raise ValueError("GiroEstabilidadH21: ciclo con giro invalido")
+        return d
+
+    d14 = certificado(layout_h14)
+    d15 = certificado(layout_h15)
+    dli = certificado(layout_limpio)
+    dco = certificado(layout_corona)
+    for nombre, d in (("H14", d14), ("H15", d15), ("LIMPIO", dli),
+                      ("CORONA", dco)):
+        if len(d["ciclos"]) != (2 if nombre in ("H14", "CORONA") else 1):
+            raise ValueError(f"GiroEstabilidadH21: ciclos inesperados en {nombre}")
+    if d14["rots"] != [-1, 1] or dco["rots"] != [-1, 1]:
+        raise ValueError("GiroEstabilidadH21: los anillos deben dar (-1, +1)")
+    if d15["rots"] != [-1] or dli["rots"] != [-1]:
+        raise ValueError("GiroEstabilidadH21: los discos deben dar (-1)")
+
+    def ciclos(d):
+        return [(c["suma"], c["rot"]) for c in d["ciclos"]]
+
+    sustituciones = {
+        "__G48_ORDEN__": str(d14["g48_orden"]),
+        "__HL_ORDEN__": str(d14["estabilizador"]),
+        "__INDICE_HL__": str(d14["indice_estabilizador"]),
+        "__KERNEL_HL__": str(d14["kernel_cartas"]),
+        "__IMAGEN_HL__": str(d14["imagen_cartas"]),
+        "__EISENSTEIN_HL__": str(d14["eisenstein_comprobaciones"]),
+        "__DET_POS__": str(d14["det_positivo"]),
+        "__DET_NEG__": str(d14["det_negativo"]),
+        "__H14_NCICLOS__": str(len(d14["ciclos"])),
+        "__H14_EXT__": str(ciclos(d14)[0][0]),
+        "__H14_INT__": str(ciclos(d14)[1][0]),
+        "__H15_NCICLOS__": str(len(d15["ciclos"])),
+        "__H15_EXT__": str(ciclos(d15)[0][0]),
+        "__H15_ROT__": str(ciclos(d15)[0][1]),
+        "__LIMPIO_NCICLOS__": str(len(dli["ciclos"])),
+        "__LIMPIO_EXT__": str(ciclos(dli)[0][0]),
+        "__LIMPIO_ROT__": str(ciclos(dli)[0][1]),
+        "__CORONA_NCICLOS__": str(len(dco["ciclos"])),
+        "__CORONA_EXT__": str(ciclos(dco)[0][0]),
+        "__CORONA_INT__": str(ciclos(dco)[1][0]),
+    }
+    texto = PLANTILLA_GIRO
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "h14_ext": sustituciones["__H14_EXT__"],
+        "h14_int": sustituciones["__H14_INT__"],
+        "h15_ext": sustituciones["__H15_EXT__"],
+        "corona_ext": sustituciones["__CORONA_EXT__"],
+        "corona_int": sustituciones["__CORONA_INT__"],
+        "estabilizador": sustituciones["__HL_ORDEN__"],
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -1997,6 +2278,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_giro = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                             "GiroEstabilidadH21.lean")
+    texto_giro, giro = emitir_giro(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -2020,6 +2308,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_gal)
                 or open(ruta_gal, encoding="utf-8").read() != texto_gal):
             print("RC 1: GaloisIsometriaH20.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_giro)
+                or open(ruta_giro, encoding="utf-8").read() != texto_giro):
+            print("RC 1: GiroEstabilidadH21.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -2060,6 +2352,14 @@ def main(argv=None):
           f"corona_areas={gal['corona_areas']} "
           f"lineas={texto_gal.count(chr(10)) + 1} "
           f"bytes={len(texto_gal.encode())}")
+    open(ruta_giro, "w", encoding="utf-8").write(texto_giro)
+    print(f"GiroEstabilidadH21.lean: h14_ext={giro['h14_ext']} "
+          f"h14_int={giro['h14_int']} h15_ext={giro['h15_ext']} "
+          f"corona_ext={giro['corona_ext']} "
+          f"corona_int={giro['corona_int']} "
+          f"estabilizador={giro['estabilizador']} "
+          f"lineas={texto_giro.count(chr(10)) + 1} "
+          f"bytes={len(texto_giro.encode())}")
     return 0
 
 

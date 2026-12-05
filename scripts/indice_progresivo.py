@@ -189,6 +189,16 @@ AXIOMAS = {
         "GaloisIsometriaH20.normaliza_S",
         "GaloisIsometriaH20.sig5_fuera_d12",
     ],
+    "FormalizacionMonotile/Topologia/GiroEstabilidadH21.lean": [
+        "GiroEstabilidadH21.Q_cuatro",
+        "GiroEstabilidadH21.Q_nonneg",
+        "GiroEstabilidadH21.Q_eq_zero",
+        "GiroEstabilidadH21.anillo_no_disco",
+        "GiroEstabilidadH21.indice_rot",
+        "GiroEstabilidadH21.h14_obstruccion_doble",
+        "GiroEstabilidadH21.h14_anillo",
+        "GiroEstabilidadH21.h15_disco",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

@@ -1351,3 +1351,81 @@ concretas y sus relaciones. El 48 es el orden de `⟨D₁₂, Gal⟩`, no el de 
 física `a² + ac + c²` es su especialización `b = 0`. Python enumera `D₁₂`, `Gal` y los 35 748
 chequeos de los cuatro layouts; Lean certifica el anillo, las cuatro cartas, los generadores y la
 isometría simbólica. Nada de esto decide fabricabilidad.
+
+## 24. H21: forma de Eisenstein, estabilizador de `L` e índice de giro exacto (2026-12-04)
+
+H20 dejó `G₄₈ = ⟨D₁₂, Gal⟩` (orden 48) actuando sobre `ℤ[ζ₁₂]`. H21 baja al retículo físico
+`L = ℤ + ℤζ₆` y responde tres preguntas concretas: qué subgrupo lo fija, qué forma cuadrática
+conserva y cómo se lee el índice de giro de una frontera sin `float`. Los números centrales son
+`|H_L| = 24`, índice **2** en `G₄₈`, y giro en `{±1}` sin paso antipodal.
+
+### 24.1 `H21_1`: estabilizador, forma y giro en `homologia_z12.py`
+
+Cada elemento de `G₄₈` es `g = m_b ∘ σ_u`, `u ∈ {1,5,7,11}`, `b ∈ ℤ/12`, con carta `M = R^b·σ_u`.
+Sobre las direcciones físicas `k ∈ ℤ/12` actúa como `k ↦ s_u·k + b`, donde `s_u = +1` en
+`u ∈ {1,7}` y `−1` en `u ∈ {5,11}`. `giro_estabilidad()` calcula con `int`:
+
+| hecho | resultado |
+|---|---|
+| `G₄₈` | orden **48**, cerrado (2304 productos) |
+| estabilizador `H_L` de `L` | **24** (los `b` pares) |
+| índice `[G₄₈ : H_L]` | **2** |
+| núcleo de `H_L → GL₂(ℤ)` | `{1, σ₇}`, orden **2** |
+| imagen en `GL₂(ℤ)` | orden **12** |
+| `det` de las 24 cartas | `+1` en **12**, `−1` en **12** |
+| forma de Eisenstein | `Q(a,c) = a² + ac + c²` invariante en las **24** cartas |
+| pasos de dirección | `{−3,−2,0,1,2,3,5}`, ningún `±6` |
+
+`Q` es definida positiva por `4Q = (2a+c)² + 3c²`. La dirección de una arista se decodifica desde el
+punto físico `a + cζ₆` (no desde la rejilla afín `(2a+c,c)`) probando que `w·ζ^{−k}` es real
+positivo en `ℤ[√3]`, forma `(u, 2v, 0, −v)` con valor `u + v√3`.
+
+El índice de giro usa exponentes exactos: `θ_e ∈ ℤ/12`, `Δθ_i ∈ [−5,5]`, `Rot(C) = (1/12)ΣΔθ_i`.
+Anillos y discos se separan:
+
+| layout | ciclos (aristas) | `Rot` | índice total | comprobaciones |
+|---|---|---|---|---|
+| H14 anillo | 157, 10 | `(−1,+1)` | 0 | 96 |
+| H15 disco | 174 | `(−1)` | −1 | 48 |
+| H14\{57} disco | 163 | `(−1)` | −1 | 48 |
+| corona H16 anillo | 421, 10 | `(−1,+1)` | 0 | 96 |
+| **total** | **935** | — | — | **288** |
+
+Además, para los 48 elementos se verifica `Rot(g·C) = s_u·Rot(C)`.
+
+### 24.2 `H21_2`: forma e índice en Lean
+
+`GiroEstabilidadH21.lean` (200 líneas, generado, sin `ring` ni Mathlib) prueba `Q_cuatro`,
+`Q_nonneg`, `Q_eq_zero` (definida), la lectura `Rot`/`Anillo`/`Indice`, `anillo_no_disco`,
+`obstruccion_doble`, `indice_rot`, `indice_anillo`, `paso_no_antipodal`, la tabla de signos
+`signo_*`, la acción `dir_identidad`/`dir_reflejo` y los totales de los cuatro layouts. Axiomas:
+`[propext, Quot.sound]` en las pruebas de `Q` y en `anillo_no_disco`/`h14_obstruccion_doble`;
+`indice_rot`, `h14_anillo` y `h15_disco` sin axiomas. 0 `sorry`, 0 `admit`, 0 `axiom` propio,
+0 `native_decide`; `lake build` 0 warnings.
+
+### 24.3 `H21_3`: `--giro-eisenstein` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --giro-eisenstein` añade el bloque `giro_eisenstein` con el
+estabilizador, la forma, los ciclos, los `rots`, el total, la bandera `anillo`, `antipodal` y la
+equivariancia. Garantías:
+
+1. sin el flag, `cmp` idéntico a `d4dd25d` en los 4 layouts × las **64** combinaciones de los seis
+   flags anteriores (**256** ejecuciones) más los **6 recibos** base;
+2. el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar un byte y resellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --giro-eisenstein
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --giro-eisenstein
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --giro-eisenstein
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **26 módulos / 130 teoremas**; `estado.py --verificar`
+RC 0; kernel **17 grupos / 1 694 043 casos**; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `Q` se certifica invariante en las **24 cartas de `H_L`**; fuera de `H_L` la
+carta a `GL₂(ℤ)` no está definida porque esas `g` llevan `L` a `ζL`. El giro se mide con direcciones
+exactas de raíz 12-ésima, no con `_winding`. Python enumera `G₄₈`, `H_L` y los 288 chequeos; Lean
+certifica la identidad de `Q`, la lectura `±1` y la separación anillo/disco. Nada de esto decide
+fabricabilidad.

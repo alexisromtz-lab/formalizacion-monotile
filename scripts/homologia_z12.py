@@ -784,6 +784,246 @@ def galois_isometria(polys):
 
 
 
+# --------------------------------------------------------------- giro H21
+# `G48 = <D12, Gal>` tiene 48 elementos `g = m_b * sigma_u` con `u` unidad de
+# `Z/12` y `b` en `Z/12`.  Sobre el reticulo fisico `L = Z + Z*zeta6` la carta
+# plana de `g` es la isometria `z -> zeta^b * C_u(z)`, donde `C_u` es la
+# identidad si `u` esta en `{1, 7}` y la reflexion `(1,1,0,-1)` si `u` esta en
+# `{5, 11}`.  Sobre exponentes de direccion actua como
+#
+#     k |-> s_u*k + b  (mod 12),       s_u = +1 si u en {1,7}, -1 si u en {5,11}.
+#
+# El signo `s_u` es el de orientacion: las cartas de `u` en `{1,7}` conservan
+# el sentido y las de `u` en `{5,11}` lo invierten.  El estabilizador de `L`
+# es `H_L = {g : b par}` (24 elementos), de indice `48/24 = 2`; su proyeccion
+# a `GL_2(Z)` tiene nucleo `{1, sigma_7}` e imagen de orden `12`.
+H21_U = (1, 5, 7, 11)
+
+
+def _signo_h21(u):
+    """Signo de orientacion de la carta plana de `sigma_u`."""
+    return 1 if u in (1, 7) else -1
+
+
+def elementos_g48():
+    """Los 48 elementos `g = m_b * sigma_u` como `(u, b, M)` con `M` 4x4."""
+    sig = elementos_galois()
+    return [(u, b, mat_mul(_mat_potencia(MAT_R, b), sig[u]))
+            for u in H21_U for b in range(12)]
+
+
+def estabilizador_L():
+    """Los 24 elementos de `G48` que estabilizan `L` (`b` par)."""
+    elems = [(u, b, M) for (u, b, M) in elementos_g48() if b % 2 == 0]
+    if len(elems) != 24:
+        raise ValueError(f"estabilizador de L inesperado: {len(elems)}")
+    return elems
+
+
+def forma_eisenstein(a, c):
+    """Forma de Eisenstein `Q(a,c) = a^2 + a*c + c^2 = |a + c*zeta6|^2`."""
+    return a * a + a * c + c * c
+
+
+def _z3_positivo(u, v):
+    """`u + v*sqrt3 > 0` con enteros, sin `float`."""
+    if u >= 0 and v >= 0:
+        return u + v > 0
+    if u <= 0 and v <= 0:
+        return False
+    if u > 0:
+        return u * u > 3 * v * v
+    return 3 * v * v > u * u
+
+
+def _real_positivo(p):
+    """`p` es `u + v*sqrt3 > 0` en la base `(1, zeta, zeta^2, zeta^3)`."""
+    if p[2] != 0 or p[1] % 2 or p[3] != -(p[1] // 2):
+        return False
+    return _z3_positivo(p[0], p[1] // 2)
+
+
+def _exponente_direccion(w):
+    """Exponente `k` con `w = r*zeta^k` y `r > 0` real, en `Z[zeta12]`.
+
+    Rechaza el vector nulo y cualquier direccion que no sea una raiz 12-esima
+    exacta.  Solo `int`; la parte real se lee como `u + v*sqrt3`.
+    """
+    if not any(w):
+        raise ValueError("arista de longitud cero")
+    sol = [k for k in range(12)
+           if _real_positivo(mul_zeta12(w, _potencia_zeta((12 - k) % 12)))]
+    if len(sol) != 1:
+        raise ValueError(f"direccion no es raiz 12-esima exacta: {w} -> {sol}")
+    return sol[0]
+
+
+def _punto_ac(p):
+    """Punto de la rejilla afin `(2a+c, c)` -> par `(a, c)` de `L`."""
+    x, y = p
+    if (x - y) % 2:
+        raise ValueError(f"punto de rejilla fuera de L: {p}")
+    return ((x - y) // 2, y)
+
+
+def _paso(d):
+    """Representante de `d mod 12` en `{-5,...,5}`; rechaza el antipodal."""
+    d %= 12
+    if d == 6:
+        raise ValueError("paso antipodal de 180 grados")
+    return d - 12 if d > 6 else d
+
+
+def _giro_ciclo(pts):
+    """Indice de giro exacto de un ciclo de vertices `(a, c)`.
+
+    Decodifica cada arista a su exponente `theta`, reduce cada diferencia a
+    `{-5,...,5}` y devuelve `Rot = (1/12) * suma(delta)`.  Un ciclo simple
+    cerrado da `Rot = +-1`; la suma es multiple de 12 por construccion.
+    """
+    n = len(pts)
+    thetas = []
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        thetas.append(_exponente_direccion((x1 - x0, 0, y1 - y0, 0)))
+    pasos = [_paso(thetas[(i + 1) % n] - thetas[i]) for i in range(n)]
+    s = sum(pasos)
+    if s % 12:
+        raise ValueError(f"suma de giros no multiple de 12: {s}")
+    return {"n": n, "thetas": thetas, "pasos": pasos, "suma": s,
+            "rot": s // 12}
+
+
+def indice_giro(polys):
+    """Indice de giro de cada ciclo de frontera del complejo subdividido.
+
+    `polys` son las caras en coordenadas de rejilla `(2a+c, c)` (la salida de
+    `_cargar`).  La direccion fisica de una arista es la de `da + dc*zeta6`;
+    la rejilla solo sirve para enumerar vertices: no se usa para medir
+    angulos.  Solo `int`.
+    """
+    c = complejo(polys)
+    ciclos = []
+    for vs, _es in c["ciclos"]:
+        pts = [_punto_ac(c["pts"][i]) for i in vs]
+        ciclos.append(_giro_ciclo(pts))
+    rots = [g["rot"] for g in ciclos]
+    return {
+        "ciclos": ciclos,
+        "n": len(ciclos),
+        "rots": rots,
+        "giro_total": sum(rots),
+        "anillo": len(ciclos) > 1,
+        "antipodal": False,
+    }
+
+
+def _traspuesta2(C):
+    return ((C[0][0], C[1][0]), (C[0][1], C[1][1]))
+
+
+def _mul2(A, B):
+    return ((A[0][0] * B[0][0] + A[0][1] * B[1][0],
+             A[0][0] * B[0][1] + A[0][1] * B[1][1]),
+            (A[1][0] * B[0][0] + A[1][1] * B[1][0],
+             A[1][0] * B[0][1] + A[1][1] * B[1][1]))
+
+
+def _conserva_eisenstein(C):
+    """`C^T * G * C = G` con `G = ((2,1),(1,2))`, equivalente a `Q` invariante."""
+    G = ((2, 1), (1, 2))
+    return _mul2(_mul2(_traspuesta2(C), G), C) == G
+
+
+def giro_estabilidad(polys):
+    """Certificado H21: estabilizador de `L`, forma de Eisenstein e indice de giro.
+
+    Comprueba con `int`, sin red ni reloj:
+
+      * `G48` tiene `48` elementos, es cerrado y `H_L` (estabilizador de
+        `L = Z + Z*zeta6`) tiene `24`, indice `2`;
+      * la proyeccion de `H_L` a `GL_2(Z)` tiene nucleo `{1, sigma_7}` (orden
+        `2`) e imagen de orden `12`; `det(C) = s_u` en las 24 cartas;
+      * las 24 cartas conservan la forma de Eisenstein `Q(a,c) = a^2+ac+c^2`;
+      * cada ciclo de frontera tiene indice de giro `+1` o `-1` y ningun paso
+        antipodal;
+      * para los 48 elementos, la accion `k -> s_u*k + b` sobre las direcciones
+        cumple `Rot(g*C) = s_u * Rot(C)`.
+    """
+    g48 = elementos_g48()
+    if len(g48) != 48:
+        raise ValueError(f"G48 con {len(g48)} elementos")
+    conjunto = set(M for _u, _b, M in g48)
+    if len(conjunto) != 48:
+        raise ValueError("G48 con matrices repetidas")
+    cerrado = all(mat_mul(A, B) in conjunto
+                  for A in conjunto for B in conjunto)
+
+    HL = estabilizador_L()
+    cartas = []
+    for (u, b, M) in HL:
+        C, girado = _carta(M)
+        if girado:
+            raise ValueError(f"g=({u},{b}) no estabiliza L")
+        cartas.append((u, b, C, _det2(C)))
+    ident = ((1, 0), (0, 1))
+    kernel = [(u, b) for (u, b, C, _d) in cartas if C == ident]
+    imagen = set(C for (_u, _b, C, _d) in cartas)
+    if len(imagen) != 12:
+        raise ValueError(f"imagen de H_L con orden {len(imagen)}")
+    if kernel != [(1, 0), (7, 0)]:
+        raise ValueError(f"nucleo de cartas inesperado: {kernel}")
+    if any(det != _signo_h21(u) for (u, _b, _C, det) in cartas):
+        raise ValueError("det de carta distinto del signo de orientacion")
+    if not all(_conserva_eisenstein(C) for (_u, _b, C, _d) in cartas):
+        raise ValueError("la forma de Eisenstein no es invariante")
+    det_pos = sum(1 for (_u, _b, _C, d) in cartas if d == 1)
+    det_neg = sum(1 for (_u, _b, _C, d) in cartas if d == -1)
+
+    # Equivariancia de la accion de los 48 elementos sobre los exponentes de
+    # direccion.  `s_u` es +-1, luego la accion es una isometria del circulo
+    # discreto y el indice de giro se multiplica por el signo.
+    giro = indice_giro(polys)
+    comprobaciones = 0
+    for u in H21_U:
+        s = _signo_h21(u)
+        for b in range(12):
+            for g in giro["ciclos"]:
+                th = g["thetas"]
+                n = len(th)
+                nt = [(s * th[i] + b) % 12 for i in range(n)]
+                pasos = [_paso(nt[(i + 1) % n] - nt[i]) for i in range(n)]
+                if sum(pasos) // 12 != s * g["rot"]:
+                    raise ValueError(
+                        f"giro no equivariante en u={u}, b={b}")
+                comprobaciones += 1
+
+    vertices = sum(len(poly) for poly in polys)
+    return {
+        "g48_orden": len(conjunto),
+        "g48_cerrado": cerrado,
+        "estabilizador": len(HL),
+        "indice_estabilizador": len(conjunto) // len(HL),
+        "kernel_cartas": len(kernel),
+        "imagen_cartas": len(imagen),
+        "det_positivo": det_pos,
+        "det_negativo": det_neg,
+        "eisenstein": "a^2+a*c+c^2",
+        "eisenstein_invariante": True,
+        "eisenstein_comprobaciones": len(cartas),
+        "vertices": vertices,
+        "ciclos": [{"n": g["n"], "rot": g["rot"], "suma": g["suma"]}
+                   for g in giro["ciclos"]],
+        "rots": giro["rots"],
+        "giro_total": giro["giro_total"],
+        "anillo": giro["anillo"],
+        "antipodal": giro["antipodal"],
+        "equivariancia": True,
+        "comprobaciones_giro": comprobaciones,
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -1135,6 +1375,57 @@ def _self_test():
         assert g["comprobaciones"] == g["vertices"] + g["aristas"] + g["caras"], nombre
         assert g["norma_zeta12_Zsqrt3"] and g["isometria_exacta"], nombre
         assert g["area_equivariante"], nombre
+
+    # H21: estabilizador H_L de L = Z + Z*zeta6, forma de Eisenstein
+    # Q(a,c) = a^2 + a*c + c^2 e indice de giro exacto.  G48 tiene 48
+    # elementos g = m_b*sigma_u; H_L = {b par} tiene 24, indice 2, nucleo de
+    # cartas {1, sigma7} (orden 2) e imagen de orden 12.  Las 24 cartas
+    # conservan Q (12 con det +1, 12 con det -1).  Cada ciclo de frontera gira
+    # +-1 sin paso antipodal y Rot(g*C) = s_u*Rot(C) para los 48 elementos.
+    giro21 = {
+        "LAYOUT_H14_77_Z12.json": ([-1, 1], 0, True, 96),
+        "LAYOUT_H15_77_Z12.json": ([-1], -1, False, 48),
+        "LAYOUT_LIMPIO_Z12.json": ([-1], -1, False, 48),
+        "LAYOUT_CORONA_Z12.json": ([-1, 1], 0, True, 96),
+    }
+    for nombre, (rots, total, anillo, checks) in giro21.items():
+        d = giro_estabilidad(_cargar(os.path.join(ROOT, nombre)))
+        assert d["g48_orden"] == 48 and d["g48_cerrado"], nombre
+        assert d["estabilizador"] == 24, (nombre, d["estabilizador"])
+        assert d["indice_estabilizador"] == 2, nombre
+        assert d["kernel_cartas"] == 2 and d["imagen_cartas"] == 12, nombre
+        assert d["det_positivo"] == 12 and d["det_negativo"] == 12, nombre
+        assert d["eisenstein"] == "a^2+a*c+c^2", nombre
+        assert d["eisenstein_invariante"], nombre
+        assert d["eisenstein_comprobaciones"] == 24, nombre
+        assert d["rots"] == rots, (nombre, d["rots"])
+        assert d["giro_total"] == total, (nombre, d["giro_total"])
+        assert d["anillo"] == anillo and not d["antipodal"], nombre
+        assert d["equivariancia"], nombre
+        assert d["comprobaciones_giro"] == checks, (nombre, d["comprobaciones_giro"])
+        assert all(g["suma"] == 12 * g["rot"] for g in d["ciclos"]), nombre
+        assert d["ciclos"] and all(g["n"] >= 3 for g in d["ciclos"]), nombre
+
+    assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
+    assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)
+    assert _z3_positivo(2, -1) and not _z3_positivo(1, -1)
+    assert not _z3_positivo(-2, 1) and _z3_positivo(-1, 1)
+    assert _exponente_direccion((1, 0, 1, 0)) == 1
+    assert _exponente_direccion((1, 0, 0, 0)) == 0
+    assert _exponente_direccion((0, 0, 1, 0)) == 2
+    for malo in ((0, 0, 0, 0), (1, 0, 2, 0)):
+        try:
+            _exponente_direccion(malo)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"direccion no exacta aceptada: {malo}")
+    try:
+        _paso(6)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("paso antipodal aceptado")
 
     print("RC 0")
     return 0

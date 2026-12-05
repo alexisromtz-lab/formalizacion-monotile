@@ -488,6 +488,40 @@ la intersección de orden 2. Python enumera `D₁₂` (24), `Gal` (4) y los 35 7
 de los cuatro layouts (17 212 vértices, 17 212 aristas, 1 324 caras); Lean certifica el anillo
 `ℤ[√3]`, las cuatro cartas y la isometría simbólica. No decide fabricabilidad.
 
+### F'''''. Forma de Eisenstein, estabilizador de `L` e índice de giro exacto (H21)
+
+H20 dejó el grupo `G₄₈` (orden 48) sobre `ℤ[ζ₁₂]`. H21 pregunta qué subgrupo **fija el retículo
+físico** `L = ℤ + ℤζ₆`, qué forma conserva y cómo se lee el giro sin `float`. El estabilizador
+`H_L` tiene **24** elementos (índice **2** en `G₄₈`); la forma de Eisenstein
+`Q(a,c) = a² + ac + c² = |a + cζ₆|²` es invariante en las 24 cartas; el índice de giro es `±1` sin
+paso antipodal. El bloque `giro_eisenstein` de `--giro-eisenstein` lo certifica con `int`:
+
+```json
+{"giro_eisenstein": {"g48_orden": 48, "g48_cerrado": true,
+                     "estabilizador": 24, "indice_estabilizador": 2,
+                     "kernel_cartas": 2, "imagen_cartas": 12,
+                     "det_positivo": 12, "det_negativo": 12,
+                     "eisenstein": "a^2+a*c+c^2", "eisenstein_invariante": true,
+                     "eisenstein_comprobaciones": 24,
+                     "ciclos": [{"n": 157, "rot": -1, "suma": -12},
+                                {"n": 10, "rot": 1, "suma": 12}],
+                     "rots": [-1, 1], "giro_total": 0, "anillo": true,
+                     "antipodal": false, "equivariancia": true,
+                     "comprobaciones_giro": 96, "vertices": 1001}}
+```
+
+El anillo H14 y la corona dan `Rot = (−1,+1)` (total 0); los discos H15 y H14\{57} dan `Rot = −1`.
+En Lean, `GiroEstabilidadH21.lean` (200 líneas) prueba `Q_cuatro` (`4Q = (2a+c)²+3c²`),
+`Q_nonneg`, `Q_eq_zero`, `anillo_no_disco`, `obstruccion_doble`, `indice_rot`, `indice_anillo`,
+`paso_no_antipodal` y la tabla de signos. Axiomas `[propext, Quot.sound]`; 0 `sorry`,
+0 `native_decide`; `lake build` 0 warnings.
+
+**Frontera de confianza (H21).** `Q` se certifica invariante en las 24 cartas de `H_L`; fuera de
+`H_L` la carta a `GL₂(ℤ)` no está definida porque esas `g` llevan `L` a `ζL`. El giro se mide con
+direcciones exactas de raíz 12-ésima, no con `_winding`. Python enumera `G₄₈`, `H_L` y los 288
+chequeos de giro; Lean certifica la identidad de `Q`, la lectura `±1` y la separación anillo/disco.
+No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -559,13 +593,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_CORONA_Z12.json --ciclos-homologia
 
-# H18-H20: area exacta, simetria modular, Galois e isometria
+# H18-H21: area exacta, simetria modular, Galois, isometria y giro
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --area-green
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --simetria-modular
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --galois-isometria
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --giro-eisenstein
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
@@ -601,6 +637,7 @@ misma corrida.
 | **A'''''''. Generador de H₁ y obstrucción** | auditoría dual: ¿este ciclo es borde? | `z_gen`, cociclo `α`, `∂₂(1_F)`, Stokes discreto y `¬ ∃ w, ∂₂w = z_gen` en Lean | H14 `⟨α,z_gen⟩=1`, `⟨α,z_ext⟩=−1`, winding `+1/0`; 240 líneas, 0 `sorry` |
 | **A''''''''. Simetría D₁₂ y cuantización** | auditoría aritmética: ¿el área permite rellenar? | 24 matrices exactas de `D₁₂`, equivariancia `S(g·P)=det(g)·S(P)`, `64 ∣ S` y `S_int≡32 (mod 64)` | 12/12 cartas, `det₄=+1`, `|S|=64`; cavidades `+32`; 194 líneas, 0 `sorry`, 0 `native_decide` |
 | **A'''''''''. Galois, normalización e isometría** | auditoría algebraica: ¿qué automorfismos tiene el anillo y cómo actúan? | `Gal ≅ C₂×C₂`, `Gal ∩ D₁₂ = {σ₁,σ₁₁}`, `⟨D₁₂,Gal⟩` de orden 48, `σ₅` normaliza `D₁₂`, isometría exacta en `ℤ[√3]` | orden 48 (no 96), `det` de carta `(+1,−1,+1,−1)`, 35 748 chequeos; 257 líneas, 0 `sorry`, 0 `native_decide` |
+| **A''''''''''. Eisenstein, estabilizador e índice de giro** | auditoría geométrica: ¿qué fija el retículo físico y cómo gira una frontera? | `H_L` de orden 24 (índice 2), `Q(a,c)=a²+ac+c²` invariante, `Rot ∈ {±1}` sin paso antipodal, anillo vs disco | `det` 12/12, 288 chequeos de giro, 935 aristas; 200 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el
