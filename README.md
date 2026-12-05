@@ -2173,3 +2173,124 @@ material. `S` es la matriz de caracteres de `ℤ/3` (el anillo de fusión de H24
 de una teoría de Chern–Simons con niveles; la coincidencia formal con Verlinde se limita al grupo
 cíclico de orden `3`. Que `n₁ = n₂` sea exacto en estos bordes no prueba que lo sea en cualquier
 layout futuro: el certificado Python lo exige y fallaría si dejara de cumplirse.
+
+---
+
+## 40. `H28`: pesos dominantes de `A2`, Casimir `3C₂` y energía exacta del borde
+
+H27 cerró el polinomio de Chevalley–Weyl y los caracteres de Verlinde. H28 baja del álgebra al
+borde: usa la teoría de pesos dominantes de `A2` para pesar cada paso de la frontera y separa dos
+lecturas de energía que el plan confundía.
+
+**`H28_1` — dualidad Cartan–Killing y Casimir.** Con la matriz de Cartan y su inversa escalada
+
+```
+C = [[2,−1],[−1,2]],        3C⁻¹ = [[2,1],[1,2]],        C · (3C⁻¹) = 3I,
+3C₂(a,b) = a² + ab + b² + 3a + 3b,
+2 · 3C₂(a,b) = 2(a²+ab+b²) + 2 · 3(a+b),
+```
+
+donde `2(a²+ab+b²)` es la forma de Killing y `3(a+b)` el término `rho`
+(`cartan_inversa_escalada`, `casimir_forma_cartan`, `casimir_rho`, `casimir_weyl_identidad`).
+
+**`H28_2` — dimensión de Weyl y los 15 pesos dominantes.** Para todo `(a,b) ∈ ℤ²`,
+
+```
+dim(a,b) = (a+1)(b+1)(a+b+2) / 2,
+```
+
+y el numerador es siempre par, de modo que `2·dim(a,b)` es el numerador sin división truncada
+(`weyl_par`, `weyl_dim_entera`). Los 15 pesos dominantes de nivel `≤ 4` (`a,b ≥ 0`, `a+b ≤ 4`)
+dan, en el orden por niveles del generador:
+
+| `(a,b)` | `dim` | `3C₂` | trialidad `(a−b) mod 3` |
+|---|---|---|---|
+| `(0,0)` | 1 | 0 | 0 |
+| `(1,0)`, `(0,1)` | 3, 3 | 4, 4 | 1, 2 |
+| `(2,0)`, `(0,2)`, `(1,1)` | 6, 6, 8 | 10, 10, 9 | 2, 1, 0 |
+| `(3,0)`, `(0,3)`, `(2,1)`, `(1,2)` | 10, 10, 15, 15 | 18, 18, 16, 16 | 0, 0, 1, 2 |
+| `(4,0)`, `(0,4)`, `(3,1)`, `(1,3)`, `(2,2)` | 15, 15, 24, 24, 27 | 28, 28, 25, 25, 24 | 1, 2, 2, 1, 0 |
+
+(`dominantes_quince`, `dominantes_cota`, `dominantes_dim`, `dominantes_casimir`,
+`dominantes_trialidad`). Las dimensiones son las de las representaciones de `A2`; la trialidad es
+la clase en `ℤ/3` que ya usaba el color de H24.
+
+**`H28_3` — denominador de Weyl.** El denominador
+
+```
+Δ(x₁,x₂,x₃) = ∏_{i<j} (x_i − x_j)
+```
+
+es la forma alternante `Σ x_i²x_j − x_i²x_k` (`denominador_weyl_a2`, comprobado además en la caja
+`[−3,3]³`, 343 casos) y, en coordenadas de Coxeter, coincide con la cúbica de Weyl de H25:
+
+```
+Δ(a, c, −a−c) = I₃(a,c)   (denominador_coxeter).
+```
+
+**`H28_4` — energía exacta del borde.** Un ciclo de frontera tiene pasos de raíz simple (`Q = 1`),
+pasos dobles (`Q = 4`) y pasos de peso de color `1` o `2` (`Q = 3`); con `a` pasos `Q=1`, `b` pasos
+`Q=4` y `n₁ = n₂` pesos de cada color:
+
+```
+E_Q   = a + 4b + 3(n₁+n₂)      (energía real: ΣQ),
+E_red = a + b + 6n₁             (energía reducida: colapsa los dobles),
+E_Q − L   = 3b + 4n₁,   E_Q − Φ = 3b + 7n₁,   E_Q − E_red = 3b,
+```
+
+con `L = a+b+n₁+n₂` la longitud de la frontera y `Φ = a+b−n₁` el carácter real de H27
+(`energia_paso_balanceada`, `energia_reducida`). Las cifras reales:
+
+| layout | `a` (`Q=1`) | `b` (`Q=4`) | `n₁=n₂` | `E_Q` | `E_red` | `L` | `Φ` | caras |
+|---|---|---|---|---|---|---|---|---|
+| H14 | 74 | 21 | 36 | **374** | 311 | 167 | 59 | 77 |
+| H15 | 76 | 22 | 38 | **392** | 326 | 174 | 60 | 77 |
+| H14\{57} | 72 | 21 | 35 | **366** | 303 | 163 | 58 | 76 |
+| corona H16 | 218 | 45 | 84 | **902** | 767 | 431 | 179 | 101 |
+| **total** | **440** | **109** | **193** | **2034** | **1707** | **935** | **356** | **331** |
+
+Aquí está la corrección de H28 al plan: la frontera **sí** tiene pasos dobles con `Q = 4` (109 en
+total), de modo que la energía real es `2034`; los `1707` que figuraban en el plan son la energía
+reducida, no `ΣQ`. La diferencia es exactamente `2034 − 1707 = 327 = 3 · 109`. Las leyes
+`E_Q − L = 4n₁` y `E_Q − Φ = 7n₁` del plan sólo valen para la energía reducida (o cuando no hay
+dobles); las correctas son `3b + 4n₁` y `3b + 7n₁`.
+
+**`H28_5` — dos clases de cara.** Las `331` caras se reparten en sólo dos clases
+`(L, a, b, n₁, n₂, Φ, E_Q)`:
+
+| clase | caras | comprobación |
+|---|---|---|
+| `(13,6,1,3,3,4,28)` | **181** | `6 + 4·1 + 3·6 = 28`, `6+1+3+3 = 13`, `6+1−3 = 4` |
+| `(14,8,0,3,3,5,26)` | **150** | `8 + 0 + 3·6 = 26`, `8+0+3+3 = 14`, `8+0−3 = 5` |
+
+(`cara_clase_uno`, `cara_clase_dos`, `total_caras`, `total_caras_uno`, `total_caras_dos`). Cada
+clase satisface las tres leyes y el reparto por layout es `39/38`, `40/37`, `39/37`, `63/38`.
+
+**`H28_6` — certificado en Lean y paquete B2B.** `WeylCasimirA2H28.lean` (214 líneas, generado,
+sin Mathlib) prueba la dualidad, la identidad de Casimir, la dimensión entera de los 15 pesos, el
+denominador de Weyl y las leyes y censos de energía. Los `#print axioms` usan sólo
+`[propext, Classical.choice, Quot.sound]`; los `decide` de censos y totales no dependen de axioma
+alguno. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`; compila en ~8 s (≤35 s).
+
+`verificar_geometria_b2b.py --layout L --weyl-casimir-a2` añade el bloque `weyl_casimir_a2`; sin el
+flag la salida sigue siendo **byte a byte** la de `779afc1` en los 4 layouts × (13 flags sueltos +
+78 pares + combo de 13) y los 6 recibos base. El bloque se recalcula con
+`_weyl_casimir_a2_layout` (sin importar `homologia_z12`) y debe coincidir clave por clave; mutar un
+byte da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --weyl-casimir-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --weyl-casimir-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **33 módulos y 199 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **68 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean certifica identidades algebraicas enteras y los censos de los cuatro
+layouts. `E_Q` es una lectura exacta del borde (cada paso pesado por la norma de Eisenstein de su
+dirección), no una energía física ni una medida de fabricabilidad. Acoplar los 15 pesos dominantes
+al censo de pasos es una lectura algebraica del borde, no una teoría de representaciones del
+material. Que `n₁ = n₂` y que sólo aparezcan dos clases de cara son hechos de estos cuatro layouts:
+el certificado Python los exige y fallaría si un layout futuro los rompiera.

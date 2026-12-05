@@ -1900,3 +1900,102 @@ layouts. El carácter `Φ` es una lectura del borde, no una teoría de represent
 `S` es la matriz de caracteres de `ℤ/3`, no la `S` modular de una teoría con niveles. Que `n₁ = n₂`
 sea exacto aquí no garantiza que lo sea en cualquier layout futuro: el certificado Python lo exige
 y fallaría si dejara de cumplirse. Nada de esto decide fabricabilidad ni propiedades físicas.
+
+---
+
+## 31. H28: pesos dominantes de `A2`, Casimir `3C₂` y energía exacta del borde (2026-12-05)
+
+### 31.1 `H28_1`: dualidad Cartan–Killing y Casimir
+
+Con `C = [[2,−1],[−1,2]]` y `3C⁻¹ = [[2,1],[1,2]]`:
+
+```
+C · (3C⁻¹) = 3I,
+3C₂(a,b) = a² + ab + b² + 3a + 3b,
+2 · 3C₂ = 2(a²+ab+b²) + 2 · 3(a+b).
+```
+
+El primer sumando es la forma de Killing y el segundo el término `rho`. Se comprueba en toda la
+caja `[−3,3]²` y en Lean para todo `(a,b) ∈ ℤ²` (`cartan_inversa_escalada`,
+`casimir_weyl_identidad`).
+
+### 31.2 `H28_2`: dimensión de Weyl y los 15 dominantes
+
+`dim(a,b) = (a+1)(b+1)(a+b+2)/2` es entera porque el numerador es par (`weyl_par`,
+`weyl_dim_entera`). Los 15 pesos dominantes de nivel `≤ 4` dan dimensiones
+
+```
+1, 3, 3, 6, 6, 8, 10, 10, 15, 15, 15, 15, 24, 24, 27,
+```
+
+`3C₂`
+
+```
+0, 4, 4, 10, 10, 9, 18, 18, 16, 16, 28, 28, 25, 25, 24
+```
+
+y trialidad `(a−b) mod 3`
+
+```
+0, 1, 2, 2, 1, 0, 0, 0, 1, 2, 1, 2, 2, 1, 0.
+```
+
+Son las dimensiones de las representaciones de `A2`; la trialidad coincide con el color de H24.
+
+### 31.3 `H28_3`: denominador de Weyl
+
+`Δ = ∏_{i<j}(x_i−x_j)` es la forma alternante y, en coordenadas de Coxeter,
+`Δ(a,c,−a−c) = I₃(a,c)` (`denominador_weyl_a2`, `denominador_coxeter`).
+
+### 31.4 `H28_4`: energía exacta del borde y dos correcciones al plan
+
+Con `a` pasos `Q=1`, `b` pasos `Q=4` y `n₁ = n₂` pesos de cada color:
+
+```
+E_Q   = a + 4b + 3(n₁+n₂),
+E_red = a + b + 6n₁,
+E_Q − L = 3b + 4n₁,   E_Q − Φ = 3b + 7n₁,   E_Q − E_red = 3b.
+```
+
+| layout | `a` | `b` | `n₁=n₂` | `E_Q` | `E_red` | `L` | `Φ` |
+|---|---|---|---|---|---|---|---|
+| H14 | 74 | 21 | 36 | 374 | 311 | 167 | 59 |
+| H15 | 76 | 22 | 38 | 392 | 326 | 174 | 60 |
+| H14\{57} | 72 | 21 | 35 | 366 | 303 | 163 | 58 |
+| corona H16 | 218 | 45 | 84 | 902 | 767 | 431 | 179 |
+| **total** | **440** | **109** | **193** | **2034** | **1707** | **935** | **356** |
+
+Corrección 1: la frontera sí tiene pasos dobles `Q=4` (109), así que `ΣQ = 2034`; los `1707` del
+plan son la energía reducida y `2034 − 1707 = 327 = 3·109`. Corrección 2: las leyes
+`E_Q−L = 4n₁` y `E_Q−Φ = 7n₁` sólo valen sin dobles o para `E_red`; las correctas llevan `3b`.
+
+Las 331 caras se reparten en dos clases `(L,a,b,n₁,n₂,Φ,E_Q)`:
+`(13,6,1,3,3,4,28)` con **181** caras y `(14,8,0,3,3,5,26)` con **150**.
+
+### 31.5 `H28_5`: certificado Lean y paquete B2B
+
+`WeylCasimirA2H28.lean` (214 líneas, generado, sin Mathlib) prueba `cartan_inversa_escalada`,
+`casimir_forma_cartan`, `casimir_rho`, `casimir_weyl_identidad`, `weyl_dim_entera`,
+`denominador_weyl_a2`, `denominador_coxeter`, `energia_paso_balanceada`, `energia_reducida`,
+`cara_clase_uno`, `cara_clase_dos` y los censos `total_energia`, `total_reducida`, `total_dobles`,
+`total_diferencia`, `total_caras`, `total_caras_uno`, `total_caras_dos`.
+
+Los `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`; los censos no dependen de
+axioma alguno. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`; `lake build` 0 warnings y
+el módulo compila en ~8 s (≤35 s).
+
+`--weyl-casimir-a2` añade el bloque `weyl_casimir_a2` (dominantes, tablas, censo, energía, ciclos y
+`caras_clases`). Garantías: (1) sin el flag, salida byte a byte igual a `779afc1` en los 4 layouts ×
+(13 flags sueltos + 78 pares + combo de 13) y los 6 recibos base; (2) el bloque se recalcula con
+`_weyl_casimir_a2_layout`, sin importar `homologia_z12`, y debe coincidir clave por clave; (3)
+mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **33 módulos / 199 teoremas**; `estado.py --verificar` RC 0 con **68
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean certifica identidades enteras y censos; `E_Q` es una lectura del
+borde ponderada por la norma de Eisenstein, no energía física. Acoplar los 15 dominantes al censo
+es una lectura algebraica, no una teoría de representaciones del material. Que `n₁=n₂` y que sólo
+haya dos clases de cara son hechos de estos cuatro layouts: el certificado Python lo exige y
+fallaría si un layout futuro los rompiera. Nada de esto decide fabricabilidad.

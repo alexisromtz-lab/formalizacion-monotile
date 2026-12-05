@@ -3443,6 +3443,223 @@ end ChevalleyVerlindeA2H27
 '''
 
 
+PLANTILLA_WEYL_CASIMIR_A2 = r'''import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
+
+/-!
+# WeylCasimirA2H28: pesos dominantes de A2 y energia exacta del borde
+
+H27 cerro el polinomio de Chevalley-Weyl y los caracteres de Verlinde.  H28
+acopla el algebra de `A2` a la energia de paso del borde:
+
+* la dualidad Cartan-Killing `C * (3 C^-1) = 3 I` y el Casimir
+  `3 C_2(a,b) = a^2 + ab + b^2 + 3a + 3b`, que coincide con la forma de
+  Killing mas el termino `rho`;
+* la dimension de Weyl `(a+1)(b+1)(a+b+2)/2` es entera en los 15 pesos
+  dominantes `a,b >= 0`, `a+b <= 4`, y la trialidad es `(a-b) mod 3`;
+* el denominador de Weyl `prod_{i<j}(x_i-x_j)` es la forma alternante y,
+  en coordenadas de Coxeter, `vandermonde(a,c,-a-c) = I3(a,c)`;
+* la energia exacta `E_Q = a + 4b + 3(n1+n2)` cuenta cada paso por la norma
+  de Eisenstein de su direccion (`1` raiz simple, `4` raiz doble, `3` peso).
+  Si `n1 = n2`, entonces `E_Q - L = 3b + 4 n1` y `E_Q - Phi = 3b + 7 n1`.
+  La energia reducida `E_red = a + b + 6 n1` colapsa los dobles y difiere en
+  `E_Q - E_red = 3 b`.
+* las 331 caras se reparten en solo dos clases
+  `(L,a,b,n1,n2,Phi,E_Q)`: `(13,6,1,3,3,4,28)` y `(14,8,0,3,3,5,26)`.
+
+Lectura exacta del borde, no fisica ni fabricabilidad.  Sin `sorry`, sin
+`native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace WeylCasimirA2H28
+
+open GiroEstabilidadH21 SimetriaAreaH19 GaloisIsometriaH20 SistemaRaicesA2H23 CoxeterInvariantesA2H25 MordellDualidadA2H26 ChevalleyVerlindeA2H27
+
+/-! ## 1. Dualidad Cartan-Killing y Casimir -/
+
+/-- Matriz de Cartan de `A2`. -/
+def cartan (i j : Nat) : Int := if i = j then 2 else -1
+
+/-- `3 C^-1`: `2` en la diagonal, `1` fuera. -/
+def cartanInv3 (i j : Nat) : Int := if i = j then 2 else 1
+
+/-- **Dualidad**: `C * (3 C^-1) = 3 I`. -/
+theorem cartan_inversa_escalada :
+    (List.range 2).all (fun i => (List.range 2).all (fun j =>
+      (List.range 2).foldl (fun acc k => acc + cartan i k * cartanInv3 k j) 0
+        == (if i = j then 3 else 0))) = true := by decide
+
+/-- `3 C_2` de `A2` en la base de Dynkin. -/
+def casimir3 (a b : Int) : Int := a*a + a*b + b*b + 3*a + 3*b
+
+/-- La forma de Casimir es `2(a^2+ab+b^2)`. -/
+theorem casimir_forma_cartan (a b : Int) :
+    a * (cartanInv3 0 0 * a + cartanInv3 0 1 * b)
+      + b * (cartanInv3 1 0 * a + cartanInv3 1 1 * b)
+      = 2 * (a*a + a*b + b*b) := by
+  simp [cartanInv3]
+  grind
+
+/-- El termino `rho` es `3(a+b)`. -/
+theorem casimir_rho (a b : Int) :
+    a * (cartanInv3 0 0 + cartanInv3 0 1)
+      + b * (cartanInv3 1 0 + cartanInv3 1 1) = 3 * (a + b) := by
+  simp [cartanInv3]
+  grind
+
+/-- **Identidad de Casimir**: `2 casimir3 = forma + 2 rho`. -/
+theorem casimir_weyl_identidad (a b : Int) :
+    2 * casimir3 a b =
+      (a * (cartanInv3 0 0 * a + cartanInv3 0 1 * b)
+        + b * (cartanInv3 1 0 * a + cartanInv3 1 1 * b))
+      + 2 * (a * (cartanInv3 0 0 + cartanInv3 0 1)
+        + b * (cartanInv3 1 0 + cartanInv3 1 1)) := by
+  unfold casimir3
+  simp [cartanInv3]
+  grind
+
+/-! ## 2. Dimension de Weyl y pesos dominantes -/
+
+/-- Todo entero es par o impar. -/
+theorem par (a : Int) : a % 2 = 0 ∨ a % 2 = 1 := by
+  have h1 := Int.emod_lt_of_pos a (by decide : (0:Int) < 2)
+  have h2 := Int.emod_nonneg a (by decide : (2:Int) ≠ 0)
+  omega
+
+/-- El numerador de la dimension de Weyl es par. -/
+theorem weyl_par (a b : Int) : 2 ∣ (a+1)*(b+1)*(a+b+2) := by
+  rcases par a with ha | ha
+  · rcases par b with hb | hb
+    · exact Int.dvd_mul_of_dvd_right (b := (a+1)*(b+1)) (by omega : 2 ∣ a + b + 2)
+    · exact Int.dvd_mul_of_dvd_left (c := a+b+2) (Int.dvd_mul_of_dvd_right (b := a+1) (by omega : 2 ∣ b+1))
+  · rcases par b with hb | hb
+    · exact Int.dvd_mul_of_dvd_left (c := a+b+2) (Int.dvd_mul_of_dvd_left (c := b+1) (by omega : 2 ∣ a+1))
+    · exact Int.dvd_mul_of_dvd_right (b := (a+1)*(b+1)) (by omega : 2 ∣ a + b + 2)
+
+/-- Dimension de Weyl de `A2`. -/
+def weylDim (a b : Int) : Int := (a+1)*(b+1)*(a+b+2) / 2
+
+/-- **Dimension entera**: `2 weylDim` es el numerador. -/
+theorem weyl_dim_entera (a b : Int) :
+    2 * weylDim a b = (a+1)*(b+1)*(a+b+2) := by
+  unfold weylDim
+  exact Int.mul_ediv_cancel' (weyl_par a b)
+
+/-- Los 15 pesos dominantes de nivel `<= 4`. -/
+def dominantes : List (Int × Int) :=
+  [(0,0),(1,0),(0,1),(2,0),(0,2),(1,1),(3,0),(0,3),(2,1),(1,2),(4,0),(0,4),(3,1),(1,3),(2,2)]
+
+theorem dominantes_quince : dominantes.length = 15 := by decide
+
+/-- Todos los dominantes estan en el cono positivo y bajo la cota. -/
+theorem dominantes_cota :
+    dominantes.all (fun w => w.1 >= 0 && w.2 >= 0 && w.1 + w.2 <= 4) = true := by decide
+
+/-- Dimension de Weyl de los 15 dominantes. -/
+theorem dominantes_dim :
+    dominantes.map (fun w => weylDim w.1 w.2) =
+      __DIM_LIST__ := by decide
+
+/-- `3 C_2` de los 15 dominantes. -/
+theorem dominantes_casimir :
+    dominantes.map (fun w => casimir3 w.1 w.2) =
+      __CAS_LIST__ := by decide
+
+/-- Trialidad `(a-b) mod 3` de los 15 dominantes. -/
+theorem dominantes_trialidad :
+    dominantes.map (fun w => (w.1 - w.2) % 3) =
+      __TRI_LIST__ := by decide
+
+/-! ## 3. Denominador de Weyl -/
+
+/-- Denominador de Weyl `prod_{i<j}(x_i - x_j)`. -/
+def vandermonde (x1 x2 x3 : Int) : Int := (x1 - x2) * (x1 - x3) * (x2 - x3)
+
+/-- Forma alternante equivalente. -/
+def alternante (x1 x2 x3 : Int) : Int :=
+  x1*x1*x2 - x1*x1*x3 - x2*x2*x1 + x2*x2*x3 + x3*x3*x1 - x3*x3*x2
+
+/-- **Vandermonde = alternante** para todo entero. -/
+theorem denominador_weyl_a2 (x1 x2 x3 : Int) :
+    vandermonde x1 x2 x3 = alternante x1 x2 x3 := by
+  unfold vandermonde alternante
+  grind
+
+/-- **Denominador de Coxeter**: `vandermonde(a,c,-a-c) = I3(a,c)`. -/
+theorem denominador_coxeter (a c : Int) :
+    vandermonde a c (-a - c) = I3 a c := by
+  unfold vandermonde I3
+  grind
+
+/-- La identidad de Vandermonde se sostiene en la caja `[-3,3]^3` (343 casos). -/
+theorem denominador_weyl_caja :
+    (List.range 7).all (fun i => (List.range 7).all (fun j => (List.range 7).all (fun k =>
+      vandermonde ((i:Int)-3) ((j:Int)-3) ((k:Int)-3)
+        == alternante ((i:Int)-3) ((j:Int)-3) ((k:Int)-3)))) = true := by decide
+
+/-! ## 4. Energia exacta del borde -/
+
+/-- **Leyes de energia**: con `n1 = n2`, `E_Q - L = 3b + 4 n1` y
+`E_Q - Phi = 3b + 7 n1`. -/
+theorem energia_paso_balanceada (a b n1 n2 : Int) (h : n1 = n2) :
+    (a + 4*b + 3*(n1+n2)) - (a + b + n1 + n2) = 3*b + 4*n1 ∧
+    (a + 4*b + 3*(n1+n2)) - ((a+b) - n2) = 3*b + 7*n1 := by
+  subst h
+  constructor <;> grind
+
+/-- **Energia reducida**: colapsar los dobles resta `4 n1` a `L`. -/
+theorem energia_reducida (a b n1 : Int) :
+    (a + b + 6*n1) - (a + b + n1 + n1) = 4*n1 := by grind
+
+theorem h14_energia : (__H14_A__:Int) + 4*__H14_B__ + 3*(__H14_N1__+__H14_N1__) = __H14_EQ__ := by decide
+theorem h14_pasos : (__H14_A__:Int) + __H14_B__ + __H14_N1__ + __H14_N1__ = __H14_L__ := by decide
+theorem h14_phi : (__H14_A__:Int) + __H14_B__ - __H14_N1__ = __H14_PHI__ := by decide
+theorem h14_reducida : (__H14_A__:Int) + __H14_B__ + 6*__H14_N1__ = __H14_RED__ := by decide
+theorem h15_energia : (__H15_A__:Int) + 4*__H15_B__ + 3*(__H15_N1__+__H15_N1__) = __H15_EQ__ := by decide
+theorem h15_pasos : (__H15_A__:Int) + __H15_B__ + __H15_N1__ + __H15_N1__ = __H15_L__ := by decide
+theorem h15_phi : (__H15_A__:Int) + __H15_B__ - __H15_N1__ = __H15_PHI__ := by decide
+theorem h15_reducida : (__H15_A__:Int) + __H15_B__ + 6*__H15_N1__ = __H15_RED__ := by decide
+theorem limpio_energia : (__LIMPIO_A__:Int) + 4*__LIMPIO_B__ + 3*(__LIMPIO_N1__+__LIMPIO_N1__) = __LIMPIO_EQ__ := by decide
+theorem limpio_pasos : (__LIMPIO_A__:Int) + __LIMPIO_B__ + __LIMPIO_N1__ + __LIMPIO_N1__ = __LIMPIO_L__ := by decide
+theorem limpio_phi : (__LIMPIO_A__:Int) + __LIMPIO_B__ - __LIMPIO_N1__ = __LIMPIO_PHI__ := by decide
+theorem limpio_reducida : (__LIMPIO_A__:Int) + __LIMPIO_B__ + 6*__LIMPIO_N1__ = __LIMPIO_RED__ := by decide
+theorem corona_energia : (__CORONA_A__:Int) + 4*__CORONA_B__ + 3*(__CORONA_N1__+__CORONA_N1__) = __CORONA_EQ__ := by decide
+theorem corona_pasos : (__CORONA_A__:Int) + __CORONA_B__ + __CORONA_N1__ + __CORONA_N1__ = __CORONA_L__ := by decide
+theorem corona_phi : (__CORONA_A__:Int) + __CORONA_B__ - __CORONA_N1__ = __CORONA_PHI__ := by decide
+theorem corona_reducida : (__CORONA_A__:Int) + __CORONA_B__ + 6*__CORONA_N1__ = __CORONA_RED__ := by decide
+
+theorem total_energia : (__H14_EQ__:Int) + __H15_EQ__ + __LIMPIO_EQ__ + __CORONA_EQ__ = __TOT_EQ__ := by decide
+theorem total_reducida : (__H14_RED__:Int) + __H15_RED__ + __LIMPIO_RED__ + __CORONA_RED__ = __TOT_RED__ := by decide
+theorem total_dobles : (__H14_B__:Int) + __H15_B__ + __LIMPIO_B__ + __CORONA_B__ = __TOT_B__ := by decide
+theorem total_diferencia : (__TOT_EQ__:Int) - __TOT_RED__ = 3*__TOT_B__ := by decide
+theorem total_caras : (__CLASS1_COUNT__:Int) + __CLASS2_COUNT__ = __TOT_CARAS__ := by decide
+theorem total_caras_uno : (__CLASS1_COUNT__:Int) = __H14_C1__ + __H15_C1__ + __LIMPIO_C1__ + __CORONA_C1__ := by decide
+theorem total_caras_dos : (__CLASS2_COUNT__:Int) = __H14_C2__ + __H15_C2__ + __LIMPIO_C2__ + __CORONA_C2__ := by decide
+
+/-- Clase de cara dominante: `(L,a,b,n1,n2,Phi,E_Q) = (13,6,1,3,3,4,28)`. -/
+theorem cara_clase_uno :
+    (__CLASS1_A__:Int) + 4*__CLASS1_B__ + 3*(__CLASS1_N1__+__CLASS1_N1__) = __CLASS1_EQ__ ∧
+    (__CLASS1_A__:Int)+__CLASS1_B__+__CLASS1_N1__+__CLASS1_N1__ = __CLASS1_L__ ∧
+    (__CLASS1_A__:Int)+__CLASS1_B__-__CLASS1_N1__ = __CLASS1_PHI__ := by decide
+
+/-- Clase de cara secundaria: `(L,a,b,n1,n2,Phi,E_Q) = (14,8,0,3,3,5,26)`. -/
+theorem cara_clase_dos :
+    (__CLASS2_A__:Int) + 4*__CLASS2_B__ + 3*(__CLASS2_N1__+__CLASS2_N1__) = __CLASS2_EQ__ ∧
+    (__CLASS2_A__:Int)+__CLASS2_B__+__CLASS2_N1__+__CLASS2_N1__ = __CLASS2_L__ ∧
+    (__CLASS2_A__:Int)+__CLASS2_B__-__CLASS2_N1__ = __CLASS2_PHI__ := by decide
+
+#print axioms cartan_inversa_escalada
+#print axioms casimir_weyl_identidad
+#print axioms weyl_dim_entera
+#print axioms denominador_weyl_a2
+#print axioms denominador_coxeter
+#print axioms energia_paso_balanceada
+#print axioms total_energia
+#print axioms total_caras
+
+end WeylCasimirA2H28
+'''
+
+
 def emitir_raices_a2(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `SistemaRaicesA2H23.lean` desde los cuatro layouts.
 
@@ -3951,6 +4168,138 @@ def emitir_chevalley_verlinde_a2(layout_h14, layout_h15, layout_limpio,
     return texto, info
 
 
+def emitir_weyl_casimir_a2(layout_h14, layout_h15, layout_limpio,
+                           layout_corona):
+    """Genera `WeylCasimirA2H28.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H28: la dualidad Cartan-Killing
+    `C * (3 C^-1) = 3 I`, la identidad de Casimir, la dimension de Weyl
+    entera en los 15 pesos dominantes, el denominador de Weyl y la energia
+    exacta `E_Q = a + 4b + 3(n1+n2)` con sus leyes `E_Q - L = 3b + 4n1` y
+    `E_Q - Phi = 3b + 7n1`.  El texto es determinista: sin reloj, sin red y
+    solo enteros.
+    """
+    import homologia_z12 as H
+
+    dims = [1, 3, 3, 6, 6, 8, 10, 10, 15, 15, 15, 15, 24, 24, 27]
+    casimir = [0, 4, 4, 10, 10, 9, 18, 18, 16, 16, 28, 28, 25, 25, 24]
+    trialidad = [0, 1, 2, 2, 1, 0, 0, 0, 1, 2, 1, 2, 2, 1, 0]
+    clase_uno = (13, 6, 1, 3, 3, 4, 28)
+    clase_dos = (14, 8, 0, 3, 3, 5, 26)
+    conocidas = (clase_uno, clase_dos)
+
+    def certificado(tag, ruta):
+        d = H.weyl_casimir_a2(H._cargar(ruta))
+        for clave in ("cartan", "cartan_inversa", "casimir_forma",
+                      "casimir_rho", "casimir_weyl", "vandermonde",
+                      "denominador_coxeter", "energia"):
+            if not d[clave]:
+                raise ValueError(f"WeylCasimirA2H28: {clave} roto en {tag}")
+        if d["dominantes"] != 15:
+            raise ValueError("WeylCasimirA2H28: numero de dominantes != 15")
+        if d["dim"] != dims or d["casimir3"] != casimir:
+            raise ValueError("WeylCasimirA2H28: tabla de pesos rota")
+        if d["trialidad"] != trialidad:
+            raise ValueError("WeylCasimirA2H28: trialidad rota")
+        if d["n1"] != d["n2"]:
+            raise ValueError(f"WeylCasimirA2H28: colores desbalanceados en {tag}")
+        if d["energia_q"] - d["L"] != 3 * d["b"] + 4 * d["n1"]:
+            raise ValueError("WeylCasimirA2H28: ley E_Q - L rota")
+        if d["energia_q"] - d["phi"] != 3 * d["b"] + 7 * d["n1"]:
+            raise ValueError("WeylCasimirA2H28: ley E_Q - Phi rota")
+        if d["energia_q"] - d["energia_red"] != 3 * d["b"]:
+            raise ValueError("WeylCasimirA2H28: E_Q - E_red != 3b")
+        if d["L"] != d["frontera"]:
+            raise ValueError("WeylCasimirA2H28: L != frontera")
+        for fila in d["caras_clases"]:
+            if tuple(fila[:7]) not in conocidas:
+                raise ValueError(f"WeylCasimirA2H28: clase de cara nueva {fila}")
+        return d
+
+    certificados = [
+        ("H14", certificado("H14", layout_h14)),
+        ("H15", certificado("H15", layout_h15)),
+        ("LIMPIO", certificado("LIMPIO", layout_limpio)),
+        ("CORONA", certificado("CORONA", layout_corona)),
+    ]
+    sustituciones = {
+        "__DIM_LIST__": str(dims),
+        "__CAS_LIST__": str(casimir),
+        "__TRI_LIST__": str(trialidad),
+    }
+    campos = (("A", "a"), ("B", "b"), ("N1", "n1"), ("L", "L"),
+              ("PHI", "phi"), ("EQ", "energia_q"), ("RED", "energia_red"))
+    for tag, d in certificados:
+        for clave, campo in campos:
+            sustituciones[f"__{tag}_{clave}__"] = str(d[campo])
+        c1 = sum(fila[7] for fila in d["caras_clases"]
+                 if tuple(fila[:7]) == clase_uno)
+        c2 = sum(fila[7] for fila in d["caras_clases"]
+                 if tuple(fila[:7]) == clase_dos)
+        if c1 + c2 != d["caras"]:
+            raise ValueError("WeylCasimirA2H28: censo de caras roto")
+        sustituciones[f"__{tag}_C1__"] = str(c1)
+        sustituciones[f"__{tag}_C2__"] = str(c2)
+    totales = {
+        "TOT_EQ": "energia_q",
+        "TOT_RED": "energia_red",
+        "TOT_B": "b",
+        "TOT_CARAS": "caras",
+    }
+    for clave, campo in totales.items():
+        sustituciones[f"__{clave}__"] = str(
+            sum(d[campo] for _, d in certificados))
+    sustituciones["__CLASS1_COUNT__"] = str(
+        sum(int(sustituciones[f"__{tag}_C1__"]) for tag, _ in certificados))
+    sustituciones["__CLASS2_COUNT__"] = str(
+        sum(int(sustituciones[f"__{tag}_C2__"]) for tag, _ in certificados))
+    for clave, valor in zip(
+            ("L", "A", "B", "N1", "PHI", "EQ"),
+            (clase_uno[0], clase_uno[1], clase_uno[2], clase_uno[3],
+             clase_uno[5], clase_uno[6])):
+        sustituciones[f"__CLASS1_{clave}__"] = str(valor)
+    for clave, valor in zip(
+            ("L", "A", "B", "N1", "PHI", "EQ"),
+            (clase_dos[0], clase_dos[1], clase_dos[2], clase_dos[3],
+             clase_dos[5], clase_dos[6])):
+        sustituciones[f"__CLASS2_{clave}__"] = str(valor)
+
+    total_eq = int(sustituciones["__TOT_EQ__"])
+    total_red = int(sustituciones["__TOT_RED__"])
+    total_b = int(sustituciones["__TOT_B__"])
+    total_a = sum(d["a"] for _, d in certificados)
+    total_n1 = sum(d["n1"] for _, d in certificados)
+    total_l = sum(d["L"] for _, d in certificados)
+    total_phi = sum(d["phi"] for _, d in certificados)
+    if total_eq != 2034 or total_red != 1707 or total_b != 109:
+        raise ValueError("WeylCasimirA2H28: totales de energia inesperados")
+    if total_eq - total_red != 3 * total_b:
+        raise ValueError("WeylCasimirA2H28: total de dobles inconsistente")
+    if (total_a, total_n1, total_l, total_phi) != (440, 193, 935, 356):
+        raise ValueError("WeylCasimirA2H28: censo total de frontera inesperado")
+    if int(sustituciones["__CLASS1_COUNT__"]) != 181:
+        raise ValueError("WeylCasimirA2H28: caras de clase uno != 181")
+    if int(sustituciones["__CLASS2_COUNT__"]) != 150:
+        raise ValueError("WeylCasimirA2H28: caras de clase dos != 150")
+    if int(sustituciones["__TOT_CARAS__"]) != 331:
+        raise ValueError("WeylCasimirA2H28: total de caras != 331")
+
+    texto = PLANTILLA_WEYL_CASIMIR_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "energia": sustituciones["__TOT_EQ__"],
+        "reducida": sustituciones["__TOT_RED__"],
+        "dobles": sustituciones["__TOT_B__"],
+        "caras": sustituciones["__TOT_CARAS__"],
+        "caras_uno": sustituciones["__CLASS1_COUNT__"],
+        "caras_dos": sustituciones["__CLASS2_COUNT__"],
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -4123,6 +4472,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_weyl = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                             "WeylCasimirA2H28.lean")
+    texto_weyl, weyl = emitir_weyl_casimir_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -4174,6 +4530,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_chevalley)
                 or open(ruta_chevalley, encoding="utf-8").read() != texto_chevalley):
             print("RC 1: ChevalleyVerlindeA2H27.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_weyl)
+                or open(ruta_weyl, encoding="utf-8").read() != texto_weyl):
+            print("RC 1: WeylCasimirA2H28.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -4266,6 +4626,13 @@ def main(argv=None):
           f"caras={chevalley['caras']} "
           f"lineas={texto_chevalley.count(chr(10)) + 1} "
           f"bytes={len(texto_chevalley.encode())}")
+    open(ruta_weyl, "w", encoding="utf-8").write(texto_weyl)
+    print(f"WeylCasimirA2H28.lean: E_Q={weyl['energia']} "
+          f"E_red={weyl['reducida']} dobles={weyl['dobles']} "
+          f"caras={weyl['caras']} clase1={weyl['caras_uno']} "
+          f"clase2={weyl['caras_dos']} "
+          f"lineas={texto_weyl.count(chr(10)) + 1} "
+          f"bytes={len(texto_weyl.encode())}")
     return 0
 
 

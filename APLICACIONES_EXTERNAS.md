@@ -801,6 +801,62 @@ invariante topológico global. `Σ J₃ = 0` en toda frontera y `J₃ = 0` en to
 consecuencias del balance `3+3` de pesos por cara; el censo es degenerado y no mide una quiralidad
 macroscópica. No decide fabricabilidad.
 
+### Pesos dominantes, Casimir `3C₂` y energía exacta del borde (H28)
+
+H28 acopla la teoría de pesos dominantes de `A2` al censo de la frontera. Con `C = [[2,−1],[−1,2]]`:
+
+```
+C · (3C⁻¹) = 3I,       3C₂(a,b) = a² + ab + b² + 3a + 3b,
+dim(a,b) = (a+1)(b+1)(a+b+2)/2,       Δ(a,c,−a−c) = I₃(a,c).
+```
+
+`dim` es entera y los 15 dominantes de nivel `≤ 4` dan dimensiones `1,3,3,6,6,8,10,10,15,15,15,15,
+24,24,27`, con `3C₂` `0,4,4,10,10,9,18,18,16,16,28,28,25,25,24` y trialidad `(a−b) mod 3`.
+
+El borde pesa cada paso por la norma de Eisenstein de su dirección: `Q=1` raíz simple, `Q=4` raíz
+doble, `Q=3` peso. Con `a` pasos `Q=1`, `b` pasos `Q=4` y `n₁ = n₂` pesos de cada color:
+
+```
+E_Q   = a + 4b + 3(n₁+n₂),          E_red = a + b + 6n₁,
+E_Q − L = 3b + 4n₁,   E_Q − Φ = 3b + 7n₁,   E_Q − E_red = 3b.
+```
+
+| layout | `a` | `b` | `n₁=n₂` | `E_Q` | `E_red` | `L` | `Φ` | caras |
+|---|---|---|---|---|---|---|---|---|
+| H14 | 74 | 21 | 36 | 374 | 311 | 167 | 59 | 77 |
+| H15 | 76 | 22 | 38 | 392 | 326 | 174 | 60 | 77 |
+| H14\{57} | 72 | 21 | 35 | 366 | 303 | 163 | 58 | 76 |
+| corona H16 | 218 | 45 | 84 | 902 | 767 | 431 | 179 | 101 |
+| **total** | **440** | **109** | **193** | **2034** | **1707** | **935** | **356** | **331** |
+
+Dos correcciones al plan: la frontera sí tiene `109` pasos dobles `Q=4`, así que `ΣQ = 2034`; los
+`1707` son la energía reducida (`2034 − 1707 = 3·109`). Y las leyes `E_Q−L = 4n₁`, `E_Q−Φ = 7n₁`
+sólo valen sin dobles; las correctas son `3b + 4n₁` y `3b + 7n₁`. Las `331` caras caen en dos
+clases: `(13,6,1,3,3,4,28)` con `181` caras y `(14,8,0,3,3,5,26)` con `150`.
+
+Totales de los cuatro layouts (el bloque de un layout concreto repite su propia fila):
+
+```json
+{"weyl_casimir_a2": {"energia_q": 2034, "energia_red": 1707, "b": 109,
+                     "L": 935, "phi": 356, "dominantes": 15,
+                     "caras": 331,
+                     "caras_clases": [[13,6,1,3,3,4,28,181],
+                                      [14,8,0,3,3,5,26,150]],
+                     "cartan_inversa": true, "casimir_weyl": true,
+                     "vandermonde": true}}
+```
+
+En Lean, `WeylCasimirA2H28.lean` (214 líneas) prueba la dualidad Cartan–Killing, la identidad de
+Casimir, la dimensión de Weyl entera, el denominador de Weyl, las leyes de energía y los censos;
+sólo `[propext, Classical.choice, Quot.sound]`, 0 `sorry`, 0 `native_decide`, 0 warnings. En el
+paquete B2B, `--weyl-casimir-a2` añade el bloque anterior sin alterar ninguna salida sin el flag.
+
+**Frontera de confianza (H28).** `E_Q` es una lectura geométrica exacta del borde, no una energía
+física ni una medida de fabricabilidad. Acoplar los 15 pesos dominantes al censo de pasos es una
+lectura algebraica, no una teoría de representaciones del material. Que `n₁ = n₂` y que sólo
+aparezcan dos clases de cara son hechos de estos cuatro layouts: el certificado Python los exige y
+fallaría si un layout futuro los rompiera.
+
 ---
 
 ## Cómo reproducir

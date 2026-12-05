@@ -2804,6 +2804,204 @@ def _chevalley_verlinde_a2_layout(poligonos):
     }
 
 
+def _weyl_casimir_a2_layout(poligonos):
+    """Certificado H28, sin importar `homologia_z12`.
+
+    Repite con `int`: la dualidad Cartan-Killing `C*(3 C^-1) = 3I`, la
+    identidad `2 casimir3 = forma + 2 rho`, la dimension de Weyl entera y
+    `3 C_2` de los 15 pesos dominantes (`a,b >= 0`, `a+b <= 4`), la trialidad
+    `(a-b) mod 3`, el denominador de Weyl `vandermonde(a,c,-a-c) = I3(a,c)`
+    y la energia exacta `E_Q = a + 4b + 3(n1+n2)` con las leyes
+    `E_Q - L = 3b + 4n1` y `E_Q - Phi = 3b + 7n1`.
+    """
+    dims = [1, 3, 3, 6, 6, 8, 10, 10, 15, 15, 15, 15, 24, 24, 27]
+    casimir_esp = [0, 4, 4, 10, 10, 9, 18, 18, 16, 16, 28, 28, 25, 25, 24]
+    trialidad_esp = [0, 1, 2, 2, 1, 0, 0, 0, 1, 2, 1, 2, 2, 1, 0]
+
+    def cartan(i, j):
+        return 2 if i == j else -1
+
+    def cartan_inv3(i, j):
+        return 2 if i == j else 1
+
+    def casimir3(a, b):
+        return a * a + a * b + b * b + 3 * a + 3 * b
+
+    def weyl_dim(a, b):
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("weyl-casimir-a2: dimension de Weyl no entera")
+        return num // 2
+
+    # --- 1. Cartan-Killing y Casimir.
+    for i in range(2):
+        for j in range(2):
+            acc = sum(cartan(i, k) * cartan_inv3(k, j) for k in range(2))
+            if acc != (3 if i == j else 0):
+                raise ValueError("weyl-casimir-a2: C*(3C^-1) != 3I")
+    for a in range(-3, 4):
+        for b in range(-3, 4):
+            forma = (a * (cartan_inv3(0, 0) * a + cartan_inv3(0, 1) * b)
+                     + b * (cartan_inv3(1, 0) * a + cartan_inv3(1, 1) * b))
+            if forma != 2 * (a * a + a * b + b * b):
+                raise ValueError("weyl-casimir-a2: forma de Casimir rota")
+            rho = (a * (cartan_inv3(0, 0) + cartan_inv3(0, 1))
+                   + b * (cartan_inv3(1, 0) + cartan_inv3(1, 1)))
+            if rho != 3 * (a + b):
+                raise ValueError("weyl-casimir-a2: termino rho roto")
+            if 2 * casimir3(a, b) != forma + 2 * rho:
+                raise ValueError("weyl-casimir-a2: identidad de Casimir rota")
+
+    # --- 2. Pesos dominantes por niveles: borde y simetricos.
+    dominantes = []
+    for n in range(5):
+        for j in range(n // 2 + 1):
+            dominantes.append((n - j, j))
+            if j != n - j:
+                dominantes.append((j, n - j))
+    if len(dominantes) != 15:
+        raise ValueError("weyl-casimir-a2: dominantes != 15")
+    dims_v, cas_v, tri_v = [], [], []
+    for a, b in dominantes:
+        if a < 0 or b < 0 or a + b > 4:
+            raise ValueError("weyl-casimir-a2: dominante fuera de cota")
+        dims_v.append(weyl_dim(a, b))
+        cas_v.append(casimir3(a, b))
+        tri_v.append((a - b) % 3)
+    if dims_v != dims or cas_v != casimir_esp or tri_v != trialidad_esp:
+        raise ValueError("weyl-casimir-a2: tabla de pesos rota")
+
+    # --- 3. Denominador de Weyl.
+    def vandermonde(x1, x2, x3):
+        return (x1 - x2) * (x1 - x3) * (x2 - x3)
+
+    def alternante(x1, x2, x3):
+        return (x1 * x1 * x2 - x1 * x1 * x3 - x2 * x2 * x1
+                + x2 * x2 * x3 + x3 * x3 * x1 - x3 * x3 * x2)
+
+    for x1 in range(-3, 4):
+        for x2 in range(-3, 4):
+            for x3 in range(-3, 4):
+                if vandermonde(x1, x2, x3) != alternante(x1, x2, x3):
+                    raise ValueError("weyl-casimir-a2: Vandermonde roto")
+    for a in range(-3, 4):
+        for c in range(-3, 4):
+            if vandermonde(a, c, -a - c) != _i3_a2(a, c):
+                raise ValueError("weyl-casimir-a2: denominador de Coxeter roto")
+
+    # --- 4. Energia del borde: censo por norma de direccion.
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+
+    def paso(u, v):
+        d = (v[0] - u[0], v[1] - u[1])
+        exp = _direccion_zeta12((d[0], 0, d[1], 0))
+        q = d[0] * d[0] + d[0] * d[1] + d[1] * d[1]
+        if exp % 2 == 0:
+            if q not in (1, 4):
+                raise ValueError(f"weyl-casimir-a2: raiz de norma {q}")
+            return q, 0
+        if q != 3 or ((d[0], d[1]) not in A2_PESOS
+                      and (-d[0], -d[1]) not in A2_PESOS):
+            raise ValueError(f"weyl-casimir-a2: peso invalido {d}")
+        return 3, _color_arista_a2(d, exp)
+
+    total = [0, 0, 0, 0]
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        cuenta = [0, 0, 0, 0]
+        for k in range(len(vs)):
+            q, color = paso(ac[vs[k]], ac[vs[(k + 1) % len(vs)]])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        if cuenta[2] != cuenta[3]:
+            raise ValueError("weyl-casimir-a2: ciclo con colores desbalanceados")
+        for k in range(4):
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), "a": cuenta[0], "b": cuenta[1],
+                       "n1": cuenta[2], "n2": cuenta[3],
+                       "energia_q": cuenta[0] + 4 * cuenta[1]
+                       + 3 * (cuenta[2] + cuenta[3]),
+                       "energia_red": cuenta[0] + cuenta[1] + 6 * cuenta[2]})
+    a, b, n1, n2 = total
+    if n1 != n2:
+        raise ValueError("weyl-casimir-a2: frontera con colores desbalanceados")
+    energia_q = a + 4 * b + 3 * (n1 + n2)
+    energia_red = a + b + 6 * n1
+    pasos = a + b + n1 + n2
+    phi = a + b - n1
+    if energia_q - pasos != 3 * b + 4 * n1:
+        raise ValueError("weyl-casimir-a2: ley E_Q - L rota")
+    if energia_q - phi != 3 * b + 7 * n1:
+        raise ValueError("weyl-casimir-a2: ley E_Q - Phi rota")
+    frontera = sum(1 for inc in incidencia if inc == 1)
+    if pasos != frontera:
+        raise ValueError("weyl-casimir-a2: censo de frontera inconsistente")
+
+    # --- 5. Caras: misma ley de energia y censo de clases.
+    caras_clases = {}
+    for cadena in caras_sign:
+        cuenta = [0, 0, 0, 0]
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            q, color = paso(ac[u], ac[v])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        if cuenta[2] != cuenta[3]:
+            raise ValueError("weyl-casimir-a2: cara con colores desbalanceados")
+        largo = sum(cuenta)
+        eq = cuenta[0] + 4 * cuenta[1] + 3 * (cuenta[2] + cuenta[3])
+        ph = cuenta[0] + cuenta[1] - cuenta[2]
+        if eq - largo != 3 * cuenta[1] + 4 * cuenta[2]:
+            raise ValueError("weyl-casimir-a2: ley E_Q - L rota en cara")
+        if eq - ph != 3 * cuenta[1] + 7 * cuenta[2]:
+            raise ValueError("weyl-casimir-a2: ley E_Q - Phi rota en cara")
+        clase = (largo, cuenta[0], cuenta[1], cuenta[2], cuenta[3], ph, eq)
+        caras_clases[clase] = caras_clases.get(clase, 0) + 1
+
+    return {
+        "cartan": True,
+        "cartan_inversa": True,
+        "casimir_forma": True,
+        "casimir_rho": True,
+        "casimir_weyl": True,
+        "dominantes": len(dominantes),
+        "dim": dims_v,
+        "casimir3": cas_v,
+        "trialidad": tri_v,
+        "vandermonde": True,
+        "denominador_coxeter": True,
+        "energia": True,
+        "ciclos": ciclos,
+        "frontera": frontera,
+        "a": a,
+        "b": b,
+        "n1": n1,
+        "n2": n2,
+        "L": pasos,
+        "phi": phi,
+        "energia_q": energia_q,
+        "energia_red": energia_red,
+        "caras": len(caras_sign),
+        "caras_clases": [[k[0], k[1], k[2], k[3], k[4], k[5], k[6],
+                          caras_clases[k]] for k in sorted(caras_clases)],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -2887,7 +3085,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              galois_isometria=False, giro_eisenstein=False,
              gauss_bonnet_d6=False, raices_a2=False,
              fusion_pesos_a2=False, coxeter_invariantes_a2=False,
-             mordell_dualidad_a2=False, chevalley_verlinde_a2=False):
+             mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
+             weyl_casimir_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -2974,6 +3173,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     matriz de Verlinde sobre `Z/3` en `Z[omega]`, la diagonalizacion de las
     matrices de fusion `N_c` y el caracter de borde real `Phi = n0 - n1`.
     Solo `int`.
+
+    Con `weyl_casimir_a2 = True` anade `weyl_casimir_a2`: la dualidad
+    Cartan-Killing `C*(3 C^-1) = 3I`, la identidad de Casimir, la dimension
+    de Weyl entera de los 15 pesos dominantes con `3 C_2` y trialidad, el
+    denominador de Weyl `vandermonde(a,c,-a-c) = I3(a,c)` y la energia
+    exacta `E_Q = a + 4b + 3(n1+n2)` con `E_Q - L = 3b + 4n1` y
+    `E_Q - Phi = 3b + 7n1`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3076,6 +3282,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["mordell_dualidad_a2"] = _mordell_dualidad_a2_layout(poligonos)
     if chevalley_verlinde_a2:
         d["chevalley_verlinde_a2"] = _chevalley_verlinde_a2_layout(poligonos)
+    if weyl_casimir_a2:
+        d["weyl_casimir_a2"] = _weyl_casimir_a2_layout(poligonos)
     return d
 
 
@@ -3224,7 +3432,8 @@ def verificar(ruta):
                             "fusion_pesos_a2" in obj,
                             "coxeter_invariantes_a2" in obj,
                             "mordell_dualidad_a2" in obj,
-                            "chevalley_verlinde_a2" in obj)
+                            "chevalley_verlinde_a2" in obj,
+                            "weyl_casimir_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3335,6 +3544,16 @@ def verificar(ruta):
               f"S*conj(S)=3I={cv_['verlinde_ortogonalidad']} "
               f"fusion={cv_['verlinde_fusion']} "
               f"caracter_real={cv_['caracter_borde_real']}")
+    wc_ = obj.get("weyl_casimir_a2")
+    if wc_ is not None:
+        z += (f", weyl-casimir E_Q={wc_['energia_q']} "
+              f"E_red={wc_['energia_red']} dobles={wc_['b']} "
+              f"L={wc_['L']} Phi={wc_['phi']} "
+              f"dominantes={wc_['dominantes']} "
+              f"caras={wc_['caras']} clases={wc_['caras_clases']} "
+              f"cartan={wc_['cartan_inversa']} "
+              f"casimir={wc_['casimir_weyl']} "
+              f"vandermonde={wc_['vandermonde']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -3380,7 +3599,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      galois_isometria=False, giro_eisenstein=False,
                      gauss_bonnet_d6=False, raices_a2=False,
                      fusion_pesos_a2=False, coxeter_invariantes_a2=False,
-                     mordell_dualidad_a2=False, chevalley_verlinde_a2=False):
+                     mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
+                     weyl_casimir_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -3397,14 +3617,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      area_green, simetria_modular, galois_isometria,
                      giro_eisenstein, gauss_bonnet_d6, raices_a2,
                      fusion_pesos_a2, coxeter_invariantes_a2,
-                     mordell_dualidad_a2, chevalley_verlinde_a2)
+                     mordell_dualidad_a2, chevalley_verlinde_a2,
+                     weyl_casimir_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
             or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
-            or mordell_dualidad_a2 or chevalley_verlinde_a2):
+            or mordell_dualidad_a2 or chevalley_verlinde_a2
+            or weyl_casimir_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -3525,6 +3747,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: chevalley_verlinde_a2 almacenada no "
+                          f"coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if weyl_casimir_a2:
+        guardada = obj.get("weyl_casimir_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("weyl_casimir_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: weyl_casimir_a2 almacenada no "
                           f"coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -3717,6 +3949,7 @@ def main(argv):
     ap.add_argument("--coxeter-invariantes-a2", action="store_true")
     ap.add_argument("--mordell-dualidad-a2", action="store_true")
     ap.add_argument("--chevalley-verlinde-a2", action="store_true")
+    ap.add_argument("--weyl-casimir-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -3728,7 +3961,7 @@ def main(argv):
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
              or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2
              or a.coxeter_invariantes_a2 or a.mordell_dualidad_a2
-             or a.chevalley_verlinde_a2)
+             or a.chevalley_verlinde_a2 or a.weyl_casimir_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -3774,12 +4007,15 @@ def main(argv):
     if a.chevalley_verlinde_a2 and a.layout is None:
         print("uso: --chevalley-verlinde-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.weyl_casimir_a2 and a.layout is None:
+        print("uso: --weyl-casimir-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
               "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
               "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
-              "--chevalley-verlinde-a2 no combinan "
+              "--chevalley-verlinde-a2/--weyl-casimir-a2 no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -3794,7 +4030,7 @@ def main(argv):
                                 a.giro_eisenstein, a.gauss_bonnet_d6,
                                 a.raices_a2, a.fusion_pesos_a2,
                                 a.coxeter_invariantes_a2, a.mordell_dualidad_a2,
-                                a.chevalley_verlinde_a2)
+                                a.chevalley_verlinde_a2, a.weyl_casimir_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

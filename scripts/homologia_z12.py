@@ -2195,6 +2195,245 @@ def chevalley_verlinde_a2(polys):
     }
 
 
+def _cartan_a2(i, j):
+    """Matriz de Cartan de `A2`: `2` en la diagonal, `-1` fuera."""
+    return 2 if i == j else -1
+
+
+def _cartan_inv3(i, j):
+    """`3 * C^-1` de `A2`: `2` en la diagonal, `1` fuera."""
+    return 2 if i == j else 1
+
+
+def _casimir3_a2(a, b):
+    """`3 C_2` de `A2` en la base de Dynkin: `a^2+ab+b^2+3a+3b`."""
+    return a * a + a * b + b * b + 3 * a + 3 * b
+
+
+def _weyl_dim_a2(a, b):
+    """Dimension de Weyl `(a+1)(b+1)(a+b+2)/2` de `A2`."""
+    return (a + 1) * (b + 1) * (a + b + 2) // 2
+
+
+def _vandermonde(x1, x2, x3):
+    """Denominador de Weyl `prod_{i<j} (x_i - x_j)`."""
+    return (x1 - x2) * (x1 - x3) * (x2 - x3)
+
+
+def _alternante(x1, x2, x3):
+    """Forma alternante equivalente: `sum x_i^2 x_j - x_i^2 x_k`."""
+    return (x1 * x1 * x2 - x1 * x1 * x3 - x2 * x2 * x1
+            + x2 * x2 * x3 + x3 * x3 * x1 - x3 * x3 * x2)
+
+
+def _pesos_dominantes_a2(nivel):
+    """Pesos dominantes `(a,b)` de `A2` con `a,b >= 0` y `a+b <= nivel`.
+
+    Orden determinista por niveles: en cada nivel `n` se recorren primero los
+    pares del borde `(n-j, j)` y luego los simetricos `(j, n-j)`.
+    """
+    salida = []
+    for n in range(nivel + 1):
+        for j in range(n // 2 + 1):
+            salida.append((n - j, j))
+            if j != n - j:
+                salida.append((j, n - j))
+    return salida
+
+
+def _paso_energia_a2(d, exp):
+    """Tipo de un paso: `(Q, color)` con `Q = 1, 3, 4`.
+
+    Una direccion par es una raiz (`Q = 1` simple o `Q = 4` doble); una impar
+    es un peso minimo (`Q = 3`), con color `(d0 + d1) mod 3`.
+    """
+    q = forma_eisenstein(d[0], d[1])
+    if exp % 2 == 0:
+        if q not in (1, 4):
+            raise ValueError(f"weyl-casimir-a2: raiz de norma {q}")
+        return q, 0
+    if q != 3:
+        raise ValueError(f"weyl-casimir-a2: peso de norma {q}")
+    if ((d[0], d[1]) not in A2_PESOS
+            and (-d[0], -d[1]) not in A2_PESOS):
+        raise ValueError(f"weyl-casimir-a2: peso invalido {d}")
+    return 3, _color_arista(d, exp)
+
+
+def weyl_casimir_a2(polys):
+    """Certificado H28: pesos dominantes de `A2` acoplados a la energia `E_Q`.
+
+    * **Dualidad Cartan-Killing.**  Con `C = [[2,-1],[-1,2]]` y
+      `C^-1 = (1/3)[[2,1],[1,2]]`, se comprueba `C * (3 C^-1) = 3 I`; la
+      forma de Casimir coincide con la forma de Killing y
+      `2 casimir3 = forma + 2 rho`.
+    * **Pesos dominantes.**  Los 15 pesos con `a,b >= 0`, `a+b <= 4`
+      tienen dimension de Weyl `(a+1)(b+1)(a+b+2)/2` entera y `3 C_2`
+      entero; la trialidad es `(a-b) mod 3`.
+    * **Denominador de Weyl.**  `prod_{i<j}(x_i-x_j)` es la forma
+      alternante, y en las coordenadas de Coxeter
+      `vandermonde(a,c,-a-c) = I3(a,c)`.
+    * **Energia exacta del borde.**  Cada paso aporta `Q` (la norma de
+      Eisenstein de su direccion): `1` en raices simples, `4` en raices
+      dobles y `3` en pesos.  Con `a`,`b`,`n1`,`n2` el censo de pasos,
+      `E_Q = a + 4b + 3(n1+n2)` y `E_red = a + b + 6n1` (colapsando los
+      dobles).  Si `n1 = n2`, entonces `E_Q - L = 3b + 4n1` y
+      `E_Q - Phi = 3b + 7n1`, con `L = a+b+n1+n2` y `Phi = a+b-n1`.
+    * **Caras.**  Cada cara tiene `n1 = n2` y cumple las dos leyes; el censo
+      de clases `(L,a,b,n1,n2,Phi,E_Q)` se devuelve ordenado.
+
+    Solo `int`, sin red y sin reloj.
+    """
+    # --- 1. Cartan-Killing: C * (3 C^-1) = 3 I y forma de Casimir.
+    for i in range(2):
+        for j in range(2):
+            acc = sum(_cartan_a2(i, k) * _cartan_inv3(k, j) for k in range(2))
+            if acc != (3 if i == j else 0):
+                raise ValueError("weyl-casimir-a2: C * (3C^-1) != 3I")
+    for a in range(-3, 4):
+        for b in range(-3, 4):
+            forma = (a * (_cartan_inv3(0, 0) * a + _cartan_inv3(0, 1) * b)
+                     + b * (_cartan_inv3(1, 0) * a + _cartan_inv3(1, 1) * b))
+            if forma != 2 * (a * a + a * b + b * b):
+                raise ValueError("weyl-casimir-a2: forma de Casimir rota")
+            rho = (a * (_cartan_inv3(0, 0) + _cartan_inv3(0, 1))
+                   + b * (_cartan_inv3(1, 0) + _cartan_inv3(1, 1)))
+            if rho != 3 * (a + b):
+                raise ValueError("weyl-casimir-a2: termino rho roto")
+            if 2 * _casimir3_a2(a, b) != forma + 2 * rho:
+                raise ValueError("weyl-casimir-a2: identidad de Casimir rota")
+
+    # --- 2. Pesos dominantes: dimension de Weyl, Casimir y trialidad.
+    dominantes = _pesos_dominantes_a2(4)
+    if len(dominantes) != 15:
+        raise ValueError("weyl-casimir-a2: numero de dominantes != 15")
+    dims, casimires, trialidades = [], [], []
+    for a, b in dominantes:
+        if a < 0 or b < 0 or a + b > 4:
+            raise ValueError("weyl-casimir-a2: dominante fuera de la cota")
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("weyl-casimir-a2: dimension de Weyl no entera")
+        if _weyl_dim_a2(a, b) != num // 2:
+            raise ValueError("weyl-casimir-a2: dimension de Weyl rota")
+        dims.append(_weyl_dim_a2(a, b))
+        casimires.append(_casimir3_a2(a, b))
+        trialidades.append((a - b) % 3)
+
+    # --- 3. Denominador de Weyl: Vandermonde = alternante y coordenadas de Coxeter.
+    for x1 in range(-3, 4):
+        for x2 in range(-3, 4):
+            for x3 in range(-3, 4):
+                if _vandermonde(x1, x2, x3) != _alternante(x1, x2, x3):
+                    raise ValueError("weyl-casimir-a2: Vandermonde roto")
+    for a in range(-3, 4):
+        for c in range(-3, 4):
+            if _vandermonde(a, c, -a - c) != _i3_a2(a, c):
+                raise ValueError("weyl-casimir-a2: denominador de Coxeter roto")
+
+    # --- 4. Energia del borde: censo por norma de direccion.
+    c = complejo(polys)
+    ac = [_punto_ac(p) for p in c["pts"]]
+    total = [0, 0, 0, 0]  # a (Q=1), b (Q=4), n1, n2
+    ciclos = []
+    for vs, _es in c["ciclos"]:
+        cuenta = [0, 0, 0, 0]
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            exp = _exponente_direccion((d[0], 0, d[1], 0))
+            q, color = _paso_energia_a2(d, exp)
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        if cuenta[2] != cuenta[3]:
+            raise ValueError("weyl-casimir-a2: ciclo con colores desbalanceados")
+        for k in range(4):
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), "a": cuenta[0], "b": cuenta[1],
+                       "n1": cuenta[2], "n2": cuenta[3],
+                       "energia_q": cuenta[0] + 4 * cuenta[1] + 3 * (cuenta[2] + cuenta[3]),
+                       "energia_red": cuenta[0] + cuenta[1] + 6 * cuenta[2]})
+    a, b, n1, n2 = total
+    if n1 != n2:
+        raise ValueError("weyl-casimir-a2: frontera con colores desbalanceados")
+    energia_q = a + 4 * b + 3 * (n1 + n2)
+    energia_red = a + b + 6 * n1
+    pasos = a + b + n1 + n2
+    phi = a + b - n1
+    if energia_q - pasos != 3 * b + 4 * n1:
+        raise ValueError("weyl-casimir-a2: ley E_Q - L rota")
+    if energia_q - phi != 3 * b + 7 * n1:
+        raise ValueError("weyl-casimir-a2: ley E_Q - Phi rota")
+
+    # --- 5. Caras: misma ley de energia y censo de clases.
+    caras_clases = {}
+    for cadena in c["caras"]:
+        cuenta = [0, 0, 0, 0]
+        for e, signo in cadena:
+            u, v = c["aristas"][e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            exp = _exponente_direccion((d[0], 0, d[1], 0))
+            q, color = _paso_energia_a2(d, exp)
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        if cuenta[2] != cuenta[3]:
+            raise ValueError("weyl-casimir-a2: cara con colores desbalanceados")
+        largo = sum(cuenta)
+        eq = cuenta[0] + 4 * cuenta[1] + 3 * (cuenta[2] + cuenta[3])
+        ph = cuenta[0] + cuenta[1] - cuenta[2]
+        if eq - largo != 3 * cuenta[1] + 4 * cuenta[2]:
+            raise ValueError("weyl-casimir-a2: ley E_Q - L rota en cara")
+        if eq - ph != 3 * cuenta[1] + 7 * cuenta[2]:
+            raise ValueError("weyl-casimir-a2: ley E_Q - Phi rota en cara")
+        clase = (largo, cuenta[0], cuenta[1], cuenta[2], cuenta[3], ph, eq)
+        caras_clases[clase] = caras_clases.get(clase, 0) + 1
+    frontera = len(c["frontera"])
+    if pasos != frontera:
+        raise ValueError("weyl-casimir-a2: censo de frontera inconsistente")
+
+    return {
+        "cartan": True,
+        "cartan_inversa": True,
+        "casimir_forma": True,
+        "casimir_rho": True,
+        "casimir_weyl": True,
+        "dominantes": len(dominantes),
+        "dim": dims,
+        "casimir3": casimires,
+        "trialidad": trialidades,
+        "vandermonde": True,
+        "denominador_coxeter": True,
+        "energia": True,
+        "ciclos": ciclos,
+        "frontera": frontera,
+        "a": a,
+        "b": b,
+        "n1": n1,
+        "n2": n2,
+        "L": pasos,
+        "phi": phi,
+        "energia_q": energia_q,
+        "energia_red": energia_red,
+        "caras": len(c["caras"]),
+        "caras_clases": [[k[0], k[1], k[2], k[3], k[4], k[5], k[6],
+                          caras_clases[k]] for k in sorted(caras_clases)],
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -2833,6 +3072,45 @@ def _self_test():
     assert 549 + 193 + 193 == 935
     assert caras_phi_total == {4: 181, 5: 150}, caras_phi_total
     assert 181 + 150 == 331
+
+    # H28: pesos dominantes de A2, Casimir 3C2 y energia exacta del borde.
+    # E_Q = a + 4b + 3(n1+n2), E_red = a + b + 6n1; con n1 = n2 las leyes
+    # son E_Q - L = 3b + 4n1, E_Q - Phi = 3b + 7n1 y E_Q - E_red = 3b.
+    # Las 331 caras caen en dos clases: (13,6,1,3,3,4,28) x181 y
+    # (14,8,0,3,3,5,26) x150.
+    h28 = {
+        "LAYOUT_H14_77_Z12.json": (74, 21, 36, 36, 374, 311, 167, 59, 77),
+        "LAYOUT_H15_77_Z12.json": (76, 22, 38, 38, 392, 326, 174, 60, 77),
+        "LAYOUT_LIMPIO_Z12.json": (72, 21, 35, 35, 366, 303, 163, 58, 76),
+        "LAYOUT_CORONA_Z12.json": (218, 45, 84, 84, 902, 767, 431, 179, 101),
+    }
+    totales28 = [0] * 9
+    clases28 = {}
+    for nombre, esperado in h28.items():
+        w = weyl_casimir_a2(_cargar(os.path.join(ROOT, nombre)))
+        for clave in ("cartan", "cartan_inversa", "casimir_forma",
+                      "casimir_rho", "casimir_weyl", "vandermonde",
+                      "denominador_coxeter", "energia"):
+            assert w[clave], (nombre, clave)
+        assert w["dominantes"] == 15, nombre
+        assert w["dim"] == [1, 3, 3, 6, 6, 8, 10, 10, 15, 15, 15, 15, 24, 24, 27]
+        assert w["casimir3"] == [0, 4, 4, 10, 10, 9, 18, 18, 16, 16, 28, 28, 25, 25, 24]
+        assert w["trialidad"] == [0, 1, 2, 2, 1, 0, 0, 0, 1, 2, 1, 2, 2, 1, 0]
+        assert (w["a"], w["b"], w["n1"], w["n2"], w["energia_q"],
+                w["energia_red"], w["L"], w["phi"], w["caras"]) == esperado, nombre
+        assert w["n1"] == w["n2"], nombre
+        assert w["energia_q"] - w["L"] == 3 * w["b"] + 4 * w["n1"], nombre
+        assert w["energia_q"] - w["phi"] == 3 * w["b"] + 7 * w["n1"], nombre
+        assert w["energia_q"] - w["energia_red"] == 3 * w["b"], nombre
+        assert w["L"] == w["frontera"], nombre
+        for fila in w["caras_clases"]:
+            clases28[tuple(fila[:7])] = clases28.get(tuple(fila[:7]), 0) + fila[7]
+        for k in range(9):
+            totales28[k] += esperado[k]
+    assert totales28 == [440, 109, 193, 193, 2034, 1707, 935, 356, 331], totales28
+    assert clases28 == {(13, 6, 1, 3, 3, 4, 28): 181,
+                        (14, 8, 0, 3, 3, 5, 26): 150}, clases28
+    assert 2034 - 1707 == 3 * 109
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)
