@@ -2467,6 +2467,348 @@ def _coxeter_invariantes_a2_layout(poligonos):
 
 
 
+def _j3_a2(a, c):
+    """Cubica dual de Mordell `J3 = a c (a+c) = -x1 x2 x3`."""
+    return a * c * (a + c)
+
+
+def _contar_j3_a2(d, cuenta):
+    """Clasifica un paso por `Q` y por el signo de `J3`."""
+    q = d[0] * d[0] + d[0] * d[1] + d[1] * d[1]
+    val = _j3_a2(d[0], d[1])
+    if q in (1, 4):
+        if val != 0:
+            raise ValueError(f"mordell-dualidad-a2: raiz con J3 = {val}")
+        cuenta["cero"] += 1
+    elif q == 3:
+        if val == 2:
+            cuenta["pos"] += 1
+        elif val == -2:
+            cuenta["neg"] += 1
+        else:
+            raise ValueError(f"mordell-dualidad-a2: peso con J3 = {val}")
+    else:
+        raise ValueError(f"mordell-dualidad-a2: direccion de norma {q}")
+    cuenta["suma"] += val
+
+
+def _mordell_dualidad_a2_layout(poligonos):
+    """Certificado H26, sin importar `homologia_z12`.
+
+    Comprueba con `int`, sin red ni reloj, la cubica dual
+    `J3(a,c) = a c (a+c) = -x1 x2 x3` sobre la inmersion de Coxeter, la
+    identidad de Mordell-Eisenstein `I3^2 + 27 J3^2 = 4 Q^3`, los ceros
+    complementarios (`J3 = 0` en raices y dobles, `I3 = 0` en pesos), el
+    color quiral leido del signo (`J3 = +2` en color `2`, `J3 = -2` en color
+    `1`), la invariancia de `J3` y la seudo-invariancia de `I3` bajo
+    `W(A2) = S3`, y el censo de frontera y caras (cada cara con `3` pesos de
+    cada color, `suma J3 = 0`).
+    """
+    for a in range(-8, 9):
+        for c in range(-8, 9):
+            q = a * a + a * c + c * c
+            j3 = _j3_a2(a, c)
+            if j3 != -a * c * (-a - c):
+                raise ValueError("mordell-dualidad-a2: J3 != -x1*x2*x3")
+            if _i3_a2(a, c) ** 2 + 27 * j3 ** 2 != 4 * q ** 3:
+                raise ValueError(
+                    "mordell-dualidad-a2: identidad de Mordell rota")
+    for a in range(-6, 7):
+        for c in range(-6, 7):
+            if _j3_a2(-a, -c) != -_j3_a2(a, c):
+                raise ValueError("mordell-dualidad-a2: J3 no impar")
+
+    pesos = [[w[0], w[1], (w[0] + w[1]) % 3, _j3_a2(w[0], w[1])]
+             for w in A2_PESOS]
+    if sorted(fila[3] for fila in pesos) != [-2, -2, -2, 2, 2, 2]:
+        raise ValueError("mordell-dualidad-a2: J3 en pesos inesperado")
+    if any((fila[2] == 2) != (fila[3] == 2) for fila in pesos):
+        raise ValueError("mordell-dualidad-a2: signo de J3 no es el color")
+    if any(_i3_a2(w[0], w[1]) != 0 for w in A2_PESOS):
+        raise ValueError("mordell-dualidad-a2: I3 no se anula en pesos")
+    raices = [[r[0], r[1], _j3_a2(r[0], r[1])] for r in _D6_UNIDADES]
+    if any(fila[2] != 0 for fila in raices):
+        raise ValueError("mordell-dualidad-a2: J3 no se anula en raices")
+    dobles = [[2 * r[0], 2 * r[1], _j3_a2(2 * r[0], 2 * r[1])]
+              for r in _D6_UNIDADES]
+    if any(fila[2] != 0 for fila in dobles):
+        raise ValueError("mordell-dualidad-a2: J3 no se anula en dobles")
+
+    W = sorted(_clausura2({_matriz_reflexion_a2(r) for r in _D6_UNIDADES}))
+    if len(W) != 6:
+        raise ValueError("mordell-dualidad-a2: |W| != 6")
+    for M in W:
+        sg = _det2_d12(M)
+        for r in _D6_UNIDADES + A2_PESOS:
+            v = _aplica2(M, r)
+            if _j3_a2(v[0], v[1]) != _j3_a2(r[0], r[1]):
+                raise ValueError("mordell-dualidad-a2: J3 no invariante")
+            if _i3_a2(v[0], v[1]) != sg * _i3_a2(r[0], r[1]):
+                raise ValueError("mordell-dualidad-a2: I3 no anti-invariante")
+
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+    total = {"pos": 0, "neg": 0, "cero": 0, "suma": 0}
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        cuenta = {"pos": 0, "neg": 0, "cero": 0, "suma": 0}
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            _contar_j3_a2(d, cuenta)
+        if cuenta["pos"] + cuenta["neg"] + cuenta["cero"] != len(vs):
+            raise ValueError("mordell-dualidad-a2: ciclo mal clasificado")
+        if cuenta["suma"] != 0:
+            raise ValueError("mordell-dualidad-a2: ciclo con J3 != 0")
+        for k in total:
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), **cuenta})
+    caras_cero = caras_balanceadas = 0
+    for cadena in caras_sign:
+        cuenta = {"pos": 0, "neg": 0, "cero": 0, "suma": 0}
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            _contar_j3_a2(d, cuenta)
+        if cuenta["suma"] != 0 or cuenta["pos"] != 3 or cuenta["neg"] != 3:
+            raise ValueError("mordell-dualidad-a2: cara sin 3+3 pesos")
+        caras_cero += 1
+        caras_balanceadas += 1
+
+    frontera = sum(1 for inc in incidencia if inc == 1)
+    if total["pos"] != total["neg"] or total["suma"] != 0:
+        raise ValueError("mordell-dualidad-a2: frontera quiral desbalanceada")
+    if total["pos"] + total["neg"] + total["cero"] != frontera:
+        raise ValueError("mordell-dualidad-a2: censo de frontera inconsistente")
+    return {
+        "mordell": True,
+        "j3_iota_producto": True,
+        "j3_cero_raices": True,
+        "j3_cero_dobles": True,
+        "j3_impar": True,
+        "j3_invariante": True,
+        "i3_anti": True,
+        "j3_signo_color": True,
+        "pesos_j3_lista": pesos,
+        "raices_j3_lista": raices,
+        "dobles_j3_lista": dobles,
+        "j3_positivo": total["pos"],
+        "j3_negativo": total["neg"],
+        "j3_cero_frontera": total["cero"],
+        "j3_suma_frontera": total["suma"],
+        "j3_pesos": len(A2_PESOS),
+        "frontera": frontera,
+        "pesos_frontera": total["pos"] + total["neg"],
+        "raices_frontera": total["cero"],
+        "ciclos": ciclos,
+        "caras": len(caras_sign),
+        "caras_j3_cero": caras_cero,
+        "caras_balanceadas": caras_balanceadas,
+        "j3_conservacion": True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# H27: polinomio de Chevalley-Weyl y caracteres de Verlinde sobre Z/3.
+# ---------------------------------------------------------------------------
+
+_W0 = (1, 0)
+_W1 = (0, 1)
+_W2 = (-1, -1)
+_WPOT = (_W0, _W1, _W2)
+
+
+def _wmul(x, y):
+    """Producto exacto en `Z[omega]`, `omega^2 = -1 - omega`."""
+    u, v = x
+    r, s = y
+    return (u * r - v * s, u * s + v * r - v * s)
+
+
+def _wconj(x):
+    """Conjugacion en `Z[omega]`: `conj(u+vw) = (u-v) - vw`."""
+    return (x[0] - x[1], -x[1])
+
+
+def _wpot(k):
+    """`omega^k` como par entero, `k` modulo 3."""
+    return _WPOT[k % 3]
+
+
+def _verlinde_S():
+    """Matriz de caracteres `S[j][k] = omega^(j k)`."""
+    return [[_wpot(j * k) for k in range(3)] for j in range(3)]
+
+
+def _fusion_N(c):
+    """Matriz de fusion por color `c` en `Z/3`."""
+    return [[1 if a == (b + c) % 3 else 0 for b in range(3)] for a in range(3)]
+
+
+def _pol_chevalley(t, a, c):
+    """`P(t) = t^3 - Q(a,c) t + J3(a,c)`."""
+    return t ** 3 - (a * a + a * c + c * c) * t + _j3_a2(a, c)
+
+
+def _chevalley_verlinde_a2_layout(poligonos):
+    """Certificado H27, sin importar `homologia_z12`.
+
+    Repite con `int`: el polinomio de Chevalley-Weyl
+    `P(t) = t^3 - Q t + J3 = (t-a)(t-c)(t+a+c)` con discriminante `I3^2`;
+    las factorizaciones `t^3-t` (raices) y `t^3-3t-+2` (pesos, raiz doble);
+    la ortogonalidad `S conj(S) = 3I` de la matriz de Verlinde sobre `Z/3`
+    en `Z[omega]`; la diagonalizacion `N_c S = S diag(omega^(-ck))`; y el
+    caracter de borde real `Phi = n0 - n1`, con igual numero de pasos de
+    color `1` y `2` en cada ciclo y cada cara.
+    """
+    # --- 1. Polinomio de Chevalley-Weyl.
+    for a in range(-3, 4):
+        for c in range(-3, 4):
+            q = a * a + a * c + c * c
+            j3 = _j3_a2(a, c)
+            i3 = _i3_a2(a, c)
+            for x in (a, c, -a - c):
+                if _pol_chevalley(x, a, c) != 0:
+                    raise ValueError("chevalley-verlinde-a2: P(x) != 0")
+            for t in range(-3, 4):
+                if _pol_chevalley(t, a, c) != (t - a) * (t - c) * (t + a + c):
+                    raise ValueError("chevalley-verlinde-a2: factorizacion rota")
+            if 4 * q ** 3 - 27 * j3 * j3 != i3 * i3:
+                raise ValueError("chevalley-verlinde-a2: discriminante roto")
+    for r in _D6_UNIDADES + A2_PESOS:
+        for x in (r[0], r[1], -r[0] - r[1]):
+            if _pol_chevalley(x, r[0], r[1]) != 0:
+                raise ValueError("chevalley-verlinde-a2: raiz P(x) != 0")
+            if (4 * (r[0] * r[0] + r[0] * r[1] + r[1] * r[1]) ** 3
+                    - 27 * _j3_a2(r[0], r[1]) ** 2 != _i3_a2(r[0], r[1]) ** 2):
+                raise ValueError("chevalley-verlinde-a2: discriminante en direccion")
+
+    # --- 2. Factorizaciones en raices y en los dos colores de peso.
+    for t in range(-4, 5):
+        if t ** 3 - t != t * (t - 1) * (t + 1):
+            raise ValueError("chevalley-verlinde-a2: t^3-t roto")
+        if t ** 3 - 3 * t - 2 != (t - 2) * (t + 1) * (t + 1):
+            raise ValueError("chevalley-verlinde-a2: t^3-3t-2 roto")
+        if t ** 3 - 3 * t + 2 != (t + 2) * (t - 1) * (t - 1):
+            raise ValueError("chevalley-verlinde-a2: t^3-3t+2 roto")
+    for w in A2_PESOS:
+        q = w[0] * w[0] + w[0] * w[1] + w[1] * w[1]
+        j3 = _j3_a2(w[0], w[1])
+        if q != 3 or j3 not in (2, -2):
+            raise ValueError("chevalley-verlinde-a2: peso fuera de Q=3 o J3=+-2")
+        if 4 * q ** 3 - 27 * j3 * j3 != 0:
+            raise ValueError("chevalley-verlinde-a2: peso con discriminante no nulo")
+        doble, simple = (-1, 2) if j3 == -2 else (1, -2)
+        if _pol_chevalley(doble, w[0], w[1]) != 0:
+            raise ValueError("chevalley-verlinde-a2: raiz doble ausente")
+        if _pol_chevalley(simple, w[0], w[1]) != 0:
+            raise ValueError("chevalley-verlinde-a2: raiz simple ausente")
+        if 3 * doble * doble - q != 0:
+            raise ValueError("chevalley-verlinde-a2: derivada no nula en doble")
+
+    # --- 3. Verlinde: ortogonalidad y diagonalizacion de la fusion.
+    S = _verlinde_S()
+    for i in range(3):
+        for j in range(3):
+            acc = (0, 0)
+            for k in range(3):
+                prod = _wmul(S[i][k], _wconj(S[j][k]))
+                acc = (acc[0] + prod[0], acc[1] + prod[1])
+            if acc != ((3, 0) if i == j else (0, 0)):
+                raise ValueError("chevalley-verlinde-a2: S conj(S) != 3I")
+    for c in range(3):
+        Nc = _fusion_N(c)
+        for d in range(3):
+            Nd = _fusion_N(d)
+            Ncd = _fusion_N((c + d) % 3)
+            for i in range(3):
+                for j in range(3):
+                    if sum(Nc[i][b] * Nd[b][j] for b in range(3)) != Ncd[i][j]:
+                        raise ValueError("chevalley-verlinde-a2: N_c N_d != N_(c+d)")
+        for a in range(3):
+            for k in range(3):
+                acc = (0, 0)
+                for b in range(3):
+                    acc = (acc[0] + Nc[a][b] * S[b][k][0],
+                           acc[1] + Nc[a][b] * S[b][k][1])
+                if acc != _wmul(S[a][k], _wpot(-c * k)):
+                    raise ValueError("chevalley-verlinde-a2: N_c S != S diag")
+
+    # --- 4. Caracter de borde real.
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+
+    def color_paso(u, v):
+        d = (v[0] - u[0], v[1] - u[1])
+        return _color_arista_a2(d, _direccion_zeta12((d[0], 0, d[1], 0)))
+
+    ciclos = []
+    total = [0, 0, 0]
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        cuenta = [0, 0, 0]
+        for k in range(len(vs)):
+            cuenta[color_paso(ac[vs[k]], ac[vs[(k + 1) % len(vs)]])] += 1
+        if sum(cuenta) != len(vs):
+            raise ValueError("chevalley-verlinde-a2: ciclo mal clasificado")
+        if cuenta[1] != cuenta[2]:
+            raise ValueError("chevalley-verlinde-a2: ciclo con caracter quiral")
+        for k in range(3):
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), "raices": cuenta[0], "color1": cuenta[1],
+                       "color2": cuenta[2],
+                       "phi": cuenta[0] - cuenta[1]})
+    caras_reales = 0
+    caras_phi = {}
+    for cadena in caras_sign:
+        cuenta = [0, 0, 0]
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            cuenta[color_paso(ac[u], ac[v])] += 1
+        if cuenta[1] != cuenta[2]:
+            raise ValueError("chevalley-verlinde-a2: cara con caracter quiral")
+        caras_reales += 1
+        phi = cuenta[0] - cuenta[1]
+        caras_phi[phi] = caras_phi.get(phi, 0) + 1
+    frontera = sum(1 for inc in incidencia if inc == 1)
+    if total[0] + total[1] + total[2] != frontera:
+        raise ValueError("chevalley-verlinde-a2: censo de frontera inconsistente")
+    if caras_reales != len(caras_sign):
+        raise ValueError("chevalley-verlinde-a2: cara no real")
+
+    return {
+        "chevalley": True,
+        "chevalley_raices": True,
+        "chevalley_factorizacion": True,
+        "chevalley_discriminante": True,
+        "chevalley_factor_raices": True,
+        "chevalley_factor_peso1": True,
+        "chevalley_factor_peso2": True,
+        "chevalley_pesos_dobles": True,
+        "verlinde": True,
+        "verlinde_ortogonalidad": True,
+        "verlinde_fusion": True,
+        "caracter_borde_real": True,
+        "ciclos": ciclos,
+        "frontera": frontera,
+        "aristas_raices": total[0],
+        "aristas_color1": total[1],
+        "aristas_color2": total[2],
+        "phi_frontera": total[0] - total[1],
+        "caras": len(caras_sign),
+        "caras_reales": caras_reales,
+        "caras_phi": [[k, caras_phi[k]] for k in sorted(caras_phi)],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
+# ---------------------------------------------------------------------------
+
+
 def _decodificar(poligonos, escala):
     """Vertices enteros de Z[zeta12] -> puntos en Q(sqrt3)^2.
 
@@ -2544,7 +2886,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              area_green=False, simetria_modular=False,
              galois_isometria=False, giro_eisenstein=False,
              gauss_bonnet_d6=False, raices_a2=False,
-             fusion_pesos_a2=False, coxeter_invariantes_a2=False):
+             fusion_pesos_a2=False, coxeter_invariantes_a2=False,
+             mordell_dualidad_a2=False, chevalley_verlinde_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -2615,6 +2958,22 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     raices duplicadas, la seudo-invariancia `I3(w.v) = det(w)I3(v)` bajo
     `W(A2) = S3` y el censo de la frontera y de las caras (cada cara con seis
     pasos de espejo). Solo `int`.
+
+    Con `mordell_dualidad_a2 = True` anade `mordell_dualidad_a2`: la cubica
+    dual `J3 = a c (a+c) = -x1*x2*x3`, la identidad de Mordell-Eisenstein
+    `I3^2 + 27 J3^2 = 4 Q^3`, los ceros complementarios (`J3 = 0` en raices y
+    dobles, `I3 = 0` en pesos), el color quiral leido del signo (`J3 = +2` en
+    color `2`, `J3 = -2` en color `1`), la invariancia de `J3` y la
+    seudo-invariancia de `I3` bajo `W(A2) = S3`, y el censo de frontera y
+    caras (cada cara con `3` pesos de cada color, `suma J3 = 0`). Solo `int`.
+
+    Con `chevalley_verlinde_a2 = True` anade `chevalley_verlinde_a2`: el
+    polinomio de Chevalley-Weyl `P(t) = t^3 - Q t + J3 = (t-a)(t-c)(t+a+c)`
+    con discriminante `I3^2`, las factorizaciones `t^3-t` (raices) y
+    `t^3-3t-+2` (pesos, raiz doble), la ortogonalidad `S conj(S) = 3I` de la
+    matriz de Verlinde sobre `Z/3` en `Z[omega]`, la diagonalizacion de las
+    matrices de fusion `N_c` y el caracter de borde real `Phi = n0 - n1`.
+    Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -2713,6 +3072,10 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["fusion_pesos_a2"] = _fusion_pesos_a2_layout(poligonos)
     if coxeter_invariantes_a2:
         d["coxeter_invariantes_a2"] = _coxeter_invariantes_a2_layout(poligonos)
+    if mordell_dualidad_a2:
+        d["mordell_dualidad_a2"] = _mordell_dualidad_a2_layout(poligonos)
+    if chevalley_verlinde_a2:
+        d["chevalley_verlinde_a2"] = _chevalley_verlinde_a2_layout(poligonos)
     return d
 
 
@@ -2859,7 +3222,9 @@ def verificar(ruta):
                             "gauss_bonnet_d6" in obj,
                             "raices_a2" in obj,
                             "fusion_pesos_a2" in obj,
-                            "coxeter_invariantes_a2" in obj)
+                            "coxeter_invariantes_a2" in obj,
+                            "mordell_dualidad_a2" in obj,
+                            "chevalley_verlinde_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -2951,6 +3316,25 @@ def verificar(ruta):
               f"equilibradas={co_['caras_equilibradas']} "
               f"discriminante={co_['discriminante']} "
               f"anti={co_['weyl_anti']}")
+    md_ = obj.get("mordell_dualidad_a2")
+    if md_ is not None:
+        z += (f", mordell J3=({md_['j3_positivo']},{md_['j3_negativo']},"
+              f"{md_['j3_cero_frontera']}) "
+              f"pesos={md_['pesos_frontera']} "
+              f"caras={md_['caras']} balanceadas={md_['caras_balanceadas']} "
+              f"signo=color={md_['j3_signo_color']} "
+              f"invariante={md_['j3_invariante']} "
+              f"anti={md_['i3_anti']}")
+    cv_ = obj.get("chevalley_verlinde_a2")
+    if cv_ is not None:
+        z += (f", chevalley-verlinde Phi={cv_['phi_frontera']} "
+              f"aristas=({cv_['aristas_raices']},{cv_['aristas_color1']},"
+              f"{cv_['aristas_color2']}) "
+              f"caras={cv_['caras']} reales={cv_['caras_reales']} "
+              f"discriminante={cv_['chevalley_discriminante']} "
+              f"S*conj(S)=3I={cv_['verlinde_ortogonalidad']} "
+              f"fusion={cv_['verlinde_fusion']} "
+              f"caracter_real={cv_['caracter_borde_real']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -2995,7 +3379,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      area_green=False, simetria_modular=False,
                      galois_isometria=False, giro_eisenstein=False,
                      gauss_bonnet_d6=False, raices_a2=False,
-                     fusion_pesos_a2=False, coxeter_invariantes_a2=False):
+                     fusion_pesos_a2=False, coxeter_invariantes_a2=False,
+                     mordell_dualidad_a2=False, chevalley_verlinde_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -3011,13 +3396,15 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      holgura_minima, topologia, homologia, ciclos_homologia,
                      area_green, simetria_modular, galois_isometria,
                      giro_eisenstein, gauss_bonnet_d6, raices_a2,
-                     fusion_pesos_a2, coxeter_invariantes_a2)
+                     fusion_pesos_a2, coxeter_invariantes_a2,
+                     mordell_dualidad_a2, chevalley_verlinde_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
-            or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2):
+            or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
+            or mordell_dualidad_a2 or chevalley_verlinde_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -3118,6 +3505,26 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: coxeter_invariantes_a2 almacenada no "
+                          f"coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if mordell_dualidad_a2:
+        guardada = obj.get("mordell_dualidad_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("mordell_dualidad_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: mordell_dualidad_a2 almacenada no "
+                          f"coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if chevalley_verlinde_a2:
+        guardada = obj.get("chevalley_verlinde_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("chevalley_verlinde_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: chevalley_verlinde_a2 almacenada no "
                           f"coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -3253,6 +3660,19 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"raices={fp['raices_frontera']} "
               f"color=({fp['color1_frontera']},{fp['color2_frontera']}) "
               f"conservacion={fp['conservacion_ciclos']}")
+    if d.get("chevalley_verlinde_a2") is not None:
+        cv = d["chevalley_verlinde_a2"]
+        print(f"CHEVALLEY-VERLINDE-A2: Phi={cv['phi_frontera']} "
+              f"aristas=({cv['aristas_raices']},{cv['aristas_color1']},"
+              f"{cv['aristas_color2']}) frontera={cv['frontera']} "
+              f"caras={cv['caras']} reales={cv['caras_reales']} "
+              f"caras_phi={cv['caras_phi']} "
+              f"discriminante={cv['chevalley_discriminante']} "
+              f"factorizacion={cv['chevalley_factorizacion']} "
+              f"pesos_dobles={cv['chevalley_pesos_dobles']} "
+              f"S_conj_S={cv['verlinde_ortogonalidad']} "
+              f"fusion={cv['verlinde_fusion']} "
+              f"caracter_real={cv['caracter_borde_real']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -3295,6 +3715,8 @@ def main(argv):
     ap.add_argument("--raices-a2", action="store_true")
     ap.add_argument("--fusion-pesos-a2", action="store_true")
     ap.add_argument("--coxeter-invariantes-a2", action="store_true")
+    ap.add_argument("--mordell-dualidad-a2", action="store_true")
+    ap.add_argument("--chevalley-verlinde-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -3305,7 +3727,8 @@ def main(argv):
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
              or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2
-             or a.coxeter_invariantes_a2)
+             or a.coxeter_invariantes_a2 or a.mordell_dualidad_a2
+             or a.chevalley_verlinde_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -3345,11 +3768,18 @@ def main(argv):
     if a.coxeter_invariantes_a2 and a.layout is None:
         print("uso: --coxeter-invariantes-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.mordell_dualidad_a2 and a.layout is None:
+        print("uso: --mordell-dualidad-a2 requiere --layout LAYOUT.json")
+        return 2
+    if a.chevalley_verlinde_a2 and a.layout is None:
+        print("uso: --chevalley-verlinde-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
               "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
-              "--coxeter-invariantes-a2 no combinan "
+              "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
+              "--chevalley-verlinde-a2 no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -3363,7 +3793,8 @@ def main(argv):
                                 a.simetria_modular, a.galois_isometria,
                                 a.giro_eisenstein, a.gauss_bonnet_d6,
                                 a.raices_a2, a.fusion_pesos_a2,
-                                a.coxeter_invariantes_a2)
+                                a.coxeter_invariantes_a2, a.mordell_dualidad_a2,
+                                a.chevalley_verlinde_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

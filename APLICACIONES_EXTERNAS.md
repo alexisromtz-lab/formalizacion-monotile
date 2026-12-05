@@ -703,6 +703,104 @@ flag.
 verifica el censo concreto de los cuatro layouts. `I₃` es una cúbica relativa (depende de la carta
 y cambia de signo bajo reflexiones), no un invariante topológico global. No decide fabricabilidad.
 
+### Dualidad cúbica `J₃` y color por signo (H26)
+
+La cúbica dual de Mordell–Eisenstein se define como el producto de las tres formas de raíz,
+
+```
+J₃(a,c) = a c (a+c) = −x₁x₂x₃,   (x₁,x₂,x₃) = iota(a,c) = (a, c, −a−c),
+```
+
+y cumple, para todo `(a,c) ∈ ℤ²`, la identidad `I₃² + 27 J₃² = 4Q³`. Sus ceros son complementarios
+a los de `I₃`: `J₃ = 0` en los tres ejes de raíz (`a=0`, `c=0`, `a+c=0`) y `I₃ = 0` en las tres
+rectas de espejo. En los seis pesos el color `ℤ/3` se lee del signo:
+
+```
+J₃ = +2  ⇔  (a+c) mod 3 = 2,     J₃ = −2  ⇔  (a+c) mod 3 = 1.
+```
+
+Bajo `W(A2) = S3`, `J₃` es **invariante** e `I₃` es el carácter alternante (`det`); y
+`J₃(−a,−c) = −J₃(a,c)`. (Dos correcciones al plan original: `J₃` no es seudo-invariante y los
+signos `±2` están al revés de como se habían propuesto; ambas cosas se comprobaron con enteros
+exactos.)
+
+**Censo.** Todo paso de raíz o doble aporta `J₃ = 0`; cada cara tiene `3` pesos de cada color, así
+que `Σ J₃ = 0` por cara y por ciclo. Total `193 + 193 = 386` pesos, `549` raíces, `935` aristas,
+`Σ J₃ = 0`, `331` caras, `6` ciclos. Es consecuencia de la conservación de color de H24, no una
+quiralidad nueva.
+
+```json
+{"mordell_dualidad_a2": {"j3_positivo": 193, "j3_negativo": 193,
+                         "j3_cero_frontera": 549, "frontera": 935,
+                         "pesos_frontera": 386, "caras": 331,
+                         "caras_balanceadas": 331, "j3_invariante": true,
+                         "i3_anti": true, "j3_signo_color": true}}
+```
+
+En Lean, `MordellDualidadA2H26.lean` (131 líneas) prueba `j3_iota`, `mordell_eisenstein`,
+`j3_signo_color`, `dualidad_cubica`, `j3_invariante`, `i3_anti`, `j3_impar` y los totales, con
+sólo `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `native_decide`; `lake build` 0
+warnings. En el paquete B2B, `--mordell-dualidad-a2` añade el bloque anterior sin alterar ninguna
+salida sin el flag (byte a byte contra `6d7a8db` en 4 layouts × 67 combinaciones y 6 recibos).
+
+### Polinomio de Chevalley–Weyl y caracteres de Verlinde (H27)
+
+El polinomio que reúne las dos cúbicas es
+
+```
+P(t) = t³ − Q(a,c) t + J₃(a,c) = (t−a)(t−c)(t+a+c),    4Q³ − 27J₃² = I₃².
+```
+
+Sus tres raíces son las coordenadas de Coxeter. En las seis raíces (`Q = 1`) es `t³−t`, con tres
+raíces simples; en los pesos (`Q = 3`) tiene raíz doble: `t³−3t−2 = (t−2)(t+1)²` (color 1) y
+`t³−3t+2 = (t+2)(t−1)²` (color 2). La raíz doble es el espejo del peso: `I₃ = 0 ⇔ discriminante
+nulo`.
+
+Con `ω = ζ₁₂⁴` en pares enteros `u + vω` (`ω² = −1−ω`):
+
+```
+S[j][k] = ω^{jk},   S·conj(S) = 3I,   N_c N_d = N_{c+d},   N_c S = S·diag(ω^{−ck}),
+```
+
+donde `N_c` son las matrices de fusión `ℤ/3` de H24. Es el puente explícito entre la fusión y los
+caracteres de Verlinde del grupo cíclico de orden `3`; no es una `S` modular con niveles.
+
+El carácter de borde `Φ = n₀ + n₁ω + n₂ω² = (n₀−n₂) + (n₁−n₂)ω` es real porque cada ciclo y cada
+cara tienen `n₁ = n₂`:
+
+| layout | `n₀` | `n₁` | `n₂` | `Φ` | caras |
+|---|---|---|---|---|---|
+| H14 | 95 | 36 | 36 | 59 | 77 |
+| H15 | 98 | 38 | 38 | 60 | 77 |
+| H14\{57} | 93 | 35 | 35 | 58 | 76 |
+| corona H16 | 263 | 84 | 84 | 179 | 101 |
+| **total** | **549** | **193** | **193** | **356** | **331** |
+
+`331` caras reales (`181` con `Φ=4`, `150` con `Φ=5`) y `6` ciclos reales. Corrección al plan: el
+término constante es `n₀−n₂`, no `n₀−n₁`; coinciden porque `n₁=n₂` en todo borde cerrado.
+
+```json
+{"chevalley_verlinde_a2": {"phi_frontera": 356,
+                           "aristas_raices": 549, "aristas_color1": 193,
+                           "aristas_color2": 193, "frontera": 935,
+                           "caras": 331, "caras_reales": 331,
+                           "verlinde_ortogonalidad": true,
+                           "verlinde_fusion": true,
+                           "caracter_borde_real": true}}
+```
+
+En Lean, `ChevalleyVerlindeA2H27.lean` (176 líneas) prueba `chevalley_factorizacion`,
+`chevalley_raices`, `chevalley_discriminante`, las factores `t³−t`, `t³−3t−2`, `t³−3t+2`,
+`chevalley_pesos_dobles`, `verlinde_ortogonalidad`, `verlinde_fusion`, `verlinde_diagonal` y
+`caracter_borde_real`, más los censos por layout; sólo `[propext, Classical.choice, Quot.sound]`,
+0 `sorry`, 0 `native_decide`, 0 warnings. En el paquete B2B, `--chevalley-verlinde-a2` añade el
+bloque anterior sin alterar ninguna salida sin el flag.
+
+**Frontera de confianza (H26).** `J₃` es una cúbica relativa a la carta de Coxeter, no un
+invariante topológico global. `Σ J₃ = 0` en toda frontera y `J₃ = 0` en toda cara son
+consecuencias del balance `3+3` de pesos por cara; el censo es degenerado y no mide una quiralidad
+macroscópica. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -823,6 +921,8 @@ misma corrida.
 | **A''''''''''. Eisenstein, estabilizador e índice de giro** | auditoría geométrica: ¿qué fija el retículo físico y cómo gira una frontera? | `H_L` de orden 24 (índice 2), `Q(a,c)=a²+ac+c²` invariante, `Rot ∈ {±1}` sin paso antipodal, anillo vs disco | `det` 12/12, 288 chequeos de giro, 935 aristas; 200 líneas, 0 `sorry`, 0 `native_decide` |
 | **B'''''''''''. Gauss–Bonnet discreto y `D6`** | auditoría topológica: ¿el giro de la frontera cierra con la característica de Euler? | `∑Rot = −χ`, `D6` de orden 12 con `det` 6/6, seis unidades de Eisenstein en una órbita, direcciones en 2 órbitas de 6 | 4 layouts `χ∈{0,1}`, 935 aristas, 12 direcciones; 210 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''. Coxeter en `H₀` y cúbica de Weyl `I₃`** | auditoría algebraica: ¿este paso es espejo o cámara? | inmersión isométrica `2Q/6Q`, `I₃²+27(ac(a+c))²=4Q³`, `I₃=0` en espejos y `±2` en cámaras | `935 = 440+109+386`, `ΣI₃=−540`, 331 caras con 6 espejos; 197 líneas, 0 `sorry`, 0 `native_decide` |
+| **A'''''''''''''. Dualidad `J₃` y color por signo** | auditoría algebraica: ¿de qué color es este peso, sin módulo? | cúbica dual `J₃=ac(a+c)=−x₁x₂x₃`, `I₃²+27J₃²=4Q³`, `J₃=±2` según color, `ΣJ₃=0` por cara y ciclo | `193+193=386` pesos, `549` raíces, `935` aristas, `ΣJ₃=0`; 131 líneas, 0 `sorry`, 0 `native_decide` |
+| **A''''''''''''''. Chevalley–Weyl y Verlinde `ℤ/3`** | auditoría algebraica: ¿qué polinomio contiene la carta y cómo se diagonaliza la fusión? | `P(t)=t³−Qt+J₃=(t−a)(t−c)(t+a+c)`, discriminante `I₃²`, `S·conj(S)=3I`, `N_c S=S·diag(ω^{−ck})`, `Φ` real | `Φ=59/60/58/179`, total `356`; `331` caras reales; 176 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

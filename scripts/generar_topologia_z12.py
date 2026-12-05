@@ -3130,6 +3130,319 @@ end CoxeterInvariantesA2H25
 '''
 
 
+PLANTILLA_MORDELL_DUALIDAD_A2 = r'''import FormalizacionMonotile.Topologia.CoxeterInvariantesA2H25
+
+/-!
+# MordellDualidadA2H26: dualidad cubica de Mordell-Eisenstein en `A2`
+
+H25 probo la identidad discriminante `I3^2 + 27 (ac(a+c))^2 = 4 Q^3`, donde
+`I3 = (2a+c)(-a+c)(-a-2c)` es la cubica de Weyl, seudo-invariante de signo bajo
+`W(A2) = S3`.  H26 nombra la cubica dual
+
+  `J3(a,c) = a c (a+c) = -x1 x2 x3`,  con  `(x1,x2,x3) = iota(a,c)`,
+
+producto de las tres formas de raiz.  Las dos cubicas de grado 3 son duales:
+
+* `I3 = 0` en las tres rectas de espejo, donde yacen los seis pesos;
+* `J3 = 0` en los tres ejes de raiz, donde yacen las seis raices y sus dobles;
+
+y sus valores separan las camaras: `I3 = +-2` en las raices, `J3 = +2` en los
+pesos de color `2` y `J3 = -2` en los de color `1`.  El color `Z/3` de H24 se
+lee asi del **signo** de `J3`, sin aritmetica modular.  Bajo `W(A2)` el par
+realiza los dos caracteres de `S3`: `I3` es seudo-invariante (`det`) y `J3` es
+invariante.  La identidad de Mordell-Eisenstein es la relacion del anillo de
+invariantes: `I3^2 = 4 Q^3 - 27 J3^2`.
+
+Para la frontera, todo paso de raiz o doble aporta `J3 = 0`; cada cara tiene
+exactamente `3` pesos de color `1` y `3` de color `2`, de modo que `suma J3 = 0`
+en cada cara y cada ciclo.  Lean certifica las identidades enteras; Python el
+censo concreto.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace MordellDualidadA2H26
+
+open GiroEstabilidadH21 SimetriaAreaH19 GaloisIsometriaH20 SistemaRaicesA2H23 CoxeterInvariantesA2H25
+
+/-! ## 1. La cubica dual y la identidad de Mordell-Eisenstein -/
+
+/-- Cubica dual de Mordell: `J3 = a c (a+c)`. -/
+def J3 (a c : Int) : Int := a * c * (a + c)
+
+/-- `J3` es `-x1 x2 x3` sobre la inmersion `iota` en `H_0`. -/
+theorem j3_iota (a c : Int) :
+    J3 a c = -((iota a c).1 * (iota a c).2.1 * (iota a c).2.2) := by
+  unfold J3 iota
+  grind
+
+/-- **Identidad de Mordell-Eisenstein**: `I3^2 + 27 J3^2 = 4 Q^3`. -/
+theorem mordell_eisenstein (a c : Int) :
+    I3 a c * I3 a c + 27 * J3 a c * J3 a c
+      = 4 * Q a c * Q a c * Q a c := by
+  unfold I3 J3
+  grind [Q]
+
+/-! ## 2. Dualidad cubica: ceros complementarios y signo = color -/
+
+/-- `J3` se anula en las seis raices. -/
+theorem j3_anula_raices :
+    raices.all (fun v => J3 v.1 v.2 == 0) = true := by decide
+
+/-- `J3` se anula en las seis raices duplicadas. -/
+theorem j3_anula_dobles :
+    raices.all (fun v => J3 (2 * v.1) (2 * v.2) == 0) = true := by decide
+
+/-- En los seis pesos `J3 = +-2`. -/
+theorem j3_pesos :
+    pesos.all (fun w => J3 w.1 w.2 == 2 || J3 w.1 w.2 == -2) = true := by
+  decide
+
+theorem j3_positivos :
+    (pesos.filter (fun w => J3 w.1 w.2 == 2)).length = 3 := by decide
+
+theorem j3_negativos :
+    (pesos.filter (fun w => J3 w.1 w.2 == -2)).length = 3 := by decide
+
+/-- **Color quiral = signo**: en los pesos, color `2` sii `J3 = +2`. -/
+theorem j3_signo_color :
+    pesos.all (fun w =>
+      ((w.1 + w.2) % 3 == 2) == (J3 w.1 w.2 == 2)) = true := by decide
+
+/-- **Dualidad cubica**: `I3 = 0` y `J3 != 0` en pesos; al reves en raices. -/
+theorem dualidad_cubica :
+    pesos.all (fun w => I3 w.1 w.2 == 0 && J3 w.1 w.2 != 0) = true ∧
+    raices.all (fun v => J3 v.1 v.2 == 0 && I3 v.1 v.2 != 0) = true := by
+  decide
+
+/-! ## 3. Caracteres de `W(A2) = S3` -/
+
+/-- **`J3` es invariante** bajo las seis matrices de `W(A2) = S3`. -/
+theorem j3_invariante :
+    weyl.all (fun M => (raices ++ pesos).all (fun v =>
+      J3 (app2 M v).1 (app2 M v).2 == J3 v.1 v.2)) = true := by decide
+
+/-- **`I3` es seudo-invariante**: `I3(w.v) = det(w) I3(v)`. -/
+theorem i3_anti :
+    weyl.all (fun M => (raices ++ pesos).all (fun v =>
+      I3 (app2 M v).1 (app2 M v).2 == det2 M * I3 v.1 v.2)) = true := by
+  decide
+
+/-- Bajo la inversion central `J3` cambia de signo. -/
+theorem j3_impar (a c : Int) : J3 (-a) (-c) = -J3 a c := by
+  unfold J3
+  grind
+
+/-! ## 4. Censo de los cuatro layouts (datos de Python) -/
+
+theorem h14_j3 : (__H14_JP__ : Int) + __H14_JN__ + __H14_JZ__ = __H14_JF__ ∧
+    2 * __H14_JP__ = 2 * __H14_JN__ := by decide
+theorem h15_j3 : (__H15_JP__ : Int) + __H15_JN__ + __H15_JZ__ = __H15_JF__ ∧
+    2 * __H15_JP__ = 2 * __H15_JN__ := by decide
+theorem limpio_j3 : (__LIMPIO_JP__ : Int) + __LIMPIO_JN__ + __LIMPIO_JZ__ = __LIMPIO_JF__ ∧
+    2 * __LIMPIO_JP__ = 2 * __LIMPIO_JN__ := by decide
+theorem corona_j3 : (__CORONA_JP__ : Int) + __CORONA_JN__ + __CORONA_JZ__ = __CORONA_JF__ ∧
+    2 * __CORONA_JP__ = 2 * __CORONA_JN__ := by decide
+
+theorem total_j3_pos : (__H14_JP__ : Int) + __H15_JP__ + __LIMPIO_JP__ + __CORONA_JP__ = __TOT_JP__ := by decide
+theorem total_j3_neg : (__H14_JN__ : Int) + __H15_JN__ + __LIMPIO_JN__ + __CORONA_JN__ = __TOT_JN__ := by decide
+theorem total_j3_cero : (__H14_JZ__ : Int) + __H15_JZ__ + __LIMPIO_JZ__ + __CORONA_JZ__ = __TOT_JZ__ := by decide
+theorem total_j3_pesos : (__TOT_JP__ : Int) + __TOT_JN__ = __TOT_JPESOS__ := by decide
+theorem total_j3 : (__TOT_JP__ : Int) + __TOT_JN__ + __TOT_JZ__ = __TOT_JF__ := by decide
+theorem total_caras_j3 : (__H14_JCA__ : Int) + __H15_JCA__ + __LIMPIO_JCA__ + __CORONA_JCA__ = __TOT_JCA__ := by decide
+theorem total_ciclos : (__H14_JCIC__ : Int) + __H15_JCIC__ + __LIMPIO_JCIC__ + __CORONA_JCIC__ = __TOT_JCIC__ := by decide
+
+#print axioms j3_iota
+#print axioms mordell_eisenstein
+#print axioms dualidad_cubica
+#print axioms j3_invariante
+#print axioms i3_anti
+#print axioms j3_impar
+#print axioms total_j3
+
+end MordellDualidadA2H26
+'''
+
+
+PLANTILLA_CHEVALLEY_VERLINDE_A2 = r'''import FormalizacionMonotile.Topologia.MordellDualidadA2H26
+
+/-!
+# ChevalleyVerlindeA2H27: polinomio de Chevalley-Weyl y caracteres de Verlinde
+
+H26 cerro la dualidad de las cubicas `I3` y `J3`.  H27 sube un piso: el
+polinomio de Chevalley-Weyl
+
+  `P(t) = t^3 - Q(a,c) t + J3(a,c)`
+
+tiene por raices exactamente las coordenadas de Coxeter `(a, c, -a-c)`, y su
+discriminante es `I3^2`.  En las raices (`Q = 1`) es `t^3 - t = t(t-1)(t+1)`;
+en los pesos (`Q = 3`) tiene una raiz doble: `t^3-3t-2 = (t-2)(t+1)^2` y
+`t^3-3t+2 = (t+2)(t-1)^2`.  El color `Z/3` de H24 se organiza con la matriz de
+caracteres de Verlinde `S[j][k] = omega^(jk)` en `Z[omega]`, `omega = zeta12^4`:
+`S conj(S) = 3I` y `N_c S = S diag(...)` diagonaliza las matrices de fusion.
+El caracter de borde `Phi = n0 + n1 w + n2 w^2` es real porque cada ciclo y
+cada cara tienen `n1 = n2`.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace ChevalleyVerlindeA2H27
+
+open GiroEstabilidadH21 SimetriaAreaH19 GaloisIsometriaH20 SistemaRaicesA2H23 CoxeterInvariantesA2H25 MordellDualidadA2H26
+
+/-! ## 1. Polinomio de Chevalley-Weyl -/
+
+/-- Polinomio de Chevalley-Weyl `P(t) = t^3 - Q t + J3`. -/
+def P (t a c : Int) : Int := t * t * t - Q a c * t + J3 a c
+
+/-- **Factorizacion**: las raices son las coordenadas de Coxeter `a`, `c`, `-a-c`. -/
+theorem chevalley_factorizacion (t a c : Int) :
+    P t a c = (t - a) * (t - c) * (t + a + c) := by
+  unfold P Q J3
+  grind
+
+/-- Las tres coordenadas de Coxeter anulan `P`. -/
+theorem chevalley_raices (a c : Int) :
+    P a a c = 0 ∧ P c a c = 0 ∧ P (-a - c) a c = 0 := by
+  unfold P Q J3
+  constructor
+  · grind
+  constructor
+  · grind
+  · grind
+
+/-- **Discriminante**: `4Q^3 - 27J3^2 = I3^2`. -/
+theorem chevalley_discriminante (a c : Int) :
+    4 * Q a c * Q a c * Q a c - 27 * J3 a c * J3 a c
+      = I3 a c * I3 a c := by
+  have h := mordell_eisenstein a c
+  grind
+
+/-- En las raices `P(t) = t^3 - t = t(t-1)(t+1)`, tres raices simples. -/
+theorem chevalley_factor_raices (t : Int) :
+    t * t * t - t = t * (t - 1) * (t + 1) := by
+  grind
+
+/-- En los pesos de color `1` (`J3 = -2`): `t^3-3t-2 = (t-2)(t+1)^2`. -/
+theorem chevalley_factor_peso1 (t : Int) :
+    t * t * t - 3 * t - 2 = (t - 2) * (t + 1) * (t + 1) := by
+  grind
+
+/-- En los pesos de color `2` (`J3 = +2`): `t^3-3t+2 = (t+2)(t-1)^2`. -/
+theorem chevalley_factor_peso2 (t : Int) :
+    t * t * t - 3 * t + 2 = (t + 2) * (t - 1) * (t - 1) := by
+  grind
+
+/-- Pesos de color `1` (donde `J3 = -2`). -/
+def colorUno : List (Int × Int) := pesos.filter (fun w => J3 w.1 w.2 == -2)
+
+/-- Pesos de color `2` (donde `J3 = +2`). -/
+def colorDos : List (Int × Int) := pesos.filter (fun w => J3 w.1 w.2 == 2)
+
+/-- **Raiz doble = espejo**: los pesos de color `1` tienen doble raiz `-1` y
+simple `2`; los de color `2`, doble `1` y simple `-2`. -/
+theorem chevalley_pesos_dobles :
+    colorUno.length = 3 ∧ colorDos.length = 3 ∧
+    colorUno.all (fun w => P (-1) w.1 w.2 == 0 && P 2 w.1 w.2 == 0) = true ∧
+    colorDos.all (fun w => P 1 w.1 w.2 == 0 && P (-2) w.1 w.2 == 0) = true := by
+  decide
+
+/-- En las seis raices (`Q = 1`, `J3 = 0`) las raices son `-1, 0, 1`. -/
+theorem chevalley_raices_simples :
+    raices.all (fun r => P (-1) r.1 r.2 == 0 && P 0 r.1 r.2 == 0 &&
+      P 1 r.1 r.2 == 0) = true := by
+  decide
+
+/-! ## 2. Caracteres de Verlinde sobre `Z/3` en `Z[omega]` -/
+
+/-- `Z[omega]` como pares `u + v w` con `w^2 = -1 - w`. -/
+def wadd (x y : Int × Int) : Int × Int := (x.1 + y.1, x.2 + y.2)
+
+/-- Producto exacto en `Z[omega]`. -/
+def wmul (x y : Int × Int) : Int × Int :=
+  (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1 - x.2 * y.2)
+
+/-- Conjugacion en `Z[omega]`: `conj(u+vw) = u + v w^2`. -/
+def wconj (x : Int × Int) : Int × Int := (x.1 - x.2, -x.2)
+
+/-- Suma de una lista en `Z[omega]`. -/
+def wsum (xs : List (Int × Int)) : Int × Int := xs.foldr wadd (0, 0)
+
+/-- `omega^e` como par entero. -/
+def wp (e : Int) : Int × Int :=
+  if e % 3 = 0 then (1, 0) else if e % 3 = 1 then (0, 1) else (-1, -1)
+
+/-- Matriz de caracteres de Verlinde `S[j][k] = omega^(j k)`. -/
+def S (j k : Nat) : Int × Int := wp (((j * k : Nat) : Int))
+
+/-- Matriz de fusion por color `c` en `Z/3`. -/
+def Nf (c a b : Nat) : Int := if a = (b + c) % 3 then 1 else 0
+
+/-- **Ortogonalidad de caracteres**: `S conj(S) = 3 I`. -/
+theorem verlinde_ortogonalidad :
+    (List.range 3).all (fun j => (List.range 3).all (fun k =>
+      wsum ((List.range 3).map (fun l => wmul (S j l) (wconj (S k l))))
+        == (if j = k then ((3 : Int), 0) else (0, 0)))) = true := by
+  decide
+
+/-- **Anillo de fusion**: `N_c N_d = N_(c+d)` en `Z/3`. -/
+theorem verlinde_fusion :
+    (List.range 3).all (fun c => (List.range 3).all (fun d =>
+      (List.range 3).all (fun a => (List.range 3).all (fun b =>
+        (List.range 3).foldl (fun acc x => acc + Nf c a x * Nf d x b) 0
+          == Nf ((c + d) % 3) a b)))) = true := by
+  decide
+
+/-- **Diagonalizacion**: `N_c S = S diag(omega^(-c k))`. -/
+theorem verlinde_diagonal :
+    (List.range 3).all (fun c => (List.range 3).all (fun a =>
+      (List.range 3).all (fun k =>
+        wsum ((List.range 3).map (fun b =>
+          wmul (((Nf c a b, 0)) : Int × Int) (S b k)))
+          == wmul (S a k) (wconj (S c k))))) = true := by
+  decide
+
+/-! ## 3. Caracter de borde real -/
+
+/-- `Phi = n0 + n1 w + n2 w^2 = (n0-n2) + (n1-n2) w` en `Z[omega]`. -/
+def phi (n0 n1 n2 : Int) : Int × Int := (n0 - n2, n1 - n2)
+
+/-- **Caracter real**: si `n1 = n2`, la componente `w` de `Phi` es nula. -/
+theorem caracter_borde_real (n0 n1 n2 : Int) (h : n1 = n2) :
+    (phi n0 n1 n2).2 = 0 := by
+  unfold phi
+  simp [h]
+
+theorem caracter_h14 :
+    phi __H14_N0__ __H14_N1__ __H14_N2__ = (__H14_PHI__, 0) := by decide
+theorem caracter_h15 :
+    phi __H15_N0__ __H15_N1__ __H15_N2__ = (__H15_PHI__, 0) := by decide
+theorem caracter_limpio :
+    phi __LIMPIO_N0__ __LIMPIO_N1__ __LIMPIO_N2__ = (__LIMPIO_PHI__, 0) := by decide
+theorem caracter_corona :
+    phi __CORONA_N0__ __CORONA_N1__ __CORONA_N2__ = (__CORONA_PHI__, 0) := by decide
+theorem total_caracter :
+    phi __TOT_N0__ __TOT_N1__ __TOT_N2__ = (__TOT_PHI__, 0) := by decide
+theorem total_caras_reales :
+    (__H14_CA__ : Int) + __H15_CA__ + __LIMPIO_CA__ + __CORONA_CA__ = __TOT_CA__ := by decide
+
+#print axioms chevalley_factorizacion
+#print axioms chevalley_raices
+#print axioms chevalley_discriminante
+#print axioms chevalley_factor_raices
+#print axioms chevalley_factor_peso1
+#print axioms chevalley_factor_peso2
+#print axioms chevalley_pesos_dobles
+#print axioms verlinde_ortogonalidad
+#print axioms verlinde_fusion
+#print axioms verlinde_diagonal
+#print axioms caracter_borde_real
+#print axioms total_caracter
+
+end ChevalleyVerlindeA2H27
+'''
+
+
 def emitir_raices_a2(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `SistemaRaicesA2H23.lean` desde los cuatro layouts.
 
@@ -3425,6 +3738,219 @@ def emitir_coxeter_invariantes_a2(layout_h14, layout_h15, layout_limpio,
     return texto, info
 
 
+def emitir_mordell_dualidad_a2(layout_h14, layout_h15, layout_limpio,
+                               layout_corona):
+    """Genera `MordellDualidadA2H26.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H26: la cubica dual `J3 = a c (a+c) = -x1 x2 x3`
+    sobre la inmersion de Coxeter, la identidad de Mordell-Eisenstein
+    `I3^2 + 27 J3^2 = 4 Q^3`, los ceros complementarios (`J3 = 0` en raices y
+    dobles, `I3 = 0` en pesos), el color quiral leido del signo (`J3 = +2`
+    en color `2`, `J3 = -2` en color `1`), la invariancia de `J3` y la
+    seudo-invariancia de `I3` bajo `W(A2) = S3`, y el censo de la frontera y
+    de las caras (cada cara con `3` pesos de cada color, `suma J3 = 0`).  El
+    texto es determinista: sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    def certificado(tag, ruta):
+        d = H.mordell_dualidad_a2(H._cargar(ruta))
+        if not (d["mordell"] and d["j3_iota_producto"] and d["j3_impar"]):
+            raise ValueError("MordellDualidadA2H26: identidades rotas")
+        if not (d["j3_cero_raices"] and d["j3_cero_dobles"]):
+            raise ValueError("MordellDualidadA2H26: J3 no se anula en raices")
+        if not (d["j3_invariante"] and d["i3_anti"]):
+            raise ValueError("MordellDualidadA2H26: caracteres rotos")
+        if not d["j3_signo_color"]:
+            raise ValueError("MordellDualidadA2H26: signo de J3 no es el color")
+        if sorted(f[3] for f in d["pesos_j3_lista"]) != [-2, -2, -2, 2, 2, 2]:
+            raise ValueError("MordellDualidadA2H26: J3 en pesos inesperado")
+        if any(f[2] != 0 for f in d["raices_j3_lista"]):
+            raise ValueError("MordellDualidadA2H26: J3 en raices inesperado")
+        if any(f[2] != 0 for f in d["dobles_j3_lista"]):
+            raise ValueError("MordellDualidadA2H26: J3 en dobles inesperado")
+        if d["j3_positivo"] != d["j3_negativo"]:
+            raise ValueError("MordellDualidadA2H26: frontera quiral desbalanceada")
+        if d["j3_suma_frontera"] != 0:
+            raise ValueError("MordellDualidadA2H26: suma de frontera != 0")
+        if (d["j3_positivo"] + d["j3_negativo"] + d["j3_cero_frontera"]
+                != d["frontera"]):
+            raise ValueError("MordellDualidadA2H26: censo de frontera roto")
+        if d["pesos_frontera"] != 2 * d["j3_positivo"]:
+            raise ValueError("MordellDualidadA2H26: pesos de frontera rotos")
+        if d["raices_frontera"] != d["j3_cero_frontera"]:
+            raise ValueError("MordellDualidadA2H26: raices de frontera rotas")
+        if d["caras_j3_cero"] != d["caras"]:
+            raise ValueError("MordellDualidadA2H26: cara con J3 != 0")
+        if d["caras_balanceadas"] != d["caras"]:
+            raise ValueError("MordellDualidadA2H26: cara sin 3+3 pesos")
+        for c26 in d["ciclos"]:
+            if c26["suma"] != 0 or c26["pos"] != c26["neg"]:
+                raise ValueError("MordellDualidadA2H26: ciclo quiral")
+            if (c26["pos"] + c26["neg"] + c26["cero"]) != c26["n"]:
+                raise ValueError("MordellDualidadA2H26: ciclo mal censado")
+        return d
+
+    certificados = [
+        ("H14", certificado("H14", layout_h14)),
+        ("H15", certificado("H15", layout_h15)),
+        ("LIMPIO", certificado("LIMPIO", layout_limpio)),
+        ("CORONA", certificado("CORONA", layout_corona)),
+    ]
+    sustituciones = {}
+    for tag, d in certificados:
+        sustituciones[f"__{tag}_JP__"] = str(d["j3_positivo"])
+        sustituciones[f"__{tag}_JN__"] = str(d["j3_negativo"])
+        sustituciones[f"__{tag}_JZ__"] = str(d["j3_cero_frontera"])
+        sustituciones[f"__{tag}_JF__"] = str(d["frontera"])
+        sustituciones[f"__{tag}_JCA__"] = str(d["caras"])
+        sustituciones[f"__{tag}_JCIC__"] = str(len(d["ciclos"]))
+    totales = {
+        "TOT_JP": "j3_positivo",
+        "TOT_JN": "j3_negativo",
+        "TOT_JZ": "j3_cero_frontera",
+        "TOT_JF": "frontera",
+        "TOT_JCA": "caras",
+    }
+    for clave, campo in totales.items():
+        sustituciones[f"__{clave}__"] = str(
+            sum(d[campo] for _, d in certificados))
+    sustituciones["__TOT_JCIC__"] = str(
+        sum(len(d["ciclos"]) for _, d in certificados))
+    sustituciones["__TOT_JPESOS__"] = str(
+        int(sustituciones["__TOT_JP__"]) + int(sustituciones["__TOT_JN__"]))
+    if int(sustituciones["__TOT_JP__"]) != int(sustituciones["__TOT_JN__"]):
+        raise ValueError("MordellDualidadA2H26: total quiral desbalanceado")
+    if int(sustituciones["__TOT_JP__"]) + int(
+            sustituciones["__TOT_JN__"]) + int(
+            sustituciones["__TOT_JZ__"]) != int(sustituciones["__TOT_JF__"]):
+        raise ValueError("MordellDualidadA2H26: total de frontera roto")
+    if int(sustituciones["__TOT_JPESOS__"]) != 386:
+        raise ValueError("MordellDualidadA2H26: total de pesos inesperado")
+    if int(sustituciones["__TOT_JCA__"]) != 331:
+        raise ValueError("MordellDualidadA2H26: total de caras inesperado")
+    if int(sustituciones["__TOT_JCIC__"]) != 6:
+        raise ValueError("MordellDualidadA2H26: total de ciclos inesperado")
+
+    texto = PLANTILLA_MORDELL_DUALIDAD_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "frontera": sustituciones["__TOT_JF__"],
+        "pesos": sustituciones["__TOT_JPESOS__"],
+        "raices": sustituciones["__TOT_JZ__"],
+        "j3": (sustituciones["__TOT_JP__"], sustituciones["__TOT_JN__"],
+               sustituciones["__TOT_JZ__"]),
+        "caras": sustituciones["__TOT_JCA__"],
+        "ciclos": sustituciones["__TOT_JCIC__"],
+    }
+    return texto, info
+
+
+def emitir_chevalley_verlinde_a2(layout_h14, layout_h15, layout_limpio,
+                                 layout_corona):
+    """Genera `ChevalleyVerlindeA2H27.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H27: el polinomio de Chevalley-Weyl
+    `P(t) = t^3 - Q t + J3 = (t-a)(t-c)(t+a+c)`, su discriminante `I3^2`,
+    las factorizaciones `t^3-t` en las raices y `t^3-3t-+2` en los pesos
+    (raiz doble), la ortogonalidad `S conj(S) = 3I` de la matriz de Verlinde
+    sobre `Z/3` en `Z[omega]`, la diagonalizacion de las matrices de fusion
+    `N_c` de H24 y el caracter de borde real `Phi = n0 - n1`.  El texto es
+    determinista: sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    def certificado(tag, ruta):
+        d = H.chevalley_verlinde_a2(H._cargar(ruta))
+        if not (d["chevalley"] and d["chevalley_raices"]
+                and d["chevalley_factorizacion"] and d["chevalley_discriminante"]):
+            raise ValueError("ChevalleyVerlindeA2H27: polinomio roto")
+        if not (d["chevalley_factor_raices"] and d["chevalley_factor_peso1"]
+                and d["chevalley_factor_peso2"]):
+            raise ValueError("ChevalleyVerlindeA2H27: factorizacion rota")
+        if not d["chevalley_pesos_dobles"]:
+            raise ValueError("ChevalleyVerlindeA2H27: pesos sin raiz doble")
+        if not (d["verlinde"] and d["verlinde_ortogonalidad"]
+                and d["verlinde_fusion"]):
+            raise ValueError("ChevalleyVerlindeA2H27: Verlinde roto")
+        if not d["caracter_borde_real"]:
+            raise ValueError("ChevalleyVerlindeA2H27: caracter quiral")
+        if d["aristas_color1"] != d["aristas_color2"]:
+            raise ValueError("ChevalleyVerlindeA2H27: colores desbalanceados")
+        if d["phi_frontera"] != d["aristas_raices"] - d["aristas_color1"]:
+            raise ValueError("ChevalleyVerlindeA2H27: Phi inconsistente")
+        if (d["aristas_raices"] + d["aristas_color1"] + d["aristas_color2"]
+                != d["frontera"]):
+            raise ValueError("ChevalleyVerlindeA2H27: censo de frontera roto")
+        if d["caras_reales"] != d["caras"]:
+            raise ValueError("ChevalleyVerlindeA2H27: cara no real")
+        for c27 in d["ciclos"]:
+            if c27["color1"] != c27["color2"]:
+                raise ValueError("ChevalleyVerlindeA2H27: ciclo quiral")
+            if c27["n"] != (c27["raices"] + c27["color1"] + c27["color2"]):
+                raise ValueError("ChevalleyVerlindeA2H27: ciclo mal censado")
+            if c27["phi"] != c27["raices"] - c27["color1"]:
+                raise ValueError("ChevalleyVerlindeA2H27: Phi de ciclo roto")
+        return d
+
+    certificados = [
+        ("H14", certificado("H14", layout_h14)),
+        ("H15", certificado("H15", layout_h15)),
+        ("LIMPIO", certificado("LIMPIO", layout_limpio)),
+        ("CORONA", certificado("CORONA", layout_corona)),
+    ]
+    sustituciones = {}
+    for tag, d in certificados:
+        sustituciones[f"__{tag}_N0__"] = str(d["aristas_raices"])
+        sustituciones[f"__{tag}_N1__"] = str(d["aristas_color1"])
+        sustituciones[f"__{tag}_N2__"] = str(d["aristas_color2"])
+        sustituciones[f"__{tag}_PHI__"] = str(d["phi_frontera"])
+        sustituciones[f"__{tag}_CA__"] = str(d["caras"])
+    totales = {
+        "TOT_N0": "aristas_raices",
+        "TOT_N1": "aristas_color1",
+        "TOT_N2": "aristas_color2",
+        "TOT_PHI": "phi_frontera",
+        "TOT_CA": "caras",
+    }
+    for clave, campo in totales.items():
+        sustituciones[f"__{clave}__"] = str(
+            sum(d[campo] for _, d in certificados))
+    if int(sustituciones["__TOT_N1__"]) != int(sustituciones["__TOT_N2__"]):
+        raise ValueError("ChevalleyVerlindeA2H27: total quiral desbalanceado")
+    if int(sustituciones["__TOT_PHI__"]) != (
+            int(sustituciones["__TOT_N0__"]) - int(sustituciones["__TOT_N1__"])):
+        raise ValueError("ChevalleyVerlindeA2H27: Phi total inconsistente")
+    if int(sustituciones["__TOT_N0__"]) + int(
+            sustituciones["__TOT_N1__"]) + int(
+            sustituciones["__TOT_N2__"]) != 935:
+        raise ValueError("ChevalleyVerlindeA2H27: total de frontera inesperado")
+    if int(sustituciones["__TOT_PHI__"]) != 356:
+        raise ValueError("ChevalleyVerlindeA2H27: Phi total inesperado")
+    if int(sustituciones["__TOT_CA__"]) != 331:
+        raise ValueError("ChevalleyVerlindeA2H27: total de caras inesperado")
+
+    texto = PLANTILLA_CHEVALLEY_VERLINDE_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "phi": sustituciones["__TOT_PHI__"],
+        "raices": sustituciones["__TOT_N0__"],
+        "color1": sustituciones["__TOT_N1__"],
+        "color2": sustituciones["__TOT_N2__"],
+        "frontera": str(int(sustituciones["__TOT_N0__"])
+                        + int(sustituciones["__TOT_N1__"])
+                        + int(sustituciones["__TOT_N2__"])),
+        "caras": sustituciones["__TOT_CA__"],
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -3583,6 +4109,20 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_mordell = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                                "MordellDualidadA2H26.lean")
+    texto_mordell, mordell = emitir_mordell_dualidad_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_chevalley = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                                  "ChevalleyVerlindeA2H27.lean")
+    texto_chevalley, chevalley = emitir_chevalley_verlinde_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -3626,6 +4166,14 @@ def main(argv=None):
         if (not os.path.exists(ruta_coxeter)
                 or open(ruta_coxeter, encoding="utf-8").read() != texto_coxeter):
             print("RC 1: CoxeterInvariantesA2H25.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_mordell)
+                or open(ruta_mordell, encoding="utf-8").read() != texto_mordell):
+            print("RC 1: MordellDualidadA2H26.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_chevalley)
+                or open(ruta_chevalley, encoding="utf-8").read() != texto_chevalley):
+            print("RC 1: ChevalleyVerlindeA2H27.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -3704,6 +4252,20 @@ def main(argv=None):
           f"ciclos={coxeter['ciclos']} "
           f"lineas={texto_coxeter.count(chr(10)) + 1} "
           f"bytes={len(texto_coxeter.encode())}")
+    open(ruta_mordell, "w", encoding="utf-8").write(texto_mordell)
+    print(f"MordellDualidadA2H26.lean: frontera={mordell['frontera']} "
+          f"pesos={mordell['pesos']} raices={mordell['raices']} "
+          f"J3=({mordell['j3'][0]},{mordell['j3'][1]},{mordell['j3'][2]}) "
+          f"caras={mordell['caras']} ciclos={mordell['ciclos']} "
+          f"lineas={texto_mordell.count(chr(10)) + 1} "
+          f"bytes={len(texto_mordell.encode())}")
+    open(ruta_chevalley, "w", encoding="utf-8").write(texto_chevalley)
+    print(f"ChevalleyVerlindeA2H27.lean: frontera={chevalley['frontera']} "
+          f"Phi={chevalley['phi']} raices={chevalley['raices']} "
+          f"colores=({chevalley['color1']},{chevalley['color2']}) "
+          f"caras={chevalley['caras']} "
+          f"lineas={texto_chevalley.count(chr(10)) + 1} "
+          f"bytes={len(texto_chevalley.encode())}")
     return 0
 
 

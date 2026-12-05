@@ -1737,3 +1737,166 @@ artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py 
 reflexiones; no es un invariante topológico global. Los totales `Σ I₃ = −540` y las `331` caras
 con seis espejos son hechos de estos cuatro layouts, no leyes de todo complejo. Nada de esto
 decide fabricabilidad.
+
+## 29. H26: dualidad cúbica de Mordell–Eisenstein y color quiral por signo (2026-12-05)
+
+### 29.1 `H26_1`: la cúbica dual `J₃`
+
+H25 dejó el factor `a c (a+c)` dentro de la identidad discriminante. H26 lo nombra:
+
+```
+J₃(a,c) = a c (a+c) = -x₁ x₂ x₃,   (x₁,x₂,x₃) = iota(a,c) = (a, c, -a-c).
+```
+
+`J₃` es el producto de las tres formas de raíz `a`, `c`, `a+c`; `I₃ = y₁y₂y₃` es el producto de
+las tres formas de espejo `ydual(a,c) = (2a+c, -a+c, -a-2c)`. Las dos cúbicas son duales y la
+identidad de Mordell–Eisenstein las enlaza para todo `(a,c) ∈ ℤ²`:
+
+```
+I₃² + 27 J₃² = 4 Q³.
+```
+
+### 29.2 `H26_2`: ceros complementarios y color por signo
+
+- `J₃ = 0` en los tres ejes de raíz `a=0`, `c=0`, `a+c=0` (seis raíces y sus dobles).
+- `I₃ = 0` en las tres rectas de espejo `2a+c=0`, `-a+c=0`, `-a-2c=0` (seis pesos).
+- En los pesos, `J₃ = +2` en color `2` (`(1,1),(1,-2),(-2,1)`) y `J₃ = -2` en color `1`
+  (`(-1,2),(2,-1),(-1,-1)`), de modo que `color = 2 ⇔ J₃ = +2`.
+
+El color `ℤ/3` de H24 se lee del **signo** de `J₃`, sin aritmética modular.
+
+### 29.3 `H26_3`: caracteres de `S3` — dos correcciones al plan
+
+Bajo las seis matrices de `W(A2) = S3`:
+
+- `J₃(w·v) = J₃(v)`: `J₃` es **invariante**;
+- `I₃(w·v) = det(w) I₃(v)`: `I₃` es el carácter **alternante**;
+- `J₃(-a,-c) = -J₃(a,c)` bajo la inversión central.
+
+El plan original decía que `J₃` era seudo-invariante y que los signos `±2` iban al revés. Ambas
+cosas se comprobaron con enteros exactos y se corrigieron aquí.
+
+### 29.4 `H26_4`: frontera y caras
+
+Cada paso de raíz o doble aporta `J₃ = 0`; cada cara tiene `3` pesos de color `2` y `3` de color
+`1`, luego `Σ J₃ = 0` en cada cara y en cada ciclo. Total: `193 + 193 = 386` pesos, `549` raíces,
+`549 + 386 = 935`, `Σ J₃ = 0`; caras `331`, ciclos `6`. Es consecuencia de la conservación de color
+de H24, no una quiralidad nueva.
+
+### 29.5 `H26_5`: certificado Lean y paquete B2B
+
+`MordellDualidadA2H26.lean` (131 líneas, generado, sin Mathlib):
+
+- `j3_iota`, `mordell_eisenstein`;
+- `j3_anula_raices`, `j3_anula_dobles`, `j3_pesos`, `j3_positivos`, `j3_negativos`,
+  `j3_signo_color`, `dualidad_cubica`;
+- `j3_invariante`, `i3_anti`, `j3_impar`;
+- censo `h14_j3`, `h15_j3`, `limpio_j3`, `corona_j3`, `total_j3_*`, `total_caras_j3`,
+  `total_ciclos`.
+
+Los siete `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`; `total_j3` ninguno.
+0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`; `lake build` 0 warnings.
+
+`--mordell-dualidad-a2` añade el bloque `mordell_dualidad_a2` (listas de pesos/raíces/dobles,
+ciclos, censo y banderas). Garantías: (1) sin el flag, salida byte a byte igual a `6d7a8db` en los
+4 layouts × (11 flags sueltos + 55 pares + combo de 11) y los 6 recibos base; (2) el bloque sellado
+se recalcula clave por clave; (3) mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **31 módulos / 173 teoremas**; `estado.py --verificar` RC 0 con **66
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `J₃` es una cúbica relativa a la carta de Coxeter, no un invariante
+topológico global. `Σ J₃ = 0` en toda frontera y `J₃ = 0` en toda cara son consecuencias de que
+cada cara tenga pesos balanceados `3+3`; el censo es degenerado y no mide una quiralidad
+macroscópica. Nada de esto decide fabricabilidad ni propiedades físicas del material.
+
+## 30. H27: polinomio de Chevalley–Weyl y caracteres de Verlinde sobre `ℤ/3` (2026-12-05)
+
+### 30.1 `H27_1`: el polinomio que contiene la carta entera
+
+H26 dejó dos cúbicas duales, `I₃` y `J₃`. H27 las reúne en el polinomio de Chevalley–Weyl
+
+```
+P(t) = t³ − Q(a,c) t + J₃(a,c),   Q = a² + ac + c²,   J₃ = a c (a+c).
+```
+
+Para todo `(a,c) ∈ ℤ²`:
+
+```
+P(t) = (t − a)(t − c)(t + a + c),
+4Q³ − 27J₃² = I₃².
+```
+
+Las tres raíces son las coordenadas de Coxeter `iota(a,c) = (a,c,-a-c)`. En las seis raíces
+(`Q = 1`, `J₃ = 0`) el polinomio es `t³ − t = t(t−1)(t+1)`, con tres raíces simples; en los pesos
+(`Q = 3`) tiene raíz doble: `t³−3t−2 = (t−2)(t+1)²` en color `1` (`J₃ = −2`) y
+`t³−3t+2 = (t+2)(t−1)²` en color `2` (`J₃ = +2`). La raíz doble es el espejo donde vive el peso:
+`I₃ = 0 ⇔ discriminante nulo ⇔ raíz doble`.
+
+### 30.2 `H27_2`: Verlinde `ℤ/3` en `ℤ[ω]`
+
+Con `ω = ζ₁₂⁴`, `ω² = −1 − ω`, y pares enteros `u + vω`:
+
+```
+S[j][k] = ω^{jk}  (j,k ∈ {0,1,2}),
+S · conj(S) = 3 I₃,          conj(u+vω) = (u−v) − vω,
+N_c[a][b] = 1 ⇔ a ≡ b + c (mod 3),
+N_c N_d = N_{c+d},           N_c S = S · diag(ω^{−ck}).
+```
+
+Son las matrices de fusión de H24 y sus caracteres, comprobadas con `decide` sobre las 81 entradas
+de cada identidad. No hay análisis, ni flotantes, ni `sorry`. La `S` es la de caracteres del grupo
+cíclico `ℤ/3`, no una `S` modular de Chern–Simons con nivel.
+
+### 30.3 `H27_3`: carácter de borde real y una corrección al plan
+
+Con el color de H24 (`0` en raíces/dobles, `(p+q) mod 3` en pesos):
+
+```
+Φ = n₀ + n₁ω + n₂ω² = (n₀ − n₂) + (n₁ − n₂)ω.
+```
+
+En los cuatro layouts, cada ciclo y cada cara tienen `n₁ = n₂`, así que `Φ` es entero:
+
+| layout | `n₀` | `n₁` | `n₂` | frontera | `Φ` | caras |
+|---|---|---|---|---|---|---|
+| H14 | 95 | 36 | 36 | 167 | 59 | 77 |
+| H15 | 98 | 38 | 38 | 174 | 60 | 77 |
+| H14\{57} | 93 | 35 | 35 | 163 | 58 | 76 |
+| corona H16 | 263 | 84 | 84 | 431 | 179 | 101 |
+| **total** | **549** | **193** | **193** | **935** | **356** | **331** |
+
+Caras: `181` con `Φ = 4` y `150` con `Φ = 5`; seis ciclos, todos reales. La corrección al plan
+es el término constante: se escribió `(n₀−n₁) + (n₁−n₂)ω`; lo correcto es `(n₀−n₂) + (n₁−n₂)ω`.
+Como `n₁ = n₂` en todo borde cerrado de estos layouts, ambos valores coinciden y `Φ = n₀ − n₁`.
+
+### 30.4 `H27_4`: certificado Lean y paquete B2B
+
+`ChevalleyVerlindeA2H27.lean` (176 líneas, generado, sin Mathlib):
+
+- `chevalley_factorizacion`, `chevalley_raices`, `chevalley_discriminante`;
+- `chevalley_factor_raices`, `chevalley_factor_peso1`, `chevalley_factor_peso2`,
+  `chevalley_pesos_dobles`, `chevalley_raices_simples`;
+- `verlinde_ortogonalidad`, `verlinde_fusion`, `verlinde_diagonal`;
+- `caracter_borde_real` y los censos `caracter_h14` … `total_caracter`, `total_caras_reales`.
+
+Los `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`; los `decide` de censos y
+`total_caracter` no dependen de axioma alguno. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`; `lake build` 0 warnings y el módulo compila en ~9 s (≤35 s).
+
+`--chevalley-verlinde-a2` añade el bloque `chevalley_verlinde_a2` (banderas, ciclos, censo y
+`caras_phi`). Garantías: (1) sin el flag, salida byte a byte igual a `6d7a8db` en los 4 layouts ×
+(11 flags sueltos + 55 pares + combo de 11) y los 6 recibos base; (2) el bloque se recalcula con
+`_chevalley_verlinde_a2_layout`, sin importar `homologia_z12`, y debe coincidir clave por clave;
+(3) mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **32 módulos / 185 teoremas**; `estado.py --verificar` RC 0 con **67
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean certifica identidades algebraicas enteras y los totales de los cuatro
+layouts. El carácter `Φ` es una lectura del borde, no una teoría de representaciones del material;
+`S` es la matriz de caracteres de `ℤ/3`, no la `S` modular de una teoría con niveles. Que `n₁ = n₂`
+sea exacto aquí no garantiza que lo sea en cualquier layout futuro: el certificado Python lo exige
+y fallaría si dejara de cumplirse. Nada de esto decide fabricabilidad ni propiedades físicas.
