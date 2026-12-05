@@ -2461,6 +2461,219 @@ def _coxeter_invariantes_a2_layout(poligonos):
     }
 
 
+
+def _conservacion_tesela_weyl_a2_layout(poligonos):
+    """Certificado H29, sin importar `homologia_z12`.
+
+    Repite con `int`: las leyes por cara (`n1 = n2 = 3`, `a + 2b = 8`,
+    `E_Q + 2L = 54`, `E_Q + 2Phi = 36`, `L + b = 14`, `Phi + b = 5`), el
+    doble conteo de aristas interiores/frontera, los ciclos de frontera, la
+    particion de Kostant `K(p,q) = min(p,q)+1`, las multiplicidades de los
+    15 pesos dominantes y los caracteres de `sl3` en
+    `diag(1,omega,omega^2)` y en el centro `omega I`.
+    """
+    def kostant(p, q):
+        if p < 0 or q < 0:
+            return 0
+        return min(p, q) + 1
+
+    def a_simple(x, y):
+        if (2 * x + y) % 3 or (x + 2 * y) % 3:
+            return None
+        return ((2 * x + y) // 3, (x + 2 * y) // 3)
+
+    def weyl_dim(a, b):
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("conservacion-tesela: dimension de Weyl no entera")
+        return num // 2
+
+    def mult(lam, mu):
+        l0, l1 = lam[0] + 1, lam[1] + 1
+        m0, m1 = mu[0] + 1, mu[1] + 1
+        total = 0
+        for w, signo in ((((1, 0), (0, 1)), 1),
+                         (((-1, 0), (1, 1)), -1),
+                         (((1, 1), (0, -1)), -1),
+                         (((-1, -1), (1, 0)), 1),
+                         (((0, 1), (-1, -1)), 1),
+                         (((0, -1), (-1, 0)), -1)):
+            wx = w[0][0] * l0 + w[0][1] * l1
+            wy = w[1][0] * l0 + w[1][1] * l1
+            pq = a_simple(wx - m0, wy - m1)
+            total += signo * (kostant(*pq) if pq is not None else 0)
+        return total
+
+    def zeta3(k):
+        r = k % 3
+        if r == 0:
+            return (1, 0)
+        if r == 1:
+            return (0, 1)
+        return (-1, -1)
+
+    def zomega_mul(x, y):
+        return (x[0] * y[0] - x[1] * y[1],
+                x[0] * y[1] + x[1] * y[0] - x[1] * y[1])
+
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+
+    def paso(u, v):
+        d = (v[0] - u[0], v[1] - u[1])
+        exp = _direccion_zeta12((d[0], 0, d[1], 0))
+        q = d[0] * d[0] + d[0] * d[1] + d[1] * d[1]
+        if exp % 2 == 0:
+            if q not in (1, 4):
+                raise ValueError(f"conservacion-tesela: raiz de norma {q}")
+            return q, 0
+        if q != 3 or ((d[0], d[1]) not in A2_PESOS
+                      and (-d[0], -d[1]) not in A2_PESOS):
+            raise ValueError(f"conservacion-tesela: peso invalido {d}")
+        return 3, _color_arista_a2(d, exp)
+
+    # --- 1. Leyes por cara y censo de clases.
+    clases = {}
+    sumas = [0] * 8
+    leyes = [0] * 5
+    for cadena in caras_sign:
+        cuenta = [0, 0, 0, 0]
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            q, color = paso(ac[u], ac[v])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        a, b, n1, n2 = cuenta
+        if n1 != 3 or n2 != 3:
+            raise ValueError("conservacion-tesela: n1 = n2 = 3 roto")
+        largo = a + b + n1 + n2
+        ph = a + b - n1
+        eq = a + 4 * b + 3 * (n1 + n2)
+        if largo != a + b + 6 or ph != a + b - 3:
+            raise ValueError("conservacion-tesela: L o Phi roto")
+        if a + 2 * b != 8:
+            raise ValueError("conservacion-tesela: a + 2b = 8 roto")
+        if eq + 2 * largo != 54:
+            raise ValueError("conservacion-tesela: E_Q + 2L = 54 roto")
+        if eq + 2 * ph != 36:
+            raise ValueError("conservacion-tesela: E_Q + 2Phi = 36 roto")
+        if largo + b != 14 or ph + b != 5:
+            raise ValueError("conservacion-tesela: L+b o Phi+b roto")
+        for k in range(5):
+            leyes[k] += 1
+        clase = (largo, a, b, n1, n2, ph, eq)
+        clases[clase] = clases.get(clase, 0) + 1
+        for k, v in enumerate((a, b, largo, ph, eq)):
+            sumas[k] += v
+        sumas[5] += a + 2 * b
+        sumas[6] += eq + 2 * largo
+        sumas[7] += eq + 2 * ph
+    if leyes[0] != len(caras_sign):
+        raise ValueError("conservacion-tesela: ley de cara incompleta")
+
+    # --- 2. Doble conteo: interior dos veces, frontera una.
+    frontera_set = set(e for e, inc in enumerate(incidencia) if inc == 1)
+    interior = [0, 0, 0]
+    borde = [0, 0, 0]
+    perimetros = 0
+    for e, (u, v) in enumerate(aristas):
+        q, _color = paso(ac[u], ac[v])
+        wa = 1 if q == 1 else (2 if q == 4 else 0)
+        pesos = (wa, 1, q + 2)
+        destino = borde if e in frontera_set else interior
+        for k in range(3):
+            destino[k] += pesos[k]
+    for cadena in caras_sign:
+        perimetros += len(cadena)
+    if perimetros != 2 * (len(aristas) - len(frontera_set)) + len(frontera_set):
+        raise ValueError("conservacion-tesela: perimetros != doble conteo")
+    for k, total in enumerate((sumas[5], sumas[2], sumas[6])):
+        if total != 2 * interior[k] + borde[k]:
+            raise ValueError("conservacion-tesela: doble conteo roto")
+
+    # --- 3. Ciclos de frontera.
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        cuenta = [0, 0, 0, 0]
+        for k in range(len(vs)):
+            q, color = paso(ac[vs[k]], ac[vs[(k + 1) % len(vs)]])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        a, b, n1, n2 = cuenta
+        largo = a + b + n1 + n2
+        ph = a + b - n1
+        eq = a + 4 * b + 3 * (n1 + n2)
+        ciclos.append([largo, a, b, n1, n2, ph, eq, a + 2 * b, eq + 2 * largo])
+    ciclos.sort(key=lambda f: (-f[0], f[1:]))
+    fr = [sum(f[k] for f in ciclos) for k in range(9)]
+
+    # --- 4. Kostant y caracteres.
+    dominantes = []
+    for n in range(5):
+        for i in range(n // 2 + 1):
+            a, b = n - i, i
+            dominantes.append((a, b))
+            if a != b:
+                dominantes.append((b, a))
+    multiplicidades = []
+    caracteres_diag = []
+    caracteres_centro = []
+    for lam in dominantes:
+        dim = weyl_dim(*lam)
+        ms = {}
+        for x in range(-8, 9):
+            for y in range(-8, 9):
+                v = mult(lam, (x, y))
+                if v:
+                    ms[(x, y)] = v
+        if sum(ms.values()) != dim:
+            raise ValueError("conservacion-tesela: suma de multiplicidades != dim")
+        x0, y0 = 0, 0
+        for mu, m in ms.items():
+            p = zomega_mul((m, 0), zeta3(mu[1]))
+            x0, y0 = x0 + p[0], y0 + p[1]
+        tri = (lam[0] - lam[1]) % 3
+        cx, cy = zomega_mul((dim, 0), zeta3(tri))
+        multiplicidades.append([lam[0], lam[1], len(ms), dim, dim])
+        caracteres_diag.append([lam[0], lam[1], x0, y0])
+        caracteres_centro.append([lam[0], lam[1], cx, cy])
+    adjunto = [mult((1, 1), (0, 0)), kostant(1, 1),
+               6 * 1 + kostant(1, 1)]
+
+    return {
+        "caras": len(caras_sign),
+        "clases": [[k[0], k[1], k[2], k[3], k[4], k[5], k[6], clases[k]]
+                   for k in sorted(clases)],
+        "leyes": [8, 54, 36, 14, 5],
+        "caras_ley": leyes,
+        "sumas": sumas,
+        "aristas": [len(aristas), len(aristas) - len(frontera_set),
+                    len(frontera_set), perimetros],
+        "doble_conteo": [interior, borde],
+        "ciclos": ciclos,
+        "frontera": fr,
+        "dominantes": len(dominantes),
+        "multiplicidades": multiplicidades,
+        "adjunto": adjunto,
+        "caracteres_diag": caracteres_diag,
+        "caracteres_centro": caracteres_centro,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3086,7 +3299,7 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              gauss_bonnet_d6=False, raices_a2=False,
              fusion_pesos_a2=False, coxeter_invariantes_a2=False,
              mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
-             weyl_casimir_a2=False):
+             weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -3180,6 +3393,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     denominador de Weyl `vandermonde(a,c,-a-c) = I3(a,c)` y la energia
     exacta `E_Q = a + 4b + 3(n1+n2)` con `E_Q - L = 3b + 4n1` y
     `E_Q - Phi = 3b + 7n1`. Solo `int`.
+
+    Con `conservacion_tesela_weyl_a2 = True` anade
+    `conservacion_tesela_weyl_a2`: las leyes por cara (`n1 = n2 = 3`,
+    `a + 2b = 8`, `E_Q + 2L = 54`, `E_Q + 2Phi = 36`, `L + b = 14`,
+    `Phi + b = 5`), el doble conteo interior/frontera, los ciclos de
+    frontera, la particion de Kostant y los caracteres de `sl3` en
+    `diag(1,omega,omega^2)` y en `omega I`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3284,6 +3504,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["chevalley_verlinde_a2"] = _chevalley_verlinde_a2_layout(poligonos)
     if weyl_casimir_a2:
         d["weyl_casimir_a2"] = _weyl_casimir_a2_layout(poligonos)
+    if conservacion_tesela_weyl_a2:
+        d["conservacion_tesela_weyl_a2"] = _conservacion_tesela_weyl_a2_layout(
+            poligonos)
     return d
 
 
@@ -3433,7 +3656,8 @@ def verificar(ruta):
                             "coxeter_invariantes_a2" in obj,
                             "mordell_dualidad_a2" in obj,
                             "chevalley_verlinde_a2" in obj,
-                            "weyl_casimir_a2" in obj)
+                            "weyl_casimir_a2" in obj,
+                            "conservacion_tesela_weyl_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3554,6 +3778,14 @@ def verificar(ruta):
               f"cartan={wc_['cartan_inversa']} "
               f"casimir={wc_['casimir_weyl']} "
               f"vandermonde={wc_['vandermonde']}")
+    ct_ = obj.get("conservacion_tesela_weyl_a2")
+    if ct_ is not None:
+        z += (f", conservacion-tesela caras={ct_['caras']} "
+              f"leyes={ct_['caras_ley']} sumas={ct_['sumas']} "
+              f"doble={ct_['doble_conteo']} ciclos={ct_['ciclos']} "
+              f"frontera={ct_['frontera']} "
+              f"dominantes={ct_['dominantes']} adjunto={ct_['adjunto']} "
+              f"clases={ct_['clases']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -3600,7 +3832,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      gauss_bonnet_d6=False, raices_a2=False,
                      fusion_pesos_a2=False, coxeter_invariantes_a2=False,
                      mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
-                     weyl_casimir_a2=False):
+                     weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -3618,7 +3850,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      giro_eisenstein, gauss_bonnet_d6, raices_a2,
                      fusion_pesos_a2, coxeter_invariantes_a2,
                      mordell_dualidad_a2, chevalley_verlinde_a2,
-                     weyl_casimir_a2)
+                     weyl_casimir_a2, conservacion_tesela_weyl_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3626,7 +3858,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
             or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
             or mordell_dualidad_a2 or chevalley_verlinde_a2
-            or weyl_casimir_a2):
+            or weyl_casimir_a2 or conservacion_tesela_weyl_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -3758,6 +3990,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: weyl_casimir_a2 almacenada no "
                           f"coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if conservacion_tesela_weyl_a2:
+        guardada = obj.get("conservacion_tesela_weyl_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("conservacion_tesela_weyl_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: conservacion_tesela_weyl_a2 almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -3950,6 +4192,7 @@ def main(argv):
     ap.add_argument("--mordell-dualidad-a2", action="store_true")
     ap.add_argument("--chevalley-verlinde-a2", action="store_true")
     ap.add_argument("--weyl-casimir-a2", action="store_true")
+    ap.add_argument("--conservacion-tesela-weyl-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -3961,7 +4204,8 @@ def main(argv):
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
              or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2
              or a.coxeter_invariantes_a2 or a.mordell_dualidad_a2
-             or a.chevalley_verlinde_a2 or a.weyl_casimir_a2)
+             or a.chevalley_verlinde_a2 or a.weyl_casimir_a2
+             or a.conservacion_tesela_weyl_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -4010,12 +4254,16 @@ def main(argv):
     if a.weyl_casimir_a2 and a.layout is None:
         print("uso: --weyl-casimir-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.conservacion_tesela_weyl_a2 and a.layout is None:
+        print("uso: --conservacion-tesela-weyl-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
               "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
               "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
-              "--chevalley-verlinde-a2/--weyl-casimir-a2 no combinan "
+              "--chevalley-verlinde-a2/--weyl-casimir-a2/"
+              "--conservacion-tesela-weyl-a2 no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -4030,7 +4278,8 @@ def main(argv):
                                 a.giro_eisenstein, a.gauss_bonnet_d6,
                                 a.raices_a2, a.fusion_pesos_a2,
                                 a.coxeter_invariantes_a2, a.mordell_dualidad_a2,
-                                a.chevalley_verlinde_a2, a.weyl_casimir_a2)
+                                a.chevalley_verlinde_a2, a.weyl_casimir_a2,
+                                a.conservacion_tesela_weyl_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

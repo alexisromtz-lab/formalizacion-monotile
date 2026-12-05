@@ -3443,6 +3443,237 @@ end ChevalleyVerlindeA2H27
 '''
 
 
+PLANTILLA_CONSERVACION_TESELA_WEYL_A2 = r'''import FormalizacionMonotile.Topologia.WeylCasimirA2H28
+
+/-!
+# ConservacionTeselaWeylA2H29: leyes por tesela, doble conteo y Kostant-Weyl
+
+H28 acoplo la energia de paso a los pesos dominantes de `A2`.  H29 sube a la
+tesela y cierra tres piezas:
+
+* **Ley universal.**  En las 331 caras `n1 = n2 = 3`, `a + 2b = 8`,
+  `E_Q + 2L = 54`, `E_Q + 2Phi = 36`, `L + b = 14`, `Phi + b = 5`; con
+  `n1 = n2 = 3` las cinco son consecuencia de `a + 2b = 8`.
+* **Doble conteo.**  Cada arista interior pertenece a dos caras y cada
+  arista de frontera a una: `sum_C w = 2 w(int) + w(frontera)`.  Los
+  ciclos no heredan las constantes `54`/`36`, que son leyes de cara.
+* **Kostant y caracteres.**  `K(p,q) = min(p,q)+1` y la multiplicidad por
+  la suma alternada de Weyl.  `diag(1,omega,omega^2)` no es central: el
+  caracter de Weyl vale `1` en `1,10,10b`, `-1` en `8` y `0` en el resto;
+  el central verdadero es `chi(omega I) = omega^((a-b) mod 3) dim`.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace ConservacionTeselaWeylA2H29
+
+set_option maxRecDepth 100000
+
+open GiroEstabilidadH21 SimetriaAreaH19 GaloisIsometriaH20 SistemaRaicesA2H23 CoxeterInvariantesA2H25 MordellDualidadA2H26 ChevalleyVerlindeA2H27 WeylCasimirA2H28
+
+/-! ## 1. Ley universal por tesela -/
+
+/-- **Ley universal**: `n1 = n2 = 3` y `a + 2b = 8` implican las cinco
+constantes de cara. -/
+theorem tesela_conservacion_universal (a b n1 n2 : Int)
+    (h3 : n1 = 3) (h12 : n1 = n2) (h8 : a + 2 * b = 8) :
+    a + 4 * b + 3 * (n1 + n2) + 2 * (a + b + n1 + n2) = 54 ∧
+    a + 4 * b + 3 * (n1 + n2) + 2 * ((a + b) - n2) = 36 ∧
+    (a + b + n1 + n2) + b = 14 ∧
+    ((a + b) - n2) + b = 5 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+
+/-- La energia de paso queda fijada: `E_Q = a + 4b + 18 = 26 + 2b`. -/
+theorem tesela_energia_universal (a b : Int) (h8 : a + 2 * b = 8) :
+    a + 4 * b + 3 * (3 + 3) = 26 + 2 * b := by omega
+
+/-- La carga `a` es par (lo fuerza `a + 2b = 8`). -/
+theorem tesela_paridad (a b : Int) (h8 : a + 2 * b = 8) : a % 2 = 0 := by
+  omega
+
+/-! ## 2. Las dos clases de cara -/
+
+/-- Clase dominante `(L,a,b,n1,n2,Phi,E_Q) = (13,6,1,3,3,4,28)`. -/
+theorem cara_clase_uno_h29 :
+    (__C1_A__:Int) + 2 * __C1_B__ = 8 ∧ (__C1_EQ__:Int) + 2 * __C1_L__ = 54 ∧
+    (__C1_EQ__:Int) + 2 * __C1_PHI__ = 36 ∧ (__C1_L__:Int) + __C1_B__ = 14 ∧ (__C1_PHI__:Int) + __C1_B__ = 5 := by
+  decide
+
+/-- Clase secundaria `(L,a,b,n1,n2,Phi,E_Q) = (14,8,0,3,3,5,26)`. -/
+theorem cara_clase_dos_h29 :
+    (__C2_A__:Int) + 2 * __C2_B__ = 8 ∧ (__C2_EQ__:Int) + 2 * __C2_L__ = 54 ∧
+    (__C2_EQ__:Int) + 2 * __C2_PHI__ = 36 ∧ (__C2_L__:Int) + __C2_B__ = 14 ∧ (__C2_PHI__:Int) + __C2_B__ = 5 := by
+  decide
+
+/-! ## 3. Doble conteo en los cuatro layouts -/
+
+/-- H14 reparte `(a+2b, L, E_Q+2L) = (616, 1039, 4158)`. -/
+theorem h14_doble :
+    (__H14_DOSB__:Int) = 2 * __H14_DOSB_INT__ + __H14_DOSB_BORDE__ ∧ (__H14_L__:Int) = 2 * __H14_L_INT__ + __H14_L_BORDE__ ∧
+    (__H14_EQL__:Int) = 2 * __H14_EQL_INT__ + __H14_EQL_BORDE__ := by decide
+
+theorem h15_doble :
+    (__H15_DOSB__:Int) = 2 * __H15_DOSB_INT__ + __H15_DOSB_BORDE__ ∧ (__H15_L__:Int) = 2 * __H15_L_INT__ + __H15_L_BORDE__ ∧
+    (__H15_EQL__:Int) = 2 * __H15_EQL_INT__ + __H15_EQL_BORDE__ := by decide
+
+theorem limpio_doble :
+    (__LIMPIO_DOSB__:Int) = 2 * __LIMPIO_DOSB_INT__ + __LIMPIO_DOSB_BORDE__ ∧ (__LIMPIO_L__:Int) = 2 * __LIMPIO_L_INT__ + __LIMPIO_L_BORDE__ ∧
+    (__LIMPIO_EQL__:Int) = 2 * __LIMPIO_EQL_INT__ + __LIMPIO_EQL_BORDE__ := by decide
+
+theorem corona_doble :
+    (__CORONA_DOSB__:Int) = 2 * __CORONA_DOSB_INT__ + __CORONA_DOSB_BORDE__ ∧ (__CORONA_L__:Int) = 2 * __CORONA_L_INT__ + __CORONA_L_BORDE__ ∧
+    (__CORONA_EQL__:Int) = 2 * __CORONA_EQL_INT__ + __CORONA_EQL_BORDE__ := by decide
+
+/-! ## 4. Censos globales por cara -/
+
+theorem total_ab :
+    (__H14_A__:Int) + __H15_A__ + __LIMPIO_A__ + __CORONA_A__ = __TOT_A__ ∧
+    (__H14_B__:Int) + __H15_B__ + __LIMPIO_B__ + __CORONA_B__ = __TOT_B__ := by decide
+theorem total_lphi :
+    (__H14_L__:Int) + __H15_L__ + __LIMPIO_L__ + __CORONA_L__ = __TOT_L__ ∧
+    (__H14_PHI__:Int) + __H15_PHI__ + __LIMPIO_PHI__ + __CORONA_PHI__ = __TOT_PHI__ := by decide
+theorem total_eq : (__H14_EQ__:Int) + __H15_EQ__ + __LIMPIO_EQ__ + __CORONA_EQ__ = __TOT_EQ__ := by decide
+theorem total_dosb : (__H14_DOSB__:Int) + __H15_DOSB__ + __LIMPIO_DOSB__ + __CORONA_DOSB__ = __TOT_DOSB__ := by decide
+
+/-- `sumas(a+2b) = 8 * caras`. -/
+theorem total_dosb_caras : (__TOT_DOSB__:Int) = 8 * __CARAS__ := by decide
+
+/-- `sumas(E_Q+2L) = 54 * caras`. -/
+theorem total_eql_caras :
+    (__H14_EQL__:Int) + __H15_EQL__ + __LIMPIO_EQL__ + __CORONA_EQL__ = 54 * __CARAS__ := by decide
+
+/-- `sumas(E_Q+2Phi) = 36 * caras`. -/
+theorem total_eqphi_caras :
+    (__H14_EQPHI__:Int) + __H15_EQPHI__ + __LIMPIO_EQPHI__ + __CORONA_EQPHI__ = 36 * __CARAS__ := by decide
+
+theorem total_ciclos :
+    __CICLOS_L_SUMA__ = __CICLOS_L_TOT__ ∧
+    __CICLOS_DOSB_SUMA__ = __CICLOS_DOSB_TOT__ := by decide
+
+/-! ## 5. Particion de Kostant de A2 -/
+
+/-- Particion de Kostant: `K(p,q) = min(p,q)+1` en el cono positivo. -/
+def kostant (p q : Int) : Int :=
+  if p < 0 || q < 0 then 0 else min p q + 1
+
+/-- **Kostant en el cono**: la definicion se reduce a `min+1`. -/
+theorem kostant_particion_a2 (p q : Int) (hp : 0 ≤ p) (hq : 0 ≤ q) :
+    kostant p q = min p q + 1 := by
+  have hp' : ¬ p < 0 := by omega
+  have hq' : ¬ q < 0 := by omega
+  have hb : (p < 0 || q < 0) = false := by simp [hp', hq']
+  unfold kostant
+  simp [hb]
+
+/-- **Multiplicidad del adjunto**: `m(0,0) = K(1,1) = 2`. -/
+theorem kostant_multiplicidad_adjunta : kostant 1 1 = __ADJ_K__ := by decide
+
+/-- **Dimension del adjunto**: `6*1 + 2 = 8 = weylDim 1 1`. -/
+theorem kostant_dim_adjunta : 6 * 1 + kostant 1 1 = weylDim 1 1 := by
+  decide
+
+/-! ## 6. Suma alternada de Weyl -/
+
+/-- Las seis imagenes de Weyl de `(x,y)` en la base de Dynkin. -/
+def img (w : Nat) (x y : Int) : Int × Int :=
+  match w with
+  | 0 => (x, y)
+  | 1 => (-x, x + y)
+  | 2 => (x + y, -y)
+  | 3 => (-x - y, x)
+  | 4 => (y, -x - y)
+  | _ => (-y, -x)
+
+/-- Signo de cada elemento de Weyl (`-1` para las tres reflexiones). -/
+def signo (w : Nat) : Int :=
+  if w = 1 || w = 2 || w = 5 then -1 else 1
+
+/-- Suma alternada de Weyl para la multiplicidad `m_lambda(mu)`. -/
+def mult (a b x y : Int) : Int :=
+  (List.range 6).foldl (fun acc w =>
+    let v := img w (a + 1) (b + 1)
+    let p := v.1 - (x + 1)
+    let q := v.2 - (y + 1)
+    let r := 2 * p + q
+    let s := p + 2 * q
+    let k := if r % 3 = 0 && s % 3 = 0 then kostant (r / 3) (s / 3) else 0
+    acc + signo w * k) 0
+
+/-- **Peso cero del adjunto**: `m(0,0) = 2`. -/
+theorem mult_adjunta_cero : mult 1 1 0 0 = __ADJ_M00__ := by decide
+
+theorem mult_adjunta_raiz : mult 1 1 1 1 = 1 := by decide
+
+/-- Suma de multiplicidades en la caja `[-n,n]^2`. -/
+def sumaMult (a b : Int) (n : Nat) : Int :=
+  (List.range (2 * n + 1)).foldl (fun acc i =>
+    (List.range (2 * n + 1)).foldl (fun acc j =>
+      acc + mult a b (Int.ofNat i - Int.ofNat n)
+                    (Int.ofNat j - Int.ofNat n)) acc) 0
+
+/-- **`sumaMult` del adjunto**: `1 + 6*1 + 1 = 8`. -/
+theorem mult_adjunta_suma : sumaMult 1 1 3 = __ADJ_DIM__ := by decide
+
+/-! ## 7. Caracteres de `sl3` -/
+
+/-- Producto exacto en `Z[omega]` con `omega^2 = -1 - omega`. -/
+def zomegaMul (x y : Int × Int) : Int × Int :=
+  (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1 - x.2 * y.2)
+
+/-- `omega^k` como par entero, `k mod 3` euclideo. -/
+def omega (k : Int) : Int × Int :=
+  match k % 3 with
+  | 0 => (1, 0)
+  | 1 => (0, 1)
+  | _ => (-1, -1)
+
+/-- **`omega^2 = -1 - omega`**: el anillo `Z[omega]` es `Z[x]/(x^2+x+1)`. -/
+theorem omega_cuadrado : zomegaMul (omega 1) (omega 1) = omega 2 := by decide
+
+/-- Caracter de Weyl en `x = diag(1,omega,omega^2)`:
+`sum_mu m(mu) * omega^(mu.2)`, en la caja `[-n,n]^2`. -/
+def carDiag (a b : Int) (n : Nat) : Int × Int :=
+  (List.range (2 * n + 1)).foldl (fun acc i =>
+    (List.range (2 * n + 1)).foldl (fun acc j =>
+      let m := mult a b (Int.ofNat i - Int.ofNat n)
+                        (Int.ofNat j - Int.ofNat n)
+      let t := zomegaMul (m, 0) (omega (Int.ofNat j - Int.ofNat n))
+      (acc.1 + t.1, acc.2 + t.2)) acc) (0, 0)
+
+/-- **Trivial**: `chi_1(diag) = 1`. -/
+theorem carDiag_trivial : carDiag 0 0 3 = __CHI_TRIVIAL__ := by decide
+
+/-- **Adjunto**: `chi_8(diag) = -1`, como predice `Weyl`. -/
+theorem carDiag_adjunta : carDiag 1 1 3 = __CHI_ADJUNTA__ := by decide
+
+/-- **Decuplete**: `chi_10(diag) = 1`. -/
+theorem carDiag_diez : carDiag 3 0 3 = __CHI_DIEZ__ := by decide
+
+/-- **Veintisiete**: `chi_27(diag) = 0`. -/
+theorem carDiag_veintisiete : carDiag 2 2 4 = __CHI_VEINTISIETE__ := by decide
+
+/-- Caracter central: `chi_lambda(omega I) = omega^((a-b) mod 3) dim`. -/
+def carCentral (a b : Int) : Int × Int :=
+  zomegaMul (weylDim a b, 0) (omega (a - b))
+
+/-- **`chi(omega I) = omega^triality * dim`** en los 15 dominantes. -/
+theorem caracter_central_sl3 :
+    dominantes.map (fun w => carCentral w.1 w.2) =
+      __CENTRO_LISTA__ := by decide
+
+#print axioms tesela_conservacion_universal
+#print axioms cara_clase_uno_h29
+#print axioms total_eqphi_caras
+#print axioms kostant_particion_a2
+#print axioms kostant_dim_adjunta
+#print axioms mult_adjunta_cero
+#print axioms carDiag_adjunta
+#print axioms caracter_central_sl3
+
+end ConservacionTeselaWeylA2H29
+'''
+
+
 PLANTILLA_WEYL_CASIMIR_A2 = r'''import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
 
 /-!
@@ -4300,6 +4531,150 @@ def emitir_weyl_casimir_a2(layout_h14, layout_h15, layout_limpio,
     return texto, info
 
 
+def emitir_conservacion_tesela_weyl_a2(layout_h14, layout_h15, layout_limpio,
+                                        layout_corona):
+    """Genera `ConservacionTeselaWeylA2H29.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H29: en las 331 caras `n1 = n2 = 3`,
+    `a + 2b = 8`, `E_Q + 2L = 54`, `E_Q + 2Phi = 36`, `L + b = 14` y
+    `Phi + b = 5`; el doble conteo de aristas; la particion de Kostant
+    `K(p,q) = min(p,q)+1`; y los caracteres de `sl3` en
+    `diag(1,omega,omega^2)` y en el centro `omega I`.  El texto es
+    determinista: sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    layouts = [("H14", layout_h14), ("H15", layout_h15),
+               ("LIMPIO", layout_limpio), ("CORONA", layout_corona)]
+
+    def certificado(tag, ruta):
+        d = H.conservacion_tesela_weyl_a2(H._cargar(ruta))
+        if d["leyes"] != [8, 54, 36, 14, 5]:
+            raise ValueError("ConservacionTeselaWeylA2H29: leyes inesperadas")
+        if d["caras_ley"] != [d["caras"]] * 5:
+            raise ValueError(f"ConservacionTeselaWeylA2H29: ley incompleta en {tag}")
+        if d["sumas"][5] != 8 * d["caras"]:
+            raise ValueError("ConservacionTeselaWeylA2H29: suma a+2b != 8 caras")
+        if d["sumas"][6] != 54 * d["caras"]:
+            raise ValueError("ConservacionTeselaWeylA2H29: suma E_Q+2L != 54 caras")
+        if d["sumas"][7] != 36 * d["caras"]:
+            raise ValueError("ConservacionTeselaWeylA2H29: suma E_Q+2Phi != 36 caras")
+        if d["frontera"][3] != d["frontera"][4]:
+            raise ValueError(f"ConservacionTeselaWeylA2H29: colores rotos en {tag}")
+        for k, total in enumerate((d["sumas"][5], d["sumas"][2], d["sumas"][6])):
+            if total != 2 * d["doble_conteo"][0][k] + d["doble_conteo"][1][k]:
+                raise ValueError(f"ConservacionTeselaWeylA2H29: doble conteo roto en {tag}")
+        if d["dominantes"] != 15 or d["adjunto"] != [2, 2, 8]:
+            raise ValueError("ConservacionTeselaWeylA2H29: Kostant del adjunto roto")
+        if len(d["caracteres_diag"]) != 15 or len(d["caracteres_centro"]) != 15:
+            raise ValueError("ConservacionTeselaWeylA2H29: tabla de caracteres rota")
+        for c in d["clases"]:
+            if tuple(c[:7]) not in ((13, 6, 1, 3, 3, 4, 28),
+                                    (14, 8, 0, 3, 3, 5, 26)):
+                raise ValueError(f"ConservacionTeselaWeylA2H29: clase nueva {c}")
+        if sum(c[7] for c in d["clases"]) != d["caras"]:
+            raise ValueError(f"ConservacionTeselaWeylA2H29: censo roto en {tag}")
+        return d
+
+    ds = {tag: certificado(tag, ruta) for tag, ruta in layouts}
+    d0 = ds["H14"]
+
+    # La tabla de caracteres y el adjunto no dependen del layout.
+    for tag, _ in layouts[1:]:
+        for clave in ("caracteres_diag", "caracteres_centro", "adjunto",
+                      "multiplicidades"):
+            if ds[tag][clave] != d0[clave]:
+                raise ValueError(
+                    f"ConservacionTeselaWeylA2H29: {clave} difiere en {tag}")
+
+    sustituciones = {}
+    c1 = [c for c in d0["clases"] if c[0] == 13][0]
+    c2 = [c for c in d0["clases"] if c[0] == 14][0]
+    for pref, c in (("C1", c1), ("C2", c2)):
+        for clave, valor in zip(("L", "A", "B", "N1", "N2", "PHI", "EQ"), c[:7]):
+            sustituciones[f"__{pref}_{clave}__"] = str(valor)
+    sustituciones["__C1_COUNT__"] = str(sum(
+        c[7] for tag, _ in layouts for c in ds[tag]["clases"] if c[0] == 13))
+    sustituciones["__C2_COUNT__"] = str(sum(
+        c[7] for tag, _ in layouts for c in ds[tag]["clases"] if c[0] == 14))
+
+    for tag, _ in layouts:
+        d = ds[tag]
+        for clave, valor in zip(("A", "B", "L", "PHI", "EQ", "DOSB", "EQL", "EQPHI"),
+                                d["sumas"]):
+            sustituciones[f"__{tag}_{clave}__"] = str(valor)
+        for clave, idx in (("DOSB", 0), ("L", 1), ("EQL", 2)):
+            sustituciones[f"__{tag}_{clave}_INT__"] = str(d["doble_conteo"][0][idx])
+            sustituciones[f"__{tag}_{clave}_BORDE__"] = str(d["doble_conteo"][1][idx])
+        sustituciones[f"__{tag}_CARAS__"] = str(d["caras"])
+
+    claves_tot = ("A", "B", "L", "PHI", "EQ", "DOSB", "EQL", "EQPHI")
+    for k, clave in enumerate(claves_tot):
+        sustituciones[f"__TOT_{clave}__"] = str(
+            sum(ds[tag]["sumas"][k] for tag, _ in layouts))
+    sustituciones["__CARAS__"] = str(sum(ds[tag]["caras"] for tag, _ in layouts))
+
+    ciclos = [(c[0], c[7]) for tag, _ in layouts for c in ds[tag]["ciclos"]]
+    orden = [c for c in ciclos if c[0] > 10] + [c for c in ciclos if c[0] <= 10]
+
+    def suma(valores):
+        return " + ".join((f"({v}:Int)" if i == 0 else str(v))
+                          for i, v in enumerate(valores))
+
+    sustituciones["__CICLOS_L_SUMA__"] = suma([c[0] for c in orden])
+    sustituciones["__CICLOS_DOSB_SUMA__"] = suma([c[1] for c in orden])
+    sustituciones["__CICLOS_L_TOT__"] = str(sum(c[0] for c in orden))
+    sustituciones["__CICLOS_DOSB_TOT__"] = str(sum(c[1] for c in orden))
+
+    adj = d0["adjunto"]
+    sustituciones["__ADJ_M00__"] = str(adj[0])
+    sustituciones["__ADJ_K__"] = str(adj[1])
+    sustituciones["__ADJ_DIM__"] = str(adj[2])
+    diag = {(r[0], r[1]): (r[2], r[3]) for r in d0["caracteres_diag"]}
+    for clave, lam in (("TRIVIAL", (0, 0)), ("ADJUNTA", (1, 1)),
+                       ("DIEZ", (3, 0)), ("VEINTISIETE", (2, 2))):
+        sustituciones[f"__CHI_{clave}__"] = str(diag[lam])
+    centro = [(r[2], r[3]) for r in d0["caracteres_centro"]]
+    filas = []
+    i = 0
+    for n in (7, 6, 2):
+        filas.append(", ".join(str(p) for p in centro[i:i + n]))
+        i += n
+    sustituciones["__CENTRO_LISTA__"] = "[" + ",\n       ".join(filas) + "]"
+
+    totales = {
+        "A": 2286, "B": 181, "L": 4453, "PHI": 1474, "EQ": 8968,
+        "DOSB": 2648, "EQL": 17874, "EQPHI": 11916,
+    }
+    for clave, esperado in totales.items():
+        if int(sustituciones[f"__TOT_{clave}__"]) != esperado:
+            raise ValueError(
+                f"ConservacionTeselaWeylA2H29: total {clave} inesperado")
+    if int(sustituciones["__CARAS__"]) != 331:
+        raise ValueError("ConservacionTeselaWeylA2H29: total de caras != 331")
+    if int(sustituciones["__C1_COUNT__"]) + int(sustituciones["__C2_COUNT__"]) != 331:
+        raise ValueError("ConservacionTeselaWeylA2H29: censo de clases != 331")
+    if (int(sustituciones["__CICLOS_L_TOT__"]),
+            int(sustituciones["__CICLOS_DOSB_TOT__"])) != (935, 658):
+        raise ValueError("ConservacionTeselaWeylA2H29: ciclos inesperados")
+
+    texto = PLANTILLA_CONSERVACION_TESELA_WEYL_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "caras": sustituciones["__CARAS__"],
+        "leyes": "5/5",
+        "ciclos": f"{sustituciones['__CICLOS_L_TOT__']}/"
+                  f"{sustituciones['__CICLOS_DOSB_TOT__']}",
+        "clase1": sustituciones["__C1_COUNT__"],
+        "clase2": sustituciones["__C2_COUNT__"],
+        "adjunto": ",".join(str(x) for x in adj),
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -4479,6 +4854,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_tesela = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                               "ConservacionTeselaWeylA2H29.lean")
+    texto_tesela, tesela = emitir_conservacion_tesela_weyl_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -4534,6 +4916,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_weyl)
                 or open(ruta_weyl, encoding="utf-8").read() != texto_weyl):
             print("RC 1: WeylCasimirA2H28.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_tesela)
+                or open(ruta_tesela, encoding="utf-8").read() != texto_tesela):
+            print("RC 1: ConservacionTeselaWeylA2H29.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -4633,6 +5019,13 @@ def main(argv=None):
           f"clase2={weyl['caras_dos']} "
           f"lineas={texto_weyl.count(chr(10)) + 1} "
           f"bytes={len(texto_weyl.encode())}")
+    open(ruta_tesela, "w", encoding="utf-8").write(texto_tesela)
+    print(f"ConservacionTeselaWeylA2H29.lean: caras={tesela['caras']} "
+          f"leyes={tesela['leyes']} ciclos={tesela['ciclos']} "
+          f"clase1={tesela['clase1']} clase2={tesela['clase2']} "
+          f"adjunto={tesela['adjunto']} "
+          f"lineas={texto_tesela.count(chr(10)) + 1} "
+          f"bytes={len(texto_tesela.encode())}")
     return 0
 
 

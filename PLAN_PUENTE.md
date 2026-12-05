@@ -1999,3 +1999,85 @@ borde ponderada por la norma de Eisenstein, no energía física. Acoplar los 15 
 es una lectura algebraica, no una teoría de representaciones del material. Que `n₁=n₂` y que sólo
 haya dos clases de cara son hechos de estos cuatro layouts: el certificado Python lo exige y
 fallaría si un layout futuro los rompiera. Nada de esto decide fabricabilidad.
+
+---
+
+## 32. H29: leyes por tesela, doble conteo y partición de Kostant–Weyl (2026-12-05)
+
+### 32.1 `H29_1`: ley universal por cara
+
+Con `n₁ = n₂ = 3`, `a` pasos `Q=1` y `b` pasos `Q=4`:
+
+```
+L = a + b + 6,   Φ = a + b − 3,   E_Q = a + 4b + 18,
+a + 2b = 8,   E_Q + 2L = 54,   E_Q + 2Φ = 36,   L + b = 14,   Φ + b = 5.
+```
+
+Las cinco se cumplen en `331/331` caras. Las dos clases de H28 —
+`(13,6,1,3,3,4,28)` con `181` caras y `(14,8,0,3,3,5,26)` con `150` — cumplen ambas `a+2b=8`.
+Con `n₁=n₂=3` las cuatro últimas se deducen de `a+2b=8`
+(`3(a+2b)+30`, `3(a+2b)+12`, `(a+2b)+6`, `(a+2b)−3`) y `a` es par. Lean:
+`tesela_conservacion_universal`, `tesela_energia_universal`, `tesela_paridad`.
+
+### 32.2 `H29_2`: doble conteo
+
+Cada arista interior toca dos caras y cada de frontera una:
+
+```
+Σ_caras Σ_{e∈C} w(e) = 2 · w(interior) + w(frontera).
+```
+
+| layout | caras | `a+2b` | `L` | `E_Q+2L` |
+|---|---|---|---|---|
+| H14 | 77 | `616 = 2·250+116` | `1039 = 2·436+167` | `4158 = 2·1725+708` |
+| H15 | 77 | `616 = 2·248+120` | `1038 = 2·432+174` | `4158 = 2·1709+740` |
+| H14\{57} | 76 | `608 = 2·247+114` | `1025 = 2·431+163` | `4104 = 2·1706+692` |
+| corona H16 | 101 | `808 = 2·250+308` | `1351 = 2·460+431` | `5454 = 2·1845+1764` |
+| **total** | **331** | **`2648 = 8·331`** | **4453** | **`17874 = 54·331`** |
+
+### 32.3 `H29_3`: los ciclos no heredan las constantes
+
+Los seis ciclos suman `L = 935` y `a+2b = 658`; sus larguras son `157, 10` (H14), `174` (H15),
+`163` (H14\{57}) y `421, 10` (corona). En un ciclo `n₁=n₂` vale `34, 2, 38, 35, 84, 2`, no `3`, y
+`a+2b = 110` en el ciclo de H14, no `8`. `54` y `36` son leyes de cara; en la frontera sólo se
+conserva el balance `n₁=n₂` y la clausura.
+
+### 32.4 `H29_4`: partición de Kostant
+
+`K(p,q) = min(p,q)+1` para `pα₁+qα₂`, y `m_λ(μ) = Σ_w (−1)^w K(w(λ+ρ)−(μ+ρ))` sobre `S₃`. En el
+adjunto: `m(0,0) = 2`, `Σ m = 8 = 6·1+2` (seis raíces una vez, el cero dos veces). La fórmula
+`6·K(1,1)+2 = 14` contaba doble las raíces; la correcta es `6·1+K(1,1) = 8`.
+
+### 32.5 `H29_5`: caracteres y corrección del centro
+
+`diag(1,ω,ω²)` no es central en `SU(3)`; el centro es `ℤ/3 = {I,ωI,ω²I}`. El carácter de Weyl,
+
+```
+χ_λ(diag(1,ω,ω²)) = Σ_μ m_λ(μ) ω^{b(μ)},
+```
+
+vale `1` en `1,10,10̄`, `−1` en `8` y `0` en el resto. El central verdadero es
+`χ_λ(ωI) = ω^{(a−b) mod 3} · dim`. La tabla completa está en Lean (`caracter_central_sl3`) y en el
+bloque B2B. Corrección registrada: tratar `diag(1,ω,ω²)` como central era un error.
+
+### 32.6 `H29_6`: certificado Lean y paquete B2B
+
+`ConservacionTeselaWeylA2H29.lean` (230 líneas, generado, sin Mathlib) prueba la ley universal, la
+energía, la paridad, las clases de cara, los totales, el doble conteo, Kostant y los caracteres. 0
+`sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings; los teoremas aritméticos no
+dependen de axioma alguno y los estructurales usan sólo `[propext, Quot.sound]`.
+
+`--conservacion-tesela-weyl-a2` añade el bloque homónimo. Garantías: (1) sin el flag, salida byte a
+byte igual a `8e467fa` en 4 layouts × (13 flags + 78 pares + combo) y 6 recibos (`bad=0`, 374
+corridas); (2) el bloque se recalcula con `_conservacion_tesela_weyl_a2_layout`, sin importar
+`homologia_z12`, y coincide clave por clave; (3) mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **34 módulos / 219 teoremas**; `estado.py --verificar` RC 0 con **69
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `a+2b=8` y las dos clases son hechos de estos cuatro layouts; el
+certificado Python los exige y fallaría si un layout futuro los rompiera. El doble conteo sí es
+general. Kostant y los caracteres son álgebra de `𝔰𝔩₃`, no una teoría de representaciones del
+material. `χ(diag(1,ω,ω²))` no es central; el carácter central es `χ(ωI)`. Nada decide
+fabricabilidad.

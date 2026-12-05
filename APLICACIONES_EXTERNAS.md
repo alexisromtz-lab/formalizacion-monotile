@@ -857,6 +857,64 @@ lectura algebraica, no una teoría de representaciones del material. Que `n₁ =
 aparezcan dos clases de cara son hechos de estos cuatro layouts: el certificado Python los exige y
 fallaría si un layout futuro los rompiera.
 
+### Ley por tesela, doble conteo y partición de Kostant–Weyl (H29)
+
+H29 sube de la arista a la cara. En las `331` caras de los cuatro layouts, con `n₁=n₂=3`:
+
+```
+a + 2b = 8,   E_Q + 2L = 54,   E_Q + 2Φ = 36,   L + b = 14,   Φ + b = 5,
+L = a+b+6,    Φ = a+b−3,       E_Q = a+4b+18.
+```
+
+Las cinco se cumplen en `331/331` caras; las dos clases `(13,6,1,3,3,4,28)` (`181` caras) y
+`(14,8,0,3,3,5,26)` (`150`) verifican ambas `a+2b=8`. Con `n₁=n₂=3` las cuatro últimas se deducen
+de `a+2b=8`
+y `a` es par. El doble conteo de aristas,
+
+```
+Σ_caras Σ_{e∈C} w(e) = 2 · w(interior) + w(frontera),
+```
+
+da `a+2b = 2648 = 8·331` (`2·995 + 658`), `L = 4453` (`2·1759 + 935`) y `E_Q+2L = 17874 = 54·331`
+(`2·6985 + 3904`). Los seis ciclos suman `L=935` y `a+2b=658`, pero **no** heredan `54/36`: en un
+ciclo `n₁=n₂` es `34` o `84`, no `3`.
+
+Para `v = pα₁+qα₂`, `K(p,q) = min(p,q)+1` y la multiplicidad de Kostant es la suma alternada de
+Weyl sobre `S₃`. El adjunto tiene `m(0,0)=2` y `Σm = 8 = 6·1 + 2` (seis raíces una vez, el cero dos
+veces); `6·K(1,1)+2 = 14` contaba doble las raíces.
+
+`diag(1,ω,ω²)` **no** es central en `SU(3)`: el centro es `ℤ/3 = {I,ωI,ω²I}`. El carácter de Weyl
+`χ_λ(diag(1,ω,ω²)) = Σ_μ m_λ(μ) ω^{b(μ)}` vale `1` en `1,10,10̄`, `−1` en `8` y `0` en el resto.
+El carácter central verdadero es `χ_λ(ωI) = ω^{(a−b) mod 3}·dim`. La corrección queda registrada
+porque la propuesta inicial trataba ese toro como central.
+
+Totales de los cuatro layouts (el bloque de un layout concreto repite su propia fila):
+
+```json
+{"conservacion_tesela_weyl_a2": {"caras": 331, "leyes": [8,54,36,14,5],
+                                 "sumas": [2286,181,4453,1474,8968,2648,17874,11916],
+                                 "doble_conteo": [[995,1759,6985],[658,935,3904]],
+                                 "ciclos": [[157,68,21,34,34,55,356,110,670],
+                                            [10,6,0,2,2,4,18,6,38],
+                                            [174,76,22,38,38,60,392,120,740],
+                                            [163,72,21,35,35,58,366,114,692],
+                                            [421,218,45,84,84,179,902,308,1764],
+                                            [10,6,0,2,2,4,18,6,38]],
+                                 "adjunto": [2,2,8], "dominantes": 15}}
+```
+
+En Lean, `ConservacionTeselaWeylA2H29.lean` (230 líneas) prueba la ley universal, la energía, la
+paridad, las clases de cara, los totales, el doble conteo, Kostant y los caracteres; 0 `sorry`, 0
+`native_decide`, 0 warnings, sin axiomas propios. En el paquete B2B,
+`--conservacion-tesela-weyl-a2` añade el bloque anterior sin alterar ninguna salida sin el flag
+(`bad=0` en 374 corridas contra `8e467fa`).
+
+**Frontera de confianza (H29).** `a+2b=8` y las dos clases de cara son hechos de estos cuatro
+layouts; el certificado Python los exige y fallaría si un layout futuro los rompiera. El doble
+conteo sí es una identidad combinatoria general. Kostant y los caracteres son álgebra de `𝔰𝔩₃`, no
+una teoría de representaciones del material. `χ(diag(1,ω,ω²))` no es central; el carácter central
+es `χ(ωI)`. Nada de esto decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -940,6 +998,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --gauss-bonnet-d6
 
+# H23-H29: raices y pesos de A2, Coxeter, Mordell, Chevalley-Weyl, Casimir y tesela
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --conservacion-tesela-weyl-a2
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
@@ -979,6 +1041,7 @@ misma corrida.
 | **A''''''''''''. Coxeter en `H₀` y cúbica de Weyl `I₃`** | auditoría algebraica: ¿este paso es espejo o cámara? | inmersión isométrica `2Q/6Q`, `I₃²+27(ac(a+c))²=4Q³`, `I₃=0` en espejos y `±2` en cámaras | `935 = 440+109+386`, `ΣI₃=−540`, 331 caras con 6 espejos; 197 líneas, 0 `sorry`, 0 `native_decide` |
 | **A'''''''''''''. Dualidad `J₃` y color por signo** | auditoría algebraica: ¿de qué color es este peso, sin módulo? | cúbica dual `J₃=ac(a+c)=−x₁x₂x₃`, `I₃²+27J₃²=4Q³`, `J₃=±2` según color, `ΣJ₃=0` por cara y ciclo | `193+193=386` pesos, `549` raíces, `935` aristas, `ΣJ₃=0`; 131 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''''. Chevalley–Weyl y Verlinde `ℤ/3`** | auditoría algebraica: ¿qué polinomio contiene la carta y cómo se diagonaliza la fusión? | `P(t)=t³−Qt+J₃=(t−a)(t−c)(t+a+c)`, discriminante `I₃²`, `S·conj(S)=3I`, `N_c S=S·diag(ω^{−ck})`, `Φ` real | `Φ=59/60/58/179`, total `356`; `331` caras reales; 176 líneas, 0 `sorry`, 0 `native_decide` |
+| **A'''''''''''''''. Ley por tesela y Kostant–Weyl** | auditoría algebraica: ¿qué leyes cumple cada cara y qué carácter tiene cada peso? | `a+2b=8`, `E_Q+2L=54`, `E_Q+2Φ=36`, `L+b=14`, `Φ+b=5`; doble conteo; `K=min(p,q)+1`; `χ(diag)` y `χ(ωI)` | `331/331` caras; `2648=8·331`; `17874=54·331`; adjunto `6·1+2=8`; 230 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

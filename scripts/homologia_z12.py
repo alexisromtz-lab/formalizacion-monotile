@@ -2434,6 +2434,209 @@ def weyl_casimir_a2(polys):
     }
 
 
+def conservacion_tesela_weyl_a2(polys):
+    """Certificado H29: leyes por tesela, doble conteo y Kostant-Weyl.
+
+    * **Leyes por cara.**  En cada cara de estos layouts se cumple, con
+      `n1 = n2 = 3`, `L = a + b + 6` y `Phi = a + b - 3`:
+      `a + 2b = 8`, `E_Q + 2L = 54`, `E_Q + 2Phi = 36`, `L + b = 14` y
+      `Phi + b = 5`.  `a + 2b = 8` es el intercambio exacto
+      `2 x (Q=1) <-> 1 x (Q=4)`; las otras cuatro son sus consecuencias
+      con `E_Q = a + 4b + 18`.
+    * **Doble conteo.**  Con pesos por arista `w_{a+2b}` (`1` en `Q=1`,
+      `2` en `Q=4`, `0` en `Q=3`), `w_L = 1` y `w_{E_Q+2L} = Q + 2`, las
+      caras reparten cada arista interior dos veces y cada arista de
+      frontera una: `sum_C w = 2 * w(int) + w(frontera)`.  El defecto de
+      frontera es cero por construccion; los ciclos no heredan las
+      constantes `54`/`36`, que son leyes de cara.
+    * **Kostant.**  `K(p,q) = min(p,q)+1` (`p,q >= 0`, `0` en otro caso)
+      y `m_lambda(mu) = sum_w sgn(w) K(w(lambda+rho)-(mu+rho))`; la suma
+      de multiplicidades de cada uno de los 15 dominantes es `dim V`.
+      El adjunto tiene `m(0,0) = K(1,1) = 2` y `dim = 6*1 + 2 = 8`.
+    * **Caracteres.**  `x = diag(1,omega,omega^2)` no es central (el
+      centro de `SU(3)` es `omega I`).  El caracter de Weyl en `x` vale
+      `sum_mu m(mu) omega^{mu_2}`, que resulta `1` en `1`, `10`, `10b`,
+      `-1` en el adjunto `8` y `0` en el resto.  El caracter central
+      verdadero es `chi_lambda(omega I) = omega^{(a-b) mod 3} dim V`.
+    """
+    c = complejo(polys)
+    ac = [_punto_ac(p) for p in c["pts"]]
+
+    def paso(u, v):
+        d = (v[0] - u[0], v[1] - u[1])
+        exp = _exponente_direccion((d[0], 0, d[1], 0))
+        return _paso_energia_a2(d, exp)
+
+    # --- 1. Leyes por cara y censo de clases.
+    clases = {}
+    sumas = [0] * 8  # a, b, L, Phi, E_Q, a+2b, E_Q+2L, E_Q+2Phi
+    leyes = [0] * 5   # a+2b=8, E_Q+2L=54, E_Q+2Phi=36, L+b=14, Phi+b=5
+    for cadena in c["caras"]:
+        cuenta = [0, 0, 0, 0]
+        for e, signo in cadena:
+            u, v = c["aristas"][e]
+            if signo < 0:
+                u, v = v, u
+            q, color = paso(ac[u], ac[v])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        a, b, n1, n2 = cuenta
+        if n1 != 3 or n2 != 3:
+            raise ValueError("conservacion-tesela: n1 = n2 = 3 roto")
+        largo = a + b + n1 + n2
+        ph = a + b - n1
+        eq = a + 4 * b + 3 * (n1 + n2)
+        if largo != a + b + 6 or ph != a + b - 3:
+            raise ValueError("conservacion-tesela: L o Phi roto")
+        if a + 2 * b != 8:
+            raise ValueError("conservacion-tesela: a + 2b = 8 roto")
+        if eq + 2 * largo != 54:
+            raise ValueError("conservacion-tesela: E_Q + 2L = 54 roto")
+        if eq + 2 * ph != 36:
+            raise ValueError("conservacion-tesela: E_Q + 2Phi = 36 roto")
+        if largo + b != 14 or ph + b != 5:
+            raise ValueError("conservacion-tesela: L+b o Phi+b roto")
+        leyes[0] += 1
+        leyes[1] += 1
+        leyes[2] += 1
+        leyes[3] += 1
+        leyes[4] += 1
+        clase = (largo, a, b, n1, n2, ph, eq)
+        clases[clase] = clases.get(clase, 0) + 1
+        for k, v in enumerate((a, b, largo, ph, eq)):
+            sumas[k] += v
+        sumas[5] += a + 2 * b
+        sumas[6] += eq + 2 * largo
+        sumas[7] += eq + 2 * ph
+    if len(c["caras"]) != 0 and leyes[0] != len(c["caras"]):
+        raise ValueError("conservacion-tesela: ley de cara incompleta")
+
+    # --- 2. Doble conteo de aristas: interior dos veces, frontera una.
+    frontera_set = set(c["frontera"])
+    interior = [0, 0, 0]   # (a+2b, L, E_Q+2L)
+    borde = [0, 0, 0]
+    perimetros = 0
+    for e, (u, v) in enumerate(c["aristas"]):
+        q, _color = paso(ac[u], ac[v])
+        wa = 1 if q == 1 else (2 if q == 4 else 0)
+        pesos = (wa, 1, q + 2)
+        destino = borde if e in frontera_set else interior
+        for k in range(3):
+            destino[k] += pesos[k]
+    for cadena in c["caras"]:
+        perimetros += len(cadena)
+    if perimetros != 2 * (len(c["aristas"]) - len(frontera_set)) + len(frontera_set):
+        raise ValueError("conservacion-tesela: perimetros != doble conteo")
+    for k, total in enumerate((sumas[5], sumas[2], sumas[6])):
+        if total != 2 * interior[k] + borde[k]:
+            raise ValueError("conservacion-tesela: doble conteo roto")
+
+    # --- 3. Ciclos de frontera: invariantes exactos y su defecto.
+    ciclos = []
+    for vs, _es in c["ciclos"]:
+        cuenta = [0, 0, 0, 0]
+        for k in range(len(vs)):
+            q, color = paso(ac[vs[k]], ac[vs[(k + 1) % len(vs)]])
+            if q == 1:
+                cuenta[0] += 1
+            elif q == 4:
+                cuenta[1] += 1
+            elif color == 1:
+                cuenta[2] += 1
+            else:
+                cuenta[3] += 1
+        a, b, n1, n2 = cuenta
+        largo = a + b + n1 + n2
+        ph = a + b - n1
+        eq = a + 4 * b + 3 * (n1 + n2)
+        ciclos.append([largo, a, b, n1, n2, ph, eq, a + 2 * b, eq + 2 * largo])
+    ciclos.sort(key=lambda f: (-f[0], f[1:]))
+    fr = [sum(f[k] for f in ciclos) for k in range(9)]
+
+    # --- 4. Kostant y caracteres de A2.
+    def kostant(p, q):
+        if p < 0 or q < 0:
+            return 0
+        return min(p, q) + 1
+
+    def a_simple(x, y):
+        if (2 * x + y) % 3 or (x + 2 * y) % 3:
+            return None
+        return ((2 * x + y) // 3, (x + 2 * y) // 3)
+
+    def mult(lam, mu):
+        l0, l1 = lam[0] + 1, lam[1] + 1
+        m0, m1 = mu[0] + 1, mu[1] + 1
+        total = 0
+        for w, signo in ((((1, 0), (0, 1)), 1),
+                         (((-1, 0), (1, 1)), -1),
+                         (((1, 1), (0, -1)), -1),
+                         (((-1, -1), (1, 0)), 1),
+                         (((0, 1), (-1, -1)), 1),
+                         (((0, -1), (-1, 0)), -1)):
+            wx = w[0][0] * l0 + w[0][1] * l1
+            wy = w[1][0] * l0 + w[1][1] * l1
+            pq = a_simple(wx - m0, wy - m1)
+            total += signo * (kostant(*pq) if pq is not None else 0)
+        return total
+
+    dominantes = _pesos_dominantes_a2(4)
+    multiplicidades = []
+    caracteres_diag = []
+    caracteres_centro = []
+    for lam in dominantes:
+        dim = _weyl_dim_a2(*lam)
+        ms = {}
+        for x in range(-8, 9):
+            for y in range(-8, 9):
+                v = mult(lam, (x, y))
+                if v:
+                    ms[(x, y)] = v
+        if sum(ms.values()) != dim:
+            raise ValueError("conservacion-tesela: suma de multiplicidades != dim")
+        # Caracter de Weyl en `x = diag(1, omega, omega^2)`, evaluado con
+        # el segundo label de Dynkin:  sum_mu m(mu) * omega^{mu_2}.
+        x0, y0 = 0, 0
+        for mu, m in ms.items():
+            p = _zomega_mul((m, 0), _zeta3_pot(mu[1]))
+            x0, y0 = x0 + p[0], y0 + p[1]
+        # Caracter central verdadero: chi_lambda(omega I) = omega^tri dim.
+        tri = (lam[0] - lam[1]) % 3
+        cx, cy = _zomega_mul((dim, 0), _zeta3_pot(tri))
+        multiplicidades.append([lam[0], lam[1], len(ms), sum(ms.values()), dim])
+        caracteres_diag.append([lam[0], lam[1], x0, y0])
+        caracteres_centro.append([lam[0], lam[1], cx, cy])
+    if multiplicidades != [[l[0], l[1], m[2], _weyl_dim_a2(*l), _weyl_dim_a2(*l)]
+                           for l, m in zip(dominantes, multiplicidades)]:
+        raise ValueError("conservacion-tesela: multiplicidades inconsistentes")
+    adjunto = [mult((1, 1), (0, 0)), kostant(1, 1), 6 * 1 + kostant(1, 1)]
+
+    return {
+        "caras": len(c["caras"]),
+        "clases": [[k[0], k[1], k[2], k[3], k[4], k[5], k[6], clases[k]]
+                   for k in sorted(clases)],
+        "leyes": [8, 54, 36, 14, 5],
+        "caras_ley": leyes,
+        "sumas": sumas,
+        "aristas": [len(c["aristas"]), len(c["aristas"]) - len(frontera_set),
+                    len(frontera_set), perimetros],
+        "doble_conteo": [interior, borde],
+        "ciclos": ciclos,
+        "frontera": fr,
+        "dominantes": len(dominantes),
+        "multiplicidades": multiplicidades,
+        "adjunto": adjunto,
+        "caracteres_diag": caracteres_diag,
+        "caracteres_centro": caracteres_centro,
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -3111,6 +3314,76 @@ def _self_test():
     assert clases28 == {(13, 6, 1, 3, 3, 4, 28): 181,
                         (14, 8, 0, 3, 3, 5, 26): 150}, clases28
     assert 2034 - 1707 == 3 * 109
+
+    # H29: leyes por tesela, doble conteo y Kostant-Weyl de A2.
+    # Cada cara satisface a + 2b = 8, E_Q + 2L = 54, E_Q + 2Phi = 36,
+    # L + b = 14 y Phi + b = 5 (331/331). El doble conteo reparte cada
+    # arista interior dos veces y cada arista de frontera una.
+    h29 = {
+        "LAYOUT_H14_77_Z12.json": (
+            77, [77, 77, 77, 77, 77],
+            [538, 39, 1039, 346, 2080, 616, 4158, 2772],
+            [603, 436, 167, 1039],
+            [[157, 68, 21, 34, 34, 55, 356, 110, 670],
+             [10, 6, 0, 2, 2, 4, 18, 6, 38]]),
+        "LAYOUT_H15_77_Z12.json": (
+            77, [77, 77, 77, 77, 77],
+            [536, 40, 1038, 345, 2082, 616, 4158, 2772],
+            [606, 432, 174, 1038],
+            [[174, 76, 22, 38, 38, 60, 392, 120, 740]]),
+        "LAYOUT_LIMPIO_Z12.json": (
+            76, [76, 76, 76, 76, 76],
+            [530, 39, 1025, 341, 2054, 608, 4104, 2736],
+            [594, 431, 163, 1025],
+            [[163, 72, 21, 35, 35, 58, 366, 114, 692]]),
+        "LAYOUT_CORONA_Z12.json": (
+            101, [101, 101, 101, 101, 101],
+            [682, 63, 1351, 442, 2752, 808, 5454, 3636],
+            [891, 460, 431, 1351],
+            [[421, 212, 45, 82, 82, 175, 884, 302, 1726],
+             [10, 6, 0, 2, 2, 4, 18, 6, 38]]),
+    }
+    totales29 = [0] * 6
+    ciclos29 = []
+    k = None
+    for nombre, (caras, leyes, sumas, aristas, ciclos) in h29.items():
+        r = conservacion_tesela_weyl_a2(_cargar(os.path.join(ROOT, nombre)))
+        assert r["caras"] == caras, nombre
+        assert r["caras_ley"] == leyes, nombre
+        assert r["sumas"] == sumas, nombre
+        assert r["aristas"] == aristas, nombre
+        assert r["ciclos"] == ciclos, nombre
+        assert r["leyes"] == [8, 54, 36, 14, 5], nombre
+        if nombre == "LAYOUT_H14_77_Z12.json":
+            k = r
+        for kk in range(6):
+            totales29[kk] += sumas[kk]
+        ciclos29.extend(ciclos)
+    assert totales29 == [2286, 181, 4453, 1474, 8968, 2648], totales29
+    assert sum(c[0] for c in ciclos29) == 935
+    assert sorted(ciclos29) == sorted(
+        [[157, 68, 21, 34, 34, 55, 356, 110, 670],
+         [174, 76, 22, 38, 38, 60, 392, 120, 740],
+         [163, 72, 21, 35, 35, 58, 366, 114, 692],
+         [421, 212, 45, 82, 82, 175, 884, 302, 1726],
+         [10, 6, 0, 2, 2, 4, 18, 6, 38],
+         [10, 6, 0, 2, 2, 4, 18, 6, 38]])
+    # Kostant: 15 dominantes, multiplicidades suman dim, adjunto m(0,0)=2.
+    assert k["dominantes"] == 15
+    assert [f[2] for f in k["multiplicidades"]] == [
+        1, 3, 3, 6, 6, 7, 10, 10, 12, 12, 15, 15, 18, 18, 19]
+    assert [f[4] for f in k["multiplicidades"]] == [
+        1, 3, 3, 6, 6, 8, 10, 10, 15, 15, 15, 15, 24, 24, 27]
+    assert k["adjunto"] == [2, 2, 8]
+    # Caracteres: x = diag(1, omega, omega^2), por el segundo label.
+    diag = [f[2:] for f in k["caracteres_diag"]]
+    assert diag == [[1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [-1, 0],
+                    [1, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0],
+                    [0, 0], [0, 0], [0, 0]]
+    centro = [f[2:] for f in k["caracteres_centro"]]
+    assert centro == [[1, 0], [0, 3], [-3, -3], [-6, -6], [0, 6], [8, 0],
+                      [10, 0], [10, 0], [0, 15], [-15, -15], [0, 15],
+                      [-15, -15], [-24, -24], [0, 24], [27, 0]]
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

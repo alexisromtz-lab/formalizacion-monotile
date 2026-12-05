@@ -30,3 +30,4 @@ import FormalizacionMonotile.Topologia.CoxeterInvariantesA2H25
 import FormalizacionMonotile.Topologia.MordellDualidadA2H26
 import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
 import FormalizacionMonotile.Topologia.WeylCasimirA2H28
+import FormalizacionMonotile.Topologia.ConservacionTeselaWeylA2H29

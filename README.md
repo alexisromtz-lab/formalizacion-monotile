@@ -2294,3 +2294,132 @@ dirección), no una energía física ni una medida de fabricabilidad. Acoplar lo
 al censo de pasos es una lectura algebraica del borde, no una teoría de representaciones del
 material. Que `n₁ = n₂` y que sólo aparezcan dos clases de cara son hechos de estos cuatro layouts:
 el certificado Python los exige y fallaría si un layout futuro los rompiera.
+
+## 41. `H29`: leyes por tesela, doble conteo y partición de Kostant–Weyl
+
+H28 pesó el borde con los 15 pesos dominantes de `A2`. H29 sube de la arista a la **cara** y cierra
+tres piezas: una ley universal por tesela, el doble conteo interior/frontera y la partición de
+Kostant con los caracteres de `𝔰𝔩₃`. También corrige una afirmación errónea sobre el centro de
+`SU(3)`.
+
+**`H29_1` — ley universal por cara.** Cada cara de los cuatro layouts tiene `n₁ = n₂ = 3` pesos de
+cada color, `a` pasos `Q = 1` y `b` pasos `Q = 4`. Entonces
+
+```
+L = a + b + 6,        Φ = a + b − 3,        E_Q = a + 4b + 18,
+a + 2b = 8,   E_Q + 2L = 54,   E_Q + 2Φ = 36,   L + b = 14,   Φ + b = 5.
+```
+
+Las cinco constantes se cumplen en **331/331** caras. Las dos únicas clases de H28,
+`(L,a,b,n₁,n₂,Φ,E_Q) = (13,6,1,3,3,4,28)` con `181` caras y `(14,8,0,3,3,5,26)` con `150`, cumplen
+ambas `a + 2b = 8` (`6 + 2·1` y `8 + 2·0`). Con `n₁ = n₂ = 3`, las cuatro últimas no son
+independientes: salen de `a + 2b = 8`,
+
+```
+E_Q + 2L = 3(a+2b) + 30 = 54,      E_Q + 2Φ = 3(a+2b) + 12 = 36,
+L + b = (a+2b) + 6 = 14,           Φ + b = (a+2b) − 3 = 5,
+```
+
+y `a + 2b = 8` obliga a `a` par (`a = 2(4−b)`). Eso es lo que prueba
+`tesela_conservacion_universal`, con `tesela_energia_universal` y `tesela_paridad`.
+
+**`H29_2` — doble conteo interior/frontera.** Cada arista interior pertenece a dos caras y cada
+arista de frontera a una. Para cualquier peso aditivo `w` sobre aristas,
+
+```
+Σ_{caras C} Σ_{e ∈ C} w(e) = 2 · w(aristas interiores) + w(aristas de frontera).
+```
+
+Con `w = a + 2b`, `w = L` y `w = E_Q + 2L`:
+
+| layout | caras | `a+2b` | `L` | `E_Q+2L` |
+|---|---|---|---|---|
+| H14 | 77 | `616 = 2·250 + 116` | `1039 = 2·436 + 167` | `4158 = 2·1725 + 708` |
+| H15 | 77 | `616 = 2·248 + 120` | `1038 = 2·432 + 174` | `4158 = 2·1709 + 740` |
+| H14\{57} | 76 | `608 = 2·247 + 114` | `1025 = 2·431 + 163` | `4104 = 2·1706 + 692` |
+| corona H16 | 101 | `808 = 2·250 + 308` | `1351 = 2·460 + 431` | `5454 = 2·1845 + 1764` |
+| **total** | **331** | **`2648 = 8·331`** | **4453** | **`17874 = 54·331`** |
+
+La identidad es combinatoria (vale para cualquier 2-complejo); los valores concretos son del censo
+de estos layouts. El certificado Python comprueba además que el número de aristas de cara coincide
+con `2·(interiores) + (frontera)`. El cuarto peso da `E_Q + 2Φ = 11916 = 36·331`.
+
+**`H29_3` — los ciclos no heredan las constantes de cara.** Los seis ciclos de frontera suman
+`L = 935` y `a + 2b = 658`:
+
+| layout | ciclos (`L`) | `a+2b` de cada ciclo |
+|---|---|---|
+| H14 | `157`, `10` | `110`, `6` |
+| H15 | `174` | `120` |
+| H14\{57} | `163` | `114` |
+| corona H16 | `421`, `10` | `302`, `6` |
+
+En un ciclo `n₁ = n₂` es `34`, `2`, `38`, `35`, `84`, `2`, no `3`, y `a+2b = 110`, no `8`. Las
+constantes `54` y `36` son **leyes de cara**; exigirlas en la frontera es un error de nivel. Lo que
+sí se conserva en todo ciclo es el balance de colores (`n₁ = n₂`) y la clausura del contorno.
+
+**`H29_4` — partición de Kostant.** Para `v = pα₁ + qα₂` con `p, q ≥ 0`,
+
+```
+K(p,q) = min(p,q) + 1,        m_λ(μ) = Σ_{w ∈ S₃} (−1)^w K(w(λ+ρ) − (μ+ρ)).
+```
+
+Se calcula en una caja acotada y se filtra por `m_λ(μ) > 0`; el adjunto `λ = α₁+α₂ = (1,1)` tiene
+`m(0,0) = K(1,1) = 2` y `Σ_μ m(μ) = 8 = 6·1 + 2`: seis raíces con multiplicidad `1` y el cero con
+multiplicidad `2` (`kostant_dim_adjunta`). La partición del adjunto es la del álgebra, no la del
+material. La versión errónea `6·K(1,1) + 2 = 14` contaba dos veces las raíces.
+
+**`H29_5` — caracteres de `𝔰𝔩₃` y corrección del centro.** `diag(1, ω, ω²)` **no** es central en
+`SU(3)`; el centro es `ℤ/3 = {I, ωI, ω²I}`. El carácter de Weyl en ese toro es
+
+```
+χ_λ(diag(1,ω,ω²)) = Σ_μ m_λ(μ) · ω^{b(μ)},
+```
+
+donde `b(μ)` es el segundo label de Dynkin del peso `μ`. En los 15 dominantes vale `1` en `1`, `10`
+y `10̄`, `−1` en `8` y `0` en el resto (`3`, `3̄`, `6`, `6̄`, `15`, `15̄`, `24`, `24̄`, `27`). El carácter
+central verdadero es `χ_λ(ωI) = ω^{trialidad} · dim`:
+
+| `λ` | `dim` | trialidad | `χ(diag(1,ω,ω²))` | `χ(ωI)` |
+|---|---|---|---|---|
+| `(0,0)` | 1 | 0 | 1 | 1 |
+| `(1,0)`, `(0,1)` | 3 | 1, 2 | 0, 0 | `3ω`, `3ω²` |
+| `(2,0)`, `(0,2)` | 6 | 2, 1 | 0, 0 | `6ω²`, `6ω` |
+| `(1,1)` | 8 | 0 | −1 | 8 |
+| `(3,0)`, `(0,3)` | 10 | 0, 0 | 1, 1 | 10, 10 |
+| `(2,1)`, `(1,2)` | 15 | 1, 2 | 0, 0 | `15ω`, `15ω²` |
+| `(4,0)`, `(0,4)` | 15 | 1, 2 | 0, 0 | `15ω`, `15ω²` |
+| `(3,1)`, `(1,3)` | 24 | 2, 1 | 0, 0 | `24ω²`, `24ω` |
+| `(2,2)` | 27 | 0 | 0 | 27 |
+
+**`H29_6` — certificado en Lean y paquete B2B.** `ConservacionTeselaWeylA2H29.lean` (230 líneas,
+generado, sin Mathlib) prueba la ley universal, la energía, la paridad, las dos clases de cara, los
+totales por layout, el doble conteo, `K(p,q) = min(p,q)+1`, la partición del adjunto y la tabla de
+caracteres. Los teoremas aritméticos y los censos no dependen de axioma alguno; los estructurales
+usan sólo `[propext, Quot.sound]`. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`; 0
+warnings.
+
+`verificar_geometria_b2b.py --layout L --conservacion-tesela-weyl-a2` añade el bloque
+`conservacion_tesela_weyl_a2` (caras, clases, leyes, sumas, aristas, doble conteo, ciclos, frontera,
+multiplicidades, adjunto y caracteres). Sin el flag la salida sigue siendo **byte a byte** la de
+`8e467fa` en los 4 layouts × (13 flags sueltos + 78 pares + combo de 13) y los 6 recibos base
+(`bad = 0`, 374 corridas). El bloque se recalcula con `_conservacion_tesela_weyl_a2_layout` (sin
+importar `homologia_z12`) y debe coincidir clave por clave; mutar un byte da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --conservacion-tesela-weyl-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --conservacion-tesela-weyl-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **34 módulos y 219 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **69 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La ley `a + 2b = 8` y las dos clases de cara son hechos de **estos cuatro
+layouts**: el certificado Python los exige y fallaría si un layout futuro los rompiera; no es un
+teorema para todo layout. El doble conteo sí es una identidad combinatoria general. La partición de
+Kostant y los caracteres son álgebra de `𝔰𝔩₃`; no son una teoría de representaciones del material
+ni una medida de fabricabilidad. `χ(diag(1,ω,ω²))` no es un carácter central: el centro de `SU(3)`
+es `ℤ/3` y el carácter central es `χ(ωI)`. La corrección queda registrada porque la propuesta
+inicial lo trataba como central.
