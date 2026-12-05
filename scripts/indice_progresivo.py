@@ -180,6 +180,15 @@ AXIOMAS = {
         "SimetriaAreaH19.det_giro2",
         "SimetriaAreaH19.det_reflejo2",
     ],
+    "FormalizacionMonotile/Topologia/GaloisIsometriaH20.lean": [
+        "GaloisIsometriaH20.z3norma_mul",
+        "GaloisIsometriaH20.carta_isometria",
+        "GaloisIsometriaH20.cruz_carta",
+        "GaloisIsometriaH20.sigma4_hom",
+        "GaloisIsometriaH20.normaliza_R",
+        "GaloisIsometriaH20.normaliza_S",
+        "GaloisIsometriaH20.sig5_fuera_d12",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

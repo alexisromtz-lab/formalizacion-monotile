@@ -457,6 +457,37 @@ de `ℤ[ζ₁₂]` (orden 4). Las 24 matrices tienen `det₄ = +1`; el signo `±
 `2×2` sobre `ℤ + ℤζ₆`. Python enumera y verifica la acción cara a cara; Lean certifica la
 cuantización, las cavidades `±32` y los dos determinantes de la carta. No decide fabricabilidad.
 
+### F''''. Grupo de Galois, normalización de `D₁₂` e isometría exacta (H20)
+
+H19 sabía que `D₁₂` (orden 24) no es el grupo de Galois del anillo. H20 lo identifica y lo conecta:
+`Gal(ℚ(ζ₁₂)/ℚ) ≅ C₂ × C₂` (orden 4), su intersección con `D₁₂` es `{σ₁, σ₁₁}` (orden 2) y el grupo
+generado `⟨D₁₂, Gal⟩ = D₁₂ ⋊ C₂` tiene orden **48**, no 96. `σ₅` no está en `D₁₂`, pero lo normaliza
+(`σ₅ R σ₅ = R⁵`, `σ₅ S σ₅ = S`). El bloque `galois_isometria` de `--galois-isometria` lo certifica
+con `int`, y cada `σ_k` conserva la norma exacta en `ℤ[√3]` de vértices, aristas y áreas:
+
+```json
+{"galois_isometria": {"galois_elementos": [1,5,7,11], "galois_orden": 4,
+                      "galois_cerrado": true, "galois_conmutativo": true,
+                      "galois_orden_dos": true, "galois_det4": [1],
+                      "interseccion_d12": [1,11], "d12_orden": 24,
+                      "extension_orden": 48, "normaliza_d12": true,
+                      "s5_R5": true, "s5_S": true, "det_cartas": [1,-1,1,-1],
+                      "vertices": 4004, "aristas": 4004, "caras": 308,
+                      "comprobaciones": 8316, "norma_zeta12_Zsqrt3": true,
+                      "isometria_exacta": true, "area_equivariante": true}}
+```
+
+En Lean, `GaloisIsometriaH20.lean` (257 líneas) prueba `z3norma_mul`, `normaL_giro`,
+`normaL_reflejo`, `carta_hom`, `det_cartas`, `carta_isometria`, `cruz_carta`, `gal_solo_cuatro`,
+`sigma4_hom`, `sigma4_orden_dos`, `normaliza_R`, `normaliza_S` y `sig5_fuera_d12`. Axiomas
+`[propext]` (matrices) y `[propext, Quot.sound]` (norma y cartas); 0 `sorry`, 0 `native_decide`.
+
+**Frontera de confianza (H20).** No se formaliza teoría de Galois: se certifican las cuatro matrices
+concretas y sus relaciones. El orden 48 es el de `⟨D₁₂, Gal⟩`; 96 es el producto ingenuo que ignora
+la intersección de orden 2. Python enumera `D₁₂` (24), `Gal` (4) y los 35 748 chequeos
+de los cuatro layouts (17 212 vértices, 17 212 aristas, 1 324 caras); Lean certifica el anillo
+`ℤ[√3]`, las cuatro cartas y la isometría simbólica. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -528,6 +559,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_CORONA_Z12.json --ciclos-homologia
 
+# H18-H20: area exacta, simetria modular, Galois e isometria
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --area-green
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --simetria-modular
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --galois-isometria
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
@@ -561,6 +600,7 @@ misma corrida.
 | **A''''''. Homología entera y ley de pegado** | auditoría algebraica que necesita Betti y no sólo χ | `∂₁`, `∂₂`, `∂₁∘∂₂=0`, Betti y Euler-Poincaré sobre `ℤ`, más pegado/cavidad en Lean | corona 101 fichas `790/891/101, χ=0`, Betti `(1,1,0)`, 0 solapes; 0 `sorry`, 0 `native_decide` |
 | **A'''''''. Generador de H₁ y obstrucción** | auditoría dual: ¿este ciclo es borde? | `z_gen`, cociclo `α`, `∂₂(1_F)`, Stokes discreto y `¬ ∃ w, ∂₂w = z_gen` en Lean | H14 `⟨α,z_gen⟩=1`, `⟨α,z_ext⟩=−1`, winding `+1/0`; 240 líneas, 0 `sorry` |
 | **A''''''''. Simetría D₁₂ y cuantización** | auditoría aritmética: ¿el área permite rellenar? | 24 matrices exactas de `D₁₂`, equivariancia `S(g·P)=det(g)·S(P)`, `64 ∣ S` y `S_int≡32 (mod 64)` | 12/12 cartas, `det₄=+1`, `|S|=64`; cavidades `+32`; 194 líneas, 0 `sorry`, 0 `native_decide` |
+| **A'''''''''. Galois, normalización e isometría** | auditoría algebraica: ¿qué automorfismos tiene el anillo y cómo actúan? | `Gal ≅ C₂×C₂`, `Gal ∩ D₁₂ = {σ₁,σ₁₁}`, `⟨D₁₂,Gal⟩` de orden 48, `σ₅` normaliza `D₁₂`, isometría exacta en `ℤ[√3]` | orden 48 (no 96), `det` de carta `(+1,−1,+1,−1)`, 35 748 chequeos; 257 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

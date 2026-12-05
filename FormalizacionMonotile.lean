@@ -21,3 +21,4 @@ import FormalizacionMonotile.Topologia.CoronaH16
 import FormalizacionMonotile.Topologia.CohomologiaH17
 import FormalizacionMonotile.Topologia.InvarianciaH18
 import FormalizacionMonotile.Topologia.SimetriaAreaH19
+import FormalizacionMonotile.Topologia.GaloisIsometriaH20

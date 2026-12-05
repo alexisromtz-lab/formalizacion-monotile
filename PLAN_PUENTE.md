@@ -1273,3 +1273,81 @@ python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --
 (orden 4); se certifica la acción elegida y su carta física, no todo automorfismo. El Lean cubre
 cuantización, cavidades concretas y los dos determinantes de la carta; la enumeración de las 24
 matrices y la equivariancia cara a cara las certifica Python. Nada de esto decide fabricabilidad.
+
+## 23. H20: `Gal(ℚ(ζ₁₂)/ℚ)`, la normalización de `D₁₂` y la isometría exacta (2026-12-04)
+
+H19 dejó escrito que `D₁₂` (orden 24) **no** es el grupo de Galois de `ℤ[ζ₁₂]` (orden 4). H20
+cierra esa frontera: identifica el grupo natural, mide su intersección con `D₁₂`, calcula el orden
+del grupo generado y certifica que los cuatro automorfismos son isometrías exactas. Dos números
+mandan: la intersección es de orden **2** y el grupo generado tiene orden **48**, no 96.
+
+### 23.1 `H20_1`: Galois exacto y normalización sobre `ℤ[ζ₁₂]`
+
+Con `σ_k(ζ) = ζ^k`, `k ∈ {1, 5, 7, 11}`, cada `σ_k` es una matriz entera `4×4` en la base
+`(1, ζ, ζ², ζ³)`. `galois_isometria()` comprueba con `int`, sin red ni reloj: clausura, conmutatividad
+y orden 2 de los cuatro elementos (`≅ C₂ × C₂`); `det₄ = +1` en los cuatro; `Gal ∩ D₁₂ =
+{σ₁, σ₁₁}`; `|⟨D₁₂, Gal⟩| = 24·4/2 = 48`; `σ₅ D σ₅ ∈ D₁₂` para los 24 `D`; `σ₅ R σ₅ = R⁵` y
+`σ₅ S σ₅ = S`; cartas físicas `2×2` sobre `L = ℤ + ℤζ₆` con determinantes `(+1, −1, +1, −1)`.
+
+Aquí está la corrección de una sugerencia externa que daba 96: `σ₅` y `σ₇` actúan sobre las raíces
+como `ζʲ ↦ ζ⁵ʲ` y `ζʲ ↦ ζ⁷ʲ`, exponentes no afines (`±j + b`), así que no son simetrías del
+dodecágono y quedan fuera de `D₁₂`; aun así lo normalizan y el producto es `D₁₂ ⋊ C₂` de orden 48,
+donde el factor que falta es exactamente `|Gal ∩ D₁₂| = 2`. Las cartas son `σ₁ ↦ I₂`, `σ₅ ↦ reflejo2`, `σ₇ ↦ I₂`,
+`σ₁₁ ↦ reflejo2`, coherentes con `σ₇ = σ₅σ₁₁` y `reflejo2·reflejo2 = I₂`.
+
+La isometría es exacta en `ℤ[√3]`: para `z ∈ ℤ[ζ₁₂]`, `z·conj(z)` tiene la forma `(u, 2v, 0, −v)`,
+es decir, vive en el subanillo real `ℤ[√3]`, y cada `σ_k` conserva `N(z) = u + v√3`. Por layout se
+recalculan los vértices (norma física `a² + ac + c²` de `a + cζ₆`), las aristas (norma del vector
+diferencia) y las áreas dobladas (`S(σ_k·P) = det(σ_k)·S(P)`):
+
+| layout | `F` | vértices | aristas | caras | comprobaciones |
+|---|---|---|---|---|---|
+| H14 anillo | 77 | 4004 | 4004 | 308 | 8316 |
+| H15 disco | 77 | 4004 | 4004 | 308 | 8316 |
+| H14\{57} | 76 | 3952 | 3952 | 304 | 8208 |
+| corona H16 | 101 | 5252 | 5252 | 404 | 10908 |
+
+### 23.2 `H20_2`: anillo, grupo, cartas e isometría en Lean
+
+`GaloisIsometriaH20.lean` (257 líneas, escrito a mano, sin `ring` ni Mathlib) prueba
+`z3norma_mul` (`N(xy) = N(x)N(y)` en `ℤ[√3]`), `normaL_giro`/`normaL_reflejo`/`normaL_ident`,
+la estructura de `Gal` (`galMul_conmutativa`, `galMul_asociativa`, `galMul_id_izq/der`,
+`galMul_orden_dos`, `gal_solo_cuatro`), `carta_hom`, `det_cartas`, `carta_isometria`, la
+equivariancia del producto cruzado (`cruz_carta`) y las matrices `4×4`: `m4_R12`, `m4_S2`,
+`m4_SRS`, `sigma4_hom`, `sigma4_orden_dos`, `normaliza_R`, `normaliza_S`, `sig5_fuera_d12`. Cierra
+con los totales de §6 (`h14_total`, `h15_total`, `limpio_total`, `corona_total`).
+
+Axiomas: `[propext]` en los teoremas de matrices; `[propext, Quot.sound]` en `z3norma_mul`,
+`carta_isometria` y `cruz_carta`; `galMul_conmutativa` y los totales sin axiomas. 0 `sorry`,
+0 `admit`, 0 `axiom` propio, 0 `native_decide`; `lake build` 0 warnings.
+
+### 23.3 `H20_3`: `--galois-isometria` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --galois-isometria` añade el bloque `galois_isometria`
+(elementos, orden, clausura, conmutatividad, orden 2, `det₄`, intersección, `d12_orden`,
+`extension_orden`, `normaliza_d12`, `s5_R5`, `s5_S`, `det_cartas`, conteos y las tres banderas
+`norma_zeta12_Zsqrt3`/`isometria_exacta`/`area_equivariante`). Garantías:
+
+1. sin el flag, `cmp` idéntico a `7f72b6b` en los 4 layouts × las 32 combinaciones de
+   `--topologia`/`--homologia`/`--ciclos-homologia`/`--area-green`/`--simetria-modular`
+   (128 ejecuciones);
+2. el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar un byte y resellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --galois-isometria
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --galois-isometria
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --galois-isometria
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **25 módulos / 122 teoremas** (24 importados por la
+raíz); `estado.py --verificar` RC 0 con **60 artefactos**; kernel **17 grupos / 1 694 043 casos**;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** No se formaliza la teoría de Galois: se certifican cuatro matrices
+concretas y sus relaciones. El 48 es el orden de `⟨D₁₂, Gal⟩`, no el de `D₁₂` (24) ni el de `Gal`
+(4); la diferencia con 96 es la intersección de orden 2. Las normas viven en `ℤ[√3]` y la longitud
+física `a² + ac + c²` es su especialización `b = 0`. Python enumera `D₁₂`, `Gal` y los 35 748
+chequeos de los cuatro layouts; Lean certifica el anillo, las cuatro cartas, los generadores y la
+isometría simbólica. Nada de esto decide fabricabilidad.

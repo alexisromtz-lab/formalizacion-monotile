@@ -1614,6 +1614,336 @@ def emitir_simetria(layout_h14, layout_corona, layout_limpio):
     return texto, info
 
 
+PLANTILLA_GALOIS = r'''import FormalizacionMonotile.Topologia.SimetriaAreaH19
+
+/-!
+# GaloisIsometriaH20: `Gal(Q(zeta12)/Q) = C2 x C2` e isometria exacta
+
+`Gal(Q(zeta12)/Q)` tiene orden `4` y es `C2 x C2`: `s1 = id`, `s5(zeta) = zeta^5`,
+`s7(zeta) = zeta^7` y `s11(zeta) = zeta^11` (conjugacion compleja).  Solo `s1` y
+`s11` estan en `D12`; `s5` normaliza `D12` (`s5 R s5 = R^5`, `s5 S s5 = S`), asi
+que `D12` y `Gal` generan un grupo de orden `24 * 4 / 2 = 48`, no `96`.
+
+La isometria exacta vive en `Z[sqrt3]`: para `z` en `Z[zeta12]`,
+`z * conj(z) = u + v*sqrt3` con `u, v` enteros.  En el reticulo fisico
+`L = Z + Z*zeta6` el cuadrado de la longitud es `a^2 + a*c + c^2`, un entero, y
+las cuatro cartas de Galois lo conservan.  El producto cruzado (area doblada) se
+multiplica por el determinante `+-1`.  Sin `sorry`, sin `native_decide` y sin
+axiomas propios; solo `Int`.
+-/
+
+namespace GaloisIsometriaH20
+
+open SimetriaAreaH19
+
+/-! ## 1. `Z[sqrt3]` y su norma -/
+
+/-- `u + v*sqrt3` como par de enteros. -/
+abbrev Z3 := Int × Int
+def z3mul (x y : Z3) : Z3 :=
+  (x.1 * y.1 + 3 * (x.2 * y.2), x.1 * y.2 + x.2 * y.1)
+def z3add (x y : Z3) : Z3 := (x.1 + y.1, x.2 + y.2)
+def z3neg (x : Z3) : Z3 := (-x.1, -x.2)
+def z3cero : Z3 := (0, 0)
+def z3uno : Z3 := (1, 0)
+/-- Norma de cuerpo: `N(u + v*sqrt3) = u^2 - 3*v^2`. -/
+def z3norma (x : Z3) : Int := x.1 * x.1 - 3 * (x.2 * x.2)
+
+theorem z3mul_conmutativa (x y : Z3) : z3mul x y = z3mul y x := by
+  obtain ⟨u, v⟩ := x; obtain ⟨u', v'⟩ := y
+  simp only [z3mul, Int.mul_comm]; rw [Prod.mk.injEq]; constructor <;> omega
+
+theorem z3mul_asociativa (x y z : Z3) : z3mul (z3mul x y) z = z3mul x (z3mul y z) := by
+  obtain ⟨u, v⟩ := x; obtain ⟨u', v'⟩ := y; obtain ⟨u'', v''⟩ := z
+  simp only [z3mul, Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_comm,
+    Int.mul_left_comm]
+  rw [Prod.mk.injEq]; constructor <;> omega
+
+theorem z3mul_uno (x : Z3) : z3mul z3uno x = x := by
+  obtain ⟨u, v⟩ := x; simp [z3mul, z3uno]
+
+theorem z3mul_add (x y z : Z3) : z3mul x (z3add y z) = z3add (z3mul x y) (z3mul x z) := by
+  obtain ⟨u, v⟩ := x; obtain ⟨u', v'⟩ := y; obtain ⟨u'', v''⟩ := z
+  simp only [z3mul, z3add, Int.mul_add, Int.add_mul, Int.mul_comm]
+  rw [Prod.mk.injEq]; constructor <;> omega
+
+/-- `N(x*y) = N(x)*N(y)`: la identidad `(uu'+3vv')^2 - 3(uv'+vu')^2 =
+(u^2-3v^2)(u'^2-3v'^2)`. -/
+theorem z3norma_mul (x y : Z3) : z3norma (z3mul x y) = z3norma x * z3norma y := by
+  obtain ⟨u, v⟩ := x; obtain ⟨u', v'⟩ := y
+  simp only [z3norma, z3mul, Int.mul_add, Int.add_mul, Int.mul_assoc,
+    Int.mul_comm, Int.mul_left_comm, Int.sub_eq_add_neg, Int.mul_neg, Int.neg_add]
+  omega
+
+theorem z3norma_uno : z3norma z3uno = 1 := by decide
+theorem z3norma_cero : z3norma z3cero = 0 := by decide
+
+/-! ## 2. El reticulo fisico `L = Z + Z*zeta6` -/
+
+/-- Matriz `2 x 2` entera en la carta fisica `(a, c)`. -/
+abbrev Mat2 := Int × Int × Int × Int
+def ident2 : Mat2 := (1, 0, 0, 1)
+def app2 (M : Mat2) (v : Int × Int) : Int × Int :=
+  (M.1 * v.1 + M.2.1 * v.2, M.2.2.1 * v.1 + M.2.2.2 * v.2)
+/-- Para `z = a + c*zeta6`, `|z|^2 = a^2 + a*c + c^2`. -/
+def normaL (v : Int × Int) : Int := v.1 * v.1 + v.1 * v.2 + v.2 * v.2
+
+theorem normaL_giro (v : Int × Int) : normaL (app2 giro2 v) = normaL v := by
+  obtain ⟨a, c⟩ := v
+  simp only [normaL, app2, giro2, Int.mul_add, Int.add_mul, Int.mul_comm,
+    Int.mul_left_comm, Int.mul_neg, Int.neg_add, Int.mul_one]
+  omega
+
+theorem normaL_reflejo (v : Int × Int) : normaL (app2 reflejo2 v) = normaL v := by
+  obtain ⟨a, c⟩ := v
+  simp only [normaL, app2, reflejo2, Int.mul_add, Int.add_mul, Int.mul_comm,
+    Int.mul_left_comm, Int.mul_neg, Int.neg_add, Int.mul_one]
+  omega
+
+theorem normaL_ident (v : Int × Int) : normaL (app2 ident2 v) = normaL v := by
+  obtain ⟨a, c⟩ := v; simp [normaL, app2, ident2]
+
+/-! ## 3. El grupo de Galois `C2 x C2` y su carta sobre `L` -/
+
+inductive Gal where
+  | s1 | s5 | s7 | s11
+  deriving DecidableEq, Repr
+
+/-- `s_k . s_m = s_{k*m mod 12}`. -/
+def galMul : Gal → Gal → Gal
+  | .s1, x => x
+  | x, .s1 => x
+  | .s5, .s5 => .s1
+  | .s7, .s7 => .s1
+  | .s11, .s11 => .s1
+  | .s5, .s7 => .s11
+  | .s7, .s5 => .s11
+  | .s5, .s11 => .s7
+  | .s11, .s5 => .s7
+  | .s7, .s11 => .s5
+  | .s11, .s7 => .s5
+
+theorem galMul_conmutativa : ∀ a b : Gal, galMul a b = galMul b a := by
+  intro a b; cases a <;> cases b <;> rfl
+theorem galMul_asociativa : ∀ a b c : Gal,
+    galMul (galMul a b) c = galMul a (galMul b c) := by
+  intro a b c; cases a <;> cases b <;> cases c <;> rfl
+theorem galMul_id_izq : ∀ a : Gal, galMul .s1 a = a := by intro a; cases a <;> rfl
+theorem galMul_id_der : ∀ a : Gal, galMul a .s1 = a := by intro a; cases a <;> rfl
+/-- Todo elemento tiene orden `2`: el grupo es `C2 x C2`. -/
+theorem galMul_orden_dos : ∀ a : Gal, galMul a a = .s1 := by intro a; cases a <;> rfl
+theorem gal_solo_cuatro : ∀ a : Gal,
+    a = .s1 ∨ a = .s5 ∨ a = .s7 ∨ a = .s11 := by intro a; cases a <;> simp
+
+/-- `(1,5,7,11)` actua sobre `L` como `(I, R, I, R)`, con `R = reflejo2`. -/
+def carta : Gal → Mat2
+  | .s1 => ident2
+  | .s5 => reflejo2
+  | .s7 => ident2
+  | .s11 => reflejo2
+
+def mat2mul (A B : Mat2) : Mat2 :=
+  (A.1 * B.1 + A.2.1 * B.2.2.1,
+   A.1 * B.2.1 + A.2.1 * B.2.2.2,
+   A.2.2.1 * B.1 + A.2.2.2 * B.2.2.1,
+   A.2.2.1 * B.2.1 + A.2.2.2 * B.2.2.2)
+
+theorem carta_hom : ∀ a b : Gal, carta (galMul a b) = mat2mul (carta a) (carta b) := by
+  intro a b; cases a <;> cases b <;> decide
+
+/-- Determinantes de las cuatro cartas: `(+1, -1, +1, -1)`. -/
+theorem det_cartas :
+    det2 (carta .s1) = 1 ∧ det2 (carta .s5) = -1 ∧
+    det2 (carta .s7) = 1 ∧ det2 (carta .s11) = -1 := by decide
+
+/-- **Isometria exacta**: las cuatro cartas conservan `a^2 + a*c + c^2`. -/
+theorem carta_isometria : ∀ (g : Gal) (v : Int × Int),
+    normaL (app2 (carta g) v) = normaL v := by
+  intro g v; cases g
+  · exact normaL_ident v
+  · exact normaL_reflejo v
+  · exact normaL_ident v
+  · exact normaL_reflejo v
+
+/-! ## 4. Area doblada y determinante -/
+
+def cruz (u v : Int × Int) : Int := u.1 * v.2 - u.2 * v.1
+
+theorem cruz_ident (u v : Int × Int) :
+    cruz (app2 ident2 u) (app2 ident2 v) = cruz u v := by
+  obtain ⟨a, c⟩ := u; obtain ⟨b, d⟩ := v; simp [cruz, app2, ident2]
+
+theorem cruz_giro (u v : Int × Int) :
+    cruz (app2 giro2 u) (app2 giro2 v) = det2 giro2 * cruz u v := by
+  obtain ⟨a, c⟩ := u; obtain ⟨b, d⟩ := v
+  simp only [cruz, app2, giro2, det2, Int.mul_add, Int.add_mul, Int.mul_comm,
+    Int.mul_left_comm, Int.mul_neg, Int.neg_add, Int.mul_one]
+  omega
+
+theorem cruz_reflejo (u v : Int × Int) :
+    cruz (app2 reflejo2 u) (app2 reflejo2 v) = det2 reflejo2 * cruz u v := by
+  obtain ⟨a, c⟩ := u; obtain ⟨b, d⟩ := v
+  simp only [cruz, app2, reflejo2, det2, Int.mul_add, Int.add_mul, Int.mul_comm,
+    Int.mul_left_comm, Int.mul_neg, Int.neg_add, Int.mul_one]
+  omega
+
+/-- El producto cruzado se multiplica por `det = +-1` en las cuatro cartas. -/
+theorem cruz_carta : ∀ (g : Gal) (u v : Int × Int),
+    cruz (app2 (carta g) u) (app2 (carta g) v) = det2 (carta g) * cruz u v := by
+  intro g u v; cases g
+  · simpa [carta, ident2, det2] using cruz_ident u v
+  · exact cruz_reflejo u v
+  · simpa [carta, ident2, det2] using cruz_ident u v
+  · exact cruz_reflejo u v
+
+/-! ## 5. Matrices `4 x 4` de Galois y normalizacion de `D12` -/
+
+abbrev Mat4 := Fin 4 → Fin 4 → Int
+def m4mul (A B : Mat4) : Mat4 :=
+  fun i j => A i 0 * B 0 j + A i 1 * B 1 j + A i 2 * B 2 j + A i 3 * B 3 j
+def m4id : Mat4 := fun i j => if i = j then 1 else 0
+def m4pow (A : Mat4) : Nat → Mat4
+  | 0 => m4id
+  | n + 1 => m4mul (m4pow A n) A
+def mat (f : Nat → Nat → Int) : Mat4 := fun i j => f i.val j.val
+
+/-- `R`: multiplicar por `zeta`; `S`: conjugar `zeta -> zeta^-1`. -/
+def R : Mat4 := mat (fun
+  | 0, 3 => -1 | 1, 0 => 1 | 2, 1 => 1 | 2, 3 => 1 | 3, 2 => 1 | _, _ => 0)
+def S : Mat4 := mat (fun
+  | 0, 0 => 1 | 0, 2 => 1 | 1, 1 => 1 | 2, 2 => -1
+  | 3, 1 => -1 | 3, 3 => -1 | _, _ => 0)
+/-- `s5(zeta) = zeta^5`; `s7(zeta) = zeta^7`. -/
+def sig5 : Mat4 := mat (fun
+  | 0, 0 => 1 | 0, 2 => 1 | 1, 1 => -1 | 2, 2 => -1 | 3, 1 => 1 | 3, 3 => 1
+  | _, _ => 0)
+def sig7 : Mat4 := mat (fun
+  | 0, 0 => 1 | 1, 1 => -1 | 2, 2 => 1 | 3, 3 => -1 | _, _ => 0)
+/-- Las cuatro matrices `4 x 4` de Galois. -/
+def sigma4 : Gal → Mat4
+  | .s1 => m4id | .s5 => sig5 | .s7 => sig7 | .s11 => S
+
+theorem m4_R12 : ∀ i j : Fin 4, m4pow R 12 i j = m4id i j := by decide
+theorem m4_S2 : ∀ i j : Fin 4, m4mul S S i j = m4id i j := by decide
+theorem m4_SRS : ∀ i j : Fin 4,
+    m4mul (m4mul S R) S i j = m4pow R 11 i j := by decide
+theorem sigma4_hom : ∀ (a b : Gal) (i j : Fin 4),
+    m4mul (sigma4 a) (sigma4 b) i j = sigma4 (galMul a b) i j := by
+  intro a b; cases a <;> cases b <;> decide
+theorem sigma4_orden_dos : ∀ (a : Gal) (i j : Fin 4),
+    m4mul (sigma4 a) (sigma4 a) i j = m4id i j := by intro a; cases a <;> decide
+
+/-- `s5 * R * s5 = R^5` y `s5 * S * s5 = S`: `s5` normaliza `D12`. -/
+theorem normaliza_R : ∀ i j : Fin 4,
+    m4mul (m4mul sig5 R) sig5 i j = m4pow R 5 i j := by decide
+theorem normaliza_S : ∀ i j : Fin 4,
+    m4mul (m4mul sig5 S) sig5 i j = S i j := by decide
+
+/-- Los `24` elementos de `D12`, como `R^a` y `R^a * S`. -/
+def d12 (a : Fin 12) (b : Bool) : Mat4 :=
+  if b then m4mul (m4pow R a.val) S else m4pow R a.val
+
+/-- `s5` no esta en `D12`: el grupo generado tiene orden `24*4/2 = 48`, no `96`. -/
+theorem sig5_fuera_d12 :
+    ∀ (a : Fin 12) (b : Bool), ¬ (∀ i j : Fin 4, sig5 i j = d12 a b i j) := by
+  decide
+
+/-! ## 6. Los cuatro layouts: totales invariantes -/
+
+/-- En cada layout, la longitud total de los vertices, la norma entera total de
+las aristas y el area doblada absoluta total no cambian con los cuatro
+automatismos.  Los valores vienen de `homologia_z12.galois_isometria`. -/
+theorem h14_total : (__H14_DV_IMG__ : Int) = __H14_DV_ORG__ ∧ (__H14_DE_IMG__ : Int) = __H14_DE_ORG__ ∧
+    (__H14_DA_IMG__ : Int) = __H14_DA_ORG__ := by decide
+theorem h15_total : (__H15_DV_IMG__ : Int) = __H15_DV_ORG__ ∧ (__H15_DE_IMG__ : Int) = __H15_DE_ORG__ ∧
+    (__H15_DA_IMG__ : Int) = __H15_DA_ORG__ := by decide
+theorem limpio_total : (__LIMPIO_DV_IMG__ : Int) = __LIMPIO_DV_ORG__ ∧ (__LIMPIO_DE_IMG__ : Int) = __LIMPIO_DE_ORG__ ∧
+    (__LIMPIO_DA_IMG__ : Int) = __LIMPIO_DA_ORG__ := by decide
+theorem corona_total : (__CORONA_DV_IMG__ : Int) = __CORONA_DV_ORG__ ∧ (__CORONA_DE_IMG__ : Int) = __CORONA_DE_ORG__ ∧
+    (__CORONA_DA_IMG__ : Int) = __CORONA_DA_ORG__ := by decide
+
+#print axioms z3norma_mul
+#print axioms carta_isometria
+#print axioms cruz_carta
+#print axioms sigma4_hom
+#print axioms normaliza_R
+#print axioms normaliza_S
+#print axioms sig5_fuera_d12
+
+end GaloisIsometriaH20
+'''
+
+
+def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
+    """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H20 (grupo `C2 x C2`, orden 48, normalizacion de
+    `D12`, isometria en `Z[sqrt3]`) y calcula los totales enteros de longitud
+    de vertices, norma de aristas y area doblada absoluta.  El texto es
+    determinista: sin reloj, sin red y solo con enteros.
+    """
+    import homologia_z12 as H
+
+    def cargar(ruta):
+        return [[tuple(p) for p in f]
+                for f in json.load(open(ruta, encoding="utf-8"))["poligonos"]]
+
+    def totales(polys):
+        g = H.galois_isometria(polys)
+        if g["extension_orden"] != 48 or g["det_cartas"] != [1, -1, 1, -1]:
+            raise ValueError("GaloisIsometriaH20: certificado inesperado")
+        elems = H.elementos_galois()
+        dv_i = dv_o = de_i = de_o = da_i = da_o = 0
+        for k in H.GALOIS_K:
+            M = elems[k]
+            for poly in polys:
+                img = [H.mat_vec(M, v) for v in poly]
+                for v0, v1 in zip(poly, img):
+                    a, c = H._decodificar_zeta(v0)
+                    a2, c2 = H._decodificar_zeta(v1)
+                    dv_o += a * a + a * c + c * c
+                    dv_i += a2 * a2 + a2 * c2 + c2 * c2
+                n = len(poly)
+                for i in range(n):
+                    u0, v0 = poly[i], poly[(i + 1) % n]
+                    u1, v1 = img[i], img[(i + 1) % n]
+                    d0 = tuple(x - y for x, y in zip(u0, v0))
+                    d1 = tuple(x - y for x, y in zip(u1, v1))
+                    de_o += H.norma_zeta12(d0)[0]
+                    de_i += H.norma_zeta12(d1)[0]
+                da_o += abs(H.area_forma(poly))
+                da_i += abs(H.area_forma(img))
+        if dv_i != dv_o or de_i != de_o or da_i != da_o:
+            raise ValueError("GaloisIsometriaH20: totales no invariantes")
+        return dv_i, dv_o, de_i, de_o, da_i, da_o
+
+    sustituciones = {}
+    for tag, ruta in (("H14", layout_h14), ("H15", layout_h15),
+                      ("LIMPIO", layout_limpio), ("CORONA", layout_corona)):
+        dv_i, dv_o, de_i, de_o, da_i, da_o = totales(cargar(ruta))
+        sustituciones[f"__{tag}_DV_IMG__"] = str(dv_i)
+        sustituciones[f"__{tag}_DV_ORG__"] = str(dv_o)
+        sustituciones[f"__{tag}_DE_IMG__"] = str(de_i)
+        sustituciones[f"__{tag}_DE_ORG__"] = str(de_o)
+        sustituciones[f"__{tag}_DA_IMG__"] = str(da_i)
+        sustituciones[f"__{tag}_DA_ORG__"] = str(da_o)
+
+    texto = PLANTILLA_GALOIS
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "h14_longitud": sustituciones["__H14_DV_IMG__"],
+        "h14_aristas": sustituciones["__H14_DE_IMG__"],
+        "h14_areas": sustituciones["__H14_DA_IMG__"],
+        "corona_longitud": sustituciones["__CORONA_DV_IMG__"],
+        "corona_aristas": sustituciones["__CORONA_DE_IMG__"],
+        "corona_areas": sustituciones["__CORONA_DA_IMG__"],
+    }
+    return texto, info
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verificar", action="store_true")
@@ -1660,6 +1990,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"))
+    ruta_gal = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                            "GaloisIsometriaH20.lean")
+    texto_gal, gal = emitir_galois(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -1679,6 +2016,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_sim)
                 or open(ruta_sim, encoding="utf-8").read() != texto_sim):
             print("RC 1: SimetriaAreaH19.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_gal)
+                or open(ruta_gal, encoding="utf-8").read() != texto_gal):
+            print("RC 1: GaloisIsometriaH20.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -1711,6 +2052,14 @@ def main(argv=None):
           f"limpio_borde={sim['limpio_borde']} "
           f"lineas={texto_sim.count(chr(10)) + 1} "
           f"bytes={len(texto_sim.encode())}")
+    open(ruta_gal, "w", encoding="utf-8").write(texto_gal)
+    print(f"GaloisIsometriaH20.lean: h14_longitud={gal['h14_longitud']} "
+          f"h14_aristas={gal['h14_aristas']} h14_areas={gal['h14_areas']} "
+          f"corona_longitud={gal['corona_longitud']} "
+          f"corona_aristas={gal['corona_aristas']} "
+          f"corona_areas={gal['corona_areas']} "
+          f"lineas={texto_gal.count(chr(10)) + 1} "
+          f"bytes={len(texto_gal.encode())}")
     return 0
 
 

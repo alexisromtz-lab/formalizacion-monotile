@@ -1414,6 +1414,150 @@ def _simetria_modular_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Galois de Z[zeta12] e isometria exacta (opcion --galois-isometria).
+# ---------------------------------------------------------------------------
+# `Gal(Q(zeta12)/Q) = {s1, s5, s7, s11}`.  Solo `s1` y `s11` estan en `D12`;
+# `s5` normaliza `D12` y el grupo generado tiene orden `24*4/2 = 48`, no `96`.
+_GALOIS_K = (1, 5, 7, 11)
+
+
+def _potencia_zeta12(n):
+    """Coeficientes de `zeta^n` en `(1, zeta, zeta^2, zeta^3)`; `int`."""
+    r = [1, 0, 0, 0]
+    for _ in range(n % 12):
+        r = [-r[3], r[0], r[1] + r[3], r[2]]
+    return tuple(r)
+
+
+def _mat_galois(k):
+    """Matriz `4x4` de `s_k` con `s_k(zeta) = zeta^k`."""
+    return tuple(tuple(_potencia_zeta12(k * j)[i] for j in range(4))
+                 for i in range(4))
+
+
+def _mul_zeta12(x, y):
+    """Producto en `Z[zeta12] = Z[x]/(x^4 - x^2 + 1)`."""
+    c = [0] * 7
+    for i in range(4):
+        for j in range(4):
+            c[i + j] += x[i] * y[j]
+    for k in range(6, 3, -1):
+        v = c[k]
+        if v:
+            c[k] = 0
+            c[k - 2] += v
+            c[k - 4] -= v
+    return tuple(c[:4])
+
+
+def _norma_zeta12(z):
+    """`z*conj(z)` como par `(u, v)` de `Z[sqrt3]`."""
+    p = _mul_zeta12(z, _mat_vec(_MAT_S, z))
+    if p[2] != 0 or p[1] % 2 or p[3] != -(p[1] // 2):
+        raise ValueError("galois-isometria: la norma no cae en Z[sqrt3]")
+    return (p[0], p[1] // 2)
+
+
+def _galois_isometria_layout(poligonos):
+    """Certificado H20: `Gal(Q(zeta12)/Q) = C2 x C2` e isometria exacta.
+
+    Comprueba con `int`, sin red ni reloj, que los cuatro `s_k` cierran,
+    conmutan y tienen orden `2`; que la interseccion con `D12` es `{s1, s11}`,
+    luego `<D12, Gal>` tiene orden `48`; que `s5*R*s5 = R^5` y `s5*S*s5 = S`;
+    que las cuatro cartas fisicas estabilizan `L` con determinantes
+    `(+1, -1, +1, -1)`; que cada vertice y arista conserva su longitud en
+    `Z[sqrt3]`; y que el area doblada se multiplica por el determinante.
+    """
+    elems = {k: _mat_galois(k) for k in _GALOIS_K}
+    d12 = _elementos_d12()
+    d12set = set(d12)
+    cerrado = all(_mat_mul(elems[a], elems[b]) == elems[(a * b) % 12]
+                  for a in _GALOIS_K for b in _GALOIS_K)
+    conmutativo = all(_mat_mul(elems[a], elems[b])
+                      == _mat_mul(elems[b], elems[a])
+                      for a in _GALOIS_K for b in _GALOIS_K)
+    orden_dos = all(_mat_mul(M, M) == _MAT_ID for M in elems.values())
+    det4 = sorted(set(_mat_det(M) for M in elems.values()))
+
+    interseccion = sorted(k for k, M in elems.items() if M in d12set)
+    if interseccion != [1, 11]:
+        raise ValueError(f"galois-isometria: interseccion {interseccion}")
+    extension = len(d12) * len(elems) // len(interseccion)
+    if extension != 48:
+        raise ValueError(f"galois-isometria: orden {extension} != 48")
+
+    normaliza = all(_mat_mul(_mat_mul(M, D), M) in d12set
+                    for M in elems.values() for D in d12)
+    s5 = elems[5]
+    s5_R5 = _mat_mul(_mat_mul(s5, _MAT_R), s5) == _mat_potencia(_MAT_R, 5)
+    s5_S = _mat_mul(_mat_mul(s5, _MAT_S), s5) == _MAT_S
+
+    cartas, dets = {}, []
+    for k in _GALOIS_K:
+        C, girado = _carta_d12(elems[k])
+        if girado:
+            raise ValueError(f"galois-isometria: s_{k} no estabiliza L")
+        cartas[k] = C
+        dets.append(_det2_d12(C))
+    if dets != [1, -1, 1, -1]:
+        raise ValueError(f"galois-isometria: determinantes {dets}")
+
+    vertices = aristas = caras = 0
+    for k in _GALOIS_K:
+        M = elems[k]
+        det = _det2_d12(cartas[k])
+        for poly in poligonos:
+            img = [_mat_vec(M, v) for v in poly]
+            for v0, v1 in zip(poly, img):
+                a, c = v0[0], v0[2]
+                a2, c2 = v1[0], v1[2]
+                if a * a + a * c + c * c != a2 * a2 + a2 * c2 + c2 * c2:
+                    raise ValueError("galois-isometria: vertice no isometrico")
+                vertices += 1
+            n = len(poly)
+            for i in range(n):
+                u0, v0 = poly[i], poly[(i + 1) % n]
+                u1, v1 = img[i], img[(i + 1) % n]
+                d0 = tuple(x - y for x, y in zip(u0, v0))
+                d1 = tuple(x - y for x, y in zip(u1, v1))
+                if _norma_zeta12(d0) != _norma_zeta12(d1):
+                    raise ValueError("galois-isometria: arista no isometrica")
+                if _area2_rejilla([(2 * u1[0] + u1[2], u1[2]),
+                                   (2 * v1[0] + v1[2], v1[2])]) != det * (
+                        _area2_rejilla([(2 * u0[0] + u0[2], u0[2]),
+                                        (2 * v0[0] + v0[2], v0[2])])):
+                    raise ValueError("galois-isometria: area no equivariante")
+                aristas += 1
+            if _area2_rejilla([(2 * v[0] + v[2], v[2]) for v in img]) != det * (
+                    _area2_rejilla([(2 * v[0] + v[2], v[2]) for v in poly])):
+                raise ValueError("galois-isometria: cara no equivariante")
+            caras += 1
+
+    return {
+        "galois_elementos": list(_GALOIS_K),
+        "galois_orden": len(elems),
+        "galois_cerrado": cerrado,
+        "galois_conmutativo": conmutativo,
+        "galois_orden_dos": orden_dos,
+        "galois_det4": det4,
+        "interseccion_d12": interseccion,
+        "d12_orden": len(d12),
+        "extension_orden": extension,
+        "normaliza_d12": normaliza,
+        "s5_R5": s5_R5,
+        "s5_S": s5_S,
+        "det_cartas": dets,
+        "vertices": vertices,
+        "aristas": aristas,
+        "caras": caras,
+        "comprobaciones": vertices + aristas + caras,
+        "norma_zeta12_Zsqrt3": True,
+        "isometria_exacta": True,
+        "area_equivariante": True,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -1492,7 +1636,8 @@ def _testigo_normalizado(testigo):
 
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
-             area_green=False, simetria_modular=False):
+             area_green=False, simetria_modular=False,
+             galois_isometria=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -1520,6 +1665,11 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `12 + 12` entre las que fijan `L = Z + Z*zeta6` y las que llevan `L` a
     `zeta*L`, la equivariancia `S(g*P) = det(g)*S(P)` y la cuantizacion
     modular `S_borde mod 64 = 0`, `S_int mod 64 = 32`. Solo `int`.
+
+    Con `galois_isometria = True` anade `galois_isometria`: el grupo
+    `Gal(Q(zeta12)/Q) = C2 x C2`, su interseccion con `D12`, el orden `48` del
+    grupo generado, la normalizacion de `D12`, las cartas fisicas con
+    determinantes `(+1, -1, +1, -1)` y la isometria exacta en `Z[sqrt3]`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1606,6 +1756,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["area_green"] = _area_green_layout(poligonos)
     if simetria_modular:
         d["simetria_modular"] = _simetria_modular_layout(poligonos)
+    if galois_isometria:
+        d["galois_isometria"] = _galois_isometria_layout(poligonos)
     return d
 
 
@@ -1746,7 +1898,8 @@ def verificar(ruta):
                             obj.get("caso"), obj.get("testigo"),
                             obj.get("holgura_minima"), "topologia" in obj,
                             "homologia" in obj, "ciclos_homologia" in obj,
-                            "area_green" in obj, "simetria_modular" in obj)
+                            "area_green" in obj, "simetria_modular" in obj,
+                            "galois_isometria" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1792,6 +1945,13 @@ def verificar(ruta):
         z += (f", simetria orden={sm_['orden']} fijan_L={sm_['fijan_L']} "
               f"cosete={sm_['cosete_zetaL']} S_borde_mod64={sm_['S_borde_mod64']} "
               f"S_int_mod64={sm_['S_int_mod64']}")
+    gi_ = obj.get("galois_isometria")
+    if gi_ is not None:
+        z += (f", galois orden={gi_['galois_orden']} "
+              f"interseccion={gi_['interseccion_d12']} "
+              f"extension={gi_['extension_orden']} "
+              f"det_cartas={gi_['det_cartas']} "
+              f"isometria={gi_['isometria_exacta']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1833,7 +1993,8 @@ def _verificar_comparacion(obj):
 
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
-                     area_green=False, simetria_modular=False):
+                     area_green=False, simetria_modular=False,
+                     galois_isometria=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -1847,11 +2008,12 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
-                     area_green, simetria_modular)
+                     area_green, simetria_modular, galois_isometria)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
-    if homologia or ciclos_homologia or area_green or simetria_modular:
+    if (homologia or ciclos_homologia or area_green or simetria_modular
+            or galois_isometria):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -1892,6 +2054,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: simetria_modular almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if galois_isometria:
+        guardada = obj.get("galois_isometria")
+        if isinstance(guardada, dict):
+            recalculada = d.get("galois_isometria") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: galois_isometria almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -1946,6 +2118,22 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"S_caras_abs={sm['S_caras_abs']} S_borde={sm['S_borde']} "
               f"S_borde_mod64={sm['S_borde_mod64']} "
               f"S_int={sm['S_int']} S_int_mod64={sm['S_int_mod64']}")
+    if d.get("galois_isometria") is not None:
+        gi = d["galois_isometria"]
+        print(f"GALOIS-ISOMETRIA: orden={gi['galois_orden']} "
+              f"cerrado={gi['galois_cerrado']} "
+              f"conmutativo={gi['galois_conmutativo']} "
+              f"orden_dos={gi['galois_orden_dos']} "
+              f"det4={gi['galois_det4']} "
+              f"interseccion={gi['interseccion_d12']} "
+              f"d12_orden={gi['d12_orden']} "
+              f"extension={gi['extension_orden']} "
+              f"normaliza={gi['normaliza_d12']} "
+              f"s5_R5={gi['s5_R5']} s5_S={gi['s5_S']} "
+              f"det_cartas={gi['det_cartas']} caras={gi['caras']} "
+              f"comprobaciones={gi['comprobaciones']} "
+              f"isometria={gi['isometria_exacta']} "
+              f"area_equivariante={gi['area_equivariante']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -1982,6 +2170,7 @@ def main(argv):
     ap.add_argument("--ciclos-homologia", action="store_true")
     ap.add_argument("--area-green", action="store_true")
     ap.add_argument("--simetria-modular", action="store_true")
+    ap.add_argument("--galois-isometria", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -1990,7 +2179,7 @@ def main(argv):
         print(f"RECHAZADO: {e}")
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
-             or a.simetria_modular)
+             or a.simetria_modular or a.galois_isometria)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -2012,9 +2201,13 @@ def main(argv):
     if a.simetria_modular and a.layout is None:
         print("uso: --simetria-modular requiere --layout LAYOUT.json")
         return 2
+    if a.galois_isometria and a.layout is None:
+        print("uso: --galois-isometria requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
-              "--simetria-modular no combinan con --comparar-contra")
+              "--simetria-modular/--galois-isometria no combinan con "
+              "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -2024,7 +2217,7 @@ def main(argv):
     if a.layout is not None:
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
                                 a.ciclos_homologia, a.area_green,
-                                a.simetria_modular)
+                                a.simetria_modular, a.galois_isometria)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

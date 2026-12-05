@@ -604,6 +604,185 @@ def area_simetria(polys):
     }
 
 
+# --------------------------------------------------------------------------- galois H20
+# `Gal(Q(zeta12)/Q) = {s1, s5, s7, s11}` con `s_k(zeta) = zeta^k`.  No son
+# automorfismos de `Z`-modulo: `s5` y `s7` no estan en `D12`.  `s5` normaliza
+# `D12` y el grupo generado tiene orden `24*4/2 = 48`.
+GALOIS_K = (1, 5, 7, 11)
+
+
+def _potencia_zeta(n):
+    """Coeficientes de `zeta^n` en la base `(1, zeta, zeta^2, zeta^3)`.
+
+    Usa `zeta^4 = zeta^2 - 1` y `zeta^12 = 1`, solo `int`.
+    """
+    r = [1, 0, 0, 0]
+    for _ in range(n % 12):
+        # multiplicar por zeta: x^4 = x^2 - 1
+        r = [-r[3], r[0], r[1] + r[3], r[2]]
+    return tuple(r)
+
+
+def mat_galois(k):
+    """Matriz `4x4` de `s_k` en la base `(1, zeta, zeta^2, zeta^3)`."""
+    if k not in GALOIS_K:
+        raise ValueError(f"k={k} no es unidad de Z/12")
+    return tuple(tuple(_potencia_zeta(k * j)[i] for j in range(4))
+                 for i in range(4))
+
+
+def elementos_galois():
+    """Los cuatro elementos de Gal como matrices enteras `4x4`, ordenados."""
+    return {k: mat_galois(k) for k in GALOIS_K}
+
+
+def mul_zeta12(x, y):
+    """Producto exacto en `Z[zeta12] = Z[x]/(x^4 - x^2 + 1)`, solo `int`."""
+    c = [0] * 7
+    for i in range(4):
+        for j in range(4):
+            c[i + j] += x[i] * y[j]
+    for k in range(6, 3, -1):
+        v = c[k]
+        if v:
+            c[k] = 0
+            c[k - 2] += v
+            c[k - 4] -= v
+    return tuple(c[:4])
+
+
+def conj_zeta12(x):
+    """Conjugacion compleja `s11` en `Z[zeta12]`."""
+    return mat_vec(MAT_S, x)
+
+
+def norma_zeta12(z):
+    """`z * conj(z)` como par `(u, v)` de `Z[sqrt3]` (`u + v*sqrt3`).
+
+    En la base real `sqrt3 = 2*zeta - zeta^3`, luego un elemento real tiene la
+    forma `(u, 2v, 0, -v)`.  Se comprueba que el producto cae ahi.
+    """
+    p = mul_zeta12(z, conj_zeta12(z))
+    if p[2] != 0 or p[1] % 2 or p[3] != -(p[1] // 2):
+        raise ValueError(f"la norma no cae en Z[sqrt3]: {p}")
+    return (p[0], p[1] // 2)
+
+
+def mul_zsqrt3(x, y):
+    """Producto en `Z[sqrt3]`: `(u,v)*(u',v') = (uu'+3vv', uv'+vu')`."""
+    return (x[0] * y[0] + 3 * x[1] * y[1], x[0] * y[1] + x[1] * y[0])
+
+
+def _decodificar_zeta(v):
+    """`a + c*zeta6` de un vertice `(a, 0, c, 0)` -> par `(a, c)`."""
+    if v[1] or v[3]:
+        raise ValueError("el vertice no esta en L = Z + Z*zeta6")
+    return (v[0], v[2])
+
+
+def galois_isometria(polys):
+    """Certificado H20 de `Gal(Q(zeta12)/Q)` y de la isometria exacta.
+
+    `polys` son las caras del layout en coordenadas de `Z[zeta12]`
+    `(a, 0, c, 0)`.  Comprueba, con `int` y sin red ni reloj:
+
+      * los cuatro automorfismos `s_k` forman `C2 x C2`: clausura, conmutacion,
+        orden `2` y `4` elementos;
+      * interseccion con `D12`: `{s1, s11}`, luego el grupo generado por `D12`
+        y `Gal` tiene orden `24*4/2 = 48` (no `96`);
+      * `s5 * R * s5 = R^5` y `s5 * S * s5 = S`: `s5` normaliza `D12`, y las
+        cuatro `s_k` tambien;
+      * las cuatro cartas fisicas estabilizan `L` y tienen determinantes
+        `(+1, -1, +1, -1)`;
+      * `|s_k(z)|^2 = |z|^2` en `Z[sqrt3]` para cada vertice y cada arista;
+      * el area doblada se multiplica por `det = +-1` en cada cara.
+    """
+    elems = elementos_galois()
+    d12 = elementos_d12()
+    d12set = set(d12)
+
+    cerrado = all(mat_mul(elems[a], elems[b]) == elems[(a * b) % 12]
+                  for a in GALOIS_K for b in GALOIS_K)
+    conmutativo = all(mat_mul(elems[a], elems[b]) == mat_mul(elems[b], elems[a])
+                      for a in GALOIS_K for b in GALOIS_K)
+    orden_dos = all(mat_mul(M, M) == MAT_ID for M in elems.values())
+    det4 = sorted(set(mat_det(M) for M in elems.values()))
+
+    interseccion = sorted(k for k, M in elems.items() if M in d12set)
+    if interseccion != [1, 11]:
+        raise ValueError(f"interseccion con D12 inesperada: {interseccion}")
+    extension = len(d12) * len(elems) // len(interseccion)
+    if extension != 48:
+        raise ValueError(f"orden de la extension inesperado: {extension}")
+
+    normaliza = all(mat_mul(mat_mul(M, D), M) in d12set
+                    for M in elems.values() for D in d12)
+    s5 = elems[5]
+    s5_R5 = mat_mul(mat_mul(s5, MAT_R), s5) == _mat_potencia(MAT_R, 5)
+    s5_S = mat_mul(mat_mul(s5, MAT_S), s5) == MAT_S
+
+    cartas = {}
+    dets = []
+    for k in GALOIS_K:
+        C, girado = _carta(elems[k])
+        if girado:
+            raise ValueError(f"s_{k} no estabiliza L = Z + Z*zeta6")
+        cartas[k] = C
+        dets.append(_det2(C))
+    if dets != [1, -1, 1, -1]:
+        raise ValueError(f"determinantes de carta inesperados: {dets}")
+
+    vertices = aristas = caras = 0
+    for k in GALOIS_K:
+        M = elems[k]
+        det = _det2(cartas[k])
+        for poly in polys:
+            img = [mat_vec(M, v) for v in poly]
+            for v0, v1 in zip(poly, img):
+                a, c = _decodificar_zeta(v0)
+                a2, c2 = _decodificar_zeta(v1)
+                if a * a + a * c + c * c != a2 * a2 + a2 * c2 + c2 * c2:
+                    raise ValueError("la longitud de un vertice no es invariante")
+                vertices += 1
+            n = len(poly)
+            for i in range(n):
+                u0, v0 = poly[i], poly[(i + 1) % n]
+                u1, v1 = img[i], img[(i + 1) % n]
+                du = tuple(x - y for x, y in zip(u0, v0))
+                dui = tuple(x - y for x, y in zip(u1, v1))
+                if norma_zeta12(du) != norma_zeta12(dui):
+                    raise ValueError("la longitud de una arista no es invariante")
+                if prod_cruzado(u1, v1) != det * prod_cruzado(u0, v0):
+                    raise ValueError("el area de una arista no es equivariante")
+                aristas += 1
+            if area_forma(img) != det * area_forma(poly):
+                raise ValueError("el area de una cara no es equivariante")
+            caras += 1
+
+    return {
+        "galois_elementos": list(GALOIS_K),
+        "galois_orden": len(elems),
+        "galois_cerrado": cerrado,
+        "galois_conmutativo": conmutativo,
+        "galois_orden_dos": orden_dos,
+        "galois_det4": det4,
+        "interseccion_d12": interseccion,
+        "d12_orden": len(d12),
+        "extension_orden": extension,
+        "normaliza_d12": normaliza,
+        "s5_R5": s5_R5,
+        "s5_S": s5_S,
+        "det_cartas": dets,
+        "vertices": vertices,
+        "aristas": aristas,
+        "caras": caras,
+        "comprobaciones": vertices + aristas + caras,
+        "norma_zeta12_Zsqrt3": True,
+        "isometria_exacta": True,
+        "area_equivariante": True,
+    }
+
+
 
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
@@ -932,6 +1111,30 @@ def _self_test():
             assert a["S_int"] % 64 == 32, (nombre, a["S_int"])
         else:
             assert a["cota_cavidad"] is None, nombre
+
+    # H20: Gal(Q(zeta12)/Q) = C2 x C2 y la isometria exacta en Z[sqrt3].
+    # Los cuatro s_k tienen orden 2, conmutan y son cerrados; la interseccion
+    # con D12 es {s1, s11}, luego <D12, Gal> tiene orden 24*4/2 = 48 (no 96).
+    # s5 normaliza D12 (s5*R*s5 = R^5, s5*S*s5 = S).  Las cartas fisicas
+    # tienen determinantes (+1,-1,+1,-1): s7 actua trivial y s5/s11 reflejan.
+    # Cada vertice y arista conserva su longitud en Z[sqrt3]; el area doblada
+    # se multiplica por el determinante.
+    for nombre, F in tamanos.items():
+        g = galois_isometria(_cargar_zeta(os.path.join(ROOT, nombre)))
+        assert g["galois_orden"] == 4, nombre
+        assert g["galois_elementos"] == [1, 5, 7, 11], nombre
+        assert g["galois_cerrado"] and g["galois_conmutativo"], nombre
+        assert g["galois_orden_dos"], nombre
+        assert g["galois_det4"] == [1], (nombre, g["galois_det4"])
+        assert g["interseccion_d12"] == [1, 11], (nombre, g["interseccion_d12"])
+        assert g["d12_orden"] == 24, nombre
+        assert g["extension_orden"] == 48, (nombre, g["extension_orden"])
+        assert g["normaliza_d12"] and g["s5_R5"] and g["s5_S"], nombre
+        assert g["det_cartas"] == [1, -1, 1, -1], (nombre, g["det_cartas"])
+        assert g["caras"] == 4 * F, (nombre, g["caras"])
+        assert g["comprobaciones"] == g["vertices"] + g["aristas"] + g["caras"], nombre
+        assert g["norma_zeta12_Zsqrt3"] and g["isometria_exacta"], nombre
+        assert g["area_equivariante"], nombre
 
     print("RC 0")
     return 0
