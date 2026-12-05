@@ -1390,3 +1390,62 @@ sellado se recalcula y se exige igual clave por clave; mutar `S_borde` y resella
 del material. El certificado Lean son testigos concretos de tres layouts, no un teorema sobre todo
 polígono: la correspondencia tabla↔dibujo la certifican el generador y el verificador de Python.
 Green se calcula sobre el complejo subdividido proyectado. Nada de esto decide fabricabilidad.
+
+## 31. `H19`: simetría `D₁₂` exacta, cuantización modular y obstrucción aritmética
+
+H18 midió el área y certificó Green. H19 añade una obstrucción **independiente de la homología**: la
+divisibilidad del área. La ficha mide `S = ±64`; la cavidad de los anillos mide `S_int = +32`, media
+ficha, que no es múltiplo de `64`. Ningún número entero de fichas puede rellenarla, aunque la
+homología ya lo impidiera por otra vía.
+
+**`H19_1` — `D₁₂` como matrices enteras en `homologia_z12.py`.** Sobre
+`ℤ[ζ₁₂] ≅ ℤ[x]/(x⁴ − x² + 1)` en la base `(1, ζ, ζ², ζ³)` se construyen `MAT_R` (multiplicar por
+`ζ`) y `MAT_S` (conjugación `ζ ↦ ζ⁻¹`); `elementos_d12()` cierra el grupo: **orden 24**,
+`R¹² = 1`, `S² = 1`, `S R S = R⁻¹`, y las 24 matrices tienen `det₄ = +1`. La lectura física es su
+carta `2×2` sobre `L = ℤ + ℤζ₆`: **12** matrices fijan `L` (`det = ±1`) y **12** llevan `L` al cosete
+`ζL`. Los generadores de la carta son `giro2 = ((0,−1),(1,1))` (`det = +1`) y
+`reflejo2 = ((1,1),(0,−1))` (`det = −1`). `area_simetria()` comprueba con `int`, sin red ni reloj,
+`S(g·P) = det(g)·S(P)` para las 24 matrices y todas las caras.
+
+| layout | caras `F` | comprobaciones | `|S_cara|` | `S_borde` | `S_borde mod 64` | `S_int` | `S_int mod 64` |
+|---|---|---|---|---|---|---|---|
+| H14 (anillo) | 77 | 1848 | 64 | −4928 | 0 | +32 | 32 |
+| corona H16 | 101 | 2424 | 64 | −6464 | 0 | +32 | 32 |
+| H15 (disco) | 77 | 1848 | 64 | −4928 | 0 | — | — |
+| H14\{57} (disco) | 76 | 1824 | 64 | −4864 | 0 | — | — |
+
+**`H19_2` — obstrucción aritmética en Lean.** `SimetriaAreaH19.lean` (194 líneas, generado por
+`generar_topologia_z12.py`) define `AreaCuantizada S := 64 ∣ S` y prueba:
+
+| teorema | qué dice |
+|---|---|
+| `area_cuantizada_cavidad` | si `S_borde = S_ext + σ·S_int` con `S_borde, S_ext` múltiplos de 64 y `σ = ±1`, entonces `64 ∣ S_int` |
+| `no_relleno_modular_cavidad_32` | `¬ 64 ∣ 32` |
+| `cavidad_h14_es_media` / `cavidad_corona_es_media` | de la ley del borde se deduce `S_int = ±32` |
+| `no_relleno_cavidad_h14` / `no_relleno_cavidad_corona` | ninguna cavidad `±32` admite relleno entero, por área |
+| `cuantizada_h14` / `cuantizada_corona` / `cuantizada_limpio` | `−4928`, `−6464`, `−4864` son múltiplos exactos de 64 |
+| `det_giro2` / `det_reflejo2` | `det₂ = +1` (giro) y `−1` (reflexión) en la carta física |
+
+Axiomas: los teoremas principales usan solo `[propext]`; `det_giro2` y `det_reflejo2` no dependen de
+ningún axioma. Cero `sorry`, cero `admit`, cero `axiom` propio y cero `native_decide`. `lake build`
+RC 0, 50 jobs, 0 warnings.
+
+**`H19_3` — `--simetria-modular` en el paquete B2B.** `verificar_geometria_b2b.py --layout L
+--simetria-modular` añade el bloque `simetria_modular` (orden, clausura, relaciones, reparto 12/12,
+determinantes de carta, `giro2`/`reflejo2`, caras, comprobaciones, `S_caras_abs`, `S_borde`,
+`S_borde_mod64`, `cuantizada_borde`, `S_int`, `S_int_mod64`). Sin el flag la salida es **byte a byte**
+la de `6ec0977` en los 4 layouts y las **16 combinaciones** de `--topologia`/`--homologia`/
+`--ciclos-homologia`/`--area-green` (64 ejecuciones `cmp` idénticas). El bloque sellado se recalcula y
+se exige igual clave por clave; mutar un byte da **RC 1**.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`homologia_z12.py --self-test` RC 0; `kernel_separacion_exacta.py --self-test` RC 0 con **17 grupos /
+1 694 043 casos**; `indice_progresivo.py` reemitido con **24 módulos y 115 teoremas** con axiomas
+(23 importados por la raíz); `estado.py` resella **59 artefactos**.
+
+**Lo que no se afirma.** `D₁₂` (orden 24) es un subgrupo de `GL₄(ℤ)`, **no** el grupo de Galois de
+`ℤ[ζ₁₂]` (que tiene orden 4): H19 certifica la acción elegida y su carta física, no «todo»
+automorfismo. Las 24 matrices tienen `det₄ = +1`; el signo `±1` es el de la carta `2×2` sobre `L`.
+El certificado Lean cubre cuantización y cavidades concretas (`±32`) y los dos determinantes de la
+carta, no enumera las 24 matrices (eso lo hace Python). Nada de esto decide fabricabilidad ni el
+área física del material.

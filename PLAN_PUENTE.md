@@ -1213,3 +1213,63 @@ python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --
 layout enumere el mosaico ni que el área física sea la del material. El certificado Lean son testigos
 concretos de tres layouts; la tabla↔dibujo la validan los scripts de Python. Green es del complejo
 subdividido proyectado.
+
+## 22. H19: simetría `D₁₂`, cuantización modular y obstrucción aritmética (2026-12-04)
+
+H18 midió el área. H19 explota una consecuencia aritmética: si cada ficha mide `S = ±64`, cualquier
+unión de `F` fichas mide `64·F`, y una cavidad de `S_int = +32` (media ficha) no admite relleno
+entero. Es una obstrucción **independiente** de la homología de H17/H18.
+
+### 22.1 `H19_1`: `D₁₂` exacto sobre `ℤ[ζ₁₂]`
+
+Sobre `ℤ[ζ₁₂] ≅ ℤ[x]/(x⁴−x²+1)` con base `(1, ζ, ζ², ζ³)`, `MAT_R` multiplica por `ζ` y `MAT_S` es
+la conjugación `ζ ↦ ζ⁻¹`. `elementos_d12()` cierra el grupo: orden **24**, `R¹² = 1`, `S² = 1`,
+`S R S = R⁻¹`, `det₄ = +1` en las 24 matrices. La carta física `2×2` sobre `L = ℤ + ℤζ₆` reparte
+**12** matrices que fijan `L` y **12** que llevan `L` a `ζL`; los determinantes de carta son `±1`, con
+`giro2 = ((0,−1),(1,1))` (`+1`) y `reflejo2 = ((1,1),(0,−1))` (`−1`). `area_simetria()` verifica
+`S(g·P) = det(g)·S(P)` para las 24 matrices y todas las caras, y que toda ficha mide `|S| = 64`.
+
+| layout | `F` | comprobaciones | `S_borde` | `S_borde mod 64` | `S_int` | `S_int mod 64` |
+|---|---|---|---|---|---|---|
+| H14 anillo | 77 | 1848 | −4928 | 0 | +32 | 32 |
+| corona H16 | 101 | 2424 | −6464 | 0 | +32 | 32 |
+| H15 disco | 77 | 1848 | −4928 | 0 | — | — |
+| H14\{57} | 76 | 1824 | −4864 | 0 | — | — |
+
+### 22.2 `H19_2`: cuantización y obstrucción en Lean
+
+`SimetriaAreaH19.lean` (194 líneas, generado) define `AreaCuantizada S := 64 ∣ S` y prueba
+`area_cuantizada_cavidad`: de `S_borde = S_ext + σ·S_int` con `S_borde, S_ext` múltiplos de 64 y
+`σ = ±1` se sigue `64 ∣ S_int`. Como `¬ 64 ∣ 32`, las cavidades de H14 y de la corona (`±32`) no
+admiten relleno entero (`no_relleno_cavidad_h14`, `no_relleno_cavidad_corona`). Los certificados
+concretos `cuantizada_h14`, `cuantizada_corona` y `cuantizada_limpio` fijan `−4928`, `−6464`,
+`−4864` como múltiplos de 64. `det_giro2` y `det_reflejo2` cierran los determinantes de la carta
+física. Axiomas `[propext]`; `det_giro2`/`det_reflejo2` sin axiomas; 0 `sorry`, 0 `admit`, 0 `axiom`
+propio, 0 `native_decide`. Compila en **50 jobs / 0 warnings**.
+
+### 22.3 `H19_3`: `--simetria-modular` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --simetria-modular` añade el bloque `simetria_modular`
+(orden, clausura, relaciones, reparto 12/12, `det_cartas`, `giro2`, `reflejo2`, `caras`,
+`comprobaciones`, `S_caras_abs`, `S_borde`, `S_borde_mod64`, `cuantizada_borde`, `S_int`,
+`S_int_mod64`). Garantías:
+
+1. sin el flag, `cmp` idéntico a `6ec0977` en los 4 layouts × las 16 combinaciones de
+   `--topologia`/`--homologia`/`--ciclos-homologia`/`--area-green` (64 ejecuciones);
+2. el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar un byte y resellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --simetria-modular
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --simetria-modular
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --simetria-modular
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`homologia_z12.py --self-test` RC 0; kernel **17 grupos / 1 694 043 casos** RC 0; índice con
+**24 módulos / 115 teoremas** (23 importados por la raíz); `estado.py` resella **59 artefactos**.
+
+**Lo que no se afirma.** `D₁₂` es un subgrupo de `GL₄(ℤ)`, no el grupo de Galois de `ℤ[ζ₁₂]`
+(orden 4); se certifica la acción elegida y su carta física, no todo automorfismo. El Lean cubre
+cuantización, cavidades concretas y los dos determinantes de la carta; la enumeración de las 24
+matrices y la equivariancia cara a cara las certifica Python. Nada de esto decide fabricabilidad.

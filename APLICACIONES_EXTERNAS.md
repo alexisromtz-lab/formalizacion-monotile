@@ -432,6 +432,31 @@ cociente de tipos; las tablas las valida el generador y el verificador. El certi
 anillo H14; los discos se certifican como rellenables en Python. El enrollamiento es del complejo
 subdividido, no del espacio físico.
 
+### F'''. Simetría `D₁₂` y cuantización modular (H19)
+
+H19 añade una obstrucción **aritmética** al relleno, independiente de la homología: cada ficha mide
+`S = ±64`, luego `F` fichas miden `64·F`; una cavidad de `S_int = +32` no es múltiplo de `64` y no
+admite relleno entero. El bloque `simetria_modular` de `--simetria-modular` lo certifica con `int`:
+
+```json
+{"simetria_modular": {"orden": 24, "cerrado": true, "det4": [1],
+                      "fijan_L": 12, "cosete_zetaL": 12, "det_cartas": [-1, 1],
+                      "giro2": [[0,-1],[1,1]], "det_giro2": 1,
+                      "reflejo2": [[1,1],[0,-1]], "det_reflejo2": -1,
+                      "S_caras_abs": [64], "S_borde": -4928, "S_borde_mod64": 0,
+                      "S_int": 32, "S_int_mod64": 32}}
+```
+
+En Lean, `SimetriaAreaH19.lean` (194 líneas) prueba `area_cuantizada_cavidad`,
+`no_relleno_modular_cavidad_32`, `cavidad_h14_es_media`, `cavidad_corona_es_media`,
+`no_relleno_cavidad_h14`, `no_relleno_cavidad_corona`, `cuantizada_{h14,corona,limpio}`,
+`det_giro2` y `det_reflejo2`. Axiomas `[propext]`; 0 `sorry`, 0 `native_decide`.
+
+**Frontera de confianza (H19).** `D₁₂` (orden 24) es un subgrupo de `GL₄(ℤ)`, no el grupo de Galois
+de `ℤ[ζ₁₂]` (orden 4). Las 24 matrices tienen `det₄ = +1`; el signo `±1` es el de la carta física
+`2×2` sobre `ℤ + ℤζ₆`. Python enumera y verifica la acción cara a cara; Lean certifica la
+cuantización, las cavidades `±32` y los dos determinantes de la carta. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -535,6 +560,7 @@ misma corrida.
 | **B'''''. Topología exacta del layout** | CAD/nesting que necesita saber si el resultado es un disco, un anillo o islas | `(V, E, F, χ, componentes, ciclos, T)` sobre el complejo subdividido, aditivo al recibo | H14 anillo `χ=0` (157+10, 38 T) vs H15 disco `χ=1` (174, 37 T); 0 `sorry` |
 | **A''''''. Homología entera y ley de pegado** | auditoría algebraica que necesita Betti y no sólo χ | `∂₁`, `∂₂`, `∂₁∘∂₂=0`, Betti y Euler-Poincaré sobre `ℤ`, más pegado/cavidad en Lean | corona 101 fichas `790/891/101, χ=0`, Betti `(1,1,0)`, 0 solapes; 0 `sorry`, 0 `native_decide` |
 | **A'''''''. Generador de H₁ y obstrucción** | auditoría dual: ¿este ciclo es borde? | `z_gen`, cociclo `α`, `∂₂(1_F)`, Stokes discreto y `¬ ∃ w, ∂₂w = z_gen` en Lean | H14 `⟨α,z_gen⟩=1`, `⟨α,z_ext⟩=−1`, winding `+1/0`; 240 líneas, 0 `sorry` |
+| **A''''''''. Simetría D₁₂ y cuantización** | auditoría aritmética: ¿el área permite rellenar? | 24 matrices exactas de `D₁₂`, equivariancia `S(g·P)=det(g)·S(P)`, `64 ∣ S` y `S_int≡32 (mod 64)` | 12/12 cartas, `det₄=+1`, `|S|=64`; cavidades `+32`; 194 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

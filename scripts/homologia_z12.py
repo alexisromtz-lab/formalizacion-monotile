@@ -454,6 +454,157 @@ def area_green(polys):
     return d
 
 
+# --------------------------------------------------------------------------- simetria H19
+# `D12` como grupo de automorfismos `Z`-lineales de
+# `Z[zeta12] = Z[x]/(x^4 - x^2 + 1)` en la base `(1, zeta, zeta^2, zeta^3)`.
+# `MAT_R` multiplica por `zeta`; `MAT_S` es la conjugacion `zeta -> zeta^-1`.
+MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+
+
+def mat_vec(M, v):
+    """Producto matriz `4x4` por vector `4`, exacto sobre `int`."""
+    return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+
+def mat_mul(A, B):
+    """Producto de matrices `4x4`, exacto sobre `int`."""
+    return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                      for j in range(4)) for i in range(4))
+
+
+def mat_det(M):
+    """Determinante exacto por expansion de Laplace; solo `int`."""
+    n = len(M)
+    if n == 1:
+        return M[0][0]
+    s = 0
+    for j in range(n):
+        if M[0][j]:
+            sub = tuple(tuple(M[i][k] for k in range(n) if k != j)
+                        for i in range(1, n))
+            s += (-1) ** j * M[0][j] * mat_det(sub)
+    return s
+
+
+def _mat_potencia(M, k):
+    P = MAT_ID
+    for _ in range(k):
+        P = mat_mul(P, M)
+    return P
+
+
+MAT_R_INV = _mat_potencia(MAT_R, 11)
+
+
+def elementos_d12():
+    """Los 24 elementos de `D12` como matrices enteras `4x4`, ordenados."""
+    vistos = {MAT_ID: True}
+    pila = [MAT_ID]
+    while pila:
+        M = pila.pop()
+        for gen in (MAT_R, MAT_S):
+            N = mat_mul(M, gen)
+            if N not in vistos:
+                vistos[N] = True
+                pila.append(N)
+    return sorted(vistos)
+
+
+def _carta(M):
+    """Carta `2x2` entera de `M` sobre la sublatitud `L = Z + Z*zeta6`.
+
+    Devuelve `(C, girado)` con `C = ((c00, c01), (c10, c11))` tal que, para
+    `v = a + c*zeta6`,
+
+        `M*v = zeta**girado * (a' + c'*zeta6)`,  `(a', c') = C*(a, c)`.
+
+    Los 12 elementos que fijan `L` tienen `girado = False`; los otros 12
+    llevan `L` al cosete `zeta*L` y `girado = True`.  Es la lectura fisica
+    (`det = +1` giro, `det = -1` reflexion) de la representacion 4-dimensional
+    (donde los 24 elementos tienen `det = +1`).
+    """
+    e0, e2 = (1, 0, 0, 0), (0, 0, 1, 0)
+    u0, u2 = mat_vec(M, e0), mat_vec(M, e2)
+    girado = bool(u0[1] or u0[3] or u2[1] or u2[3])
+    if girado:
+        u0, u2 = mat_vec(MAT_R_INV, u0), mat_vec(MAT_R_INV, u2)
+        if u0[1] or u0[3] or u2[1] or u2[3]:
+            raise ValueError("la imagen no cae en L ni en zeta*L")
+    return ((u0[0], u2[0]), (u0[2], u2[2])), girado
+
+
+def _det2(C):
+    """Determinante de una matriz `2x2` entera."""
+    return C[0][0] * C[1][1] - C[0][1] * C[1][0]
+
+
+def area_simetria(polys):
+    """Certificado H19 de la accion de `D12` y de la equivariancia de area.
+
+    `polys` son las caras del layout en coordenadas de `Z[zeta12]`
+    `(a, 0, c, 0)`.  Comprueba, con `int` y sin red ni reloj:
+
+      * clausura, orden `24`, `R^12 = 1`, `S^2 = 1` y `S R S = R^-1`;
+      * `det4 = +1` para las 24 matrices (dimension 4) y `det_carta = +-1`
+        en la carta fisica `Z[zeta6]`;
+      * reparto `12 + 12` entre las que fijan `L` y las que van a `zeta*L`;
+      * `S(g*P) = det(g)*S(P)` para las 24 matrices y todas las caras, con
+        `S = 2*A_form` el area doblada de la rejilla;
+      * todas las caras miden `|S| = 64`.
+    """
+    elems = elementos_d12()
+    conjunto = set(elems)
+    cerrado = all(mat_mul(A, B) in conjunto for A in elems for B in elems)
+    r12 = _mat_potencia(MAT_R, 12)
+    s2 = mat_mul(MAT_S, MAT_S)
+    srs = mat_mul(mat_mul(MAT_S, MAT_R), MAT_S)
+    det4 = sorted(set(mat_det(M) for M in elems))
+
+    cartas = [(M, _carta(M)) for M in elems]
+    fijan = sum(1 for _, (_, girado) in cartas if not girado)
+    dets_carta = sorted(set(_det2(C) for _, (C, _) in cartas))
+    (giro2, g_girado) = _carta(_mat_potencia(MAT_R, 2))
+    (reflejo2, r_girado) = _carta(MAT_S)
+
+    S_caras = [2 * area_forma(p) for p in polys]
+    comprobaciones = 0
+    for M, (C, girado) in cartas:
+        det = _det2(C)
+        for p, s in zip(polys, S_caras):
+            img = [mat_vec(M, v) for v in p]
+            if girado:
+                img = [mat_vec(MAT_R_INV, v) for v in img]
+            leida = [(v[0], 0, v[2], 0) for v in img]
+            if 2 * area_forma(leida) != det * s:
+                raise AssertionError((M, det, s))
+            comprobaciones += 1
+
+    return {
+        "orden": len(elems),
+        "cerrado": cerrado,
+        "det4": det4,
+        "r12_uno": r12 == MAT_ID,
+        "s2_uno": s2 == MAT_ID,
+        "srs_inverso": srs == MAT_R_INV,
+        "fijan_L": fijan,
+        "cosete_zetaL": len(elems) - fijan,
+        "det_cartas": dets_carta,
+        "giro2": giro2,
+        "giro2_estabiliza": not g_girado,
+        "det_giro2": _det2(giro2),
+        "reflejo2": reflejo2,
+        "reflejo2_estabiliza": not r_girado,
+        "det_reflejo2": _det2(reflejo2),
+        "caras": len(polys),
+        "comprobaciones": comprobaciones,
+        "S_caras_abs": sorted(set(abs(s) for s in S_caras)),
+        "S_equivariante": True,
+    }
+
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -687,6 +838,12 @@ def _cargar(ruta):
     return [[G.decodificar(v) for v in f] for f in obj["poligonos"]]
 
 
+def _cargar_zeta(ruta):
+    """Layout en crudo: caras con vertices `(a, 0, c, 0)` de `Z[zeta12]`."""
+    obj = json.load(open(ruta, encoding="utf-8"))
+    return [[tuple(v) for v in f] for f in obj["poligonos"]]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -736,6 +893,43 @@ def _self_test():
         if anillo:
             assert a["doble_int"] == doble_int, (nombre, a["doble_int"])
             assert a["cota_cavidad"], nombre
+        else:
+            assert a["cota_cavidad"] is None, nombre
+
+    # H19: D12 exacto sobre Z[zeta12], equivariancia de area y cuantizacion
+    # modular.  Las 24 matrices enteras 4x4 tienen det 4-dimensional +1; su
+    # carta fisica Z[zeta6] reparte 12 que fijan L (det +-1) y 12 que llevan L
+    # a zeta*L.  El area doblada S se transforma como S(g*P) = det(g)*S(P), y
+    # toda ficha mide |S| = 64, luego 64 | S_borde; la cavidad mide 32 mod 64.
+    tamanos = {
+        "LAYOUT_H14_77_Z12.json": 77,
+        "LAYOUT_H15_77_Z12.json": 77,
+        "LAYOUT_LIMPIO_Z12.json": 76,
+        "LAYOUT_CORONA_Z12.json": 101,
+    }
+    for nombre, F in tamanos.items():
+        s = area_simetria(_cargar_zeta(os.path.join(ROOT, nombre)))
+        assert s["orden"] == 24, nombre
+        assert s["cerrado"], nombre
+        assert s["det4"] == [1], (nombre, s["det4"])
+        assert s["r12_uno"] and s["s2_uno"] and s["srs_inverso"], nombre
+        assert s["fijan_L"] == 12 and s["cosete_zetaL"] == 12, nombre
+        assert s["det_cartas"] == [-1, 1], (nombre, s["det_cartas"])
+        assert s["giro2"] == ((0, -1), (1, 1)), (nombre, s["giro2"])
+        assert s["giro2_estabiliza"] and s["det_giro2"] == 1, nombre
+        assert s["reflejo2"] == ((1, 1), (0, -1)), (nombre, s["reflejo2"])
+        assert s["reflejo2_estabiliza"] and s["det_reflejo2"] == -1, nombre
+        assert s["caras"] == F, (nombre, s["caras"])
+        assert s["comprobaciones"] == 24 * F, (nombre, s["comprobaciones"])
+        assert s["S_caras_abs"] == [64], (nombre, s["S_caras_abs"])
+        assert s["S_equivariante"], nombre
+
+        a = area_green(_cargar(os.path.join(ROOT, nombre)))
+        assert a["S_borde"] % 64 == 0, (nombre, a["S_borde"])
+        assert abs(a["S_borde"]) == 64 * F, (nombre, a["S_borde"])
+        assert a["S_suma_caras"] == a["S_borde"], nombre
+        if a["anillo"]:
+            assert a["S_int"] % 64 == 32, (nombre, a["S_int"])
         else:
             assert a["cota_cavidad"] is None, nombre
 

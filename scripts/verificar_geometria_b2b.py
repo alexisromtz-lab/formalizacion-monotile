@@ -1270,6 +1270,150 @@ def _area_green_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Simetria modular D12 y cuantizacion de area (opcion --simetria-modular).
+# ---------------------------------------------------------------------------
+# `Z[zeta12] = Z[x]/(x^4 - x^2 + 1)` en la base `(1, zeta, zeta^2, zeta^3)`.
+# `_MAT_R` multiplica por `zeta`; `_MAT_S` es la conjugacion `zeta -> zeta^-1`.
+# Se replica aqui, sin importar `homologia_z12`, para que el verificador sea
+# autocontenido como el resto de opciones.
+_MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+_MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+_MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+
+
+def _mat_vec(M, v):
+    return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+
+def _mat_mul(A, B):
+    return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                      for j in range(4)) for i in range(4))
+
+
+def _mat_det(M):
+    n = len(M)
+    if n == 1:
+        return M[0][0]
+    s = 0
+    for j in range(n):
+        if M[0][j]:
+            sub = tuple(tuple(M[i][k] for k in range(n) if k != j)
+                        for i in range(1, n))
+            s += (-1) ** j * M[0][j] * _mat_det(sub)
+    return s
+
+
+def _mat_potencia(M, k):
+    P = _MAT_ID
+    for _ in range(k):
+        P = _mat_mul(P, M)
+    return P
+
+
+_MAT_R_INV = _mat_potencia(_MAT_R, 11)
+
+
+def _elementos_d12():
+    """Los 24 elementos de `D12` como matrices enteras `4x4`, ordenados."""
+    vistos = {_MAT_ID: True}
+    pila = [_MAT_ID]
+    while pila:
+        M = pila.pop()
+        for gen in (_MAT_R, _MAT_S):
+            N = _mat_mul(M, gen)
+            if N not in vistos:
+                vistos[N] = True
+                pila.append(N)
+    return sorted(vistos)
+
+
+def _carta_d12(M):
+    """Carta `2x2` de `M` sobre `L = Z + Z*zeta6`: `(C, girado)`.
+
+    `M*(a + c*zeta6) = zeta**girado * (a' + c'*zeta6)` con `(a', c') = C*(a, c)`.
+    """
+    e0, e2 = (1, 0, 0, 0), (0, 0, 1, 0)
+    u0, u2 = _mat_vec(M, e0), _mat_vec(M, e2)
+    girado = bool(u0[1] or u0[3] or u2[1] or u2[3])
+    if girado:
+        u0, u2 = _mat_vec(_MAT_R_INV, u0), _mat_vec(_MAT_R_INV, u2)
+        if u0[1] or u0[3] or u2[1] or u2[3]:
+            raise ValueError("simetria-modular: la imagen no cae en L ni zeta*L")
+    return ((u0[0], u2[0]), (u0[2], u2[2])), girado
+
+
+def _det2_d12(C):
+    return C[0][0] * C[1][1] - C[0][1] * C[1][0]
+
+
+def _simetria_modular_layout(poligonos):
+    """Certificado H19: accion exacta de `D12` y cuantizacion modular del area.
+
+    Comprueba con `int`, sin red ni reloj, que las 24 matrices enteras de `D12`
+    sobre `Z[zeta12]` cierran, tienen `det4 = +1` y se reparten `12 + 12` entre
+    las que fijan `L = Z + Z*zeta6` (carta fisica, `det = +-1`) y las que llevan
+    `L` a `zeta*L`; que `S(g*P) = det(g)*S(P)` para todas las caras; que toda
+    ficha mide `|S| = 64` y que la cavidad anular mide `32 mod 64`.
+    """
+    elems = _elementos_d12()
+    conjunto = set(elems)
+    cerrado = all(_mat_mul(A, B) in conjunto for A in elems for B in elems)
+    r12 = _mat_potencia(_MAT_R, 12)
+    s2 = _mat_mul(_MAT_S, _MAT_S)
+    srs = _mat_mul(_mat_mul(_MAT_S, _MAT_R), _MAT_S)
+    det4 = sorted(set(_mat_det(M) for M in elems))
+    cartas = [(M, _carta_d12(M)) for M in elems]
+    fijan = sum(1 for _, (_, girado) in cartas if not girado)
+    dets_carta = sorted(set(_det2_d12(C) for _, (C, _) in cartas))
+    (giro2, g_girado) = _carta_d12(_mat_potencia(_MAT_R, 2))
+    (reflejo2, r_girado) = _carta_d12(_MAT_S)
+
+    ag = _area_green_layout(poligonos)
+    S_caras = ag["S_caras"]
+    comprobaciones = 0
+    for M, (C, girado) in cartas:
+        det = _det2_d12(C)
+        for p, s in zip(poligonos, S_caras):
+            img = [_mat_vec(M, v) for v in p]
+            if girado:
+                img = [_mat_vec(_MAT_R_INV, v) for v in img]
+            rej = [(2 * v[0] + v[2], v[2]) for v in img]
+            if _area2_rejilla(rej) != det * s:
+                raise ValueError("simetria-modular: area no equivariante")
+            comprobaciones += 1
+
+    anillo = ag["anillo"]
+    return {
+        "orden": len(elems),
+        "cerrado": cerrado,
+        "det4": det4,
+        "r12_uno": r12 == _MAT_ID,
+        "s2_uno": s2 == _MAT_ID,
+        "srs_inverso": srs == _MAT_R_INV,
+        "fijan_L": fijan,
+        "cosete_zetaL": len(elems) - fijan,
+        "det_cartas": dets_carta,
+        "giro2": [list(r) for r in giro2],
+        "giro2_estabiliza": not g_girado,
+        "det_giro2": _det2_d12(giro2),
+        "reflejo2": [list(r) for r in reflejo2],
+        "reflejo2_estabiliza": not r_girado,
+        "det_reflejo2": _det2_d12(reflejo2),
+        "caras": len(poligonos),
+        "comprobaciones": comprobaciones,
+        "S_caras_abs": sorted(set(abs(s) for s in S_caras)),
+        "S_suma_caras": ag["S_suma_caras"],
+        "S_borde": ag["S_borde"],
+        "S_borde_mod64": ag["S_borde"] % 64,
+        "cuantizada_borde": ag["S_borde"] % 64 == 0,
+        "anillo": anillo,
+        "S_int": ag.get("S_int"),
+        "S_int_mod64": None if not anillo else ag["S_int"] % 64,
+        "equivariante": True,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -1348,7 +1492,7 @@ def _testigo_normalizado(testigo):
 
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
-             area_green=False):
+             area_green=False, simetria_modular=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -1370,6 +1514,12 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     Con `area_green = True` anade `area_green`: el area doblada con signo de
     cada cara, la identidad de Green discreto, las areas fisicas dobladas en
     `Z[sqrt3]` y, en un anillo, la cota de cavidad. Solo `int`.
+
+    Con `simetria_modular = True` anade `simetria_modular`: las 24 matrices
+    enteras de `D12` sobre `Z[zeta12]`, su clausura y relaciones, el reparto
+    `12 + 12` entre las que fijan `L = Z + Z*zeta6` y las que llevan `L` a
+    `zeta*L`, la equivariancia `S(g*P) = det(g)*S(P)` y la cuantizacion
+    modular `S_borde mod 64 = 0`, `S_int mod 64 = 32`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1454,6 +1604,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["ciclos_homologia"] = _ciclos_homologia_layout(poligonos)
     if area_green:
         d["area_green"] = _area_green_layout(poligonos)
+    if simetria_modular:
+        d["simetria_modular"] = _simetria_modular_layout(poligonos)
     return d
 
 
@@ -1594,7 +1746,7 @@ def verificar(ruta):
                             obj.get("caso"), obj.get("testigo"),
                             obj.get("holgura_minima"), "topologia" in obj,
                             "homologia" in obj, "ciclos_homologia" in obj,
-                            "area_green" in obj)
+                            "area_green" in obj, "simetria_modular" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1635,6 +1787,11 @@ def verificar(ruta):
               f"S_suma={ag_['S_suma_caras']} S_borde={ag_['S_borde']} "
               f"doble_borde={ag_['doble_borde']} "
               f"cota_cavidad={ag_['cota_cavidad']}")
+    sm_ = obj.get("simetria_modular")
+    if sm_ is not None:
+        z += (f", simetria orden={sm_['orden']} fijan_L={sm_['fijan_L']} "
+              f"cosete={sm_['cosete_zetaL']} S_borde_mod64={sm_['S_borde_mod64']} "
+              f"S_int_mod64={sm_['S_int_mod64']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1676,7 +1833,7 @@ def _verificar_comparacion(obj):
 
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
-                     area_green=False):
+                     area_green=False, simetria_modular=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -1690,11 +1847,11 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
-                     area_green)
+                     area_green, simetria_modular)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
-    if homologia or ciclos_homologia or area_green:
+    if homologia or ciclos_homologia or area_green or simetria_modular:
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -1726,6 +1883,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: area_green almacenada no coincide en "
                           f"'{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if simetria_modular:
+        guardada = obj.get("simetria_modular")
+        if isinstance(guardada, dict):
+            recalculada = d.get("simetria_modular") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: simetria_modular almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -1769,6 +1936,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"S_ext={ag.get('S_ext')} S_int={ag.get('S_int')} "
               f"doble_int={ag.get('doble_int')} "
               f"cota_cavidad={ag['cota_cavidad']}")
+    if d.get("simetria_modular") is not None:
+        sm = d["simetria_modular"]
+        print(f"SIMETRIA-MODULAR: orden={sm['orden']} cerrado={sm['cerrado']} "
+              f"det4={sm['det4']} fijan_L={sm['fijan_L']} "
+              f"cosete_zetaL={sm['cosete_zetaL']} "
+              f"det_cartas={sm['det_cartas']} caras={sm['caras']} "
+              f"comprobaciones={sm['comprobaciones']} "
+              f"S_caras_abs={sm['S_caras_abs']} S_borde={sm['S_borde']} "
+              f"S_borde_mod64={sm['S_borde_mod64']} "
+              f"S_int={sm['S_int']} S_int_mod64={sm['S_int_mod64']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -1804,6 +1981,7 @@ def main(argv):
     ap.add_argument("--homologia", action="store_true")
     ap.add_argument("--ciclos-homologia", action="store_true")
     ap.add_argument("--area-green", action="store_true")
+    ap.add_argument("--simetria-modular", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -1811,7 +1989,8 @@ def main(argv):
     except ValueError as e:
         print(f"RECHAZADO: {e}")
         return 2
-    flags = a.topologia or a.homologia or a.ciclos_homologia or a.area_green
+    flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
+             or a.simetria_modular)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -1830,9 +2009,12 @@ def main(argv):
     if a.area_green and a.layout is None:
         print("uso: --area-green requiere --layout LAYOUT.json")
         return 2
+    if a.simetria_modular and a.layout is None:
+        print("uso: --simetria-modular requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
-        print("uso: --topologia/--homologia/--ciclos-homologia/--area-green "
-              "no combinan con --comparar-contra")
+        print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
+              "--simetria-modular no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -1841,7 +2023,8 @@ def main(argv):
         return comparar_layouts(a.layout, a.comparar_contra, hm)
     if a.layout is not None:
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
-                                a.ciclos_homologia, a.area_green)
+                                a.ciclos_homologia, a.area_green,
+                                a.simetria_modular)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

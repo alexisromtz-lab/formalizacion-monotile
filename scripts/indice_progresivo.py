@@ -170,6 +170,16 @@ AXIOMAS = {
         "InvarianciaH18.H15.relleno",
         "InvarianciaH18.H14Sin57.relleno",
     ],
+    "FormalizacionMonotile/Topologia/SimetriaAreaH19.lean": [
+        "SimetriaAreaH19.area_cuantizada_cavidad",
+        "SimetriaAreaH19.no_relleno_modular_cavidad_32",
+        "SimetriaAreaH19.no_relleno_cavidad_h14",
+        "SimetriaAreaH19.no_relleno_cavidad_corona",
+        "SimetriaAreaH19.cavidad_h14_es_media",
+        "SimetriaAreaH19.cavidad_corona_es_media",
+        "SimetriaAreaH19.det_giro2",
+        "SimetriaAreaH19.det_reflejo2",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
