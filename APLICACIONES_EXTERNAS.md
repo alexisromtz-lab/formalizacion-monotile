@@ -399,6 +399,39 @@ pegado literal. `torsion_libre = true` sólo se afirma con dual conexo y menor u
 sigue siendo un anillo (`χ=0`, dos fronteras), no un disco. La ley de pegado es aritmética exacta del
 pushout, no un cociente de tipos.
 
+### F''. Generador de `H₁`, cociclo dual y Stokes discreto (H17)
+
+H17 da el testigo que H16 no daba: un **generador explícito** del ciclo que sostiene `H₁`, un
+**cociclo** que lo detecta y un **criterio de obstrucción** al relleno, con `--ciclos-homologia` en el
+paquete B2B.
+
+```json
+{"ciclos_homologia": {"anillo": true, "sigma": 1, "periodo": 1, "periodo_ext": -1,
+                      "winding_interior": 1, "winding_exterior": 0, "rellenable": false,
+                      "alpha": [[509,-1],[517,1],...], "z_gen": [[489,1],[490,-1],...],
+                      "z_ext": [...], "z_int": [...], "borde_total": [...]}}
+```
+
+El bloque comprueba `∂₁(z_gen) = 0`, `δ¹(α) = 0`, `⟨α,z_gen⟩ = 1` y la identidad de borde
+`∂₂(1_F) = z_ext + σ·z_int` (o `= z_ext` en un disco). En los cuatro layouts:
+
+| layout | β₁ | `∂₂(1_F)` | σ | periodo int/ext | winding | rellenable |
+|---|---|---|---|---|---|---|
+| H14 anillo | 1 | `z_ext + z_int` | `+1` | `1 / −1` | `+1 / 0` | no |
+| corona H16 | 1 | `z_ext + z_int` | `+1` | `1 / −1` | `+1 / 0` | no |
+| H15 disco | 0 | `z_ext` | — | — | — | sí |
+| H14\{57} | 0 | `z_ext` | — | — | — | sí |
+
+En Lean, `CohomologiaH17.lean` (240 líneas) prueba el pairing `⟨α,z⟩`, la **identidad de Stokes
+discreta** `⟨α,∂₂w⟩ = ⟨δ¹α,w⟩`, el **teorema de obstrucción** (`δ¹α = 0` y `⟨α,z⟩ ≠ 0` ⇒
+`¬ ∃ w, ∂₂w = z`), los periodos `1`, `−1`, `1` por `decide` y `no_relleno` para la cavidad de H14.
+Axiomas `[propext, Quot.sound]` (y `[propext]` en `punto_escala`); 0 `sorry`, 0 `native_decide`.
+
+**Frontera de confianza (H17).** `stokes`/`obstruccion` son álgebra exacta sobre listas, no un
+cociente de tipos; las tablas las valida el generador y el verificador. El certificado Lean cubre el
+anillo H14; los discos se certifican como rellenables en Python. El enrollamiento es del complejo
+subdividido, no del espacio físico.
+
 ---
 
 ## Cómo reproducir
@@ -463,15 +496,23 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/generar_corona_z12.py --verificar
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_CORONA_Z12.json --homologia
 
+# H17: generador de H1, cociclo dual, Stokes discreto y obstruccion al relleno
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/homologia_z12.py --layout LAYOUT_H14_77_Z12.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --ciclos-homologia
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_CORONA_Z12.json --ciclos-homologia
+
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
 python3 scripts/indice_progresivo.py --verificar
 python3 scripts/indice_progresivo.py --recibo-merkle
 ```
 
-El `--self-test` tarda ~30 s y cubre 1 694 010 casos (15 grupos, incluidos los tres recibos de
+El `--self-test` tarda ~30 s y cubre 1 694 043 casos (17 grupos, incluidos los tres recibos de
 layout de H11, sus dos mutaciones, el flujo de ingesta JSON/SVG, el paquete B2B de cuatro ficheros,
-holgura/diff con sus dos mutaciones y la topología exacta de disco, anillo e islas con su mutación);
+holgura/diff con sus dos mutaciones, la topología exacta de disco, anillo e islas, la homología
+entera y los ciclos de H₁ con su cociclo dual, todos con su mutación);
 el `--benchmark` es determinista en sus conteos (la raíz no
 cambia), aunque los milisegundos dependen de la máquina, por eso el cociente se calcula dentro de la
 misma corrida.
@@ -493,6 +534,7 @@ misma corrida.
 | **B''''. Holgura y diff de revisiones** | CAD/nesting que exige separación mínima y trazabilidad | veredicto de holgura en `Q(√3)` + recibo `b2b-comparacion-v1` autónomo | 3 veredictos, holgura 0 en contacto, v1→v2 `[57]`, `308√3` |
 | **B'''''. Topología exacta del layout** | CAD/nesting que necesita saber si el resultado es un disco, un anillo o islas | `(V, E, F, χ, componentes, ciclos, T)` sobre el complejo subdividido, aditivo al recibo | H14 anillo `χ=0` (157+10, 38 T) vs H15 disco `χ=1` (174, 37 T); 0 `sorry` |
 | **A''''''. Homología entera y ley de pegado** | auditoría algebraica que necesita Betti y no sólo χ | `∂₁`, `∂₂`, `∂₁∘∂₂=0`, Betti y Euler-Poincaré sobre `ℤ`, más pegado/cavidad en Lean | corona 101 fichas `790/891/101, χ=0`, Betti `(1,1,0)`, 0 solapes; 0 `sorry`, 0 `native_decide` |
+| **A'''''''. Generador de H₁ y obstrucción** | auditoría dual: ¿este ciclo es borde? | `z_gen`, cociclo `α`, `∂₂(1_F)`, Stokes discreto y `¬ ∃ w, ∂₂w = z_gen` en Lean | H14 `⟨α,z_gen⟩=1`, `⟨α,z_ext⟩=−1`, winding `+1/0`; 240 líneas, 0 `sorry` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

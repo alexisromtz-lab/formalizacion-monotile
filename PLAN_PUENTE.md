@@ -1076,3 +1076,76 @@ self-test del kernel con **16 grupos / 1 694 026 casos**.
 sólo se certifica con dual conexo y menor unimodular; en islas es `false`. La corona conserva el
 anillo (`χ=0`, dos fronteras), no es un disco. La ley de pegado es aritmética del pushout, no un
 cociente de tipos ni una prueba de que un layout concreto se pegue por una cadena dada.
+
+## 20. H17: el generador de H₁, su cociclo dual y Stokes discreto (2026-12-04)
+
+H16 contó los Betti. H17 baja un nivel: extrae un **generador explícito** de `H₁`, un **cociclo**
+que lo detecta, y demuestra en Lean el **criterio de obstrucción** al relleno. Tres piezas, más un
+flag opt-in en el verificador.
+
+### 20.1 `H17_1`: generadores y cociclo dual
+
+`scripts/homologia_z12.py` añade `generadores(polys)`. Sobre el 2-complejo subdividido de H16
+devuelve `z_ext`, `z_int` (las dos componentes de frontera como 1-cadenas orientadas), `z_gen`
+(`z_int` cuando `β₁ = 1`) y `alpha` (cociclo del rayo horizontal desde un punto interior de la
+cavidad). Las caras se orientan en sentido **horario**, de modo que `∂₂(1_F)` —la suma de caras
+con signo— tiene borde `z_ext + σ·z_int`.
+
+| layout | β₁ | `∂₂(1_F)` | σ | `⟨α,z_gen⟩` | `⟨α,z_ext⟩` | winding | rellenable |
+|---|---|---|---|---|---|---|---|
+| H14 anillo | 1 | `z_ext + z_int` | `+1` | `1` | `−1` | `+1/0` | no |
+| corona | 1 | `z_ext + z_int` | `+1` | `1` | `−1` | `+1/0` | no |
+| H15 disco | 0 | `z_ext` | — | — | — | — | sí |
+| H14\{57} | 0 | `z_ext` | — | — | — | — | sí |
+
+`alpha` tiene 7 entradas `±1` y `z_gen` 10 aristas. Todo con `int`/`Fraction`; cero `float`, cero
+red.
+
+### 20.2 `H17_2`: pairing, Stokes y obstrucción en Lean
+
+`CohomologiaH17.lean` (240 líneas, generado desde `generar_topologia_z12.py`) representa una
+1-cadena como `List (Nat × Int)` **dispersa**. Define
+
+```
+punto α z       = Σ_(i,x)∈α  x · coef z i          (coef suma todas las apariciones)
+comb filas w    = concat (zip filas w).map (escala) (concatenación de filas escaladas)
+delta α filas   = filas.map (punto α)
+```
+
+Sin `suma` ordenada ni Mathlib: la bilinealidad se prueba estructuralmente sobre la concatenación.
+Teoremas:
+
+* `punto_append`, `punto_escala` — bilinealidad;
+* `stokes`: `punto α (comb filas w) = puntoF (delta α filas) w`, la identidad `∫_M dβ = ∫_∂M β`;
+* `obstruccion`: `δ¹α = 0` y `⟨α,z⟩ ≠ 0` ⇒ `¬ ∃ w, comb filas w = z`;
+* `delta_cero`, `periodo`, `periodo_ext`, `periodo_int` por `decide` sobre las tablas del anillo;
+* `no_relleno`: la cavidad de H14 no se puede rellenar.
+
+Axiomas `[propext, Quot.sound]` en los tres primeros y en `no_relleno`; `[propext]` en
+`punto_escala`; ninguno en los `decide`. 0 `sorry`, 0 `native_decide`, 0 `axiom` propio; 0 warnings,
+≈9,4 s de módulo.
+
+### 20.3 `H17_3`: `--ciclos-homologia` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --ciclos-homologia` añade 15 claves con `z_ext`, `z_int`,
+`z_gen`, `alpha`, `sigma`, periodo y enrollamiento, y comprueba `∂₁z_gen = 0`, `δ¹α = 0`,
+`⟨α,z_gen⟩ = 1` y la identidad de borde. Garantías:
+
+1. sin el flag, la salida es **byte a byte** la de `0905522` en los 8 layouts (también con
+   `--topologia` y `--homologia`, `cmp` idéntico);
+2. un layout con el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar **un byte** de `alpha`, `z_gen` o `borde_total` da **RC 1**.
+
+```bash
+python3 -B scripts/homologia_z12.py --layout LAYOUT_H14_77_Z12.json
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --ciclos-homologia
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --ciclos-homologia
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py` con **22 módulos / 101 teoremas**; `estado.py` resella los artefactos;
+self-test del kernel con **17 grupos / 1 694 043 casos** (incluye `prueba_ciclos_homologia`).
+
+**Lo que no se afirma.** `stokes`/`obstruccion` son álgebra sobre listas, no un cociente de tipos;
+las tablas las valida el generador. El certificado Lean cubre el anillo H14; los discos se certifican
+como rellenables en Python. El enrollamiento es del complejo subdividido, no del espacio físico.

@@ -1253,3 +1253,73 @@ así. La corona **no** es un disco: conserva el anillo, `χ=0` y dos fronteras. 
 aritmética exacta sobre los conteos del pushout; no construye el cociente de tipos ni prueba que un
 layout concreto se descomponga por una cadena dada — eso lo certifica el generador sobre las tablas
 literales. Nada de esto decide fabricabilidad.
+
+## 29. `H17`: el generador de `H₁`, su cociclo dual y Stokes discreto
+
+H16 dio los **números** de Betti. H17 da el paso dual: un **generador explícito** del ciclo que
+sostiene `H₁`, un **cociclo** que lo detecta, y un **criterio de obstrucción** que impide rellenarlo.
+Tres piezas: los generadores en Python, el certificado en Lean y el flag `--ciclos-homologia`.
+
+**`H17_1` — generadores y cociclo dual.** `scripts/homologia_z12.py` amplía la homología de H16 con
+`generadores(polys)`. Sobre el mismo 2-complejo subdividido:
+
+```
+z_ext, z_int  = las dos componentes de frontera como 1-cadenas orientadas (±1)
+z_gen         = z_int (el ciclo de la cavidad de 10 aristas) cuando β₁ = 1
+alpha         = cociclo del rayo horizontal desde un punto interior de la cavidad
+```
+
+Las caras se orientan todas en sentido **horario** (`signo = −1` si el área doblada es positiva) para
+que `∂₂(1_F)` —la suma de las caras con sus signos— sea una 2-cadena con borde. Los resultados,
+todos en `int`/`Fraction` y sin `float`:
+
+| layout | β₁ | `∂₂(1_F)` | `σ` | `⟨α,z_gen⟩` | `⟨α,z_ext⟩` | winding int/ext | rellenable |
+|---|---|---|---|---|---|---|---|
+| H14 (anillo) | 1 | `z_ext + z_int` | `+1` | `1` | `−1` | `+1 / 0` | no |
+| corona H16 | 1 | `z_ext + z_int` | `+1` | `1` | `−1` | `+1 / 0` | no |
+| H15 (disco) | 0 | `z_ext` | — | — | — | — | **sí** |
+| H14\{57} (disco) | 0 | `z_ext` | — | — | — | — | **sí** |
+
+`alpha` tiene **7 entradas `±1`** en el anillo H14 y el generador **10 aristas**. El enrollamiento
+`winding` del ciclo interior vale `+1` en un punto interior de la cavidad y `0` en uno exterior: el
+cociclo es exactamente la forma de intersección con un rayo, y por eso su periodo es entero.
+
+**`H17_2` — pairing, Stokes y obstrucción en Lean.** `CohomologiaH17.lean` (240 líneas, generado)
+representa una 1-cadena como lista **dispersa** `List (Nat × Int)` de pares `(arista, coeficiente)`.
+Define `punto α z = Σ x · coef z i`, donde `coef` suma *todas* las apariciones de la arista; así el
+pairing se distribuye sobre la concatenación sin exigir orden ni fusión de índices. `comb` es la
+concatenación de las filas escaladas por los coeficientes `w`, y `delta α filas` da el coborde.
+
+| teorema | qué dice |
+|---|---|
+| `punto_append`, `punto_escala` | bilinealidad del pairing |
+| `stokes` | `⟨α, ∂₂w⟩ = ⟨δ¹α, w⟩` — la versión discreta de `∫_M dβ = ∫_∂M β` |
+| `obstruccion` | `δ¹α = 0` y `⟨α,z⟩ ≠ 0` ⇒ `¬ ∃ w, ∂₂w = z` |
+| `delta_cero` | `δ¹α = 0` sobre las 77 caras del anillo H14, por `decide` |
+| `periodo`, `periodo_ext`, `periodo_int` | `⟨α,z_gen⟩ = 1`, `⟨α,z_ext⟩ = −1`, `⟨α,z_int⟩ = 1` |
+| `no_relleno` | `¬ ∃ w, comb filas w = z_gen`: la cavidad no se rellena |
+
+Axiomas: `punto_append`, `stokes`, `obstruccion` y `no_relleno` usan `[propext, Quot.sound]`;
+`punto_escala` sólo `[propext]`; los cuatro `decide` (`delta_cero`, `periodo`, `periodo_ext`,
+`periodo_int`) no usan ninguno. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`. El módulo
+compila en **≈9,4 s** de pared y `lake build` da RC 0 con 0 warnings.
+
+**`H17_3` — `--ciclos-homologia` en el paquete B2B.** `verificar_geometria_b2b.py --layout L
+--ciclos-homologia` añade el bloque `ciclos_homologia` (15 claves) con `z_ext`, `z_int`, `z_gen`,
+`alpha`, `sigma`, `periodo`, `periodo_ext`, el enrollamiento y la identidad de borde. Comprueba
+`∂₁(z_gen) = 0`, `δ¹(α) = 0`, `⟨α,z_gen⟩ = 1` y `∂₂(1_F) = z_ext + σ·z_int` (o `= z_ext` en un
+disco). Sin el flag la salida es **byte a byte** la de `0905522` en los 8 layouts y en los modos
+`--topologia`/`--homologia` (`cmp` idéntico); un layout con el bloque sellado se recalcula y se exige
+igual clave por clave. Mutar **un byte** de `alpha`, `z_gen` o `borde_total` da **RC 1**.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py` reemitido con **22 módulos y 101 teoremas** con axiomas; `estado.py` resella
+los artefactos; `kernel_separacion_exacta.py --self-test` RC 0 con **17 grupos / 1 694 043 casos**
+(incluye el nuevo `prueba_ciclos_homologia`).
+
+**Lo que no se afirma.** `stokes` y `obstruccion` son álgebra exacta sobre listas: no construyen el
+complejo como cociente de tipos ni prueban que las tablas correspondan al layout — eso lo certifica
+el generador y el verificador de Python. El certificado Lean es un testigo concreto del **anillo
+H14**; los discos (H15 y H14\{57}) se certifican como rellenables en Python, no en Lean. El
+enrollamiento se calcula sobre las coordenadas proyectadas del complejo subdividido, no sobre el
+espacio físico. Nada de esto decide fabricabilidad.

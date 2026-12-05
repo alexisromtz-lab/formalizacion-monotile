@@ -37,6 +37,14 @@ bloque entero `topologia` del 2-complejo subdividido: `V`, `E`, `F`, `chi`,
 `(a, 0, c, 0)`). Sin el flag el payload es byte a byte el anterior; dos
 corridas producen el mismo texto y un byte mutado da RC 1.
 
+Homologia y ciclos. `--homologia` anade el bloque `homologia` (rangos de
+`d1`/`d2`, Betti, Euler-Poincare y ausencia de torsion). `--ciclos-homologia`
+anade `ciclos_homologia`: las cadenas `z_ext`, `z_int`, el generador `z_gen`,
+el cociclo dual `alpha`, el periodo, el enrollamiento y la identidad de borde
+`d2(1_F) = z_ext + sigma*z_int` (o `= z_ext` en un disco). Comprueba ademas
+`d1(z_gen) = 0` y `delta^1(alpha) = 0`. Un bloque almacenado se recalcula y se
+compara clave por clave: mutar `alpha`, `z_gen` o `borde_total` da RC 1.
+
 Comparacion de revisiones. `--comparar-contra BASE.json` anade un recibo
 `b2b-comparacion-v1` que embebe las dos revisiones: `sha256_layout` por lado,
 `cambios` (indices con lista de vertices distinta, orden incluido), `area2` en
@@ -881,6 +889,283 @@ def _homologia_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Ciclos, cociclo dual y Stokes discreto (opcion --ciclos-homologia).
+# ---------------------------------------------------------------------------
+
+
+def _area2_rejilla(poly):
+    """Area doblada con signo de un poligono proyectado `(2a+c, c)`."""
+    s = 0
+    for i in range(len(poly)):
+        p, q = poly[i], poly[(i + 1) % len(poly)]
+        s += p[0] * q[1] - p[1] * q[0]
+    return s
+
+
+def _ciclos_frontera(pts, aristas, incidencia):
+    """Ciclos simples de la frontera como `(vertices, aristas)`.
+
+    Recorre las aristas de incidencia 1 (cada vertice de frontera tiene grado
+    2) y devuelve los ciclos ordenados de mayor a menor longitud. Ordena igual
+    que `homologia_z12.generadores`: el primero es la frontera exterior.
+    """
+    adjf = {}
+    for e in range(len(aristas)):
+        if incidencia[e] != 1:
+            continue
+        a, b = aristas[e]
+        adjf.setdefault(a, []).append(e)
+        adjf.setdefault(b, []).append(e)
+    for v, es in adjf.items():
+        if len(es) != 2:
+            raise ValueError("ciclos: la frontera no es una union de ciclos")
+    usadas = set()
+    ciclos = []
+    for e0 in range(len(aristas)):
+        if incidencia[e0] != 1 or e0 in usadas:
+            continue
+        a, b = aristas[e0]
+        inicio, actual = a, b
+        vertices, es_ciclo = [inicio, actual], [e0]
+        usadas.add(e0)
+        prev = e0
+        while actual != inicio:
+            candidatas = [e for e in adjf[actual] if e != prev]
+            if len(candidatas) != 1:
+                raise ValueError("ciclos: vertice de frontera de grado != 2")
+            e = candidatas[0]
+            if e in usadas:
+                raise ValueError("ciclos: ciclo de frontera repetido")
+            usadas.add(e)
+            es_ciclo.append(e)
+            x, y = aristas[e]
+            actual = y if x == actual else x
+            vertices.append(actual)
+            prev = e
+        vertices.pop()
+        if len(set(vertices)) != len(vertices):
+            raise ValueError("ciclos: ciclo de frontera no simple")
+        ciclos.append((vertices, es_ciclo))
+    if usadas != {e for e in range(len(aristas)) if incidencia[e] == 1}:
+        raise ValueError("ciclos: aristas de frontera sin ciclo")
+    ciclos.sort(key=lambda t: -len(t[1]))
+    return ciclos
+
+
+def _cadena_ciclo(aristas, ciclo):
+    """Ciclo de frontera como 1-cadena orientada (coeficientes +-1)."""
+    vs, es = ciclo
+    z = [0] * len(aristas)
+    for i, e in enumerate(es):
+        a, b = aristas[e]
+        u, v = vs[i], vs[(i + 1) % len(vs)]
+        z[e] = 1 if (u == a and v == b) else -1
+    return z
+
+
+def _d1_aplica(aristas, z):
+    """`d1(z)` en `C0` (denso): comprueba que una cadena esta en `ker d1`."""
+    puntos = set()
+    for a, b in aristas:
+        puntos.add(a)
+        puntos.add(b)
+    if not puntos:
+        return []
+    out = [0] * (max(puntos) + 1)
+    for e, coef in enumerate(z):
+        if coef:
+            a, b = aristas[e]
+            out[a] -= coef
+            out[b] += coef
+    return out
+
+
+def _delta1_aplica(caras, alpha):
+    """`delta^1(alpha)` en `C2`: un coeficiente por cara."""
+    return [sum(s * alpha[e] for e, s in fila) for fila in caras]
+
+
+def _punto(a, z):
+    """Producto dual entero `<a, z>`."""
+    return sum(x * y for x, y in zip(a, z))
+
+
+def _winding(ciclo_pts, base):
+    """Indice de enrollamiento exacto de un ciclo alrededor de `base`.
+
+    Cruce de rayo con regla semiabierta; solo `Fraction`/`int`. Devuelve
+    `+-1` para un punto interior de un ciclo simple y `0` para uno exterior.
+    """
+    x0, y0 = base
+    w = 0
+    n = len(ciclo_pts)
+    for i in range(n):
+        ux, uy = ciclo_pts[i]
+        vx, vy = ciclo_pts[(i + 1) % n]
+        if uy <= y0 and vy > y0:
+            if (vx - ux) * (y0 - uy) - (vy - uy) * (x0 - ux) > 0:
+                w += 1
+        elif vy <= y0 and uy > y0:
+            if (vx - ux) * (y0 - uy) - (vy - uy) * (x0 - ux) < 0:
+                w -= 1
+    return w
+
+
+def _alpha_rayo(pts, aristas, base):
+    """1-cociclo dual entero: interseccion con un rayo horizontal a +inf.
+
+    El rayo `y = y0`, `x > x0` nace en un punto interior de la cavidad y sale
+    al exterior. Asignar a cada arista el numero de cruce con signo da un
+    1-cociclo cerrado (`delta^1 alpha = 0`): cada cara es un ciclo y corta el
+    rayo un numero par de veces con signos opuestos. Su periodo sobre el ciclo
+    interior es `+-1`.
+    """
+    x0, y0 = base
+    alpha = [0] * len(aristas)
+    for e, (a, b) in enumerate(aristas):
+        px, py = pts[a]
+        qx, qy = pts[b]
+        if py <= y0 and qy > y0:
+            t = Fraction(y0 - py, qy - py)
+            if px + t * (qx - px) > x0:
+                alpha[e] += 1
+        elif qy <= y0 and py > y0:
+            t = Fraction(y0 - qy, py - qy)
+            if qx + t * (px - qx) > x0:
+                alpha[e] -= 1
+    return alpha
+
+
+def _disperso_lista(v):
+    """Lista de pares `[e, c]` con solo las entradas no nulas."""
+    return [[e, x] for e, x in enumerate(v) if x]
+
+
+def _ciclos_homologia_layout(poligonos):
+    """Ciclos frontera, generador de `H1`, cociclo dual y Stokes concreto.
+
+    Anillo (`beta1 = 1`): extrae `z_ext` y `z_int`, toma `z_gen = z_int`, el
+    cociclo `alpha` del rayo con `<alpha, z_gen> = +-1`, el signo `sigma` de
+    `d2(1_F) = z_ext + sigma*z_int` y el enrollamiento de `z_int` en un punto
+    interior y otro exterior. Disco (`beta1 = 0`): `z_gen = z_ext` y
+    `d2(1_F) = z_ext`, luego la frontera es rellenable.
+
+    Las caras se orientan todas en sentido horario (`_area2_rejilla`) para que
+    `d2(1_F)` sea una 2-cadena con borde. Todo es `int`/`Fraction`.
+    """
+    pts, aristas, caras, incidencia, _tj = _celdas(poligonos)
+    E, F = len(aristas), len(caras)
+    if max(incidencia) > 2:
+        raise ValueError("ciclos: una arista incide en mas de dos caras")
+    anillos = [[(2 * v[0] + v[2], v[2]) for v in f] for f in poligonos]
+    signos = []
+    for f in anillos:
+        a = _area2_rejilla(f)
+        if a == 0:
+            raise ValueError("ciclos: cara de area nula")
+        signos.append(-1 if a > 0 else 1)
+    ciclos = _ciclos_frontera(pts, aristas, incidencia)
+    if not ciclos:
+        raise ValueError("ciclos: el complejo no tiene frontera")
+    zs = [_cadena_ciclo(aristas, c) for c in ciclos]
+    for z in zs:
+        if any(_d1_aplica(aristas, z)):
+            raise ValueError("ciclos: un ciclo no esta en ker d1")
+    z_ext = zs[0]
+
+    columnas = []
+    for fila in caras:
+        col = [0] * E
+        for e, s in fila:
+            col[e] += s
+        columnas.append(col)
+    borde_total = [sum(signos[f] * columnas[f][e] for f in range(F))
+                   for e in range(E)]
+
+    max_x = max(p[0] for p in pts)
+    max_y = max(p[1] for p in pts)
+    exterior = (Fraction(max_x + 1000), Fraction(max_y + 1000))
+
+    if len(ciclos) == 1:
+        if borde_total != z_ext:
+            raise ValueError("ciclos: disco con d2(1_F) != z_ext")
+        return {
+            "anillo": False,
+            "sigma": None,
+            "periodo": 0,
+            "periodo_ext": 0,
+            "delta_alpha_cero": True,
+            "d1_z_gen_cero": True,
+            "identidad_borde": True,
+            "rellenable": True,
+            "winding_interior": 0,
+            "winding_exterior": 0,
+            "alpha": None,
+            "z_ext": _disperso_lista(z_ext),
+            "z_int": None,
+            "z_gen": _disperso_lista(z_ext),
+            "borde_total": _disperso_lista(borde_total),
+        }
+    if len(ciclos) != 2:
+        raise ValueError("ciclos: se esperaban 1 o 2 ciclos de frontera")
+    z_int = zs[1]
+    if borde_total == [a + b for a, b in zip(z_ext, z_int)]:
+        sigma = 1
+    elif borde_total == [a - b for a, b in zip(z_ext, z_int)]:
+        sigma = -1
+    else:
+        raise ValueError("ciclos: anillo sin d2(1_F) = z_ext + sigma*z_int")
+
+    pts_int = [pts[i] for i in ciclos[1][0]]
+    base = (Fraction(sum(p[0] for p in pts_int), len(pts_int)),
+            Fraction(sum(p[1] for p in pts_int), len(pts_int)))
+    candidatos = [base] + [
+        (base[0] + Fraction(dx, 7), base[1] + Fraction(dy, 11))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1),
+                       (1, 1), (-1, 1), (1, -1), (-1, -1))]
+    alpha = periodo = None
+    for cand in candidatos:
+        if abs(_winding(pts_int, cand)) != 1:
+            continue
+        al = _alpha_rayo(pts, aristas, cand)
+        if any(_delta1_aplica(caras, al)):
+            continue
+        p_int = _punto(al, z_int)
+        if abs(p_int) != 1:
+            continue
+        alpha, base, periodo = al, cand, p_int
+        break
+    if alpha is None:
+        raise ValueError("ciclos: no se encontro cociclo dual exacto")
+    if periodo == -1:
+        alpha = [-x for x in alpha]
+        periodo = 1
+    if periodo != 1:
+        raise ValueError("ciclos: periodo interior normalizado distinto de 1")
+    w_int = _winding(pts_int, base)
+    w_ext = _winding(pts_int, exterior)
+    if abs(w_int) != 1 or w_ext != 0:
+        raise ValueError("ciclos: enrollamiento inesperado")
+    return {
+        "anillo": True,
+        "sigma": sigma,
+        "periodo": periodo,
+        "periodo_ext": _punto(alpha, z_ext),
+        "delta_alpha_cero": not any(_delta1_aplica(caras, alpha)),
+        "d1_z_gen_cero": not any(_d1_aplica(aristas, z_int)),
+        "identidad_borde": True,
+        "rellenable": False,
+        "winding_interior": w_int,
+        "winding_exterior": w_ext,
+        "alpha": _disperso_lista(alpha),
+        "z_ext": _disperso_lista(z_ext),
+        "z_int": _disperso_lista(z_int),
+        "z_gen": _disperso_lista(z_int),
+        "borde_total": _disperso_lista(borde_total),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -958,7 +1243,7 @@ def _testigo_normalizado(testigo):
 
 
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
-             topologia=False, homologia=False):
+             topologia=False, homologia=False, ciclos_homologia=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -970,9 +1255,12 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     Con `topologia = True` anade el bloque entero `topologia`
     (`V`, `E`, `F`, `chi`, `componentes`, ...) del 2-complejo subdividido.
     Con `homologia = True` anade el bloque `homologia` (bordes `d1`/`d2`,
-    `d1 o d2 = 0`, rangos enteros, Betti y Euler-Poincare). Son opciones
-    independientes y combinables. Sin ninguna de las dos el payload es byte a
-    byte el de H9-H15.1.
+    `d1 o d2 = 0`, rangos enteros, Betti y Euler-Poincare). Con
+    `ciclos_homologia = True` anade `ciclos_homologia`: las cadenas `z_ext`,
+    `z_int`, `z_gen`, el cociclo dual `alpha`, el periodo y la identidad de
+    borde `d2(1_F) = z_ext + sigma*z_int` (o `= z_ext` en un disco). Son
+    opciones independientes y combinables. Sin ninguna de ellas el payload es
+    byte a byte el de H9-H15.1.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1053,6 +1341,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["topologia"] = _topologia_layout(poligonos)
     if homologia:
         d["homologia"] = _homologia_layout(poligonos)
+    if ciclos_homologia:
+        d["ciclos_homologia"] = _ciclos_homologia_layout(poligonos)
     return d
 
 
@@ -1192,7 +1482,7 @@ def verificar(ruta):
         esperado = calcular(obj.get("poligonos"), obj.get("escala"),
                             obj.get("caso"), obj.get("testigo"),
                             obj.get("holgura_minima"), "topologia" in obj,
-                            "homologia" in obj)
+                            "homologia" in obj, "ciclos_homologia" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1221,6 +1511,12 @@ def verificar(ruta):
               f"rango(d2)={hm_['rango_d2']} betti={hm_['betti']} "
               f"euler_poincare={hm_['euler_poincare']} "
               f"torsion_libre={hm_['torsion_libre']}")
+    ch_ = obj.get("ciclos_homologia")
+    if ch_ is not None:
+        z += (f", ciclos anillo={ch_['anillo']} sigma={ch_['sigma']} "
+              f"periodo={ch_['periodo']} periodo_ext={ch_['periodo_ext']} "
+              f"winding=({ch_['winding_interior']},"
+              f"{ch_['winding_exterior']})")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1261,7 +1557,7 @@ def _verificar_comparacion(obj):
 
 
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
-                     homologia=False):
+                     homologia=False, ciclos_homologia=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -1274,14 +1570,15 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                     "el sha256 de la entrada no coincide con su contenido")
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
-                     holgura_minima, topologia, homologia)
+                     holgura_minima, topologia, homologia, ciclos_homologia)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
-    if homologia:
+    if homologia or ciclos_homologia:
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
+    if homologia:
         guardada = obj.get("homologia")
         if isinstance(guardada, dict):
             recalculada = d.get("homologia") or {}
@@ -1289,6 +1586,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: homologia almacenada no coincide en "
                           f"'{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if ciclos_homologia:
+        guardada = obj.get("ciclos_homologia")
+        if isinstance(guardada, dict):
+            recalculada = d.get("ciclos_homologia") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: ciclos_homologia almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -1315,6 +1622,15 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"euler_poincare={hm['euler_poincare']} "
               f"torsion_libre={hm['torsion_libre']} "
               f"menor_det={hm['menor_det']}")
+    if d.get("ciclos_homologia") is not None:
+        ch = d["ciclos_homologia"]
+        print(f"CICLOS: anillo={ch['anillo']} sigma={ch['sigma']} "
+              f"periodo={ch['periodo']} periodo_ext={ch['periodo_ext']} "
+              f"delta_alpha_cero={ch['delta_alpha_cero']} "
+              f"d1_z_gen_cero={ch['d1_z_gen_cero']} "
+              f"identidad_borde={ch['identidad_borde']} "
+              f"rellenable={ch['rellenable']} "
+              f"winding=({ch['winding_interior']},{ch['winding_exterior']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -1348,6 +1664,7 @@ def main(argv):
     ap.add_argument("--holgura-minima", metavar="NUM/DEN")
     ap.add_argument("--topologia", action="store_true")
     ap.add_argument("--homologia", action="store_true")
+    ap.add_argument("--ciclos-homologia", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -1355,10 +1672,11 @@ def main(argv):
     except ValueError as e:
         print(f"RECHAZADO: {e}")
         return 2
+    flags = a.topologia or a.homologia or a.ciclos_homologia
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
-                                 or a.topologia or a.homologia):
+                                 or flags):
         print("uso: el recibo se verifica solo; usa --layout para dictaminar")
         return 2
     if a.topologia and a.layout is None:
@@ -1367,8 +1685,12 @@ def main(argv):
     if a.homologia and a.layout is None:
         print("uso: --homologia requiere --layout LAYOUT.json")
         return 2
-    if (a.topologia or a.homologia) and a.comparar_contra is not None:
-        print("uso: --topologia/--homologia no combinan con --comparar-contra")
+    if a.ciclos_homologia and a.layout is None:
+        print("uso: --ciclos-homologia requiere --layout LAYOUT.json")
+        return 2
+    if flags and a.comparar_contra is not None:
+        print("uso: --topologia/--homologia/--ciclos-homologia no combinan "
+              "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -1376,7 +1698,8 @@ def main(argv):
             return 2
         return comparar_layouts(a.layout, a.comparar_contra, hm)
     if a.layout is not None:
-        return verificar_layout(a.layout, hm, a.topologia, a.homologia)
+        return verificar_layout(a.layout, hm, a.topologia, a.homologia,
+                                a.ciclos_homologia)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

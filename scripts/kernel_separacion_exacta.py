@@ -1369,6 +1369,129 @@ def prueba_homologia():
     return casos
 
 
+def prueba_ciclos_homologia():
+    """Generadores de `H1`, cociclo dual y Stokes discreto.
+
+    Con `--ciclos-homologia`:
+
+    * disco (2 celdas): `beta1 = 0`, `z_gen = z_ext = d2(1_F)` y sin `alpha`;
+    * anillo 3x3: `beta1 = 1`, `alpha` cierra (`delta^1 alpha = 0`), tiene
+      periodo `+-1` y enrollamiento `+-1` dentro / `0` fuera;
+    * H14 y corona: `sigma = 1`, periodo `1`, periodo exterior `-1`,
+      enrollamiento `(1, 0)`, `alpha` de 7 entradas y `z_gen` de 10.
+
+    Ademas un bloque almacenado se recalcula: mutar `alpha`, `z_gen` o
+    `borde_total` da RC 1, y un recibo con el bloque se sella, verifica y
+    rechaza el mismo tipo de mutacion con el sha256 recalculado.
+    """
+    V = _verificador()
+    escala = 1
+    disco = [_celda(0, 0), _celda(1, 0)]
+    anillo = [_celda(i, j) for i in range(3) for j in range(3)
+              if (i, j) != (1, 1)]
+    casos = 0
+
+    d = V.calcular(disco, escala, "disco", None, None,
+                   False, False, True)["ciclos_homologia"]
+    _check(not d["anillo"] and d["rellenable"], "ciclos",
+           f"disco: {d['anillo']}, {d['rellenable']}")
+    _check(d["z_gen"] == d["z_ext"] == d["borde_total"], "ciclos",
+           "disco: z_gen != z_ext != d2(1_F)")
+    _check(d["alpha"] is None and d["periodo"] == 0, "ciclos",
+           "disco: lleva cociclo o periodo")
+    _check(d["delta_alpha_cero"] and d["d1_z_gen_cero"], "ciclos",
+           "disco: borde/coborde no nulo")
+    casos += 4
+
+    a = V.calcular(anillo, escala, "anillo", None, None,
+                   False, False, True)["ciclos_homologia"]
+    _check(a["anillo"] and not a["rellenable"], "ciclos",
+           f"anillo: {a['anillo']}, {a['rellenable']}")
+    _check(a["sigma"] in (1, -1) and a["identidad_borde"], "ciclos",
+           f"anillo: sigma={a['sigma']}")
+    _check(abs(a["periodo"]) == 1
+           and a["periodo_ext"] == -a["sigma"] * a["periodo"],
+           "ciclos", f"anillo: periodos {a['periodo']}, {a['periodo_ext']}")
+    _check(abs(a["winding_interior"]) == 1 and a["winding_exterior"] == 0,
+           "ciclos", f"anillo: winding {a['winding_interior']}, "
+           f"{a['winding_exterior']}")
+    _check(a["delta_alpha_cero"] and a["d1_z_gen_cero"], "ciclos",
+           "anillo: delta alpha o d1 z_gen no nulos")
+    casos += 5
+
+    for nombre in ("LAYOUT_H14_77_Z12.json", "LAYOUT_CORONA_Z12.json"):
+        _check(os.path.exists(nombre), "ciclos", f"falta {nombre}")
+        L = _leer_json(nombre)
+        c = V.calcular(L["poligonos"], L["escala"], L["caso"], None, None,
+                       False, False, True)["ciclos_homologia"]
+        _check(c["anillo"] and not c["rellenable"], "ciclos",
+               f"{nombre}: no es un anillo rellenable")
+        _check((c["sigma"], c["periodo"], c["periodo_ext"]) == (1, 1, -1),
+               "ciclos", f"{nombre}: sigma/periodos "
+               f"{c['sigma']}/{c['periodo']}/{c['periodo_ext']}")
+        _check((c["winding_interior"], c["winding_exterior"]) == (1, 0)
+               and c["delta_alpha_cero"] and c["d1_z_gen_cero"]
+               and c["identidad_borde"], "ciclos", f"{nombre}: {c}")
+        _check(len(c["alpha"]) == 7 and len(c["z_gen"]) == 10, "ciclos",
+               f"{nombre}: alpha={len(c['alpha'])} z_gen={len(c['z_gen'])}")
+        casos += 1
+
+    _check("ciclos_homologia" not in V.calcular(disco, escala, "disco"),
+           "ciclos", "el payload sin flag lleva `ciclos_homologia`")
+
+    import contextlib
+    import io
+
+    def _rc_layout(ruta):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return V.verificar_layout(ruta, None, False, False, True)
+
+    def _rc_recibo(ruta):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return V.verificar(ruta)
+
+    L = _leer_json("LAYOUT_H14_77_Z12.json")
+    L.pop("sha256", None)
+    L["ciclos_homologia"] = V.calcular(
+        L["poligonos"], L["escala"], L["caso"], None, None,
+        False, False, True)["ciclos_homologia"]
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = os.path.join(tmp, "layout-ciclos.json")
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(L) + "\n")
+        _check(_rc_layout(ruta) == 0, "ciclos",
+               "el layout con bloque almacenado no verifica")
+        casos += 1
+        for clave in ("alpha", "z_gen", "borde_total"):
+            mutado = json.loads(V.canonico(L))
+            mutado["ciclos_homologia"][clave][0][1] *= -1
+            with open(ruta, "w", encoding="utf-8") as fh:
+                fh.write(V.canonico(mutado) + "\n")
+            _check(_rc_layout(ruta) == 1, "ciclos",
+                   f"mutacion de 1 byte en {clave} aceptada")
+            casos += 1
+
+        ruta_r = os.path.join(tmp, "recibo-ciclos.json")
+        recibo = V.sellar(V.calcular(anillo, escala, "recibo-ciclos",
+                                     None, None, False, False, True))
+        with open(ruta_r, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(recibo) + "\n")
+        _check(_rc_recibo(ruta_r) == 0, "ciclos",
+               "el recibo con ciclos no verifica")
+        casos += 1
+        falso = json.loads(V.canonico(recibo))
+        falso.pop("sha256")
+        falso["ciclos_homologia"]["z_gen"][0][1] *= -1
+        falso["sha256"] = hashlib.sha256(
+            canonico(falso).encode("utf-8")).hexdigest()
+        with open(ruta_r, "w", encoding="utf-8") as fh:
+            fh.write(V.canonico(falso) + "\n")
+        _check(_rc_recibo(ruta_r) == 1, "ciclos",
+               "z_gen manipulado con sha256 recalculado aceptado")
+        casos += 1
+    return casos
+
+
 def self_test():
     pruebas = [
         ("proj_injective", prueba_proj_injective),
@@ -1388,6 +1511,8 @@ def self_test():
         ("topologia exacta (disco, anillo, islas)", prueba_topologia),
         ("homologia exacta sobre Z (Betti, d1 o d2, torsion)",
          prueba_homologia),
+        ("ciclos de H1, cociclo dual y Stokes discreto",
+         prueba_ciclos_homologia),
     ]
     total = 0
     for nombre, fn in pruebas:

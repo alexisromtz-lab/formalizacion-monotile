@@ -758,6 +758,285 @@ def emitir(nombre, layout, nota, n=None, vertices=None):
     return texto, d
 
 
+PLANTILLA_COHOMOLOGIA = '''import FormalizacionMonotile.Topologia.Base
+
+/-! # CohomologiaH17: pairing, Stokes discreto y obstruccion al relleno
+
+H16 certifica los numeros de Betti. Este modulo da el paso dual: un cociclo
+`alpha` que *detecta* el generador `z_gen` de `H1(K;Z)` y un teorema de
+obstruccion que impide rellenar ese ciclo con una 2-cadena.
+
+Una 1-cadena es una lista de pares `(arista, coeficiente)` con solo las
+entradas no nulas. El pairing con un cociclo `alpha` es
+
+    punto alpha z = sum_(i, x) in alpha  x * coef z i,
+
+donde `coef z i` suma *todas* las apariciones de la arista `i`. Al sumar todas
+las apariciones, `punto` se distribuye sobre la concatenacion de cadenas sin
+exigir orden ni fusion de indices: una 2-cadena se guarda como la lista de sus
+caras orientadas, con repeticiones incluidas.
+
+Que se demuestra:
+* `punto_append` y `punto_escala`: bilinealidad del pairing.
+* `stokes`: `punto alpha (comb filas w) = puntoF (delta alpha filas) w`, la
+  version discreta de `int_M d beta = int_dM beta`.
+* `obstruccion`: si `delta alpha filas = 0` y `punto alpha z != 0`, no existe
+  `w` con `comb filas w = z`. Es el criterio de Stokes: un ciclo con periodo
+  no nulo no puede ser borde.
+* El certificado concreto del anillo H14: `delta alpha filas = 0`,
+  `punto alpha z_gen = 1`, `punto alpha z_ext = -1`, `punto alpha z_int = 1`
+  por `decide` sobre las tablas literales, y de ahi `no_relleno`.
+
+Alcance honesto: `stokes` y `obstruccion` son algebra exacta sobre listas; no
+construyen el complejo como cociente de tipos. Que las tablas correspondan al
+layout lo certifican el generador y el verificador de Python. El certificado
+Lean es un testigo concreto del anillo; los discos (H15 y H14 menos la ficha
+57) se certifican como rellenables en Python, no aqui. Sin `sorry`, `admit`,
+`axiom` propio ni `native_decide`.
+
+Axiomas esperados: `[propext, Classical.choice, Quot.sound]`.
+-/
+
+namespace CohomologiaH17
+
+set_option maxRecDepth 10000
+
+/-- Menos uno, como constante para no repetir el literal negativo. -/
+def m1 : Int := -1
+
+/-- Coeficiente total de la arista `e` en la cadena `z`. -/
+def coef : List (Nat × Int) → Nat → Int
+  | [], _ => 0
+  | (i, x) :: rest, e => (if i = e then x else 0) + coef rest e
+
+/-- Pairing cociclo/cadena en aristas. -/
+def punto : List (Nat × Int) → List (Nat × Int) → Int
+  | [], _ => 0
+  | (i, x) :: as, z => x * coef z i + punto as z
+
+/-- Multiplicacion de una cadena por un entero, entrada a entrada. -/
+def escala (c : Int) : List (Nat × Int) → List (Nat × Int)
+  | [] => []
+  | (i, x) :: xs => (i, x * c) :: escala c xs
+
+/-- Concatenacion de una lista de cadenas: suma formal con repeticiones. -/
+def concat : List (List (Nat × Int)) → List (Nat × Int)
+  | [] => []
+  | z :: zs => z ++ concat zs
+
+/-- Borde de la 2-cadena con coeficientes `w` sobre las filas dadas. -/
+def comb (filas : List (List (Nat × Int))) (w : List Int) : List (Nat × Int) :=
+  concat ((filas.zip w).map (fun p => escala p.2 p.1))
+
+/-- Coborde de un cociclo: un coeficiente por cara. -/
+def delta (alpha : List (Nat × Int)) (filas : List (List (Nat × Int))) : List Int :=
+  filas.map (punto alpha)
+
+/-- Pairing denso cara/cara (coeficientes de una 2-cadena por cara). -/
+def puntoF : List Int → List Int → Int
+  | a :: as, z :: zs => a * z + puntoF as zs
+  | _, _ => 0
+
+@[simp] theorem coef_nil (e : Nat) : coef [] e = 0 := rfl
+
+@[simp] theorem coef_append : ∀ (z z' : List (Nat × Int)) (e : Nat),
+    coef (z ++ z') e = coef z e + coef z' e := by
+  intro z
+  induction z with
+  | nil => intro z' e; simp [coef]
+  | cons p z ih =>
+    obtain ⟨i, x⟩ := p
+    intro z' e
+    simp only [List.cons_append, coef, ih]
+    omega
+
+@[simp] theorem punto_nil_l (z : List (Nat × Int)) : punto [] z = 0 := rfl
+
+@[simp] theorem punto_nil_r : ∀ (a : List (Nat × Int)), punto a [] = 0
+  | [] => rfl
+  | (i, x) :: as => by simp [punto, coef, punto_nil_r as]
+
+/-- El pairing se distribuye sobre la concatenacion de cadenas. -/
+theorem punto_append : ∀ (a z z' : List (Nat × Int)),
+    punto a (z ++ z') = punto a z + punto a z' := by
+  intro a
+  induction a with
+  | nil => intro z z'; simp
+  | cons p as ih =>
+    obtain ⟨i, x⟩ := p
+    intro z z'
+    simp only [punto, coef_append, ih]
+    rw [Int.mul_add]
+    omega
+
+/-- `coef` conmuta con `escala`. -/
+theorem coef_escala : ∀ (c : Int) (z : List (Nat × Int)) (e : Nat),
+    coef (escala c z) e = coef z e * c := by
+  intro c z
+  induction z with
+  | nil => intro e; simp [escala, coef]
+  | cons p z ih =>
+    obtain ⟨i, x⟩ := p
+    intro e
+    simp only [escala, coef, ih]
+    by_cases h : i = e
+    · simp [h, Int.add_mul]
+    · simp [h]
+
+/-- El pairing es homogeneo: `punto a (c * z) = c * punto a z`. -/
+theorem punto_escala : ∀ (c : Int) (a z : List (Nat × Int)),
+    punto a (escala c z) = punto a z * c := by
+  intro c a
+  induction a with
+  | nil => intro z; simp
+  | cons p as ih =>
+    obtain ⟨i, x⟩ := p
+    intro z
+    simp only [punto, coef_escala, ih, Int.add_mul, Int.mul_assoc]
+
+@[simp] theorem comb_cons (fila : List (Nat × Int))
+    (filas : List (List (Nat × Int))) (c : Int) (ws : List Int) :
+    comb (fila :: filas) (c :: ws) = escala c fila ++ comb filas ws := rfl
+
+@[simp] theorem comb_nil_r (filas : List (List (Nat × Int))) :
+    comb filas [] = [] := by cases filas <;> rfl
+
+/-- **Stokes discreto.** -/
+theorem stokes : ∀ (filas : List (List (Nat × Int))) (alpha : List (Nat × Int))
+    (w : List Int), punto alpha (comb filas w) = puntoF (delta alpha filas) w := by
+  intro filas
+  induction filas with
+  | nil => intro alpha w; cases w <;> simp [comb, concat, delta, puntoF]
+  | cons fila filas ih =>
+    intro alpha w
+    cases w with
+    | nil => simp [comb_nil_r, delta, puntoF]
+    | cons c ws =>
+      simp only [comb_cons, delta, List.map, puntoF]
+      rw [punto_append, punto_escala, ih]
+      rfl
+
+/-- Un coborde nulo empareja a cero con cualquier 2-cadena. -/
+theorem puntoF_ceros : ∀ (filas : List (List (Nat × Int))) (w : List Int),
+    puntoF (filas.map (fun _ => (0 : Int))) w = 0 := by
+  intro filas
+  induction filas with
+  | nil => intro w; cases w <;> rfl
+  | cons fila filas ih =>
+    intro w
+    cases w with
+    | nil => rfl
+    | cons c ws => simp [puntoF, ih]
+
+/-- **Obstruccion al relleno.** Un ciclo `z` con `punto alpha z != 0` no es
+borde, porque Stokes daria `punto alpha z = 0`. -/
+theorem obstruccion (filas : List (List (Nat × Int)))
+    (alpha z : List (Nat × Int))
+    (hcero : delta alpha filas = filas.map (fun _ => (0 : Int)))
+    (hpar : punto alpha z ≠ 0) : ¬ ∃ w, comb filas w = z := by
+  rintro ⟨w, hw⟩
+  have h := stokes filas alpha w
+  rw [hw, hcero, puntoF_ceros] at h
+  exact hpar h
+
+/-! ## Certificado del anillo H14
+
+Tablas emitidas desde `__LAYOUT__` (sha256 `__SHA_LAYOUT__`): `alpha` es el
+cociclo del rayo, `filas` son las filas de `d2` con las caras orientadas en
+sentido horario, `zext`/`zint` las dos componentes de frontera y `zgen` el
+generador. -/
+
+def alpha : List (Nat × Int) := __ALPHA__
+
+def zext : List (Nat × Int) := __ZEXT__
+
+def zint : List (Nat × Int) := __ZINT__
+
+def zgen : List (Nat × Int) := __ZGEN__
+
+def filas : List (List (Nat × Int)) := __FILAS__
+
+/-- `delta^1 alpha = 0` sobre las 77 caras del anillo. -/
+theorem delta_cero : delta alpha filas = filas.map (fun _ => (0 : Int)) := by
+  decide
+
+/-- El generador tiene periodo 1: `alpha` es su cociclo dual. -/
+theorem periodo : punto alpha zgen = 1 := by
+  decide
+
+/-- La componente exterior tiene periodo -1. -/
+theorem periodo_ext : punto alpha zext = m1 := by
+  decide
+
+/-- La componente interior (la cavidad de 10 aristas) tiene periodo 1. -/
+theorem periodo_int : punto alpha zint = 1 := by
+  decide
+
+/-- El generador no es borde: la cavidad no se puede rellenar. -/
+theorem no_relleno : ¬ ∃ w, comb filas w = zgen := by
+  apply obstruccion filas alpha zgen delta_cero
+  decide
+
+#print axioms punto_append
+#print axioms punto_escala
+#print axioms stokes
+#print axioms obstruccion
+#print axioms delta_cero
+#print axioms periodo
+#print axioms periodo_ext
+#print axioms periodo_int
+#print axioms no_relleno
+
+end CohomologiaH17
+'''
+
+
+def _disperso(v):
+    """Lista Lean `[(e, c), ...]` con solo las entradas no nulas."""
+    return ("[" + ", ".join(
+        f"({e}, {'m1' if x == -1 else x})"
+        for e, x in enumerate(v) if x) + "]")
+
+
+def emitir_cohomologia(layout):
+    """Genera `CohomologiaH17.lean` desde el anillo del layout.
+
+    Importa `homologia_z12` de forma perezosa: ese modulo importa este, y a su
+    vez aqui ya esta cargado, de modo que no hay ciclo de importacion. Exige
+    un anillo (dos ciclos de frontera): los discos se certifican en Python.
+    """
+    import homologia_z12 as H
+    polys = [[decodificar(p) for p in f]
+             for f in json.load(open(layout, encoding="utf-8"))["poligonos"]]
+    g = H.generadores(polys)
+    if not g["anillo"]:
+        raise ValueError("CohomologiaH17 exige el anillo H14 (beta1 = 1)")
+    assert g["delta_alpha_cero"] and g["sigma"] in (1, -1)
+    assert abs(g["periodo"]) == 1 and g["periodo"] == -g["periodo_ext"]
+    assert (g["winding_interior"], g["winding_exterior"]) in ((1, 0), (-1, 0))
+    filas = g["filas"]
+    trozos = [_disperso(r) for r in filas]
+    cuerpo_filas = "[\n" + ",\n".join(
+        "   " + ", ".join(trozos[i:i + 8])
+        for i in range(0, len(trozos), 8)) + "]"
+    sustituciones = {
+        "__LAYOUT__": os.path.basename(layout),
+        "__SHA_LAYOUT__": hashlib.sha256(
+            open(layout, "rb").read()).hexdigest(),
+        "__ALPHA__": _disperso(g["alpha"]),
+        "__ZEXT__": _disperso(g["z_ext"]),
+        "__ZINT__": _disperso(g["z_int"]),
+        "__ZGEN__": _disperso(g["z_gen"]),
+        "__FILAS__": cuerpo_filas,
+    }
+    texto = PLANTILLA_COHOMOLOGIA
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    return texto, g
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verificar", action="store_true")
@@ -788,6 +1067,10 @@ def main(argv=None):
     for nombre, ruta, layout, nota, n, vertices in destinos:
         texto, d = emitir(nombre, layout, nota, n, vertices)
         modulos.append((ruta, texto, d))
+    ruta_coho = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                             "CohomologiaH17.lean")
+    texto_coho, g = emitir_cohomologia(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -796,6 +1079,10 @@ def main(argv=None):
             if open(ruta, encoding="utf-8").read() != texto:
                 print(f"RC 1: {os.path.basename(ruta)} no es el generado")
                 return 1
+        if (not os.path.exists(ruta_coho)
+                or open(ruta_coho, encoding="utf-8").read() != texto_coho):
+            print("RC 1: CohomologiaH17.lean no es el generado")
+            return 1
         print("RC 0")
         return 0
     for ruta, texto, d in modulos:
@@ -805,6 +1092,14 @@ def main(argv=None):
               f"ciclos={[len(c[1]) for c in d['ciclos']]} "
               f"T={d['subdivisiones']} nivel_max={max(d['nivel'])} "
               f"nivelD_max={max(d['nivelD'])} bytes={len(texto.encode())}")
+    open(ruta_coho, "w", encoding="utf-8").write(texto_coho)
+    print(f"CohomologiaH17.lean: sigma={g['sigma']} periodo={g['periodo']} "
+          f"periodo_ext={g['periodo_ext']} "
+          f"winding=({g['winding_interior']},{g['winding_exterior']}) "
+          f"alpha_nnz={sum(1 for x in g['alpha'] if x)} "
+          f"filas_nnz={sum(1 for r in g['filas'] for x in r if x)} "
+          f"lineas={texto_coho.count(chr(10)) + 1} "
+          f"bytes={len(texto_coho.encode())}")
     return 0
 
 

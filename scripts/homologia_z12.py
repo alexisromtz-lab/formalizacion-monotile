@@ -327,6 +327,237 @@ def _columnas_d2(c):
     return cols
 
 
+def _area2(poly):
+    """Area doblada con signo de un poligono en la rejilla afin `(2a+c, c)`."""
+    s = 0
+    for i in range(len(poly)):
+        p, q = poly[i], poly[(i + 1) % len(poly)]
+        s += p[0] * q[1] - p[1] * q[0]
+    return s
+
+
+def _signos_caras(polys):
+    """Signo por cara para recorrer todas las caras en sentido horario.
+
+    El layout guarda los poligonos con orientaciones mezcladas (H14 tiene 11
+    caras horarias y 66 antihorarias).  Para que la suma de todas las caras sea
+    una 2-cadena con borde, hay que orientarlas igual: se elige horario porque
+    asi `d2(suma) = z_ext + sigma*z_int` con los ciclos extraidos por el
+    recorrido de aristas.  El signo no cambia rangos ni Betti.
+    """
+    signos = []
+    for f in polys:
+        a = _area2(f)
+        if a == 0:
+            raise ValueError("cara de area nula: no orientable")
+        signos.append(-1 if a > 0 else 1)
+    return signos
+
+
+def _cadena_ciclo(c, ciclo):
+    """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
+    vs, es = ciclo
+    z = [0] * c["E"]
+    for i, e in enumerate(es):
+        a, b = c["aristas"][e]
+        u, v = vs[i], vs[(i + 1) % len(vs)]
+        z[e] = 1 if (u == a and v == b) else -1
+    return z
+
+
+def _d1_aplica(c, z):
+    """`d1(z)` en `C0`; comprueba que un ciclo esta en `ker d1`."""
+    out = [0] * c["V"]
+    for e, coef in enumerate(z):
+        if coef:
+            a, b = c["aristas"][e]
+            out[a] -= coef
+            out[b] += coef
+    return out
+
+
+def _delta1_aplica(c, alpha):
+    """`delta^1(alpha)` en `C2`: suma con signo sobre las aristas de cada cara."""
+    return [sum(s * alpha[e] for e, s in fila) for fila in c["caras"]]
+
+
+def _punto(a, z):
+    """Producto dual entero `<a, z>`."""
+    return sum(x * y for x, y in zip(a, z))
+
+
+def _winding(ciclo_pts, base):
+    """Indice de enrollamiento exacto (Fraccion) de un ciclo alrededor de base.
+
+    Algoritmo de cruce de rayo con regla semiabierta; solo `Fraction`/`int`.
+    Devuelve `+1` o `-1` para un punto interior de un ciclo simple y `0` para
+    uno exterior.
+    """
+    x0, y0 = base
+    w = 0
+    n = len(ciclo_pts)
+    for i in range(n):
+        ux, uy = ciclo_pts[i]
+        vx, vy = ciclo_pts[(i + 1) % n]
+        if uy <= y0 and vy > y0:
+            if (vx - ux) * (y0 - uy) - (vy - uy) * (x0 - ux) > 0:
+                w += 1
+        elif vy <= y0 and uy > y0:
+            if (vx - ux) * (y0 - uy) - (vy - uy) * (x0 - ux) < 0:
+                w -= 1
+    return w
+
+
+def _alpha_rayo(c, base):
+    """1-cociclo dual entero: interseccion de cada arista con un rayo a +inf.
+
+    El rayo horizontal `y = y0`, `x > x0` empieza en un punto interior de la
+    cavidad y termina en el exterior.  Asignar a cada arista el numero de
+    interseccion con signo da un 1-cociclo cerrado (`delta^1 alpha = 0`): cada
+    cara es un ciclo y corta el rayo un numero par de veces con signos
+    opuestos.  Su periodo sobre el ciclo interior es `+-1`.
+    """
+    E = c["E"]
+    x0, y0 = base
+    alpha = [0] * E
+    for e, (a, b) in enumerate(c["aristas"]):
+        px, py = c["pts"][a]
+        qx, qy = c["pts"][b]
+        if py <= y0 and qy > y0:
+            t = Fraction(y0 - py, qy - py)
+            x = px + t * (qx - px)
+            if x > x0:
+                alpha[e] += 1
+        elif qy <= y0 and py > y0:
+            t = Fraction(y0 - qy, py - qy)
+            x = qx + t * (px - qx)
+            if x > x0:
+                alpha[e] -= 1
+    return alpha
+
+
+def generadores(polys):
+    """Generadores explicitos de H1 y cociclo dual, con testigos exactos.
+
+    Para un anillo (`beta1 = 1`) devuelve las cadenas de frontera `z_ext` y
+    `z_int`, el generador `z_gen = z_int`, el cociclo dual `alpha` con
+    `delta^1 alpha = 0` y `<alpha, z_gen> = +-1`, el signo `sigma` de la
+    identidad de borde `d2(1_F) = z_ext + sigma*z_int`, y el enrollamiento
+    exacto de `z_int` alrededor de un punto interior y otro exterior.
+
+    Para un disco (`beta1 = 0`) devuelve `z_ext` y el testigo `1_F` (la suma de
+    caras orientadas) con `d2(1_F) = z_ext`: la frontera es rellenable.
+
+    `1_F` significa la 2-cadena con **todas las caras orientadas igual**; el
+    layout no las guarda asi (orientaciones mezcladas), por eso se aplica
+    `_signos_caras`.  Todo es `int`/`Fraction`, sin `float`.
+    """
+    c = complejo(polys)
+    E = c["E"]
+    ciclos = sorted(c["ciclos"], key=lambda t: -len(t[1]))
+    zs = []
+    for vs, es in ciclos:
+        z = _cadena_ciclo(c, (vs, es))
+        if any(_d1_aplica(c, z)):
+            raise ValueError("un ciclo de frontera no esta en ker d1")
+        zs.append({"n": len(es), "z": z,
+                   "pts": [c["pts"][i] for i in vs]})
+    if not zs:
+        raise ValueError("el complejo no tiene frontera")
+    z_ext = zs[0]["z"]
+    signos = _signos_caras(polys)
+    cols = _columnas_d2(c)
+    borde_total = [sum(signos[f] * cols[f][e] for f in range(c["F"]))
+                   for e in range(E)]
+    filas = [[signos[f] * cols[f][e] for e in range(E)]
+             for f in range(c["F"])]
+
+    max_x = max(p[0] for p in c["pts"])
+    max_y = max(p[1] for p in c["pts"])
+    exterior = (Fraction(max_x + 1000), Fraction(max_y + 1000))
+
+    if len(zs) == 1:
+        if borde_total != z_ext:
+            raise ValueError("disco: d2(1_F) != z_ext")
+        return {
+            "anillo": False,
+            "z_ext": z_ext,
+            "z_int": None,
+            "z_gen": z_ext,
+            "alpha": None,
+            "sigma": None,
+            "periodo": 0,
+            "periodo_ext": 0,
+            "winding_interior": 0,
+            "winding_exterior": 0,
+            "rellenable": True,
+            "testigo_relleno": signos,
+            "borde_total": borde_total,
+            "filas": filas,
+            "delta_alpha_cero": True,
+            "ciclos": [zs[0]["n"]],
+        }
+    if len(zs) != 2:
+        raise ValueError(f"se esperaban 1 o 2 ciclos de frontera, hay {len(zs)}")
+    z_int = zs[1]["z"]
+    if borde_total == [a + b for a, b in zip(z_ext, z_int)]:
+        sigma = 1
+    elif borde_total == [a - b for a, b in zip(z_ext, z_int)]:
+        sigma = -1
+    else:
+        raise ValueError("anillo: d2(1_F) no es z_ext + sigma*z_int")
+
+    pts_int = zs[1]["pts"]
+    base = (Fraction(sum(p[0] for p in pts_int), len(pts_int)),
+            Fraction(sum(p[1] for p in pts_int), len(pts_int)))
+    # El centroide de un ciclo simple de 10 aristas cae dentro; si no, se
+    # prueban traslaciones racionales pequenas hasta que el enrollamiento sea
+    # +-1 y el cociclo cierre.
+    candidatos = [base] + [
+        (base[0] + Fraction(dx, 7), base[1] + Fraction(dy, 11))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1),
+                       (1, 1), (-1, 1), (1, -1), (-1, -1))]
+    alpha = None
+    for cand in candidatos:
+        w_int = _winding(pts_int, cand)
+        if abs(w_int) != 1:
+            continue
+        al = _alpha_rayo(c, cand)
+        if any(_delta1_aplica(c, al)):
+            continue
+        p_int = _punto(al, z_int)
+        if abs(p_int) != 1:
+            continue
+        alpha = al
+        base = cand
+        periodo = p_int
+        break
+    if alpha is None:
+        raise ValueError("anillo: no se encontro cociclo dual exacto")
+    winding_interior = _winding(pts_int, base)
+    winding_exterior = _winding(pts_int, exterior)
+    if abs(winding_interior) != 1 or winding_exterior != 0:
+        raise ValueError("anillo: enrollamiento inesperado")
+    return {
+        "anillo": True,
+        "z_ext": z_ext,
+        "z_int": z_int,
+        "z_gen": z_int,
+        "alpha": alpha,
+        "sigma": sigma,
+        "periodo": periodo,
+        "periodo_ext": _punto(alpha, z_ext),
+        "winding_interior": winding_interior,
+        "winding_exterior": winding_exterior,
+        "rellenable": False,
+        "testigo_relleno": None,
+        "borde_total": borde_total,
+        "filas": filas,
+        "delta_alpha_cero": True,
+        "ciclos": [zs[0]["n"], zs[1]["n"]],
+    }
+
+
 def homologia(polys):
     """Payload exacto: bordes, rangos, Betti, Euler-Poincare y torsion."""
     c = complejo(polys)

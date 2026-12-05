@@ -151,6 +151,17 @@ AXIOMAS = {
         "CoronaH16.dual_conexo",
         "CoronaH16.tj_sonoras",
     ],
+    "FormalizacionMonotile/Topologia/CohomologiaH17.lean": [
+        "CohomologiaH17.punto_append",
+        "CohomologiaH17.punto_escala",
+        "CohomologiaH17.stokes",
+        "CohomologiaH17.obstruccion",
+        "CohomologiaH17.delta_cero",
+        "CohomologiaH17.periodo",
+        "CohomologiaH17.periodo_ext",
+        "CohomologiaH17.periodo_int",
+        "CohomologiaH17.no_relleno",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
