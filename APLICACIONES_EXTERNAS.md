@@ -522,6 +522,44 @@ direcciones exactas de raíz 12-ésima, no con `_winding`. Python enumera `G₄�
 chequeos de giro; Lean certifica la identidad de `Q`, la lectura `±1` y la separación anillo/disco.
 No decide fabricabilidad.
 
+### F''''''. Gauss–Bonnet discreto, `D6` y las seis unidades de Eisenstein (H22)
+
+H21 midió el giro de una frontera en `{±1}`. H22 lo convierte en ley: `∑_{C∈∂K} Rot(C) = −χ(K)`
+sobre el complejo subdividido, y clasifica el grupo puntual `D6 ≤ GL₂(ℤ)` que la realiza junto con
+la forma de Eisenstein `Q(a,c) = a² + ac + c²`. Los cuatro layouts dan `χ = V − E + F` y
+`∑Rot = −χ`; el total de aristas de frontera es **935** y las cuatro fronteras realizan las **12**
+direcciones de `ℤ/12`. El bloque `gauss_bonnet_d6` de `--gauss-bonnet-d6` lo certifica con `int`:
+
+```json
+{"gauss_bonnet_d6": {"V": 526, "E": 603, "F": 77, "chi": 0,
+                     "aristas_frontera": 167, "ciclos": 2,
+                     "rots": [-1, 1], "giro_total": 0, "gauss_bonnet": true,
+                     "balance_total": 0, "balance_esperado": 0,
+                     "direcciones_realizadas": 12,
+                     "orbitas_d6": 2, "orbitas_g48": 1,
+                     "d6_orden": 12, "d6_cerrado": true,
+                     "d6_presentacion": true,
+                     "d6_det_positivo": 6, "d6_det_negativo": 6,
+                     "d6_igual_imagen_HL": true,
+                     "unidades": 6, "unidades_orbitas": 1,
+                     "unidades_transitiva": true}}
+```
+
+Los discos (H15 y H14\{57}) dan `χ = 1` y `∑Rot = −1`; los anillos (H14 y corona) dan `χ = 0` y
+`∑Rot = (−1,+1) = 0`. `D6` tiene orden **12**, cierra, cumple `giro⁶ = reflejo² = 1`,
+`reflejo·giro·reflejo = giro⁵` y reparte `det` en **6 + 6**. `Q = 1` tiene exactamente **seis**
+unidades, en una sola órbita; las 12 direcciones forman **dos órbitas de 6** bajo `D6` y **una de
+12** bajo `G₄₈`. En Lean, `GaussBonnetD6H22.lean` (210 líneas) prueba `Chi`, `gauss_bonnet_disco`,
+`gauss_bonnet_anillo`, los totales de los cuatro layouts, la presentación y clausura de `D6`, el
+reparto de determinantes, `unidades_seis`, `unidades_orbita` y `orbitas_d6_dos`. Axiomas
+`[propext, Quot.sound]` / `[propext, Classical.choice, Quot.sound]`; 0 `sorry`,
+0 `native_decide`; `lake build` 0 warnings.
+
+**Frontera de confianza (H22).** La igualdad de conjuntos **`D6` = imagen de `H_L`** se certifica en
+Python (`_self_test`), no en Lean. Gauss–Bonnet se comprueba sobre el complejo subdividido concreto
+de cada layout, no para un complejo arbitrario. La afirmación «una sola órbita de 935 direcciones»
+es **falsa para `D6`**: son dos órbitas de 6; solo `G₄₈` da una de 12. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -593,7 +631,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_CORONA_Z12.json --ciclos-homologia
 
-# H18-H21: area exacta, simetria modular, Galois, isometria y giro
+# H18-H22: area exacta, simetria modular, Galois, isometria, giro y Gauss-Bonnet
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --area-green
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
@@ -602,6 +640,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --galois-isometria
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --giro-eisenstein
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H14_77_Z12.json --gauss-bonnet-d6
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
@@ -638,6 +678,7 @@ misma corrida.
 | **A''''''''. Simetría D₁₂ y cuantización** | auditoría aritmética: ¿el área permite rellenar? | 24 matrices exactas de `D₁₂`, equivariancia `S(g·P)=det(g)·S(P)`, `64 ∣ S` y `S_int≡32 (mod 64)` | 12/12 cartas, `det₄=+1`, `|S|=64`; cavidades `+32`; 194 líneas, 0 `sorry`, 0 `native_decide` |
 | **A'''''''''. Galois, normalización e isometría** | auditoría algebraica: ¿qué automorfismos tiene el anillo y cómo actúan? | `Gal ≅ C₂×C₂`, `Gal ∩ D₁₂ = {σ₁,σ₁₁}`, `⟨D₁₂,Gal⟩` de orden 48, `σ₅` normaliza `D₁₂`, isometría exacta en `ℤ[√3]` | orden 48 (no 96), `det` de carta `(+1,−1,+1,−1)`, 35 748 chequeos; 257 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''. Eisenstein, estabilizador e índice de giro** | auditoría geométrica: ¿qué fija el retículo físico y cómo gira una frontera? | `H_L` de orden 24 (índice 2), `Q(a,c)=a²+ac+c²` invariante, `Rot ∈ {±1}` sin paso antipodal, anillo vs disco | `det` 12/12, 288 chequeos de giro, 935 aristas; 200 líneas, 0 `sorry`, 0 `native_decide` |
+| **B'''''''''''. Gauss–Bonnet discreto y `D6`** | auditoría topológica: ¿el giro de la frontera cierra con la característica de Euler? | `∑Rot = −χ`, `D6` de orden 12 con `det` 6/6, seis unidades de Eisenstein en una órbita, direcciones en 2 órbitas de 6 | 4 layouts `χ∈{0,1}`, 935 aristas, 12 direcciones; 210 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

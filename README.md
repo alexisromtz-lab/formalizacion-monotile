@@ -1627,3 +1627,83 @@ fijan `L`; fuera de `H_L` la carta `L → GL₂(ℤ)` no está definida (esas `g
 la lectura `±1` y la separación anillo/disco; la enumeración de los 48 elementos, de las 24 cartas y
 de los 288 chequeos la hace Python. Nada de esto decide fabricabilidad ni el área física del
 material.
+
+## 34. `H22`: Gauss–Bonnet discreto, el grupo `D6` y las seis unidades de Eisenstein
+
+H21 midió el giro de una frontera con direcciones exactas en `ℤ/12` y separó anillo de disco. H22
+cierra el círculo: convierte ese giro en el **teorema de Gauss–Bonnet discreto**
+`∑_{C∈∂K} Rot(C) = −χ(K)` sobre el complejo subdividido y clasifica el grupo puntual que lo
+realiza, `D6 ≤ GL₂(ℤ)`, junto con la forma de Eisenstein `Q(a,c) = a² + ac + c²`. Cuatro hechos
+quedan certificados: `χ = V − E + F`, la ley `∑Rot = −χ`, `|D6| = 12` con reparto `6 + 6` de
+determinantes, y `Q = 1` con exactamente **seis** soluciones enteras.
+
+**`H22_1` — Gauss–Bonnet, `D6` y unidades en `homologia_z12.py`.** `gauss_bonnet_d6()` reutiliza
+el complejo de H15 y los ciclos de H21 y comprueba con `int`, sin red ni reloj:
+
+| layout | `V` | `E` | `F` | `χ` | ciclos (aristas) | `Rot` | `∑Rot` | aristas de frontera |
+|---|---|---|---|---|---|---|---|---|
+| H14 (anillo) | 526 | 603 | 77 | 0 | 157, 10 | `(−1,+1)` | 0 | 167 |
+| H15 (disco) | 530 | 606 | 77 | 1 | 174 | `(−1)` | −1 | 174 |
+| H14\{57} (disco) | 519 | 594 | 76 | 1 | 163 | `(−1)` | −1 | 163 |
+| corona H16 (anillo) | 790 | 891 | 101 | 0 | 421, 10 | `(−1,+1)` | 0 | 431 |
+| **total** | — | — | — | — | — | — | — | **935** |
+
+En los cuatro casos `∑Rot = −χ`, y el balance de ángulos `12·∑Rot = −12·χ` se cumple exacto. Las
+cuatro fronteras realizan las **12** direcciones de `ℤ/12`; el total de aristas de frontera es
+**935**.
+
+**El grupo `D6`.** Las 12 matrices generadas por el giro de 60° y la reflexión cierran
+(`|D6| = 12`), cumplen `giro⁶ = 1`, `reflejo² = 1` y `reflejo·giro·reflejo = giro⁵`, conservan
+`Q` y reparten `det = +1` en **6** y `det = −1` en **6**. Sobre los exponentes de dirección actúan
+como `k ↦ s·k + b` con `s = ±1` y `b` **par**; por eso las 12 direcciones se parten en **dos
+órbitas de 6** (exponentes pares e impares), y ambas están realizadas por la frontera en los cuatro
+layouts. Solo al ampliar a `G₄₈` (que admite `b` impar) aparece **una órbita de 12**. No se afirma
+una sola órbita bajo `D6`: sería falso.
+
+**Las seis unidades.** `Q(a,c) = a² + ac + c² = |a + cζ₆|²` es definida positiva por
+`4Q = (2a+c)² + 3c²`. La ecuación `Q = 1` tiene exactamente
+`{(1,0), (0,1), (−1,1), (−1,0), (0,−1), (1,−1)}`, y `D6` es **transitivo** sobre ellas: una sola
+órbita de tamaño 6. La cota de búsqueda es `c ∈ [−1,1]` y `a ∈ [−2,2]`, finita y exacta.
+
+**`H22_2` — certificado en Lean.** `GaussBonnetD6H22.lean` (210 líneas, generado, sin Mathlib)
+prueba, con `decide` sobre enteros y `omega` en la clasificación:
+
+| bloque | teoremas |
+|---|---|
+| Gauss–Bonnet | `Chi`, `gauss_bonnet_disco`, `gauss_bonnet_anillo`, `h14_*`, `h15_*`, `limpio_*`, `corona_*`, `frontera_total`, `direcciones_realizadas` |
+| grupo `D6` | `pot2`, `matricesD6`, `d6_tamano`, `d6_giro_seis`, `d6_reflejo_dos`, `d6_relacion`, `d6_cerrado`, `d6_det_positivo`, `d6_det_negativo` |
+| unidades | `sq_eq_of_nat`, `sq_le_uno`, `unidades_seis`, `unidades`, `unidades_tamano`, `unidades_satisfacen`, `d6_conserva_unidades`, `unidades_orbita`, `unidades_orbita_tamano` |
+| órbitas | `pares`, `todas`, `dirD6`, `dirG48`, `orbita`, `orbita_par`, `orbita_impar`, `orbitas_d6_dos`, `orbita_g48` |
+
+Axiomas: `gauss_bonnet_disco` usa `[propext, Quot.sound]`; `h14_bonnet`, `d6_giro_seis` y
+`d6_relacion` no dependen de ningún axioma; `d6_det_positivo`, `unidades_seis`, `unidades_orbita` y
+`orbitas_d6_dos` usan `[propext, Classical.choice, Quot.sound]`. Cero `sorry`, cero `admit`, cero
+`axiom` propio y cero `native_decide`. `lake build` RC 0, 0 warnings.
+
+**`H22_3` — `--gauss-bonnet-d6` en el paquete B2B.** `verificar_geometria_b2b.py --layout L
+--gauss-bonnet-d6` añade el bloque `gauss_bonnet_d6` (`V`, `E`, `F`, `chi`, `aristas_frontera`,
+`ciclos`, `rots`, `giro_total`, `gauss_bonnet`, `balance_total`, `balance_esperado`,
+`direcciones_realizadas`, `orbitas_d6`, `orbitas_g48`, `d6_orden`, `d6_cerrado`,
+`d6_presentacion`, `d6_det_positivo`, `d6_det_negativo`, `d6_igual_imagen_HL`, `unidades`,
+`unidades_orbitas`, `unidades_transitiva`). Sin el flag la salida es **byte a byte** la de `0ea6b97`
+en los 4 layouts y las **128 combinaciones** de los siete flags anteriores (512 ejecuciones `cmp`
+idénticas) más los **6 recibos** base: **518/518**. El bloque sellado se recalcula y se exige igual
+clave por clave; mutar un byte da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --gauss-bonnet-d6
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --gauss-bonnet-d6
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **27 módulos y 138 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **62 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La igualdad de conjuntos **`D6` = imagen de `H_L`** se certifica en Python
+(`_self_test`), no en Lean; Lean prueba el orden, la presentación, la clausura, el reparto de
+determinantes y la estructura de órbitas, pero no esa igualdad de conjuntos. La ley de
+Gauss–Bonnet se comprueba layout a layout sobre el complejo subdividido concreto, no para un
+complejo arbitrario. La afirmación «una sola órbita de 935 direcciones» es **falsa para `D6`**: son
+dos órbitas de 6; solo `G₄₈` da una órbita de 12. Nada de esto decide fabricabilidad ni el área
+física del material.

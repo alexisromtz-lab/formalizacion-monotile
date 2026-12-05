@@ -1732,6 +1732,197 @@ def _giro_eisenstein_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Gauss-Bonnet discreto y grupo puntual D6 (opcion --gauss-bonnet-d6).
+# ---------------------------------------------------------------------------
+# `D6` es la imagen fisica de `H_L` en `GL_2(Z)`: las 12 matrices generadas
+# por el giro de 60 grados y la reflexion.  Sobre exponentes de direccion
+# actua como `k -> s*k + b` con `b` par, de modo que las 12 direcciones se
+# parten en DOS orbitas de 6 (exponentes pares e impares).  Solo al ampliar a
+# los 48 elementos de `G48` (`b` cualquiera) aparece una orbita de 12.
+_D6_UNIDADES = ((1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1))
+
+
+def _aplica2(C, v):
+    """`C * v` para matrices y vectores `2x2` enteros."""
+    return (C[0][0] * v[0] + C[0][1] * v[1],
+            C[1][0] * v[0] + C[1][1] * v[1])
+
+
+def _mul2(A, B):
+    """Producto de matrices `2x2` enteras."""
+    return ((A[0][0] * B[0][0] + A[0][1] * B[1][0],
+             A[0][0] * B[0][1] + A[0][1] * B[1][1]),
+            (A[1][0] * B[0][0] + A[1][1] * B[1][0],
+             A[1][0] * B[0][1] + A[1][1] * B[1][1]))
+
+
+def _potencia2(C, k):
+    """`C^k` para matrices `2x2` enteras."""
+    P = ((1, 0), (0, 1))
+    for _ in range(k):
+        P = _mul2(P, C)
+    return P
+
+
+def _unidades_eisenstein():
+    """Soluciones enteras de `Q(a,c) = a^2 + a*c + c^2 = 1`."""
+    sol = []
+    for c in (-1, 0, 1):
+        resto = 4 - 3 * c * c
+        for x in range(-2, 3):
+            if x * x != resto or (x - c) % 2:
+                continue
+            a = (x - c) // 2
+            if a * a + a * c + c * c == 1:
+                sol.append((a, c))
+    return sol
+
+
+def _orbitas_direccion(acciones):
+    """Descompone `Z/12` en orbitas bajo `k -> s*k + b`."""
+    restante = set(range(12))
+    out = []
+    while restante:
+        k = min(restante)
+        o, pila = set(), [k]
+        while pila:
+            j = pila.pop()
+            if j in o:
+                continue
+            o.add(j)
+            for s, b in acciones:
+                pila.append((s * j + b) % 12)
+        out.append(sorted(o))
+        restante -= o
+    return out
+
+
+def _gauss_bonnet_d6_layout(poligonos):
+    """Certificado H22: Gauss-Bonnet discreto, `D6` y las seis unidades.
+
+    Comprueba con `int`, sin red ni reloj, que `chi = V - E + F` y que la suma
+    de giros de los ciclos de frontera vale `-chi`; que las 12 matrices de
+    `D6 = <giro, reflejo>` cierran, cumplen `giro^6 = reflejo^2 = 1`,
+    `reflejo*giro*reflejo = giro^5`, reparten `6 + 6` determinantes y coinciden
+    con la imagen de `H_L`; que `Q = 1` tiene exactamente las seis unidades de
+    Eisenstein en una sola orbita; y que las 12 direcciones realizadas forman
+    dos orbitas de `6` bajo `D6` y una de `12` bajo `G48`.
+    """
+    pts, aristas, caras, incidencia, _tj = _celdas(poligonos)
+    V, E, F = len(pts), len(aristas), len(caras)
+    chi = V - E + F
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        ac = []
+        for i in vs:
+            x, y = pts[i]
+            if (x - y) % 2:
+                raise ValueError("gauss-bonnet-d6: punto fuera de L")
+            ac.append(((x - y) // 2, y))
+        ciclos.append(_giro_ciclo_h21(ac))
+    if not ciclos:
+        raise ValueError("gauss-bonnet-d6: el complejo no tiene ciclos")
+    rots = [c["rot"] for c in ciclos]
+    total = sum(rots)
+    if total != -chi:
+        raise ValueError(f"gauss-bonnet-d6: suma {total} != -chi {chi}")
+    if any(c["suma"] != 12 * c["rot"] for c in ciclos):
+        raise ValueError("gauss-bonnet-d6: ciclo con giro invalido")
+    aristas_frontera = sum(1 for inc in incidencia if inc == 1)
+
+    giro, gir = _carta_d12(_mat_potencia(_MAT_R, 2))
+    refl, ref = _carta_d12(_MAT_S)
+    if gir or ref:
+        raise ValueError("gauss-bonnet-d6: generador no estabiliza L")
+    ident = ((1, 0), (0, 1))
+    mats = ([_potencia2(giro, k) for k in range(6)]
+            + [_mul2(_potencia2(giro, k), refl) for k in range(6)])
+    conjunto = set(mats)
+    if len(conjunto) != 12:
+        raise ValueError(f"gauss-bonnet-d6: D6 con {len(mats)} matrices")
+    cerrado = all(_mul2(A, B) in conjunto for A in conjunto for B in conjunto)
+    presentacion = (_potencia2(giro, 6) == ident
+                    and _mul2(refl, refl) == ident
+                    and _mul2(_mul2(refl, giro), refl) == _potencia2(giro, 5))
+    if not cerrado or not presentacion:
+        raise ValueError("gauss-bonnet-d6: D6 no es el grupo esperado")
+    if not all(_conserva_eisenstein(C) for C in conjunto):
+        raise ValueError("gauss-bonnet-d6: D6 no conserva Q")
+    det_pos = sum(1 for C in mats if _det2_d12(C) == 1)
+    det_neg = sum(1 for C in mats if _det2_d12(C) == -1)
+    if det_pos != 6 or det_neg != 6:
+        raise ValueError("gauss-bonnet-d6: determinantes de D6 inesperados")
+
+    sig = {u: _mat_galois(u) for u in _H21_U}
+    imagen = set()
+    for u in _H21_U:
+        for b in range(0, 12, 2):
+            C, gir = _carta_d12(
+                _mat_mul(_mat_potencia(_MAT_R, b), sig[u]))
+            if gir:
+                raise ValueError("gauss-bonnet-d6: H_L no estabiliza L")
+            imagen.add(C)
+    if imagen != conjunto:
+        raise ValueError("gauss-bonnet-d6: D6 != imagen de H_L")
+
+    unidades = _unidades_eisenstein()
+    if sorted(unidades) != sorted(_D6_UNIDADES):
+        raise ValueError(f"gauss-bonnet-d6: unidades {unidades}")
+    orbitas_u = []
+    restante = set(unidades)
+    while restante:
+        v = min(restante)
+        o = {_aplica2(C, v) for C in conjunto}
+        orbitas_u.append(sorted(o))
+        restante -= o
+    if len(orbitas_u) != 1 or sorted(orbitas_u[0]) != sorted(_D6_UNIDADES):
+        raise ValueError(f"gauss-bonnet-d6: orbitas de unidades {orbitas_u}")
+
+    realizadas = sorted({k for c in ciclos for k in c["thetas"]})
+    if realizadas != list(range(12)):
+        raise ValueError(f"gauss-bonnet-d6: direcciones {realizadas}")
+    acc_d6 = sorted({(_signo_h21(u), b) for u in _H21_U
+                     for b in range(0, 12, 2)})
+    acc_g48 = sorted({(_signo_h21(u), b) for u in _H21_U for b in range(12)})
+    orb_d6 = _orbitas_direccion(acc_d6)
+    orb_g48 = _orbitas_direccion(acc_g48)
+    if len(orb_d6) != 2 or sorted(len(o) for o in orb_d6) != [6, 6]:
+        raise ValueError(f"gauss-bonnet-d6: orbitas D6 {orb_d6}")
+    if len(orb_g48) != 1 or len(orb_g48[0]) != 12:
+        raise ValueError(f"gauss-bonnet-d6: orbitas G48 {orb_g48}")
+
+    return {
+        "V": V, "E": E, "F": F, "chi": chi,
+        "aristas_frontera": aristas_frontera,
+        "ciclos": len(ciclos),
+        "rots": rots,
+        "giro_total": total,
+        "gauss_bonnet": total == -chi,
+        "balance_total": 12 * total,
+        "balance_esperado": -12 * chi,
+        "discrepancias_angulares": sum(
+            1 for c in ciclos if c["suma"] != 12 * c["rot"]),
+        "direcciones": 12,
+        "direcciones_realizadas": len(realizadas),
+        "orbitas_d6": len(orb_d6),
+        "orbitas_d6_conjuntos": orb_d6,
+        "orbitas_g48": len(orb_g48),
+        "d6_orden": len(conjunto),
+        "d6_cerrado": cerrado,
+        "d6_presentacion": presentacion,
+        "d6_det_positivo": det_pos,
+        "d6_det_negativo": det_neg,
+        "d6_igual_imagen_HL": imagen == conjunto,
+        "d6_matrices": [[C[0][0], C[0][1], C[1][0], C[1][1]] for C in mats],
+        "unidades": len(unidades),
+        "unidades_lista": [[a, c] for a, c in _D6_UNIDADES],
+        "unidades_cota": [1, 2],
+        "unidades_orbitas": len(orbitas_u),
+        "unidades_transitiva": True,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -1811,7 +2002,8 @@ def _testigo_normalizado(testigo):
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
              area_green=False, simetria_modular=False,
-             galois_isometria=False, giro_eisenstein=False):
+             galois_isometria=False, giro_eisenstein=False,
+             gauss_bonnet_d6=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -1851,6 +2043,12 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     determinantes, el indice de giro exacto `+-1` de cada ciclo de frontera
     (sin paso antipodal) y la equivariancia `Rot(g*C) = signo(u)*Rot(C)`. Solo
     `int`.
+
+    Con `gauss_bonnet_d6 = True` anade `gauss_bonnet_d6`: `chi = V - E + F`, la
+    ley `sum(Rot) = -chi`, las 12 matrices de `D6` con presentacion y reparto
+    `6 + 6` de determinantes, las seis unidades de Eisenstein en una sola
+    orbita y las direcciones en dos orbitas de `6` bajo `D6` (una de `12` bajo
+    `G48`). Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1941,6 +2139,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["galois_isometria"] = _galois_isometria_layout(poligonos)
     if giro_eisenstein:
         d["giro_eisenstein"] = _giro_eisenstein_layout(poligonos)
+    if gauss_bonnet_d6:
+        d["gauss_bonnet_d6"] = _gauss_bonnet_d6_layout(poligonos)
     return d
 
 
@@ -2083,7 +2283,8 @@ def verificar(ruta):
                             "homologia" in obj, "ciclos_homologia" in obj,
                             "area_green" in obj, "simetria_modular" in obj,
                             "galois_isometria" in obj,
-                            "giro_eisenstein" in obj)
+                            "giro_eisenstein" in obj,
+                            "gauss_bonnet_d6" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -2142,6 +2343,14 @@ def verificar(ruta):
               f"indice={ge_['indice_estabilizador']} "
               f"det=({ge_['det_positivo']},{ge_['det_negativo']}) "
               f"rots={ge_['rots']} giro_total={ge_['giro_total']}")
+    gb_ = obj.get("gauss_bonnet_d6")
+    if gb_ is not None:
+        z += (f", gauss-bonnet chi={gb_['chi']} "
+              f"giro_total={gb_['giro_total']} "
+              f"frontera={gb_['aristas_frontera']} "
+              f"orbitas_d6={gb_['orbitas_d6']} "
+              f"orbitas_g48={gb_['orbitas_g48']} "
+              f"unidades={gb_['unidades']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -2184,7 +2393,8 @@ def _verificar_comparacion(obj):
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
                      area_green=False, simetria_modular=False,
-                     galois_isometria=False, giro_eisenstein=False):
+                     galois_isometria=False, giro_eisenstein=False,
+                     gauss_bonnet_d6=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -2199,12 +2409,12 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
                      area_green, simetria_modular, galois_isometria,
-                     giro_eisenstein)
+                     giro_eisenstein, gauss_bonnet_d6)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
-            or galois_isometria or giro_eisenstein):
+            or galois_isometria or giro_eisenstein or gauss_bonnet_d6):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -2265,6 +2475,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: giro_eisenstein almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if gauss_bonnet_d6:
+        guardada = obj.get("gauss_bonnet_d6")
+        if isinstance(guardada, dict):
+            recalculada = d.get("gauss_bonnet_d6") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: gauss_bonnet_d6 almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -2349,6 +2569,24 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"anillo={ge['anillo']} antipodal={ge['antipodal']} "
               f"equivariancia={ge['equivariancia']} "
               f"comprobaciones={ge['comprobaciones_giro']}")
+    if d.get("gauss_bonnet_d6") is not None:
+        gb = d["gauss_bonnet_d6"]
+        print(f"GAUSS-BONNET-D6: V={gb['V']} E={gb['E']} F={gb['F']} "
+              f"chi={gb['chi']} frontera={gb['aristas_frontera']} "
+              f"ciclos={gb['ciclos']} rots={gb['rots']} "
+              f"giro_total={gb['giro_total']} "
+              f"gauss_bonnet={gb['gauss_bonnet']} "
+              f"balance=({gb['balance_total']},{gb['balance_esperado']}) "
+              f"direcciones={gb['direcciones_realizadas']} "
+              f"orbitas_d6={gb['orbitas_d6']} "
+              f"orbitas_g48={gb['orbitas_g48']} "
+              f"D6={gb['d6_orden']} cerrado={gb['d6_cerrado']} "
+              f"presentacion={gb['d6_presentacion']} "
+              f"det=({gb['d6_det_positivo']},{gb['d6_det_negativo']}) "
+              f"igual_HL={gb['d6_igual_imagen_HL']} "
+              f"unidades={gb['unidades']} "
+              f"orbitas_unidades={gb['unidades_orbitas']} "
+              f"transitiva={gb['unidades_transitiva']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -2387,6 +2625,7 @@ def main(argv):
     ap.add_argument("--simetria-modular", action="store_true")
     ap.add_argument("--galois-isometria", action="store_true")
     ap.add_argument("--giro-eisenstein", action="store_true")
+    ap.add_argument("--gauss-bonnet-d6", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -2395,7 +2634,8 @@ def main(argv):
         print(f"RECHAZADO: {e}")
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
-             or a.simetria_modular or a.galois_isometria or a.giro_eisenstein)
+             or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
+             or a.gauss_bonnet_d6)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -2423,10 +2663,13 @@ def main(argv):
     if a.giro_eisenstein and a.layout is None:
         print("uso: --giro-eisenstein requiere --layout LAYOUT.json")
         return 2
+    if a.gauss_bonnet_d6 and a.layout is None:
+        print("uso: --gauss-bonnet-d6 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
-              "--simetria-modular/--galois-isometria/--giro-eisenstein no "
-              "combinan con --comparar-contra")
+              "--simetria-modular/--galois-isometria/--giro-eisenstein/"
+              "--gauss-bonnet-d6 no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -2437,7 +2680,7 @@ def main(argv):
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
                                 a.ciclos_homologia, a.area_green,
                                 a.simetria_modular, a.galois_isometria,
-                                a.giro_eisenstein)
+                                a.giro_eisenstein, a.gauss_bonnet_d6)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

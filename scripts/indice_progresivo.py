@@ -199,6 +199,16 @@ AXIOMAS = {
         "GiroEstabilidadH21.h14_anillo",
         "GiroEstabilidadH21.h15_disco",
     ],
+    "FormalizacionMonotile/Topologia/GaussBonnetD6H22.lean": [
+        "GaussBonnetD6H22.gauss_bonnet_disco",
+        "GaussBonnetD6H22.h14_bonnet",
+        "GaussBonnetD6H22.d6_giro_seis",
+        "GaussBonnetD6H22.d6_relacion",
+        "GaussBonnetD6H22.d6_det_positivo",
+        "GaussBonnetD6H22.unidades_seis",
+        "GaussBonnetD6H22.unidades_orbita",
+        "GaussBonnetD6H22.orbitas_d6_dos",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

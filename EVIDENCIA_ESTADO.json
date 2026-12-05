@@ -95,6 +95,11 @@
    "lineas": 257,
    "sha256": "cb3f0765d7e9c4ea94deb967e9a2dcd795bc29ad97954fd9022560da8b80f0bc"
   },
+  "FormalizacionMonotile/Topologia/GaussBonnetD6H22.lean": {
+   "bytes": 8661,
+   "lineas": 210,
+   "sha256": "04ceb2810dd7dcf08bb009ce104ce2e57c2d763c274abaa8bae78cfbb83ab820"
+  },
   "FormalizacionMonotile/Topologia/GiroEstabilidadH21.lean": {
    "bytes": 7528,
    "lineas": 200,
@@ -126,9 +131,9 @@
    "sha256": "9d1b0eddd781176a1b43f7ff22fc593ca37593da5d230b7d14d127e372aa4ec0"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 99827,
+   "bytes": 102156,
    "lineas": 1,
-   "sha256": "9b766c4dd9cf4819ccaa57bcf2edadbad2d8ff5819e10117fbcbd762fbc81b90"
+   "sha256": "741b1fe27ca6a8ca5a639caf3166987a2c3f98b43a3fd8f9989dda91d82a698c"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -196,9 +201,9 @@
    "sha256": "a71a3d6386f8c8c35ad2411aabf8a48692f4e8c19719781a1bd38aee36055ff2"
   },
   "scripts/generar_topologia_z12.py": {
-   "bytes": 96018,
-   "lineas": 2367,
-   "sha256": "2fc75c48bbc17f9239755434b7f3d3103b6dd61e60314301a75b889e31807e3a"
+   "bytes": 110369,
+   "lineas": 2680,
+   "sha256": "45e23065be698a6f5c5bbb4bb874a596ba852e72d3ff049e0bf3de044cc61634"
   },
   "scripts/hat.py": {
    "bytes": 6134,
@@ -206,14 +211,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 53129,
-   "lineas": 1435,
-   "sha256": "5d65224b21b31bf22491b7c5fc2b280e398336ea973ad4f98eae4d3ac0f13e95"
+   "bytes": 62633,
+   "lineas": 1670,
+   "sha256": "9a5773fd14010ab8b86a424de2e72ec1389835a228a691a24eeb8ed71871dfe6"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 19712,
-   "lineas": 545,
-   "sha256": "fba51c4e78d37de387f81286070ae96a1b979ed066828be451a236586e1283c4"
+   "bytes": 20122,
+   "lineas": 555,
+   "sha256": "267f46df1f6aaeeab251f268f2e53c6cd0e172f23912a788b241005fec749ffb"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -296,9 +301,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 92151,
-   "lineas": 2445,
-   "sha256": "8c5958f34556a9aa43a5dfef125cae0deda53f68757b78605e9bd0383c63e3e1"
+   "bytes": 102474,
+   "lineas": 2688,
+   "sha256": "e6e2647e165817d0b11303787179bcc25ca9f53ccc7bdc6ce6af3fc57941396d"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

@@ -1024,6 +1024,201 @@ def giro_estabilidad(polys):
     }
 
 
+# --------------------------------------------------------------- Gauss-Bonnet H22
+# El grupo puntual fisico es la imagen `D6 <= GL_2(Z)` de `H_L`; sus 12
+# matrices son `<giro2, reflejo2>` con `giro2 = carta(R^2)` (giro de 60 grados)
+# y `reflejo2 = carta(S)`.  Sobre los exponentes de direccion `k` de `Z/12`
+# actua como `k -> s*k + b` con `b` par y `s = +-1`; por eso las 12 direcciones
+# se parten en DOS orbitas de 6 (exponentes pares e impares).  La orbita es
+# unica (`12`) para los 48 elementos de `G48`, que permiten `b` impar.
+D6_UNIDADES = ((1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1))
+MAT2_ID = ((1, 0), (0, 1))
+
+
+def _potencia2(M, k):
+    """`M^k` para matrices `2x2` enteras."""
+    P = MAT2_ID
+    for _ in range(k):
+        P = _mul2(P, M)
+    return P
+
+
+def _generadores_d6():
+    """`giro2` (60 grados) y `reflejo2` como cartas fisicas de `H_L`."""
+    giro, gir = _carta(_mat_potencia(MAT_R, 2))
+    refl, ref = _carta(MAT_S)
+    if gir or ref:
+        raise ValueError("los generadores de D6 no estabilizan L")
+    return giro, refl
+
+
+def matrices_d6():
+    """Las 12 matrices de `D6` en la carta fisica `(a, c)`."""
+    giro, refl = _generadores_d6()
+    return ([_potencia2(giro, k) for k in range(6)] +
+            [_mul2(_potencia2(giro, k), refl) for k in range(6)])
+
+
+def unidades_eisenstein():
+    """Soluciones enteras de `Q(a,c) = a^2 + a*c + c^2 = 1`.
+
+    De `4*Q = (2a+c)^2 + 3*c^2 = 4` se sigue `c^2 <= 1` y `(2a+c)^2 <= 4`,
+    luego basta recorrer `c` en `{-1,0,1}` y `x = 2a+c` en `{-2,...,2}`.
+    """
+    sol = []
+    for c in (-1, 0, 1):
+        resto = 4 - 3 * c * c
+        for x in range(-2, 3):
+            if x * x != resto or (x - c) % 2:
+                continue
+            a = (x - c) // 2
+            if forma_eisenstein(a, c) == 1:
+                sol.append((a, c))
+    return sol
+
+
+def _acciones_direccion(b_impar=False):
+    """Acciones `k -> s*k + b` sobre exponentes; `b` par (D6) o cualquiera."""
+    paso = 1 if b_impar else 2
+    return sorted({(_signo_h21(u), b) for u in H21_U for b in range(0, 12, paso)})
+
+
+def _orbitas(acciones, conjunto):
+    """Descompone `conjunto` en orbitas bajo las acciones dadas."""
+    restante = set(conjunto)
+    out = []
+    while restante:
+        k = min(restante)
+        o = set()
+        pila = [k]
+        while pila:
+            j = pila.pop()
+            if j in o:
+                continue
+            o.add(j)
+            for s, b in acciones:
+                pila.append((s * j + b) % 12)
+        out.append(sorted(o))
+        restante -= o
+    return out
+
+
+def _aplica2(M, v):
+    """`M*v` para matrices y vectores `2x2` enteros."""
+    return (M[0][0] * v[0] + M[0][1] * v[1],
+            M[1][0] * v[0] + M[1][1] * v[1])
+
+
+def gauss_bonnet_d6(polys):
+    """Certificado H22: Gauss-Bonnet discreto, grupo puntual `D6` y unidades.
+
+    Comprueba, con `int`, sin red ni reloj:
+
+      * `chi = V - E + F` (`0` en anillos, `1` en discos) y la ley
+        `sum(Rot(C)) = -chi` sobre los ciclos de frontera;
+      * las 12 matrices de `D6 = <giro2, reflejo2>` con `giro2^6 = 1`,
+        `reflejo2^2 = 1`, `reflejo2*giro2*reflejo2 = giro2^5`, 6 de `det +1`
+        y 6 de `det -1`, iguales a la imagen de `H_L`;
+      * exactamente 6 unidades de Eisenstein, una sola orbita bajo `D6`;
+      * las 12 direcciones elementales: dos orbitas de 6 bajo `D6` (pares e
+        impares) y una sola orbita de 12 bajo los 48 elementos de `G48`.
+    """
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    chi = V - E + F
+    giro = indice_giro(polys)
+    total = giro["giro_total"]
+    if total != -chi:
+        raise ValueError(f"Gauss-Bonnet roto: suma {total}, chi {chi}")
+    discrepancias = sum(1 for g in giro["ciclos"] if g["suma"] != 12 * g["rot"])
+
+    # --- grupo puntual D6
+    giro2, refl2 = _generadores_d6()
+    mats = matrices_d6()
+    conjunto = set(mats)
+    if len(conjunto) != 12:
+        raise ValueError(f"D6 con {len(mats)} matrices")
+    if not all(_mul2(A, B) in conjunto for A in conjunto for B in conjunto):
+        raise ValueError("D6 no es cerrado")
+    if _potencia2(giro2, 6) != MAT2_ID:
+        raise ValueError("giro2^6 != 1")
+    if _mul2(refl2, refl2) != MAT2_ID:
+        raise ValueError("reflejo2^2 != 1")
+    if _mul2(_mul2(refl2, giro2), refl2) != _potencia2(giro2, 5):
+        raise ValueError("reflejo2*giro2*reflejo2 != giro2^5")
+    dets = [_det2(M) for M in mats]
+    if dets.count(1) != 6 or dets.count(-1) != 6:
+        raise ValueError(f"determinantes de D6: {dets}")
+    imagen = set()
+    for (_u, _b, M) in estabilizador_L():
+        C, gir = _carta(M)
+        if gir:
+            raise ValueError("H_L no estabiliza L")
+        imagen.add(C)
+    if imagen != conjunto:
+        raise ValueError("D6 no coincide con la imagen de H_L")
+    if not all(_conserva_eisenstein(M) for M in conjunto):
+        raise ValueError("D6 no conserva la forma de Eisenstein")
+
+    # --- las 6 unidades de Eisenstein
+    unidades = unidades_eisenstein()
+    esperadas = list(D6_UNIDADES)
+    if sorted(unidades) != sorted(esperadas):
+        raise ValueError(f"unidades inesperadas: {unidades}")
+    restante = set(unidades)
+    orbitas_unidades = []
+    while restante:
+        v = min(restante)
+        o = {_aplica2(M, v) for M in conjunto}
+        orbitas_unidades.append(sorted(o))
+        restante -= o
+    if len(orbitas_unidades) != 1 or sorted(orbitas_unidades[0]) != sorted(esperadas):
+        raise ValueError(f"orbitas de unidades: {orbitas_unidades}")
+
+    # --- direcciones elementales realizadas por la frontera
+    thetas = []
+    for g in giro["ciclos"]:
+        thetas.extend(g["thetas"])
+    realizadas = sorted(set(thetas))
+    if realizadas != list(range(12)):
+        raise ValueError(f"direcciones realizadas: {realizadas}")
+    orb_d6 = _orbitas(_acciones_direccion(False), range(12))
+    orb_g48 = _orbitas(_acciones_direccion(True), range(12))
+    if len(orb_d6) != 2 or sorted(len(o) for o in orb_d6) != [6, 6]:
+        raise ValueError(f"orbitas D6 de direcciones: {orb_d6}")
+    if len(orb_g48) != 1 or len(orb_g48[0]) != 12:
+        raise ValueError(f"orbitas G48 de direcciones: {orb_g48}")
+
+    return {
+        "V": V, "E": E, "F": F, "chi": chi,
+        "aristas_frontera": len(c["frontera"]),
+        "ciclos": len(giro["ciclos"]),
+        "rots": giro["rots"],
+        "giro_total": total,
+        "gauss_bonnet": total == -chi,
+        "balance_total": 12 * total,
+        "balance_esperado": -12 * chi,
+        "discrepancias_angulares": discrepancias,
+        "direcciones": 12,
+        "direcciones_realizadas": len(realizadas),
+        "orbitas_d6": len(orb_d6),
+        "orbitas_d6_conjuntos": orb_d6,
+        "orbitas_g48": len(orb_g48),
+        "d6_orden": len(conjunto),
+        "d6_cerrado": True,
+        "d6_presentacion": True,
+        "d6_det_positivo": dets.count(1),
+        "d6_det_negativo": dets.count(-1),
+        "d6_igual_imagen_HL": True,
+        "d6_matrices": [[M[0][0], M[0][1], M[1][0], M[1][1]] for M in mats],
+        "unidades": len(unidades),
+        "unidades_lista": [[a, c] for a, c in esperadas],
+        "unidades_cota": [1, 2],
+        "unidades_orbitas": len(orbitas_unidades),
+        "unidades_transitiva": True,
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -1405,6 +1600,46 @@ def _self_test():
         assert d["comprobaciones_giro"] == checks, (nombre, d["comprobaciones_giro"])
         assert all(g["suma"] == 12 * g["rot"] for g in d["ciclos"]), nombre
         assert d["ciclos"] and all(g["n"] >= 3 for g in d["ciclos"]), nombre
+
+    # H22: Gauss-Bonnet discreto, D6 y las 6 unidades de Eisenstein.  La
+    # frontera de H14/CORONA es un anillo (chi 0, suma de giros 0) y la de
+    # H15/LIMPIO un disco (chi 1, suma -1).  Las 935 aristas de frontera
+    # realizan las 12 direcciones; bajo D6 son DOS orbitas de 6 (pares e
+    # impares), y bajo los 48 elementos de G48 una sola orbita de 12.  Las 6
+    # unidades de Q=1 son una sola orbita de D6.
+    bonnet = {
+        "LAYOUT_H14_77_Z12.json": (526, 603, 77, 0, 167, [-1, 1], 0),
+        "LAYOUT_H15_77_Z12.json": (530, 606, 77, 1, 174, [-1], -1),
+        "LAYOUT_LIMPIO_Z12.json": (519, 594, 76, 1, 163, [-1], -1),
+        "LAYOUT_CORONA_Z12.json": (790, 891, 101, 0, 431, [-1, 1], 0),
+    }
+    total_aristas = 0
+    for nombre, (V, E, F, chi, aristas, rots, total) in bonnet.items():
+        d = gauss_bonnet_d6(_cargar(os.path.join(ROOT, nombre)))
+        assert (d["V"], d["E"], d["F"], d["chi"]) == (V, E, F, chi), nombre
+        assert d["aristas_frontera"] == aristas, (nombre, d["aristas_frontera"])
+        assert d["rots"] == rots and d["giro_total"] == total, nombre
+        assert d["gauss_bonnet"], nombre
+        assert d["balance_total"] == -12 * chi, nombre
+        assert d["balance_esperado"] == -12 * chi, nombre
+        assert d["discrepancias_angulares"] == 0, nombre
+        assert d["direcciones_realizadas"] == 12, nombre
+        assert d["orbitas_d6"] == 2, nombre
+        assert d["orbitas_d6_conjuntos"] == [[0, 2, 4, 6, 8, 10],
+                                             [1, 3, 5, 7, 9, 11]], nombre
+        assert d["orbitas_g48"] == 1, nombre
+        assert d["d6_orden"] == 12 and d["d6_cerrado"], nombre
+        assert d["d6_presentacion"], nombre
+        assert d["d6_det_positivo"] == 6 and d["d6_det_negativo"] == 6, nombre
+        assert d["d6_igual_imagen_HL"], nombre
+        assert d["unidades"] == 6 and d["unidades_orbitas"] == 1, nombre
+        assert d["unidades_lista"] == [[1, 0], [0, 1], [-1, 1], [-1, 0],
+                                       [0, -1], [1, -1]], nombre
+        assert d["unidades_transitiva"], nombre
+        total_aristas += d["aristas_frontera"]
+    assert total_aristas == 935, total_aristas
+    assert len(matrices_d6()) == 12
+    assert len(unidades_eisenstein()) == 6
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)
