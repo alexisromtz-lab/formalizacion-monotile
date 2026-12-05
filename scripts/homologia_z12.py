@@ -1460,6 +1460,162 @@ def sistema_raices_a2(polys):
     }
 
 
+def _color_arista(d, exp):
+    """Color `Z/3` de un paso: `0` si es raiz, `(p+q) mod 3` si es peso."""
+    return 0 if exp % 2 == 0 else (d[0] + d[1]) % 3
+
+
+def _censo_colores(pasos):
+    """Cuenta `(raices, color1, color2)` y exige conservacion local.
+
+    Cada paso es `(direccion, exponente Z/12)`.  Una direccion par es una
+    raiz (`Q = 1` o `Q = 4`); una impar es uno de los seis pesos minimales
+    (`Q = 3`).  El color de un peso `p` es `(p.0 + p.1) mod 3`.  En todo
+    borde cerrado se exige el mismo numero de pasos de color `1` y `2`, de
+    modo que el color total sea `0 mod 3`.
+    """
+    cuenta = [0, 0, 0]
+    for d, exp in pasos:
+        q = forma_eisenstein(d[0], d[1])
+        if exp % 2 == 0:
+            if q not in (1, 4):
+                raise ValueError(f"fusion-pesos-a2: raiz de norma {q}")
+        elif (q != 3 or ((d[0], d[1]) not in A2_PESOS
+                         and (-d[0], -d[1]) not in A2_PESOS)):
+            raise ValueError(f"fusion-pesos-a2: peso invalido {d}")
+        cuenta[_color_arista(d, exp)] += 1
+    if cuenta[1] != cuenta[2]:
+        raise ValueError(f"fusion-pesos-a2: colores desbalanceados {cuenta}")
+    if (cuenta[1] + 2 * cuenta[2]) % 3:
+        raise ValueError(f"fusion-pesos-a2: color total {cuenta}")
+    return cuenta
+
+
+def fusion_pesos_a2(polys):
+    """Certificado H24: completitud de `Q = 3`, fusion A2 y color `Z/3`.
+
+    * **Completitud.**  La identidad `(2a+c)^2 + 3c^2 = 4 Q(a,c)` da, para
+      `Q = 3`, `c^2 <= 4` y `(2a+c)^2 <= 12`; como `a = ((2a+c)-c)/2`, sale
+      `|a| <= 2`.  La enumeracion exacta de `[-2,2]^2` deja exactamente los
+      seis pesos de `A2_PESOS` y ninguno mas.
+    * **Fusion.**  Con `A` = pesos de color `2` y `B` = pesos de color `1`:
+      `A + A` son 9 sumas, 6 pesos distintos de `B` (`Q = 3`) y 3 vectores
+      distintos `2*A` (`Q = 12`); `A + B` son 3 ceros y las 6 raices, cada
+      una multiplicada por `3`.  La regla de color es `Z/3`.
+    * **Frontera.**  Cada ciclo y cada cara tienen igual numero de pasos de
+      color `1` y `2`; el color total es `0 mod 3`.  El censo global separa
+      las aristas de raiz (color `0`) de las de peso (colores `1/2`).
+
+    Solo `int`, sin red y sin reloj.
+    """
+    # --- completitud de Q = 3
+    sol = [(a, c) for a in range(-2, 3) for c in range(-2, 3)
+           if forma_eisenstein(a, c) == 3]
+    if sorted(sol) != sorted(A2_PESOS):
+        raise ValueError(f"fusion-pesos-a2: soluciones Q=3 {sol}")
+    for a in range(-6, 7):
+        for c in range(-6, 7):
+            if (2 * a + c) ** 2 + 3 * c * c != 4 * forma_eisenstein(a, c):
+                raise ValueError("fusion-pesos-a2: identidad rota")
+    A = tuple(w for w in A2_PESOS if (w[0] + w[1]) % 3 == 2)
+    B = tuple(w for w in A2_PESOS if (w[0] + w[1]) % 3 == 1)
+    if len(A) != 3 or len(B) != 3 or sorted(A + B) != sorted(A2_PESOS):
+        raise ValueError("fusion-pesos-a2: particion de colores rota")
+
+    # --- A x A: 6 pesos de B y 3 dobles de A
+    AA = [(x[0] + y[0], x[1] + y[1]) for x in A for y in A]
+    aa3 = [s for s in AA if forma_eisenstein(s[0], s[1]) == 3]
+    aa12 = [s for s in AA if forma_eisenstein(s[0], s[1]) == 12]
+    if len(AA) != 9 or len(aa3) != 6 or len(aa12) != 3:
+        raise ValueError("fusion-pesos-a2: cardinales de A+A rotos")
+    if sorted(set(aa3)) != sorted(B):
+        raise ValueError(f"fusion-pesos-a2: A+A (Q=3) = {sorted(set(aa3))}")
+    if sorted(set(aa12)) != sorted((2 * w[0], 2 * w[1]) for w in A):
+        raise ValueError(f"fusion-pesos-a2: A+A (Q=12) = {sorted(set(aa12))}")
+
+    # --- A x B: 3 ceros y 3 veces cada raiz
+    AB = [(x[0] + y[0], x[1] + y[1]) for x in A for y in B]
+    ab0 = [s for s in AB if s == (0, 0)]
+    abnz = [s for s in AB if s != (0, 0)]
+    abter = [(s[0] // 3, s[1] // 3) for s in abnz]
+    if len(AB) != 9 or len(ab0) != 3 or len(abnz) != 6:
+        raise ValueError("fusion-pesos-a2: cardinales de A+B rotos")
+    if sorted(set(abter)) != sorted(D6_UNIDADES):
+        raise ValueError(f"fusion-pesos-a2: A+B / 3 = {sorted(set(abter))}")
+
+    colores_fusion = {
+        "2+2": (2 + 2) % 3,
+        "2+1": (2 + 1) % 3,
+        "1+1": (1 + 1) % 3,
+    }
+    if colores_fusion != {"2+2": 1, "2+1": 0, "1+1": 2}:
+        raise ValueError(f"fusion-pesos-a2: regla de color {colores_fusion}")
+
+    # --- censo de frontera y de caras
+    c = complejo(polys)
+    ac = [_punto_ac(p) for p in c["pts"]]
+    ciclos = []
+    for vs, _es in c["ciclos"]:
+        pasos = []
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            pasos.append((d, _exponente_direccion((d[0], 0, d[1], 0))))
+        cuenta = _censo_colores(pasos)
+        ciclos.append({"n": len(pasos), "raices": cuenta[0],
+                       "color1": cuenta[1], "color2": cuenta[2]})
+    caras = []
+    for cadena in c["caras"]:
+        pasos = []
+        for e, signo in cadena:
+            u, v = c["aristas"][e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            pasos.append((d, _exponente_direccion((d[0], 0, d[1], 0))))
+        caras.append(_censo_colores(pasos))
+    censo = [sum(ciclo[k] for ciclo in ciclos)
+             for k in ("raices", "color1", "color2")]
+    if censo[0] + censo[1] + censo[2] != len(c["frontera"]):
+        raise ValueError("fusion-pesos-a2: censo de frontera inconsistente")
+    if any(cuenta[1] != cuenta[2] for cuenta in caras):
+        raise ValueError("fusion-pesos-a2: cara con colores desbalanceados")
+
+    return {
+        "q3_soluciones": [[a, c] for a, c in sorted(sol)],
+        "q3_total": len(sol),
+        "q3_completo": True,
+        "q3_cota": [2, 2],
+        "q3_identidad": True,
+        "pesos": len(A2_PESOS),
+        "pesos_colores": sorted((w[0] + w[1]) % 3 for w in A2_PESOS),
+        "A": [[w[0], w[1]] for w in A],
+        "B": [[w[0], w[1]] for w in B],
+        "fusion_AA_total": len(AA),
+        "fusion_AA_q3": len(aa3),
+        "fusion_AA_q12": len(aa12),
+        "fusion_AA_q3_lista": [[s[0], s[1]] for s in sorted(set(aa3))],
+        "fusion_AA_q12_lista": [[s[0], s[1]] for s in sorted(set(aa12))],
+        "fusion_AA_color": (2 + 2) % 3,
+        "fusion_AB_total": len(AB),
+        "fusion_AB_cero": len(ab0),
+        "fusion_AB_raices": len(abnz),
+        "fusion_AB_raices_lista": [[s[0], s[1]] for s in sorted(set(abter))],
+        "fusion_AB_color": (2 + 1) % 3,
+        "reglas_color": colores_fusion,
+        "ciclos": ciclos,
+        "caras": len(caras),
+        "caras_conservan": True,
+        "frontera": len(c["frontera"]),
+        "raices_frontera": censo[0],
+        "color1_frontera": censo[1],
+        "color2_frontera": censo[2],
+        "pesos_frontera": censo[1] + censo[2],
+        "conservacion_ciclos": True,
+        "conservacion_caras": True,
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -1927,6 +2083,43 @@ def _self_test():
         total_pesos += d["aristas_pesos"]
     assert (total_raices, total_pesos) == (549, 386), (total_raices, total_pesos)
     assert total_raices + total_pesos == 935
+
+    # H24: completitud de Q=3, fusion exacta de A2 y color Z/3 en la frontera.
+    # Los pesos de color 2 (A) y color 1 (B) fusionan A+A = 6 pesos + 3 dobles
+    # y A+B = 3 ceros + 3 veces cada raiz.  Cada ciclo y cada cara tienen el
+    # mismo numero de pasos de color 1 y 2, luego color total 0 mod 3.
+    h24 = {
+        "LAYOUT_H14_77_Z12.json": (95, 36, 36, 167, 2),
+        "LAYOUT_H15_77_Z12.json": (98, 38, 38, 174, 1),
+        "LAYOUT_LIMPIO_Z12.json": (93, 35, 35, 163, 1),
+        "LAYOUT_CORONA_Z12.json": (263, 84, 84, 431, 2),
+    }
+    for nombre, (r_, c1_, c2_, fr_, nciclos) in h24.items():
+        f = fusion_pesos_a2(_cargar(os.path.join(ROOT, nombre)))
+        assert f["q3_total"] == 6 and f["q3_completo"], nombre
+        assert f["q3_soluciones"] == [[-2, 1], [-1, -1], [-1, 2],
+                                      [1, -2], [1, 1], [2, -1]], nombre
+        assert f["pesos_colores"] == [1, 1, 1, 2, 2, 2], nombre
+        assert len(f["A"]) == 3 and len(f["B"]) == 3, nombre
+        assert (f["fusion_AA_total"], f["fusion_AA_q3"],
+                f["fusion_AA_q12"]) == (9, 6, 3), nombre
+        assert f["fusion_AA_q3_lista"] == [list(w) for w in
+                                           sorted(f["B"])], nombre
+        assert f["fusion_AA_color"] == 1, nombre
+        assert (f["fusion_AB_total"], f["fusion_AB_cero"],
+                f["fusion_AB_raices"]) == (9, 3, 6), nombre
+        assert f["fusion_AB_raices_lista"] == [
+            [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0]], nombre
+        assert f["fusion_AB_color"] == 0, nombre
+        assert f["reglas_color"] == {"2+2": 1, "2+1": 0, "1+1": 2}, nombre
+        assert (f["raices_frontera"], f["color1_frontera"],
+                f["color2_frontera"], f["frontera"]) == (
+                    r_, c1_, c2_, fr_), nombre
+        assert f["pesos_frontera"] == c1_ + c2_, nombre
+        assert len(f["ciclos"]) == nciclos, nombre
+        assert all(c["color1"] == c["color2"] for c in f["ciclos"]), nombre
+        assert f["conservacion_ciclos"] and f["conservacion_caras"], nombre
+        assert f["caras_conservan"], nombre
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

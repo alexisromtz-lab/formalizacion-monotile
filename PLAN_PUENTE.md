@@ -1588,3 +1588,73 @@ RC 0 con **63 artefactos**; kernel RC 0; `homologia_z12.py --self-test` RC 0.
 en Python. Las 12 direcciones **no** son una sola órbita de `D6`: son dos de `6`; H23 sólo les da
 nombre. La igualdad `D6 = W ∪ (−W)` con las doce matrices de H22 sí se prueba en Lean. Nada de esto
 decide fabricabilidad.
+
+## 27. H24: completitud de `Q = 3`, fusión exacta y color `ℤ/3` (2026-12-05)
+
+H23 probó que los seis pesos tenían norma `3`, pero dejó la **completitud** en Python. H24 la
+demuestra en Lean y añade la fusión de los tripletes de color y la conservación del color en los
+bordes.
+
+### 27.1 `H24_1`: completitud y fusión en `homologia_z12.py`
+
+`fusion_pesos_a2()` trabaja sólo con `int`. La completitud usa la identidad
+`(2a+c)² + 3c² = 4·Q(a,c)`: para `Q = 3` sale `|c| ≤ 2` y `|a| ≤ 2`, y la enumeración exacta de
+`[−2,2]²` deja los seis pesos de H23. La fusión parte los pesos por `(a+c) mod 3`:
+
+| producto | sumas | resultado |
+|---|---|---|
+| `A + A` | `9` | `6` pesos distintos de `B` (`Q = 3`) + `3` dobles `2A` (`Q = 12`) |
+| `A + B` | `9` | `3` ceros + `6` raíces distintas, cada una multiplicada por `3` |
+
+La regla de color es `2+2 ≡ 1`, `2+1 ≡ 0`, `1+1 ≡ 2`.
+
+### 27.2 `H24_2`: color en los bordes
+
+Con la convención de que un paso de raíz (exponente par) tiene color `0` y uno de peso tiene
+`(Δa+Δc) mod 3`:
+
+| layout | ciclos | frontera | raíces | color `1` | color `2` |
+|---|---|---|---|---|---|
+| H14 anillo | 2 | 167 | 95 | 36 | 36 |
+| H15 disco | 1 | 174 | 98 | 38 | 38 |
+| H14\{57} disco | 1 | 163 | 93 | 35 | 35 |
+| corona H16 anillo | 2 | 431 | 263 | 84 | 84 |
+| **total** | **6** | **935** | **549** | **193** | **193** |
+
+Cada ciclo y cada una de las `331` caras tienen igual número de pasos de color `1` y `2`; el color
+total es `0 mod 3`. La razón es general: un ciclo cerrado tiene `ΣΔa = ΣΔc = 0`, luego
+`Σ(Δa+Δc) ≡ 0 (mod 3)`.
+
+### 27.3 `H24_3`: certificado en Lean
+
+`FusionPesosA2H24.lean` (235 líneas, generado, sin Mathlib):
+
+- completitud: `cuad`, `cota_lado`, `cota`, `pesos_completos`;
+- tripletes y fusión: `A`, `B`, `raices`, `color`, `sumas`, `AA`, `AB`, `AA_tamano`, `AA_q3`,
+  `AA_q12`, `AA_solo`, `AA_q3_igual_B`, `AA_q12_igual_2A`, `AA_color`, `AB_tamano`, `AB_cero`,
+  `AB_raices`, `AB_tercios`, `AB_color`, `AB_tres_raices`;
+- regla `ℤ/3`: `regla_22`, `regla_21`, `regla_11`;
+- conservación: `suma_mod`, `suma_coords`, `conservacion`;
+- censo: `h14_censo`, `h15_censo`, `limpio_censo`, `corona_censo`, `total_raices`,
+  `total_pesos`, `total_frontera`, `total_color`.
+
+Los ocho teoremas con `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`
+(`conservacion` no usa `Classical.choice`); 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`; `lake build` 0 warnings.
+
+### 27.4 `H24_4`: `--fusion-pesos-a2` en el paquete B2B
+
+`--fusion-pesos-a2` añade el bloque con completitud, fusión, reglas de color, ciclos y censo.
+Garantías: (1) sin el flag, salida byte a byte igual a `0d1d99f` en los 4 layouts × (8 flags
+sueltos + 28 pares + combo de 8) y los 6 recibos; (2) el bloque sellado se recalcula clave por
+clave; (3) mutar un byte da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **29 módulos / 155 teoremas**; `estado.py --verificar` RC 0 con **64
+artefactos**; kernel RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean prueba la completitud y la conservación general; Python certifica el
+censo concreto. `(a−c) mod 3 ≡ 0` sobre `P`, así que no puede ser el color de un peso: el color es
+`(a+c) mod 3`. Cualquier funcional lineal conserva `0 mod 3` en un ciclo cerrado; la elección sólo
+importa para partir los pesos en `3+3`. No se afirma balance por línea de dirección (falla en el
+ciclo grande de H14). Nada de esto decide fabricabilidad.

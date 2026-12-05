@@ -2156,6 +2156,142 @@ def _raices_a2_layout(poligonos):
     }
 
 
+def _color_arista_a2(d, exp):
+    """Color `Z/3` de un paso: `0` si es raiz, `(p+q) mod 3` si es peso."""
+    return 0 if exp % 2 == 0 else (d[0] + d[1]) % 3
+
+
+def _censo_colores_a2(pasos):
+    """Cuenta `(raices, color1, color2)` y exige conservacion local."""
+    cuenta = [0, 0, 0]
+    for d, exp in pasos:
+        q = d[0] * d[0] + d[0] * d[1] + d[1] * d[1]
+        if exp % 2 == 0:
+            if q not in (1, 4):
+                raise ValueError(f"fusion-pesos-a2: raiz de norma {q}")
+        elif (q != 3 or ((d[0], d[1]) not in A2_PESOS
+                         and (-d[0], -d[1]) not in A2_PESOS)):
+            raise ValueError(f"fusion-pesos-a2: peso invalido {d}")
+        cuenta[_color_arista_a2(d, exp)] += 1
+    if cuenta[1] != cuenta[2]:
+        raise ValueError(f"fusion-pesos-a2: colores desbalanceados {cuenta}")
+    if (cuenta[1] + 2 * cuenta[2]) % 3:
+        raise ValueError(f"fusion-pesos-a2: color total {cuenta}")
+    return cuenta
+
+
+def _fusion_pesos_a2_layout(poligonos):
+    """Certificado H24, sin importar `homologia_z12`.
+
+    Repite con `int`: completitud de `Q = 3`; la fusion `A+A` (6 pesos de
+    color `1` mas 3 dobles de `A`) y `A+B` (3 ceros mas 3 veces cada raiz);
+    la regla de color `Z/3`; y el censo de color de ciclos y caras, con
+    igual numero de pasos de color `1` y `2` en cada borde cerrado.
+    """
+    sol = [(a, c) for a in range(-2, 3) for c in range(-2, 3)
+           if a * a + a * c + c * c == 3]
+    if sorted(sol) != sorted(A2_PESOS):
+        raise ValueError(f"fusion-pesos-a2: soluciones Q=3 {sol}")
+    for a in range(-6, 7):
+        for c in range(-6, 7):
+            if (2 * a + c) ** 2 + 3 * c * c != 4 * (a * a + a * c + c * c):
+                raise ValueError("fusion-pesos-a2: identidad rota")
+    A = tuple(w for w in A2_PESOS if (w[0] + w[1]) % 3 == 2)
+    B = tuple(w for w in A2_PESOS if (w[0] + w[1]) % 3 == 1)
+    if len(A) != 3 or len(B) != 3 or sorted(A + B) != sorted(A2_PESOS):
+        raise ValueError("fusion-pesos-a2: particion de colores rota")
+
+    def q(v):
+        return v[0] * v[0] + v[0] * v[1] + v[1] * v[1]
+
+    AA = [(x[0] + y[0], x[1] + y[1]) for x in A for y in A]
+    aa3 = [s for s in AA if q(s) == 3]
+    aa12 = [s for s in AA if q(s) == 12]
+    if len(AA) != 9 or len(aa3) != 6 or len(aa12) != 3:
+        raise ValueError("fusion-pesos-a2: cardinales de A+A rotos")
+    if sorted(set(aa3)) != sorted(B):
+        raise ValueError(f"fusion-pesos-a2: A+A (Q=3) = {sorted(set(aa3))}")
+    if sorted(set(aa12)) != sorted((2 * w[0], 2 * w[1]) for w in A):
+        raise ValueError(f"fusion-pesos-a2: A+A (Q=12) = {sorted(set(aa12))}")
+
+    AB = [(x[0] + y[0], x[1] + y[1]) for x in A for y in B]
+    ab0 = [s for s in AB if s == (0, 0)]
+    abnz = [s for s in AB if s != (0, 0)]
+    abter = [(s[0] // 3, s[1] // 3) for s in abnz]
+    if len(AB) != 9 or len(ab0) != 3 or len(abnz) != 6:
+        raise ValueError("fusion-pesos-a2: cardinales de A+B rotos")
+    if sorted(set(abter)) != sorted(_D6_UNIDADES):
+        raise ValueError(f"fusion-pesos-a2: A+B / 3 = {sorted(set(abter))}")
+
+    reglas = {"2+2": (2 + 2) % 3, "2+1": (2 + 1) % 3, "1+1": (1 + 1) % 3}
+    if reglas != {"2+2": 1, "2+1": 0, "1+1": 2}:
+        raise ValueError(f"fusion-pesos-a2: regla de color {reglas}")
+
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        pasos = []
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            pasos.append((d, _direccion_zeta12((d[0], 0, d[1], 0))))
+        cuenta = _censo_colores_a2(pasos)
+        ciclos.append({"n": len(pasos), "raices": cuenta[0],
+                       "color1": cuenta[1], "color2": cuenta[2]})
+    caras = []
+    for cadena in caras_sign:
+        pasos = []
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            pasos.append((d, _direccion_zeta12((d[0], 0, d[1], 0))))
+        caras.append(_censo_colores_a2(pasos))
+    censo = [sum(ciclo[k] for ciclo in ciclos)
+             for k in ("raices", "color1", "color2")]
+    if censo[0] + censo[1] + censo[2] != sum(
+            1 for inc in incidencia if inc == 1):
+        raise ValueError("fusion-pesos-a2: censo de frontera inconsistente")
+    if any(cuenta[1] != cuenta[2] for cuenta in caras):
+        raise ValueError("fusion-pesos-a2: cara con colores desbalanceados")
+
+    return {
+        "q3_soluciones": [[a, c] for a, c in sorted(sol)],
+        "q3_total": len(sol),
+        "q3_completo": True,
+        "q3_cota": [2, 2],
+        "q3_identidad": True,
+        "pesos": len(A2_PESOS),
+        "pesos_colores": sorted((w[0] + w[1]) % 3 for w in A2_PESOS),
+        "A": [[w[0], w[1]] for w in A],
+        "B": [[w[0], w[1]] for w in B],
+        "fusion_AA_total": len(AA),
+        "fusion_AA_q3": len(aa3),
+        "fusion_AA_q12": len(aa12),
+        "fusion_AA_q3_lista": [[s[0], s[1]] for s in sorted(set(aa3))],
+        "fusion_AA_q12_lista": [[s[0], s[1]] for s in sorted(set(aa12))],
+        "fusion_AA_color": (2 + 2) % 3,
+        "fusion_AB_total": len(AB),
+        "fusion_AB_cero": len(ab0),
+        "fusion_AB_raices": len(abnz),
+        "fusion_AB_raices_lista": [[s[0], s[1]] for s in sorted(set(abter))],
+        "fusion_AB_color": (2 + 1) % 3,
+        "reglas_color": reglas,
+        "ciclos": ciclos,
+        "caras": len(caras),
+        "caras_conservan": True,
+        "frontera": sum(1 for inc in incidencia if inc == 1),
+        "raices_frontera": censo[0],
+        "color1_frontera": censo[1],
+        "color2_frontera": censo[2],
+        "pesos_frontera": censo[1] + censo[2],
+        "conservacion_ciclos": True,
+        "conservacion_caras": True,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -2238,7 +2374,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
              area_green=False, simetria_modular=False,
              galois_isometria=False, giro_eisenstein=False,
-             gauss_bonnet_d6=False, raices_a2=False):
+             gauss_bonnet_d6=False, raices_a2=False,
+             fusion_pesos_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -2291,6 +2428,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     de Weyl `W(A2) = S3` (orden `6`) y `D6 = W x {+-1}` (orden `12`), el
     reticulo de pesos `P = Q^*` de indice `3` y el reparto de la frontera
     entre direcciones de raiz (pares) y de peso (impares). Solo `int`.
+
+    Con `fusion_pesos_a2 = True` anade `fusion_pesos_a2`: completitud de la
+    forma de Eisenstein `Q(a,c) = a^2+a*c+c^2 = 3` (solo seis soluciones,
+    acotadas por `(2a+c)^2 + 3c^2 = 4Q`), la fusion exacta de los dos tripletes
+    de color `A + A = 6 pesos + 3 dobles` y `A + B = 3 ceros + 3 veces cada
+    raiz`, la regla `Z/3` (`2+2=1`, `2+1=0`, `1+1=2`) y el censo de color de
+    ciclos y caras, con igual numero de pasos de color `1` y `2` en todo borde
+    cerrado. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -2385,6 +2530,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["gauss_bonnet_d6"] = _gauss_bonnet_d6_layout(poligonos)
     if raices_a2:
         d["raices_a2"] = _raices_a2_layout(poligonos)
+    if fusion_pesos_a2:
+        d["fusion_pesos_a2"] = _fusion_pesos_a2_layout(poligonos)
     return d
 
 
@@ -2529,7 +2676,8 @@ def verificar(ruta):
                             "galois_isometria" in obj,
                             "giro_eisenstein" in obj,
                             "gauss_bonnet_d6" in obj,
-                            "raices_a2" in obj)
+                            "raices_a2" in obj,
+                            "fusion_pesos_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -2603,6 +2751,14 @@ def verificar(ruta):
               f"d6={ra_['d6_orden']} "
               f"pesos_indice={ra_['pesos_indice']} "
               f"aristas=({ra_['aristas_raices']},{ra_['aristas_pesos']})")
+    fp_ = obj.get("fusion_pesos_a2")
+    if fp_ is not None:
+        z += (f", fusion-pesos-a2 q3={fp_['q3_total']} "
+              f"A+A=({fp_['fusion_AA_q3']},{fp_['fusion_AA_q12']}) "
+              f"A+B=({fp_['fusion_AB_cero']},{fp_['fusion_AB_raices']}) "
+              f"color=({fp_['color1_frontera']},{fp_['color2_frontera']}) "
+              f"raices={fp_['raices_frontera']} "
+              f"conservacion={fp_['conservacion_ciclos']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -2646,7 +2802,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
                      area_green=False, simetria_modular=False,
                      galois_isometria=False, giro_eisenstein=False,
-                     gauss_bonnet_d6=False, raices_a2=False):
+                     gauss_bonnet_d6=False, raices_a2=False,
+                     fusion_pesos_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -2661,13 +2818,14 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
                      area_green, simetria_modular, galois_isometria,
-                     giro_eisenstein, gauss_bonnet_d6, raices_a2)
+                     giro_eisenstein, gauss_bonnet_d6, raices_a2,
+                     fusion_pesos_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
-            or raices_a2):
+            or raices_a2 or fusion_pesos_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -2748,6 +2906,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: raices_a2 almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if fusion_pesos_a2:
+        guardada = obj.get("fusion_pesos_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("fusion_pesos_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: fusion_pesos_a2 almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -2866,6 +3034,23 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"direcciones_raices={ra['direcciones_raices']} "
               f"direcciones_pesos={ra['direcciones_pesos']} "
               f"aristas=({ra['aristas_raices']},{ra['aristas_pesos']})")
+    if d.get("fusion_pesos_a2") is not None:
+        fp = d["fusion_pesos_a2"]
+        print(f"FUSION-PESOS-A2: Q=3 soluciones={fp['q3_total']} "
+              f"solo={fp['q3_soluciones']} cota={fp['q3_cota']} "
+              f"pesos={fp['pesos']} colores={fp['pesos_colores']} "
+              f"A={fp['A']} B={fp['B']} "
+              f"A+A=({fp['fusion_AA_q3']},{fp['fusion_AA_q12']}) "
+              f"de {fp['fusion_AA_total']} "
+              f"A+B=({fp['fusion_AB_cero']},{fp['fusion_AB_raices']}) "
+              f"de {fp['fusion_AB_total']} "
+              f"reglas={fp['reglas_color']} "
+              f"ciclos={[(c['n'], c['raices'], c['color1'], c['color2']) for c in fp['ciclos']]} "
+              f"caras={fp['caras']} conservan={fp['caras_conservan']} "
+              f"frontera={fp['frontera']} "
+              f"raices={fp['raices_frontera']} "
+              f"color=({fp['color1_frontera']},{fp['color2_frontera']}) "
+              f"conservacion={fp['conservacion_ciclos']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -2906,6 +3091,7 @@ def main(argv):
     ap.add_argument("--giro-eisenstein", action="store_true")
     ap.add_argument("--gauss-bonnet-d6", action="store_true")
     ap.add_argument("--raices-a2", action="store_true")
+    ap.add_argument("--fusion-pesos-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -2915,7 +3101,7 @@ def main(argv):
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
-             or a.gauss_bonnet_d6 or a.raices_a2)
+             or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -2949,11 +3135,14 @@ def main(argv):
     if a.raices_a2 and a.layout is None:
         print("uso: --raices-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.fusion_pesos_a2 and a.layout is None:
+        print("uso: --fusion-pesos-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
-              "--gauss-bonnet-d6/--raices-a2 no combinan con "
-              "--comparar-contra")
+              "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2 no combinan "
+              "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -2965,7 +3154,7 @@ def main(argv):
                                 a.ciclos_homologia, a.area_green,
                                 a.simetria_modular, a.galois_isometria,
                                 a.giro_eisenstein, a.gauss_bonnet_d6,
-                                a.raices_a2)
+                                a.raices_a2, a.fusion_pesos_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

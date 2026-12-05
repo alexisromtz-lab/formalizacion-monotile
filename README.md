@@ -1794,3 +1794,92 @@ más soluciones enteras) se verifica en Python. La afirmación «las 12 direccio
 órbita de `D6`» es **falsa**: son dos órbitas de `6`; H23 sólo les da nombre (raíces y pesos). La
 igualdad de conjuntos `D6 = W ∪ (−W)` con las doce matrices de H22 se prueba en Lean
 (`d6_coincide_con_matricesD6`). Nada de esto decide fabricabilidad ni el área física del material.
+
+## 36. `H24`: completitud de `Q = 3`, fusión exacta de `A2` y color `ℤ/3` en la frontera
+
+H23 dejó abierta la **completitud** de la lista de pesos: Lean certificaba que los seis pesos
+tenían norma `3`, pero no que fueran *todos*. H24 cierra ese hueco con una demostración, no con
+una enumeración supuesta, y añade la estructura que faltaba: la fusión de los dos tripletes de
+color y la conservación del color en los bordes cerrados.
+
+**`H24_1` — completitud.** La identidad
+
+```
+(2a + c)² + 3c² = 4·Q(a,c),      Q(a,c) = a² + ac + c²,
+```
+
+da, para `Q = 3`, `c² ≤ 4` y `(2a + c)² ≤ 12`; como `a = ((2a + c) − c)/2`, también `|a| ≤ 2`. La
+enumeración exacta de `[−2,2]²` deja **exactamente** los seis pesos de H23:
+
+```
+(1,1), (−1,2), (2,−1), (−1,−1), (1,−2), (−2,1).
+```
+
+Lean lo prueba en `cota`, `cota_lado` y `pesos_completos` (con `omega`, `decide` y la identidad
+demostrada por `grind`); ya no es una verificación sólo de Python.
+
+**`H24_2` — fusión exacta.** Partiendo `A2_PESOS` por color `(a+c) mod 3`:
+
+| triplete | color | pesos |
+|---|---|---|
+| `A` | `2` | `(1,1), (1,−2), (−2,1)` |
+| `B` | `1` | `(−1,2), (2,−1), (−1,−1)` |
+
+| producto | sumas | resultado exacto |
+|---|---|---|
+| `A + A` | `9` | `6` pesos distintos de `B` (`Q = 3`) + `3` vectores distintos `2A` (`Q = 12`) |
+| `A + B` | `9` | `3` ceros + las `6` raíces, cada una multiplicada por `3` (`Q = 9`) |
+
+La regla de color es la de `ℤ/3`: `2+2 ≡ 1`, `2+1 ≡ 0`, `1+1 ≡ 2`. Lean la certifica en
+`AA_q3_igual_B`, `AA_q12_igual_2A`, `AB_tercios`, `AB_tres_raices`, `regla_22`, `regla_21` y
+`regla_11`.
+
+**`H24_3` — color en la frontera.** Cada arista de frontera usa una dirección par (raíz, color
+`0`) o impar (peso, color `(Δa+Δc) mod 3 ∈ {1,2}`). El censo por layout es:
+
+| layout | ciclos | frontera | raíces | color `1` | color `2` | pesos |
+|---|---|---|---|---|---|---|
+| H14 (anillo) | 2 | 167 | 95 | 36 | 36 | 72 |
+| H15 (disco) | 1 | 174 | 98 | 38 | 38 | 76 |
+| H14\{57} (disco) | 1 | 163 | 93 | 35 | 35 | 70 |
+| corona H16 (anillo) | 2 | 431 | 263 | 84 | 84 | 168 |
+| **total** | **6** | **935** | **549** | **193** | **193** | **386** |
+
+En **cada** uno de los seis ciclos y en **cada** una de las `331` caras, el número de pasos de
+color `1` es igual al de color `2`, luego el color total es `0 mod 3`. La prueba general no
+depende del tamaño del ciclo: si un camino cierra en ambas coordenadas, `Σ(Δa+Δc) = 0` y por tanto
+`Σ((Δa+Δc) mod 3) = 0 mod 3` (`conservacion` en Lean, `suma_mod` + `suma_coords`).
+
+**Conciliación honesta con `(a−c) mod 3`.** Sobre el retículo de pesos `P` se cumple
+`a − c ≡ 0 (mod 3)` de forma idéntica, así que `(a−c) mod 3` **no** puede ser el color de un peso.
+El color correcto es `(a+c) mod 3`. Ambas elecciones son funcionales lineales sobre un ciclo
+cerrado y, para *cualquier* funcional lineal, la suma de residuos en un ciclo es `0 mod 3`; la
+conservación no distingue entre ellas. Lo que sí distingue es el valor sobre los pesos: sólo
+`(a+c)` parte los seis pesos en `3+3`.
+
+**`H24_4` — certificado en Lean y paquete B2B.** `FusionPesosA2H24.lean` tiene 235 líneas, sin
+Mathlib y sin `native_decide`; `pesos_completos`, `AA_q3_igual_B`, `AA_q12_igual_2A`,
+`AB_tercios`, `AB_tres_raices` y `conservacion` usan sólo `[propext, Classical.choice,
+Quot.sound]` (y `conservacion` ni siquiera `Classical.choice`). `verificar_geometria_b2b.py
+--layout L --fusion-pesos-a2` añade el bloque `fusion_pesos_a2`; sin el flag la salida es **byte a
+byte** la de `0d1d99f` en los 4 layouts × (8 flags sueltos + 28 pares + combo de 8) y los 6
+recibos base. El bloque sellado se recalcula y se exige igual clave por clave; mutar un byte da
+**RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --fusion-pesos-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --fusion-pesos-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **29 módulos y 155 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **64 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean prueba la completitud de `Q = 3` y la conservación *general* del
+color; Python certifica el censo *concreto* de los cuatro layouts. No se afirma que el color sea
+un invariante topológico global independiente de la convención: es un funcional lineal `ℤ/3`
+sobre cada ciclo, y su conservación vale para cualquier funcional lineal. Tampoco se afirma
+balance por línea de dirección (no se cumple: en el ciclo grande de H14, `(−1,2)` aparece `13`
+veces y `(1,−2)` `12`); sólo se afirma el balance agregado de color. Nada de esto decide
+fabricabilidad ni propiedades físicas del material.

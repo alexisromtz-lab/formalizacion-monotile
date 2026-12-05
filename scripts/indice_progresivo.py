@@ -220,6 +220,16 @@ AXIOMAS = {
         "SistemaRaicesA2H23.d6_doce",
         "SistemaRaicesA2H23.pesos_colores",
     ],
+    "FormalizacionMonotile/Topologia/FusionPesosA2H24.lean": [
+        "FusionPesosA2H24.pesos_completos",
+        "FusionPesosA2H24.pesos_lista_color",
+        "FusionPesosA2H24.AA_q3_igual_B",
+        "FusionPesosA2H24.AA_q12_igual_2A",
+        "FusionPesosA2H24.AB_tercios",
+        "FusionPesosA2H24.AB_tres_raices",
+        "FusionPesosA2H24.conservacion",
+        "FusionPesosA2H24.total_frontera",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

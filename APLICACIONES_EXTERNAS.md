@@ -607,6 +607,53 @@ verifica en Python. Las 12 direcciones **no** son una sola órbita de `D6`: son 
 les da nombre. La igualdad de conjuntos `D6 = W ∪ (−W)` con las doce matrices de H22 sí se prueba
 en Lean. No decide fabricabilidad.
 
+### F''''''''. Completitud de `Q = 3`, fusión exacta y color `ℤ/3` (H24)
+
+H23 dejó la completitud de la lista de pesos como verificación de Python. H24 la demuestra en Lean
+y añade la estructura de fusión: la identidad `(2a+c)² + 3c² = 4·Q(a,c)` acota `|a|,|c| ≤ 2`, y la
+enumeración exacta de `[−2,2]²` deja **sólo** los seis pesos de H23. Partiendo por color
+`(a+c) mod 3` en `A` (color `2`) y `B` (color `1`), la fusión es exacta:
+
+- `A + A`: `9` sumas = `6` pesos distintos de `B` (`Q = 3`) + `3` dobles `2A` (`Q = 12`);
+- `A + B`: `9` sumas = `3` ceros + las `6` raíces, cada una multiplicada por `3`;
+- regla `ℤ/3`: `2+2 ≡ 1`, `2+1 ≡ 0`, `1+1 ≡ 2`.
+
+```json
+{"fusion_pesos_a2": {"q3_total": 6, "q3_completo": true, "q3_cota": [2, 2],
+                     "A": [[1, 1], [1, -2], [-2, 1]],
+                     "B": [[-1, 2], [2, -1], [-1, -1]],
+                     "fusion_AA_total": 9, "fusion_AA_q3": 6,
+                     "fusion_AA_q12": 3, "fusion_AA_color": 1,
+                     "fusion_AB_total": 9, "fusion_AB_cero": 3,
+                     "fusion_AB_raices": 6, "fusion_AB_color": 0,
+                     "raices_frontera": 95, "color1_frontera": 36,
+                     "color2_frontera": 36, "frontera": 167,
+                     "conservacion_ciclos": true, "conservacion_caras": true}}
+```
+
+**Color en la frontera.** Cada paso de raíz (exponente par) tiene color `0`; cada paso de peso
+tiene `(Δa+Δc) mod 3`. En los cuatro layouts: H14 `167 = 95 + 36 + 36`, H15 `174 = 98 + 38 + 38`,
+H14\{57} `163 = 93 + 35 + 35`, corona `431 = 263 + 84 + 84`; total **`935 = 549 + 193 + 193`**.
+Cada uno de los `6` ciclos y de las `331` caras tiene igual número de pasos de color `1` y `2`, luego
+color total `0 mod 3`. La razón es general (`conservacion` en Lean): un ciclo cerrado tiene
+`ΣΔa = ΣΔc = 0`, y cualquier funcional lineal desaparece módulo `3`.
+
+**Conciliación.** Sobre `P` se cumple `a − c ≡ 0 (mod 3)` de forma idéntica, así que `(a−c) mod 3`
+no puede ser el color de un peso; el color es `(a+c) mod 3`. La conservación `0 mod 3` vale para
+cualquier funcional lineal en un ciclo cerrado; la elección sólo importa para partir los pesos en
+`3+3`.
+
+En Lean, `FusionPesosA2H24.lean` (235 líneas) prueba `pesos_completos`, `AA_q3_igual_B`,
+`AA_q12_igual_2A`, `AB_tercios`, `AB_tres_raices` y `conservacion`, con sólo
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `native_decide`; `lake build` 0 warnings.
+En el paquete B2B, `--fusion-pesos-a2` añade el bloque anterior sin alterar ninguna salida sin el
+flag.
+
+**Frontera de confianza (H24).** Lean prueba la completitud y la conservación general; Python
+certifica el censo concreto. No se afirma balance por línea de dirección (falla en el ciclo grande
+de H14: `(−1,2)` aparece `13` veces y `(1,−2)` `12`); sólo el balance agregado de color. No decide
+fabricabilidad.
+
 ---
 
 ## Cómo reproducir

@@ -25,3 +25,4 @@ import FormalizacionMonotile.Topologia.GaloisIsometriaH20
 import FormalizacionMonotile.Topologia.GiroEstabilidadH21
 import FormalizacionMonotile.Topologia.GaussBonnetD6H22
 import FormalizacionMonotile.Topologia.SistemaRaicesA2H23
+import FormalizacionMonotile.Topologia.FusionPesosA2H24
