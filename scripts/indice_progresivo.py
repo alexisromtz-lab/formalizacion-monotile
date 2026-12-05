@@ -162,6 +162,14 @@ AXIOMAS = {
         "CohomologiaH17.periodo_int",
         "CohomologiaH17.no_relleno",
     ],
+    "FormalizacionMonotile/Topologia/InvarianciaH18.lean": [
+        "InvarianciaH18.invariancia",
+        "InvarianciaH18.obstruccion_clase",
+        "InvarianciaH18.relleno_de_borde",
+        "InvarianciaH18.Corona.no_relleno",
+        "InvarianciaH18.H15.relleno",
+        "InvarianciaH18.H14Sin57.relleno",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

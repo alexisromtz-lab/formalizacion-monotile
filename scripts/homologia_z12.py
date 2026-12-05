@@ -354,6 +354,106 @@ def _signos_caras(polys):
     return signos
 
 
+# --------------------------------------------------------------------------- area H18
+def prod_cruzado(u, v):
+    """`Q(u,v) = a_u*c_v - a_v*c_u` para vertices `(a,0,c,0)` de Z[zeta12].
+
+    La incrustacion fisica de `a + c*zeta6` (con `zeta6 = 1/2 + sqrt(3)/2*i`,
+    que es `zeta12^2`) tiene producto cruzado `Q(u,v)*sqrt(3)/2`.  Por eso el
+    area fisica de una cara es `(sqrt(3)/4)*A_form` con `A_form = sum Q`; es
+    decir, `2*A_fisica = (sqrt(3)/4)*S` donde `S = 2*A_form` es el area doblada
+    de la rejilla `(X,Y) = (2a+c, c)`.
+    """
+    if len(u) != 4 or len(v) != 4:
+        raise ValueError("prod_cruzado exige vertices (a,0,c,0)")
+    if u[1] or u[3] or v[1] or v[3]:
+        raise ValueError("prod_cruzado exige b = d = 0")
+    return u[0] * v[2] - v[0] * u[2]
+
+
+def area_forma(cara):
+    """`A_form = sum_i Q(p_i, p_{i+1})` de una cara en Z[zeta12]."""
+    n = len(cara)
+    if n < 3:
+        raise ValueError("area_forma exige al menos 3 vertices")
+    return sum(prod_cruzado(cara[i], cara[(i + 1) % n]) for i in range(n))
+
+
+def doble_area(s):
+    """Par `(0, s/4)` de Z[sqrt3] que representa `2*A_fisica`.
+
+    `2*A_fisica = (sqrt(3)/4)*s`, luego el par `(a,b)` con `a + b*sqrt(3)` es
+    `(0, s/4)`.  Se exige `s` multiplo de 4: en los layouts reales todas las
+    caras tienen `s = +-64` y la cavidad `s = +32`.
+    """
+    if s % 4:
+        raise ValueError(f"area doblada {s} no es multiplo de 4")
+    return (0, s // 4)
+
+
+def area_cadena(c, z):
+    """`S(z) = sum_e z_e*(X_a*Y_b - X_b*Y_a)`: forma de area discreta.
+
+    Es el area doblada con signo de la 1-cadena `z`: el lado discreto del
+    teorema de Green, calculado arista a arista sin reconstruir el camino.
+    """
+    s = 0
+    for e, coef in enumerate(z):
+        if coef:
+            a, b = c["aristas"][e]
+            p, q = c["pts"][a], c["pts"][b]
+            s += coef * (p[0] * q[1] - q[0] * p[1])
+    return s
+
+
+def cota_cavidad(s_int, s_caras):
+    """`0 < 2A(cavidad) < 2A(ficha)` en Z[sqrt3], con ficha uniforme."""
+    a_ficha = abs(s_caras[0]) if s_caras else 0
+    if a_ficha == 0 or any(abs(s) != a_ficha for s in s_caras):
+        return False
+    return 0 < abs(s_int) < a_ficha
+
+
+def area_green(polys):
+    """Green discreto y areas exactas en `Z[sqrt3]` de un layout decodificado.
+
+    Devuelve un dict determinista, solo `int`, sin `float`, red ni reloj:
+      * `S_caras[f]`: area doblada con signo de la cara `f`;
+      * `S_suma_caras`: suma de las areas orientadas (`signos[f]*S_caras[f]`);
+      * `S_borde`: forma de area de la 2-cadena total leida como 1-cadena;
+      * `green`: `S_suma_caras == S_borde` (teorema de Green discreto);
+      * `doble_caras` / `doble_borde`: pares `(a,b)` = `a + b*sqrt(3)` de las
+        areas fisicas dobladas;
+      * en un anillo, `S_ext`, `S_int`, `doble_int` y `cota_cavidad`.
+    """
+    c = complejo(polys)
+    g = generadores(polys)
+    signos = _signos_caras(polys)
+    S_caras = [_area2(polys[f]) for f in range(c["F"])]
+    S_suma = sum(signos[f] * S_caras[f] for f in range(c["F"]))
+    S_borde = area_cadena(c, g["borde_total"])
+    d = {
+        "S_caras": S_caras,
+        "S_suma_caras": S_suma,
+        "S_borde": S_borde,
+        "green": S_suma == S_borde,
+        "doble_caras": [doble_area(s) for s in S_caras],
+        "doble_borde": doble_area(S_borde),
+        "anillo": g["anillo"],
+    }
+    if g["anillo"]:
+        S_ext = area_cadena(c, g["z_ext"])
+        S_int = area_cadena(c, g["z_int"])
+        d["S_ext"] = S_ext
+        d["S_int"] = S_int
+        d["doble_ext"] = doble_area(S_ext)
+        d["doble_int"] = doble_area(S_int)
+        d["cota_cavidad"] = cota_cavidad(S_int, S_caras)
+    else:
+        d["cota_cavidad"] = None
+    return d
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -614,6 +714,31 @@ def _self_test():
         assert h["euler_poincare"], nombre
         assert h["borde_borde_cero"], nombre
         assert h["torsion_libre"], nombre
+
+    # H18: Green discreto y areas exactas en Z[sqrt3].  Respuestas conocidas:
+    # cada cara mide 2A = (0,16) = 16*sqrt3 (area doblada +-64), la suma
+    # orientada de caras coincide con la forma de area de la 2-cadena total
+    # (Green), y en un anillo la cavidad mide 0 < 2A = (0,8) < 2A(ficha).
+    green = {
+        "LAYOUT_H14_77_Z12.json": (-4928, True, (0, 8)),
+        "LAYOUT_H15_77_Z12.json": (-4928, False, None),
+        "LAYOUT_LIMPIO_Z12.json": (-4864, False, None),
+        "LAYOUT_CORONA_Z12.json": (-6464, True, (0, 8)),
+    }
+    for nombre, (s_suma, anillo, doble_int) in green.items():
+        a = area_green(_cargar(os.path.join(ROOT, nombre)))
+        assert a["green"], (nombre, a["S_suma_caras"], a["S_borde"])
+        assert a["S_suma_caras"] == a["S_borde"] == s_suma, (nombre, a["S_suma_caras"])
+        assert a["doble_borde"] == doble_area(s_suma), nombre
+        assert set(a["S_caras"]) == {-64, 64}, nombre
+        assert all(d == (0, s // 4) for s, d in zip(a["S_caras"], a["doble_caras"]))
+        assert a["anillo"] == anillo, (nombre, a["anillo"])
+        if anillo:
+            assert a["doble_int"] == doble_int, (nombre, a["doble_int"])
+            assert a["cota_cavidad"], nombre
+        else:
+            assert a["cota_cavidad"] is None, nombre
+
     print("RC 0")
     return 0
 

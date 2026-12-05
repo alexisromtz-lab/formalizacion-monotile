@@ -45,6 +45,15 @@ el cociclo dual `alpha`, el periodo, el enrollamiento y la identidad de borde
 `d1(z_gen) = 0` y `delta^1(alpha) = 0`. Un bloque almacenado se recalcula y se
 compara clave por clave: mutar `alpha`, `z_gen` o `borde_total` da RC 1.
 
+Green y areas exactas. `--area-green` anade el bloque `area_green`: el area
+doblada con signo `S` de cada cara en la rejilla afin `(2a+c, c)`, la suma de
+las caras orientadas `S_suma_caras`, la forma de area del borde total
+`S_borde`, la identidad de Green discreto `green = (S_suma_caras == S_borde)` y
+las areas fisicas dobladas en `Z[sqrt3]` como pares `[0, S/4]` (pues
+`2A = (sqrt 3/4)*S`).  En un anillo anade `S_ext`, `S_int`, `doble_int` y
+`cota_cavidad = (0 < 2A(cavidad) < 2A(ficha))`.  Solo `int`, sin `float`.
+Un bloque almacenado se recalcula y se compara clave por clave.
+
 Comparacion de revisiones. `--comparar-contra BASE.json` anade un recibo
 `b2b-comparacion-v1` que embebe las dos revisiones: `sha256_layout` por lado,
 `cambios` (indices con lista de vertices distinta, orden incluido), `area2` en
@@ -1166,6 +1175,101 @@ def _ciclos_homologia_layout(poligonos):
 
 
 # ---------------------------------------------------------------------------
+# Green discreto y areas exactas en Z[sqrt3] (opcion --area-green).
+# ---------------------------------------------------------------------------
+
+
+def _area2_cadena(pts, aristas, z):
+    """Forma de area `S(z) = sum_e z_e*(X_a*Y_b - X_b*Y_a)` de una 1-cadena.
+
+    Es el lado discreto del teorema de Green: area doblada con signo de la
+    cadena `z`, arista a arista y sin reconstruir el camino. Solo `int`.
+    """
+    s = 0
+    for e, coef in enumerate(z):
+        if coef:
+            a, b = aristas[e]
+            p, q = pts[a], pts[b]
+            s += coef * (p[0] * q[1] - q[0] * p[1])
+    return s
+
+
+def _doble_area(s):
+    """Par `[0, s/4]` de `Z[sqrt3]` que representa el area fisica doblada.
+
+    Con la incrustacion `a + c*zeta6` en la rejilla `(2a+c, c)` el area fisica
+    doblada es `2A = (sqrt(3)/4)*S`, luego el par `(u, v)` con `u + v*sqrt(3)`
+    es `[0, s/4]`. Se exige `s` multiplo de 4 (en los layouts todas las caras
+    tienen `S = +-64` y la cavidad `S = +32`).
+    """
+    if s % 4:
+        raise ValueError(f"area-green: area doblada {s} no es multiplo de 4")
+    return [0, s // 4]
+
+
+def _area_green_layout(poligonos):
+    """Green discreto y areas fisicas exactas en `Z[sqrt3]`.
+
+    Cada vertice `a + c*zeta6` de Z[zeta12] (`zeta6 = zeta12^2`) se incrusta en
+    la rejilla afin `(X, Y) = (2a + c, c)`. El area doblada con signo de una
+    cara es `S(f) = sum_i (X_i*Y_{i+1} - X_{i+1}*Y_i)` y el area fisica doblada
+    es `2A = (sqrt(3)/4)*S`, representada por el par `[0, S/4]` de `Z[sqrt3]`.
+
+    El bloque certifica:
+
+    * `green`: `S_suma_caras == S_borde`, el teorema de Green discreto entre la
+      suma de las caras orientadas y la forma de area de su borde total;
+    * `doble_caras` / `doble_borde`: las areas fisicas dobladas exactas;
+    * en un anillo, `S_ext`, `S_int`, `doble_int` y `cota_cavidad`
+      (`0 < 2A(cavidad) < 2A(ficha)`).
+
+    Todo es `int`: sin `float`, red ni reloj.
+    """
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    F = len(poligonos)
+    anillos = [[(2 * v[0] + v[2], v[2]) for v in f] for f in poligonos]
+    S_caras = [_area2_rejilla(f) for f in anillos]
+    if any(s == 0 for s in S_caras):
+        raise ValueError("area-green: cara de area nula")
+    signos = [-1 if s > 0 else 1 for s in S_caras]
+    S_suma = sum(signos[f] * S_caras[f] for f in range(F))
+
+    borde = [0] * len(aristas)
+    for f in range(F):
+        for e, s in caras_sign[f]:
+            borde[e] += signos[f] * s
+    S_borde = _area2_cadena(pts, aristas, borde)
+
+    d = {
+        "S_caras": S_caras,
+        "S_suma_caras": S_suma,
+        "S_borde": S_borde,
+        "green": S_suma == S_borde,
+        "doble_caras": [_doble_area(s) for s in S_caras],
+        "doble_borde": _doble_area(S_borde),
+    }
+    ciclos = _ciclos_frontera(pts, aristas, incidencia)
+    anillo = len(ciclos) == 2
+    d["anillo"] = anillo
+    if anillo:
+        z_ext = _cadena_ciclo(aristas, ciclos[0])
+        z_int = _cadena_ciclo(aristas, ciclos[1])
+        S_ext = _area2_cadena(pts, aristas, z_ext)
+        S_int = _area2_cadena(pts, aristas, z_int)
+        a_ficha = abs(S_caras[0])
+        d["S_ext"] = S_ext
+        d["S_int"] = S_int
+        d["doble_ext"] = _doble_area(S_ext)
+        d["doble_int"] = _doble_area(S_int)
+        d["cota_cavidad"] = (
+            0 < abs(S_int) < a_ficha
+            and all(abs(s) == a_ficha for s in S_caras))
+    else:
+        d["cota_cavidad"] = None
+    return d
+
+
+# ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
 
@@ -1243,7 +1347,8 @@ def _testigo_normalizado(testigo):
 
 
 def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
-             topologia=False, homologia=False, ciclos_homologia=False):
+             topologia=False, homologia=False, ciclos_homologia=False,
+             area_green=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -1261,6 +1366,10 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     borde `d2(1_F) = z_ext + sigma*z_int` (o `= z_ext` en un disco). Son
     opciones independientes y combinables. Sin ninguna de ellas el payload es
     byte a byte el de H9-H15.1.
+
+    Con `area_green = True` anade `area_green`: el area doblada con signo de
+    cada cara, la identidad de Green discreto, las areas fisicas dobladas en
+    `Z[sqrt3]` y, en un anillo, la cota de cavidad. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -1343,6 +1452,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["homologia"] = _homologia_layout(poligonos)
     if ciclos_homologia:
         d["ciclos_homologia"] = _ciclos_homologia_layout(poligonos)
+    if area_green:
+        d["area_green"] = _area_green_layout(poligonos)
     return d
 
 
@@ -1482,7 +1593,8 @@ def verificar(ruta):
         esperado = calcular(obj.get("poligonos"), obj.get("escala"),
                             obj.get("caso"), obj.get("testigo"),
                             obj.get("holgura_minima"), "topologia" in obj,
-                            "homologia" in obj, "ciclos_homologia" in obj)
+                            "homologia" in obj, "ciclos_homologia" in obj,
+                            "area_green" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -1517,6 +1629,12 @@ def verificar(ruta):
               f"periodo={ch_['periodo']} periodo_ext={ch_['periodo_ext']} "
               f"winding=({ch_['winding_interior']},"
               f"{ch_['winding_exterior']})")
+    ag_ = obj.get("area_green")
+    if ag_ is not None:
+        z += (f", area-green green={ag_['green']} "
+              f"S_suma={ag_['S_suma_caras']} S_borde={ag_['S_borde']} "
+              f"doble_borde={ag_['doble_borde']} "
+              f"cota_cavidad={ag_['cota_cavidad']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -1557,7 +1675,8 @@ def _verificar_comparacion(obj):
 
 
 def verificar_layout(ruta, holgura_minima=None, topologia=False,
-                     homologia=False, ciclos_homologia=False):
+                     homologia=False, ciclos_homologia=False,
+                     area_green=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -1570,11 +1689,12 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                     "el sha256 de la entrada no coincide con su contenido")
         d = calcular(obj.get("poligonos"), obj.get("escala"),
                      obj.get("caso", "layout"), obj.get("testigo"),
-                     holgura_minima, topologia, homologia, ciclos_homologia)
+                     holgura_minima, topologia, homologia, ciclos_homologia,
+                     area_green)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
-    if homologia or ciclos_homologia:
+    if homologia or ciclos_homologia or area_green:
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -1596,6 +1716,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: ciclos_homologia almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if area_green:
+        guardada = obj.get("area_green")
+        if isinstance(guardada, dict):
+            recalculada = d.get("area_green") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: area_green almacenada no coincide en "
+                          f"'{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -1631,6 +1761,14 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"identidad_borde={ch['identidad_borde']} "
               f"rellenable={ch['rellenable']} "
               f"winding=({ch['winding_interior']},{ch['winding_exterior']})")
+    if d.get("area_green") is not None:
+        ag = d["area_green"]
+        print(f"AREA-GREEN: green={ag['green']} "
+              f"S_suma={ag['S_suma_caras']} S_borde={ag['S_borde']} "
+              f"doble_borde={ag['doble_borde']} anillo={ag['anillo']} "
+              f"S_ext={ag.get('S_ext')} S_int={ag.get('S_int')} "
+              f"doble_int={ag.get('doble_int')} "
+              f"cota_cavidad={ag['cota_cavidad']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -1665,6 +1803,7 @@ def main(argv):
     ap.add_argument("--topologia", action="store_true")
     ap.add_argument("--homologia", action="store_true")
     ap.add_argument("--ciclos-homologia", action="store_true")
+    ap.add_argument("--area-green", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -1672,7 +1811,7 @@ def main(argv):
     except ValueError as e:
         print(f"RECHAZADO: {e}")
         return 2
-    flags = a.topologia or a.homologia or a.ciclos_homologia
+    flags = a.topologia or a.homologia or a.ciclos_homologia or a.area_green
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -1688,9 +1827,12 @@ def main(argv):
     if a.ciclos_homologia and a.layout is None:
         print("uso: --ciclos-homologia requiere --layout LAYOUT.json")
         return 2
+    if a.area_green and a.layout is None:
+        print("uso: --area-green requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
-        print("uso: --topologia/--homologia/--ciclos-homologia no combinan "
-              "con --comparar-contra")
+        print("uso: --topologia/--homologia/--ciclos-homologia/--area-green "
+              "no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -1699,7 +1841,7 @@ def main(argv):
         return comparar_layouts(a.layout, a.comparar_contra, hm)
     if a.layout is not None:
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
-                                a.ciclos_homologia)
+                                a.ciclos_homologia, a.area_green)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

@@ -1037,6 +1037,323 @@ def emitir_cohomologia(layout):
     return texto, g
 
 
+PLANTILLA_INVARIANCIA = '''import FormalizacionMonotile.Topologia.CohomologiaH17
+
+/-! # InvarianciaH18: invariancia de clase, obstruccion y relleno
+
+H17 dio el pairing `punto`, Stokes y la obstruccion en la forma
+`comb filas w = z` (igualdad de listas con repeticiones).  H18 sube un piso:
+
+* `invariancia`: el pairing no depende del representante de la clase de
+  homologia.  Si `alpha` es un cociclo (`delta alpha filas = 0`), entonces
+  `punto alpha (z ++ comb filas w) = punto alpha z`.  Es la buena definicion
+  del pairing en `H^1(K) x H_1(K)`.
+* `obstruccion_clase`: un ciclo con periodo no nulo no es borde, ahora con
+  `EsBorde` (existencia de una 2-cadena con los mismos coeficientes), no solo
+  con una igualdad de listas.
+* `relleno_de_borde`: un relleno explicito certificado por el borde
+  normalizado `borde` demuestra `EsBorde`.
+
+El testigo concreto se reparte en tres tablas emitidas por
+`generar_topologia_z12.py`:
+
+* `Corona`: el anillo de 101 fichas de H16.  `delta alpha filas = 0`,
+  `punto alpha zgen = 1` y por tanto `no_relleno`: la cavidad no se rellena.
+* `H15`: el disco de H15.  `borde filas uno = zext`, luego `EsBorde`: el
+  disco se rellena.
+* `H14Sin57`: `LAYOUT_LIMPIO_Z12` (H14 sin la ficha 57), tambien disco;
+  `borde filas uno = zext` certifica su relleno.
+
+La forma normal `sumaAux` (fusion ordenada con combustible) es la pieza que
+hace barato el `decide`: las filas son dispersas (~14 entradas) y la fusion
+se reduce por recursion estructural sobre el combustible, sin `WellFounded.fix`
+ni `native_decide`.  Sin `sorry`, `admit` ni `axiom` propio.
+
+Axiomas esperados: `[propext, Quot.sound]`.
+-/
+
+open CohomologiaH17
+
+namespace InvarianciaH18
+
+set_option maxRecDepth 10000
+
+/-- Fusion ordenada con combustible: suma los coeficientes de la misma arista
+y omite los que se cancelan.  La recursion es estructural sobre el combustible
+`n` (que se toma como `xs.length + ys.length`), de modo que el kernel la reduce
+sin pasar por `WellFounded.fix`. -/
+def sumaAux : Nat → List (Nat × Int) → List (Nat × Int) → List (Nat × Int)
+  | 0, _, _ => []
+  | _ + 1, [], ys => ys
+  | _ + 1, xs, [] => xs
+  | n + 1, (i, x) :: xs, (j, y) :: ys =>
+      if i < j then (i, x) :: sumaAux n xs ((j, y) :: ys)
+      else if j < i then (j, y) :: sumaAux n ((i, x) :: xs) ys
+      else if x + y = 0 then sumaAux n xs ys
+      else (i, x + y) :: sumaAux n xs ys
+
+/-- Forma normal de la suma de dos cadenas dispersas. -/
+def suma (xs ys : List (Nat × Int)) : List (Nat × Int) :=
+  sumaAux (xs.length + ys.length) xs ys
+
+/-- `coef` de la fusion es la suma de los `coef`. -/
+theorem coef_sumaAux : ∀ (n : Nat) (xs ys : List (Nat × Int)) (e : Nat),
+    xs.length + ys.length ≤ n →
+    coef (sumaAux n xs ys) e = coef xs e + coef ys e := by
+  intro n
+  induction n with
+  | zero =>
+    intro xs ys e h
+    have hx : xs = [] := by cases xs <;> simp_all
+    have hy : ys = [] := by cases ys <;> simp_all
+    subst hx; subst hy
+    simp [sumaAux, coef]
+  | succ n ih =>
+    intro xs ys e h
+    cases xs with
+    | nil => simp [sumaAux, coef]
+    | cons p xs =>
+      obtain ⟨i, x⟩ := p
+      cases ys with
+      | nil => simp [sumaAux, coef]
+      | cons q ys =>
+        obtain ⟨j, y⟩ := q
+        simp only [sumaAux]
+        by_cases hij : i < j
+        · rw [ite_eq_left hij]; simp only [coef]
+          have h1 : xs.length + ((j, y) :: ys).length ≤ n := by
+            simp only [List.length_cons] at h ⊢; omega
+          rw [ih xs ((j, y) :: ys) e h1]
+          simp only [coef]; omega
+        · rw [ite_eq_right hij]
+          by_cases hji : j < i
+          · rw [ite_eq_left hji]; simp only [coef]
+            have h1 : ((i, x) :: xs).length + ys.length ≤ n := by
+              simp only [List.length_cons] at h ⊢; omega
+            rw [ih ((i, x) :: xs) ys e h1]
+            simp only [coef]; omega
+          · rw [ite_eq_right hji]
+            have hieq : i = j := by omega
+            subst hieq
+            have h1 : xs.length + ys.length ≤ n := by
+              simp only [List.length_cons] at h ⊢; omega
+            by_cases hxy : x + y = 0
+            · rw [ite_eq_left hxy]; simp only [coef]
+              rw [ih xs ys e h1]
+              by_cases hie : i = e <;> simp [hie] at * <;> omega
+            · rw [ite_eq_right hxy]; simp only [coef]
+              rw [ih xs ys e h1]
+              by_cases hie : i = e <;> simp [hie] at * <;> omega
+
+theorem coef_suma : ∀ (xs ys : List (Nat × Int)) (e : Nat),
+    coef (suma xs ys) e = coef xs e + coef ys e := by
+  intro xs ys e
+  exact coef_sumaAux (xs.length + ys.length) xs ys e (Nat.le_refl _)
+
+/-- Borde normalizado de la 2-cadena `w` sobre las filas `filas`. -/
+def borde : List (List (Nat × Int)) → List Int → List (Nat × Int)
+  | [], _ => []
+  | fila :: filas, w =>
+    match w with
+    | [] => []
+    | c :: ws => suma (escala c fila) (borde filas ws)
+
+theorem coef_borde : ∀ (filas : List (List (Nat × Int))) (w : List Int) (e : Nat),
+    coef (borde filas w) e = coef (comb filas w) e := by
+  intro filas
+  induction filas with
+  | nil => intro w e; cases w <;> simp [borde, comb, concat]
+  | cons fila filas ih =>
+    intro w e
+    cases w with
+    | nil => simp [borde, comb_nil_r]
+    | cons c ws => simp only [borde, comb_cons, coef_append, coef_suma, ih]
+
+/-- Dos cadenas con los mismos coeficientes son indistinguibles para `punto`. -/
+theorem punto_congr : ∀ (a z z' : List (Nat × Int)),
+    (∀ e, coef z e = coef z' e) → punto a z = punto a z' := by
+  intro a
+  induction a with
+  | nil => intro z z' _; simp
+  | cons p as ih =>
+    obtain ⟨i, x⟩ := p
+    intro z z' h
+    simp only [punto]
+    rw [h i, ih z z' h]
+
+/-- **H18.1 Invariancia de clase.**  Si `alpha` es un cociclo, el pairing no
+distingue `z` de `z + d2(w)`. -/
+theorem invariancia (filas : List (List (Nat × Int)))
+    (alpha z : List (Nat × Int)) (w : List Int)
+    (h : delta alpha filas = filas.map (fun _ => (0 : Int))) :
+    punto alpha (z ++ comb filas w) = punto alpha z := by
+  rw [punto_append, stokes, h, puntoF_ceros, Int.add_zero]
+
+/-- Un ciclo es rellenable si alguna 2-cadena tiene su mismo borde. -/
+def EsBorde (filas : List (List (Nat × Int))) (z : List (Nat × Int)) : Prop :=
+  ∃ w, ∀ e, coef (comb filas w) e = coef z e
+
+/-- **Stokes en forma normalizada**: el pairing con `borde filas w` es el
+pairing denso del coborde. -/
+theorem stokes_borde (filas : List (List (Nat × Int)))
+    (alpha : List (Nat × Int)) (w : List Int) :
+    punto alpha (borde filas w) = puntoF (delta alpha filas) w := by
+  have h : punto alpha (borde filas w) = punto alpha (comb filas w) :=
+    punto_congr alpha (borde filas w) (comb filas w)
+      (fun e => coef_borde filas w e)
+  rw [h, stokes]
+
+/-- **H18.2 Obstruccion de clase.**  Un ciclo con periodo no nulo frente a un
+cociclo no puede ser borde. -/
+theorem obstruccion_clase (filas : List (List (Nat × Int)))
+    (alpha z : List (Nat × Int))
+    (hcero : delta alpha filas = filas.map (fun _ => (0 : Int)))
+    (hpar : punto alpha z ≠ 0) : ¬ EsBorde filas z := by
+  rintro ⟨w, hw⟩
+  have h1 : punto alpha z = punto alpha (comb filas w) :=
+    punto_congr alpha z (comb filas w) (fun e => (hw e).symm)
+  rw [stokes, hcero, puntoF_ceros] at h1
+  exact hpar h1
+
+/-- **H18.2 Relleno de disco.**  Un relleno explicito certificado por la forma
+normalizada demuestra que el ciclo es borde. -/
+theorem relleno_de_borde (filas : List (List (Nat × Int)))
+    (z : List (Nat × Int)) (w : List Int)
+    (h : borde filas w = z) : EsBorde filas z :=
+  ⟨w, fun e => by rw [← coef_borde, h]⟩
+
+/-! ## Certificados concretos
+
+`Corona` es el anillo de H16 (`beta1 = 1`): el generador no es borde.
+`H15` y `H14Sin57` son discos (`beta1 = 0`): su frontera si es borde. -/
+
+namespace Corona
+
+def filas : List (List (Nat × Int)) := __CORONA_FILAS__
+
+def alpha : List (Nat × Int) := __CORONA_ALPHA__
+
+def zgen : List (Nat × Int) := __CORONA_ZGEN__
+
+/-- `delta^1 alpha = 0` sobre las 101 caras de la corona. -/
+theorem delta_cero : delta alpha filas = filas.map (fun _ => (0 : Int)) := by
+  decide
+
+/-- El generador de la corona tiene periodo 1. -/
+theorem periodo : punto alpha zgen = 1 := by
+  decide
+
+/-- La cavidad de la corona no se rellena. -/
+theorem no_relleno : ¬ EsBorde filas zgen :=
+  obstruccion_clase filas alpha zgen delta_cero (by decide)
+
+end Corona
+
+namespace H15
+
+def filas : List (List (Nat × Int)) := __H15_FILAS__
+
+def zext : List (Nat × Int) := __H15_ZEXT__
+
+def uno : List Int := __H15_UNO__
+
+/-- El disco de H15 se rellena: su frontera es un borde. -/
+theorem relleno : EsBorde filas zext := by
+  refine relleno_de_borde filas zext uno ?_
+  simp only [filas, uno, borde, suma, escala]
+  decide
+
+end H15
+
+namespace H14Sin57
+
+def filas : List (List (Nat × Int)) := __H14SIN57_FILAS__
+
+def zext : List (Nat × Int) := __H14SIN57_ZEXT__
+
+def uno : List Int := __H14SIN57_UNO__
+
+/-- El disco `LAYOUT_LIMPIO_Z12` (H14 sin la ficha 57) se rellena. -/
+theorem relleno : EsBorde filas zext := by
+  refine relleno_de_borde filas zext uno ?_
+  simp only [filas, uno, borde, suma, escala]
+  decide
+
+end H14Sin57
+
+#print axioms invariancia
+#print axioms obstruccion_clase
+#print axioms relleno_de_borde
+#print axioms Corona.no_relleno
+#print axioms H15.relleno
+#print axioms H14Sin57.relleno
+
+end InvarianciaH18
+'''
+
+
+def _filas_lean(filas, por_linea=6):
+    """Literal Lean de una lista de listas dispersas, con varias por linea."""
+    trozos = [_disperso(r) for r in filas]
+    return "[\n" + ",\n".join(
+        "   " + ", ".join(trozos[i:i + por_linea])
+        for i in range(0, len(trozos), por_linea)) + "]"
+
+
+def _uno_lean(n):
+    """Literal `[1, 1, ...]` con `n` unos."""
+    return "[" + ", ".join(["1"] * n) + "]"
+
+
+def emitir_invariancia(layout_corona, layout_h15, layout_limpio):
+    """Genera `InvarianciaH18.lean` desde tres layouts ya certificados.
+
+    La corona aporta el testigo de no relleno (anillo con `beta1 = 1`); H15 y
+    `LAYOUT_LIMPIO_Z12` (H14 menos la ficha 57) aportan los rellenos de disco.
+    El texto es determinista: sin reloj, sin red y solo con enteros.
+    """
+    import homologia_z12 as H
+
+    def cargar(ruta):
+        return [[decodificar(p) for p in f]
+                for f in json.load(open(ruta, encoding="utf-8"))["poligonos"]]
+
+    gc = H.generadores(cargar(layout_corona))
+    if not gc["anillo"]:
+        raise ValueError("InvarianciaH18 exige una corona anular")
+    assert gc["delta_alpha_cero"] and abs(gc["periodo"]) == 1
+
+    g15 = H.generadores(cargar(layout_h15))
+    gl = H.generadores(cargar(layout_limpio))
+    for nombre, g in (("H15", g15), ("LIMPIO", gl)):
+        if g["anillo"]:
+            raise ValueError(f"InvarianciaH18: {nombre} debe ser un disco")
+
+    sustituciones = {
+        "__CORONA_FILAS__": _filas_lean(gc["filas"]),
+        "__CORONA_ALPHA__": _disperso(gc["alpha"]),
+        "__CORONA_ZGEN__": _disperso(gc["z_gen"]),
+        "__H15_FILAS__": _filas_lean(g15["filas"]),
+        "__H15_ZEXT__": _disperso(g15["z_ext"]),
+        "__H15_UNO__": _uno_lean(len(g15["filas"])),
+        "__H14SIN57_FILAS__": _filas_lean(gl["filas"]),
+        "__H14SIN57_ZEXT__": _disperso(gl["z_ext"]),
+        "__H14SIN57_UNO__": _uno_lean(len(gl["filas"])),
+    }
+    texto = PLANTILLA_INVARIANCIA
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "corona_F": len(gc["filas"]),
+        "h15_F": len(g15["filas"]),
+        "limpio_F": len(gl["filas"]),
+        "corona_periodo": gc["periodo"],
+    }
+    return texto, info
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verificar", action="store_true")
@@ -1071,6 +1388,12 @@ def main(argv=None):
                              "CohomologiaH17.lean")
     texto_coho, g = emitir_cohomologia(
         os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"))
+    ruta_inv = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                            "InvarianciaH18.lean")
+    texto_inv, inv = emitir_invariancia(
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -1082,6 +1405,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_coho)
                 or open(ruta_coho, encoding="utf-8").read() != texto_coho):
             print("RC 1: CohomologiaH17.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_inv)
+                or open(ruta_inv, encoding="utf-8").read() != texto_inv):
+            print("RC 1: InvarianciaH18.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -1100,6 +1427,12 @@ def main(argv=None):
           f"filas_nnz={sum(1 for r in g['filas'] for x in r if x)} "
           f"lineas={texto_coho.count(chr(10)) + 1} "
           f"bytes={len(texto_coho.encode())}")
+    open(ruta_inv, "w", encoding="utf-8").write(texto_inv)
+    print(f"InvarianciaH18.lean: corona_F={inv['corona_F']} "
+          f"h15_F={inv['h15_F']} limpio_F={inv['limpio_F']} "
+          f"corona_periodo={inv['corona_periodo']} "
+          f"lineas={texto_inv.count(chr(10)) + 1} "
+          f"bytes={len(texto_inv.encode())}")
     return 0
 
 

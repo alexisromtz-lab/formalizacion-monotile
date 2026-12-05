@@ -1149,3 +1149,67 @@ self-test del kernel con **17 grupos / 1 694 043 casos** (incluye `prueba_ciclos
 **Lo que no se afirma.** `stokes`/`obstruccion` son álgebra sobre listas, no un cociente de tipos;
 las tablas las valida el generador. El certificado Lean cubre el anillo H14; los discos se certifican
 como rellenables en Python. El enrollamiento es del complejo subdividido, no del espacio físico.
+
+## 21. H18: Green discreto, áreas exactas e invariancia de clase (2026-12-04)
+
+H17 cerró el pairing, pero dejó tres límites: el área física no estaba certificada, la obstrucción
+comparaba listas en vez de clases y el paquete B2B no miraba el área. H18 los ataca en paralelo:
+forma de área en `ℤ[√3]`, invariancia de clase en Lean y `--area-green`.
+
+### 21.1 `H18_1`: Green discreto y área exacta
+
+El punto físico es `a + c·ζ₆` (`ζ₆ = ζ₁₂²`). En la rejilla `(X, Y) = (2a + c, c)` se define
+`S(f) = Σ_i (X_i·Y_{i+1} − X_{i+1}·Y_i)`, el área doblada con signo. La identidad física es
+`2A = (√3/4)·S`, de modo que el área doblada se representa por `(0, S/4)` en `ℤ[√3]`.
+`homologia_z12.py` añade `prod_cruzado`, `area_forma`, `doble_area`, `area_cadena`,
+`cota_cavidad` y `area_green`; `--self-test` verifica la identidad de Green y la cota de cavidad.
+
+Resultados (todos `int`):
+
+| layout | `S_suma` | `S_borde` | green | `S_ext` | `S_int` | `2A_borde` | `2A_cavidad` |
+|---|---|---|---|---|---|---|---|
+| H14 anillo | −4928 | −4928 | sí | −4960 | +32 | `(0,−1232)` | `(0,8)` |
+| corona H16 | −6464 | −6464 | sí | −6496 | +32 | `(0,−1616)` | `(0,8)` |
+| H15 disco | −4928 | −4928 | sí | — | — | `(0,−1232)` | — |
+| H14\{57} | −4864 | −4864 | sí | — | — | `(0,−1216)` | — |
+
+Comprobación de cierre: `77·16√3 = 1232√3`, `101·16√3 = 1616√3` y `76·16√3 = 1216√3`; la ficha mide
+`2A = 16√3` y la cavidad `2A = 8√3 < 16√3`.
+
+### 21.2 `H18_2`: invariancia de clase en Lean
+
+`InvarianciaH18.lean` (295 líneas, generado) prueba `invariancia`, `obstruccion_clase`,
+`relleno_de_borde`, `Corona.no_relleno`, `H15.relleno` y `H14Sin57.relleno`. La novedad es
+`EsBorde` (existe 2-cadena con los mismos coeficientes) en vez de igualdad de listas, y la
+invariancia `⟨α, z + ∂₂w⟩ = ⟨α, z⟩` cuando `δ¹α = 0`.
+
+La reducibilidad se consigue con `sumaAux` (fusión con combustible) y `borde` casando solo `filas`
+con un `match` anidado: así `simp only [borde, suma, escala]; decide` cierra los certificados
+concretos sin `WellFounded.fix` ni `native_decide`. Axiomas `[propext, Quot.sound]`; 0 `sorry`,
+0 `admit`, 0 `axiom` propio. Compila en **23 s** (48 jobs, 0 warnings).
+
+### 21.3 `H18_3`: `--area-green` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --area-green` añade el bloque `area_green` (`S_caras`,
+`S_suma_caras`, `S_borde`, `green`, `doble_caras`, `doble_borde`, `anillo`; y en un anillo `S_ext`,
+`S_int`, `doble_ext`, `doble_int`, `cota_cavidad`). Garantías:
+
+1. sin el flag, `cmp` idéntico a `40b4835` en los 4 layouts × los modos default/`--topologia`/
+   `--homologia`/`--ciclos-homologia` (16 combinaciones);
+2. el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar `S_borde` y resellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --area-green
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --area-green
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_LIMPIO_Z12.json --area-green
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`homologia_z12.py --self-test` RC 0; kernel **17 grupos / 1 694 043 casos** RC 0; índice con
+**23 módulos / 107 teoremas** (22 importados por la raíz); `estado.py` resella **58 artefactos**.
+
+**Lo que no se afirma.** `2A = (√3/4)·S` es exacta para la incrustación afín, no demuestra que el
+layout enumere el mosaico ni que el área física sea la del material. El certificado Lean son testigos
+concretos de tres layouts; la tabla↔dibujo la validan los scripts de Python. Green es del complejo
+subdividido proyectado.

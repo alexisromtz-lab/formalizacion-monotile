@@ -1323,3 +1323,70 @@ el generador y el verificador de Python. El certificado Lean es un testigo concr
 H14**; los discos (H15 y H14\{57}) se certifican como rellenables en Python, no en Lean. El
 enrollamiento se calcula sobre las coordenadas proyectadas del complejo subdividido, no sobre el
 espacio físico. Nada de esto decide fabricabilidad.
+
+## 30. `H18`: Green discreto, áreas exactas en `ℤ[√3]` e invariancia de clase
+
+H17 dejó tres límites honestos: el área física no estaba certificada, la obstrucción hablaba de
+**igualdad de listas** y no de clase de homología, y el paquete B2B no comprobaba área ni Green.
+H18 los cierra en tres piezas: la forma de área en Python, la invariancia de clase en Lean y el flag
+`--area-green`.
+
+**`H18_1` — Green discreto y área exacta en `ℤ[√3]`.** El punto físico es `a + c·ζ₆`, con
+`ζ₆ = ζ₁₂² = ½ + (√3/2)i`. En la rejilla afín `(X, Y) = (2a + c, c)` se define la forma
+
+```
+Q(u, v) = a_u·c_v − a_v·c_u,     S(f) = Σ_i (X_i·Y_{i+1} − X_{i+1}·Y_i)
+```
+
+`S(f)` es el área doblada con signo de la cara y la identidad física es **`2A = (√3/4)·S`**. Por eso
+el área física doblada se guarda como el par **`(0, S/4)`** de `ℤ[√3]`. `scripts/homologia_z12.py`
+añade `prod_cruzado`, `area_forma`, `doble_area`, `area_cadena`, `cota_cavidad` y `area_green`; el
+`--self-test` comprueba en los cuatro layouts la identidad de Green y la cota de cavidad.
+
+| layout | `S_suma_caras` | `S_borde` | `green` | `S_ext` | `S_int` | `2A_borde` | `2A_cavidad` | cota |
+|---|---|---|---|---|---|---|---|---|
+| H14 (anillo) | −4928 | −4928 | sí | −4960 | +32 | `(0,−1232)` | `(0,8)` | sí |
+| corona H16 | −6464 | −6464 | sí | −6496 | +32 | `(0,−1616)` | `(0,8)` | sí |
+| H15 (disco) | −4928 | −4928 | sí | — | — | `(0,−1232)` | — | — |
+| H14\{57} (disco) | −4864 | −4864 | sí | — | — | `(0,−1216)` | — | — |
+
+El área se conserva: `77·16√3 = 1232√3`, `101·16√3 = 1616√3`, `76·16√3 = 1216√3`; la ficha mide
+`2A = 16√3` y la cavidad `2A = 8√3`, luego `0 < 2A(cavidad) < 2A(ficha)`. En los anillos se cumple
+además `S_borde = S_ext + S_int` (`−4960 + 32 = −4928`). Todo es `int`: cero `float`, cero red.
+
+**`H18_2` — invariancia de clase en Lean.** `InvarianciaH18.lean` (295 líneas, generado por
+`generar_topologia_z12.py`) sube de la igualdad de listas a la clase de homología:
+
+| teorema | qué dice |
+|---|---|
+| `invariancia` | si `δ¹α = 0`, `⟨α, z + ∂₂w⟩ = ⟨α, z⟩`: el pairing está bien definido en `H¹ × H₁` |
+| `obstruccion_clase` | `δ¹α = 0` y `⟨α,z⟩ ≠ 0` ⇒ `¬ EsBorde z` (existe 2-cadena con los mismos coeficientes) |
+| `relleno_de_borde` | un relleno explícito `borde filas w = z` demuestra `EsBorde z` |
+| `Corona.no_relleno` | la cavidad de 101 fichas no se rellena (`δ¹α = 0`, `⟨α,z_gen⟩ = 1`) |
+| `H15.relleno` | el disco de H15 se rellena (`borde filas 1_F = z_ext`) |
+| `H14Sin57.relleno` | `LAYOUT_LIMPIO_Z12` (H14 sin la ficha 57) se rellena |
+
+La pieza técnica es la normalización: `sumaAux` fusiona listas dispersas con **combustible**
+(`xs.length + ys.length`), y `borde` casa solo sobre `filas` con un `match` anidado sobre `w`. Así el
+kernel reduce `borde`/`suma` por recursión estructural y `decide` certifica las igualdades concretas
+sin `WellFounded.fix` ni `native_decide`. Axiomas: los seis teoremas principales usan
+`[propext, Quot.sound]`; ningún `sorry`, `admit`, `axiom` propio ni `native_decide`. El módulo
+compila en **23 s** (48 jobs, 0 warnings) y los tres certificados concretos son autónomos.
+
+**`H18_3` — `--area-green` en el paquete B2B.** `verificar_geometria_b2b.py --layout L
+--area-green` añade el bloque `area_green` con `S_caras`, `S_suma_caras`, `S_borde`, `green`,
+`doble_caras`, `doble_borde`, `anillo` y, en un anillo, `S_ext`, `S_int`, `doble_ext`, `doble_int`
+y `cota_cavidad`. Sin el flag la salida es **byte a byte** la de `40b4835` en los 4 layouts y en los
+modos `--topologia`/`--homologia`/`--ciclos-homologia` (`cmp` idéntico, 16 combinaciones). El bloque
+sellado se recalcula y se exige igual clave por clave; mutar `S_borde` y resellar da **RC 1**.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`homologia_z12.py --self-test` RC 0; `kernel_separacion_exacta.py --self-test` RC 0 con **17 grupos /
+1 694 043 casos**; `indice_progresivo.py` reemitido con **23 módulos y 107 teoremas** con axiomas
+(22 importados por la raíz); `estado.py` resella **58 artefactos**.
+
+**Lo que no se afirma.** La identidad `2A = (√3/4)·S` es exacta para la incrustación afín
+`a + c·ζ₆`; no demuestra que el layout enumere el mosaico Spectre ni que el área física medida sea la
+del material. El certificado Lean son testigos concretos de tres layouts, no un teorema sobre todo
+polígono: la correspondencia tabla↔dibujo la certifican el generador y el verificador de Python.
+Green se calcula sobre el complejo subdividido proyectado. Nada de esto decide fabricabilidad.

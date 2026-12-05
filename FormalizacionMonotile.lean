@@ -19,3 +19,4 @@ import FormalizacionMonotile.Topologia.TopologiaH15
 import FormalizacionMonotile.Topologia.TopologiaH16
 import FormalizacionMonotile.Topologia.CoronaH16
 import FormalizacionMonotile.Topologia.CohomologiaH17
+import FormalizacionMonotile.Topologia.InvarianciaH18
