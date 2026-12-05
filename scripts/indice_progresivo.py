@@ -230,6 +230,18 @@ AXIOMAS = {
         "FusionPesosA2H24.conservacion",
         "FusionPesosA2H24.total_frontera",
     ],
+    "FormalizacionMonotile/Topologia/CoxeterInvariantesA2H25.lean": [
+        "CoxeterInvariantesA2H25.coxeter_norma_exacta",
+        "CoxeterInvariantesA2H25.weyl_norma_dual",
+        "CoxeterInvariantesA2H25.i3_factores",
+        "CoxeterInvariantesA2H25.discriminante",
+        "CoxeterInvariantesA2H25.espejos_exactos",
+        "CoxeterInvariantesA2H25.espejos_cero",
+        "CoxeterInvariantesA2H25.camaras_raices",
+        "CoxeterInvariantesA2H25.dobles_raices",
+        "CoxeterInvariantesA2H25.weyl_s3_accion_coxeter",
+        "CoxeterInvariantesA2H25.total_frontera",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

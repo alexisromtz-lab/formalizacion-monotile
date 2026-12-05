@@ -2930,6 +2930,206 @@ end FusionPesosA2H24
 '''
 
 
+PLANTILLA_COXETER_INVARIANTES_A2 = r'''import FormalizacionMonotile.Topologia.FusionPesosA2H24
+
+/-!
+# CoxeterInvariantesA2H25: inmersion de Coxeter en `H_0` y cubica de Weyl `I3`
+
+El reticulado `A2` se sumerge isometricamente en el plano de traza cero
+`H_0 = {x en Z^3 : x.1 + x.2 + x.3 = 0}` de dos maneras:
+
+* `iota(a,c) = (a, c, -a-c)`, con `|iota|^2 = a^2 + c^2 + (a+c)^2 = 2 Q`;
+* coordenadas de Weyl `y(a,c) = (2a+c, -a+c, -a-2c)`, con `|y|^2 = 6 Q`.
+
+La **cubica de Weyl** `I3 = y1 y2 y3 = (2a+c)(-a+c)(-a-2c)` es el producto de
+las tres formas de espejo.  Sus ceros son exactamente las tres rectas de
+espejo; por eso `I3 = 0` en los seis pesos (que yacen en los espejos) y
+`I3 = +-2` en las seis raices (que yacen en las camaras).  Las raices
+duplicadas (`Q = 4`) dan `I3 = +-16`.  Bajo `W(A2) = S3` es seudo-invariante
+de signo: `I3(w.v) = det(w) I3(v)`, de modo que una rotacion de `120` grados
+lo conserva y una reflexion lo cambia de signo.  La identidad discriminante
+`I3^2 + 27 (a c (a+c))^2 = 4 Q^3` liga la cubica con la forma cuadratica.
+
+Para la frontera de los cuatro layouts, cada cara tiene exactamente seis
+pasos de espejo; los ciclos y caras reparten las raices minimas (`+-2`), las
+duplicadas (`+-16`) y los espejos (`0`), con `440 + 109 = 549` raices y
+`549 + 386 = 935` pasos de frontera.  Lean certifica las identidades enteras;
+Python verifica el censo concreto.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace CoxeterInvariantesA2H25
+
+open GiroEstabilidadH21 SimetriaAreaH19 GaloisIsometriaH20 SistemaRaicesA2H23
+
+/-! ## 1. Inmersion de Coxeter en `H_0` y coordenadas de Weyl -/
+
+/-- Cubica de Weyl `I3 = (2a+c)(-a+c)(-a-2c)`. -/
+def I3 (a c : Int) : Int := (2 * a + c) * (-a + c) * (-a - 2 * c)
+
+/-- Inmersion de Coxeter en `H_0 = {x : x.1 + x.2 + x.3 = 0}`. -/
+def iota (a c : Int) : Int × Int × Int := (a, c, -a - c)
+
+/-- Coordenadas de Weyl: las tres formas de espejo. -/
+def ydual (a c : Int) : Int × Int × Int := (2 * a + c, -a + c, -a - 2 * c)
+
+/-- **Inmersion isometrica**: `|iota|^2 = 2 Q`. -/
+theorem coxeter_norma_exacta (a c : Int) :
+    (iota a c).1 * (iota a c).1 + (iota a c).2.1 * (iota a c).2.1
+      + (iota a c).2.2 * (iota a c).2.2 = 2 * Q a c := by
+  unfold iota
+  grind [Q]
+
+/-- **Norma de Weyl**: `|y|^2 = 6 Q`. -/
+theorem weyl_norma_dual (a c : Int) :
+    (ydual a c).1 * (ydual a c).1 + (ydual a c).2.1 * (ydual a c).2.1
+      + (ydual a c).2.2 * (ydual a c).2.2 = 6 * Q a c := by
+  unfold ydual
+  grind [Q]
+
+/-- La cubica es el producto de las tres coordenadas de Weyl. -/
+theorem i3_factores (a c : Int) :
+    I3 a c = (ydual a c).1 * (ydual a c).2.1 * (ydual a c).2.2 := by
+  unfold I3 ydual
+  rfl
+
+/-- **Identidad discriminante**: `I3^2 + 27 (ac(a+c))^2 = 4 Q^3`. -/
+theorem discriminante (a c : Int) :
+    I3 a c * I3 a c + 27 * (a * c * (a + c)) * (a * c * (a + c))
+      = 4 * Q a c * Q a c * Q a c := by
+  unfold I3
+  grind [Q]
+
+/-! ## 2. Espejos, camaras y raices duplicadas -/
+
+/-- Las tres formas de espejo `2a+c`, `-a+c`, `-a-2c`. -/
+def mirrores : List (Int × Int) := [(2, 1), (-1, 1), (-1, -2)]
+
+theorem espejos_tres : mirrores.eraseDups.length = 3 := by decide
+
+/-- Los seis pesos yacen en los espejos: `I3 = 0`. -/
+theorem espejos_exactos :
+    pesos.all (fun w => I3 w.1 w.2 == 0) = true := by decide
+
+/-- La cubica se factoriza por las tres formas de espejo. -/
+theorem espejos_lineas :
+    pesos.all (fun w => (2 * w.1 + w.2) * (-w.1 + w.2) * (-w.1 - 2 * w.2)
+      == 0) = true := by decide
+
+/-- `I3` se anula si y solo si el vector esta en una de las tres rectas. -/
+theorem espejos_cero (a c : Int) :
+    I3 a c = 0 ↔ (2 * a + c = 0 ∨ -a + c = 0 ∨ -a - 2 * c = 0) := by
+  unfold I3
+  constructor
+  · intro h
+    have h' : (2 * a + c) * ((-a + c) * (-a - 2 * c)) = 0 := by
+      rw [← Int.mul_assoc]; exact h
+    rcases Int.mul_eq_zero.mp h' with h1 | h2
+    · exact Or.inl h1
+    · rcases Int.mul_eq_zero.mp h2 with h2 | h2
+      · exact Or.inr (Or.inl h2)
+      · exact Or.inr (Or.inr h2)
+  · rintro (h | h | h) <;> simp [h]
+
+/-- Las seis raices (camaras) tienen `I3 = +-2`. -/
+theorem camaras_raices :
+    raices.all (fun v => I3 v.1 v.2 == 2 || I3 v.1 v.2 == -2) = true := by
+  decide
+
+theorem camaras_positivas :
+    (raices.filter (fun v => I3 v.1 v.2 == 2)).length = 3 := by decide
+
+theorem camaras_negativas :
+    (raices.filter (fun v => I3 v.1 v.2 == -2)).length = 3 := by decide
+
+/-- Las raices duplicadas (`Q = 4`) tienen `I3 = +-16`. -/
+theorem dobles_raices :
+    raices.all (fun v => I3 (2 * v.1) (2 * v.2) == 16
+      || I3 (2 * v.1) (2 * v.2) == -16) = true := by decide
+
+theorem dobles_positivas :
+    (raices.filter (fun v => I3 (2 * v.1) (2 * v.2) == 16)).length = 3 := by
+  decide
+
+theorem dobles_negativas :
+    (raices.filter (fun v => I3 (2 * v.1) (2 * v.2) == -16)).length = 3 := by
+  decide
+
+/-! ## 3. Seudo-invariancia bajo `W(A2) = S3` -/
+
+/-- Una reflexion cambia el signo de `I3`. -/
+theorem reflexion_anti (a c : Int) : I3 c a = -I3 a c := by
+  unfold I3
+  grind
+
+/-- **Seudo-invariancia**: `I3(w.v) = det(w) I3(v)` en raices y pesos. -/
+theorem weyl_s3_accion_coxeter :
+    weyl.all (fun M => (raices ++ pesos).all (fun v =>
+      I3 (app2 M v).1 (app2 M v).2 == det2 M * I3 v.1 v.2)) = true := by
+  decide
+
+theorem weyl_det_signo :
+    (weyl.filter (fun M => det2 M == 1)).length = 3 ∧
+    (weyl.filter (fun M => det2 M == -1)).length = 3 := by decide
+
+/-! ## 4. Censo de los cuatro layouts (datos de Python) -/
+
+theorem h14_raices : (__H14_MP__ : Int) + __H14_MN__ + __H14_DP__ + __H14_DN__ = __H14_RA__ := by decide
+theorem h14_frontera : (__H14_RA__ : Int) + __H14_ESP__ = __H14_FR__ := by decide
+theorem h14_caras : (__H14_EQ__ : Int) + __H14_POS__ + __H14_NEG__ = __H14_CAR__ := by decide
+theorem h14_i3 : (__H14_MP__ : Int) + __H14_DP__ = __H14_IP__ ∧ __H14_MN__ + __H14_DN__ = __H14_IN__ := by decide
+theorem h14_suma : 2 * (__H14_MP__ : Int) - 2 * __H14_MN__ + 16 * __H14_DP__ - 16 * __H14_DN__ = __H14_SUM__ := by decide
+
+theorem h15_raices : (__H15_MP__ : Int) + __H15_MN__ + __H15_DP__ + __H15_DN__ = __H15_RA__ := by decide
+theorem h15_frontera : (__H15_RA__ : Int) + __H15_ESP__ = __H15_FR__ := by decide
+theorem h15_caras : (__H15_EQ__ : Int) + __H15_POS__ + __H15_NEG__ = __H15_CAR__ := by decide
+theorem h15_i3 : (__H15_MP__ : Int) + __H15_DP__ = __H15_IP__ ∧ __H15_MN__ + __H15_DN__ = __H15_IN__ := by decide
+theorem h15_suma : 2 * (__H15_MP__ : Int) - 2 * __H15_MN__ + 16 * __H15_DP__ - 16 * __H15_DN__ = __H15_SUM__ := by decide
+
+theorem limpio_raices : (__LIMPIO_MP__ : Int) + __LIMPIO_MN__ + __LIMPIO_DP__ + __LIMPIO_DN__ = __LIMPIO_RA__ := by decide
+theorem limpio_frontera : (__LIMPIO_RA__ : Int) + __LIMPIO_ESP__ = __LIMPIO_FR__ := by decide
+theorem limpio_caras : (__LIMPIO_EQ__ : Int) + __LIMPIO_POS__ + __LIMPIO_NEG__ = __LIMPIO_CAR__ := by decide
+theorem limpio_i3 : (__LIMPIO_MP__ : Int) + __LIMPIO_DP__ = __LIMPIO_IP__ ∧ __LIMPIO_MN__ + __LIMPIO_DN__ = __LIMPIO_IN__ := by decide
+theorem limpio_suma : 2 * (__LIMPIO_MP__ : Int) - 2 * __LIMPIO_MN__ + 16 * __LIMPIO_DP__ - 16 * __LIMPIO_DN__ = __LIMPIO_SUM__ := by decide
+
+theorem corona_raices : (__CORONA_MP__ : Int) + __CORONA_MN__ + __CORONA_DP__ + __CORONA_DN__ = __CORONA_RA__ := by decide
+theorem corona_frontera : (__CORONA_RA__ : Int) + __CORONA_ESP__ = __CORONA_FR__ := by decide
+theorem corona_caras : (__CORONA_EQ__ : Int) + __CORONA_POS__ + __CORONA_NEG__ = __CORONA_CAR__ := by decide
+theorem corona_i3 : (__CORONA_MP__ : Int) + __CORONA_DP__ = __CORONA_IP__ ∧ __CORONA_MN__ + __CORONA_DN__ = __CORONA_IN__ := by decide
+theorem corona_suma : 2 * (__CORONA_MP__ : Int) - 2 * __CORONA_MN__ + 16 * __CORONA_DP__ - 16 * __CORONA_DN__ = __CORONA_SUM__ := by decide
+
+theorem total_raices : (__H14_RA__ : Int) + __H15_RA__ + __LIMPIO_RA__ + __CORONA_RA__ = __TOT_RA__ := by decide
+theorem total_pesos : (__H14_ESP__ : Int) + __H15_ESP__ + __LIMPIO_ESP__ + __CORONA_ESP__ = __TOT_ESP__ := by decide
+theorem total_frontera : (__TOT_RA__ : Int) + __TOT_ESP__ = __TOT_FR__ := by decide
+theorem total_minimas : (__TOT_MP__ : Int) + __TOT_MN__ = __TOT_MIN__ := by decide
+theorem total_dobles : (__TOT_DP__ : Int) + __TOT_DN__ = __TOT_DOB__ := by decide
+theorem total_raices_2 : (__TOT_MIN__ : Int) + __TOT_DOB__ = __TOT_RA__ := by decide
+theorem total_caras : (__H14_CAR__ : Int) + __H15_CAR__ + __LIMPIO_CAR__ + __CORONA_CAR__ = __TOT_CAR__ := by decide
+theorem total_equilibradas : (__H14_EQ__ : Int) + __H15_EQ__ + __LIMPIO_EQ__ + __CORONA_EQ__ = __TOT_EQ__ := by decide
+theorem total_positivas : (__H14_POS__ : Int) + __H15_POS__ + __LIMPIO_POS__ + __CORONA_POS__ = __TOT_POS__ := by decide
+theorem total_negativas : (__H14_NEG__ : Int) + __H15_NEG__ + __LIMPIO_NEG__ + __CORONA_NEG__ = __TOT_NEG__ := by decide
+theorem total_caras_reparto : (__TOT_EQ__ : Int) + __TOT_POS__ + __TOT_NEG__ = __TOT_CAR__ := by decide
+theorem total_i3_pos : (__TOT_MP__ : Int) + __TOT_DP__ = __TOT_IP__ := by decide
+theorem total_i3_neg : (__TOT_MN__ : Int) + __TOT_DN__ = __TOT_IN__ := by decide
+theorem total_i3 : (__TOT_IP__ : Int) + __TOT_IN__ + __TOT_ESP__ = __TOT_FR__ := by decide
+theorem total_suma : (__H14_SUM__ : Int) + __H15_SUM__ + __LIMPIO_SUM__ + __CORONA_SUM__ = __TOT_SUM__ := by decide
+theorem total_ciclos : (__H14_CIC__ : Int) + __H15_CIC__ + __LIMPIO_CIC__ + __CORONA_CIC__ = __TOT_CIC__ := by decide
+
+#print axioms coxeter_norma_exacta
+#print axioms weyl_norma_dual
+#print axioms discriminante
+#print axioms espejos_exactos
+#print axioms espejos_cero
+#print axioms camaras_raices
+#print axioms dobles_raices
+#print axioms weyl_s3_accion_coxeter
+#print axioms total_frontera
+
+end CoxeterInvariantesA2H25
+'''
+
+
 def emitir_raices_a2(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `SistemaRaicesA2H23.lean` desde los cuatro layouts.
 
@@ -3091,6 +3291,140 @@ def emitir_fusion_pesos_a2(layout_h14, layout_h15, layout_limpio, layout_corona)
     return texto, info
 
 
+def emitir_coxeter_invariantes_a2(layout_h14, layout_h15, layout_limpio,
+                                  layout_corona):
+    """Genera `CoxeterInvariantesA2H25.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H25: inmersion de Coxeter `iota(a,c) = (a,c,-a-c)`
+    en `H_0` con `|iota|^2 = 2Q`, coordenadas de Weyl `y = (2a+c,-a+c,-a-2c)`
+    con `|y|^2 = 6Q`, cubica `I3 = y1 y2 y3` con la identidad discriminante
+    `I3^2 + 27(ac(a+c))^2 = 4Q^3`, valores `I3 = 0` en los seis pesos
+    (espejos), `I3 = +-2` en las seis raices (camaras) y `I3 = +-16` en las
+    raices duplicadas, seudo-invariancia `I3(w.v) = det(w) I3(v)` bajo
+    `W(A2) = S3`, y el censo de la frontera y de las caras (cada cara con
+    exactamente seis pasos de espejo).  El texto es determinista: sin reloj,
+    sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    def certificado(tag, ruta):
+        d = H.coxeter_invariantes_a2(H._cargar(ruta))
+        if (d["iota_norma"], d["weyl_norma"]) != (2, 6):
+            raise ValueError("CoxeterInvariantesA2H25: normas inesperadas")
+        if not (d["iota_suma_cero"] and d["weyl_suma_cero"]):
+            raise ValueError("CoxeterInvariantesA2H25: suma distinta de cero")
+        if not (d["discriminante"] and d["weyl_anti"]):
+            raise ValueError("CoxeterInvariantesA2H25: identidades rotas")
+        if sorted(f[2] for f in d["pesos_lista"]) != [0] * 6:
+            raise ValueError("CoxeterInvariantesA2H25: espejos inesperados")
+        if sorted(f[2] for f in d["raices_lista"]) != [-2, -2, -2, 2, 2, 2]:
+            raise ValueError("CoxeterInvariantesA2H25: camaras inesperadas")
+        if sorted(f[2] for f in d["dobles_lista"]) != (
+                [-16, -16, -16, 16, 16, 16]):
+            raise ValueError("CoxeterInvariantesA2H25: dobles inesperadas")
+        if d["caras_espejos"] != 6:
+            raise ValueError("CoxeterInvariantesA2H25: cara sin seis espejos")
+        if d["raices_frontera"] + d["pesos_frontera"] != d["frontera"]:
+            raise ValueError("CoxeterInvariantesA2H25: reparto de frontera roto")
+        if (d["raices_minimas"] + d["raices_dobles"]
+                != d["raices_frontera"]):
+            raise ValueError("CoxeterInvariantesA2H25: raices minimas/dobles")
+        if (d["i3_positivo"] + d["i3_negativo"] + d["i3_cero_frontera"]
+                != d["frontera"]):
+            raise ValueError("CoxeterInvariantesA2H25: reparto de I3 roto")
+        if (d["caras_equilibradas"] + d["caras_positivas"]
+                + d["caras_negativas"] != d["caras"]):
+            raise ValueError("CoxeterInvariantesA2H25: caras mal repartidas")
+        for c25 in d["ciclos"]:
+            if c25["n"] != (c25["min_pos"] + c25["min_neg"]
+                            + c25["doble_pos"] + c25["doble_neg"]
+                            + c25["espejos"]):
+                raise ValueError("CoxeterInvariantesA2H25: ciclo mal censado")
+        return d
+
+    certificados = [
+        ("H14", certificado("H14", layout_h14)),
+        ("H15", certificado("H15", layout_h15)),
+        ("LIMPIO", certificado("LIMPIO", layout_limpio)),
+        ("CORONA", certificado("CORONA", layout_corona)),
+    ]
+    sustituciones = {}
+    for tag, d in certificados:
+        sustituciones[f"__{tag}_MP__"] = str(d["min_pos_frontera"])
+        sustituciones[f"__{tag}_MN__"] = str(d["min_neg_frontera"])
+        sustituciones[f"__{tag}_DP__"] = str(d["doble_pos_frontera"])
+        sustituciones[f"__{tag}_DN__"] = str(d["doble_neg_frontera"])
+        sustituciones[f"__{tag}_ESP__"] = str(d["espejos_frontera"])
+        sustituciones[f"__{tag}_FR__"] = str(d["frontera"])
+        sustituciones[f"__{tag}_RA__"] = str(d["raices_frontera"])
+        sustituciones[f"__{tag}_CAR__"] = str(d["caras"])
+        sustituciones[f"__{tag}_EQ__"] = str(d["caras_equilibradas"])
+        sustituciones[f"__{tag}_POS__"] = str(d["caras_positivas"])
+        sustituciones[f"__{tag}_NEG__"] = str(d["caras_negativas"])
+        sustituciones[f"__{tag}_CIC__"] = str(len(d["ciclos"]))
+        sustituciones[f"__{tag}_SUM__"] = str(d["i3_suma_frontera"])
+        sustituciones[f"__{tag}_IP__"] = str(d["i3_positivo"])
+        sustituciones[f"__{tag}_IN__"] = str(d["i3_negativo"])
+    totales = {
+        "TOT_MP": "min_pos_frontera",
+        "TOT_MN": "min_neg_frontera",
+        "TOT_DP": "doble_pos_frontera",
+        "TOT_DN": "doble_neg_frontera",
+        "TOT_ESP": "espejos_frontera",
+        "TOT_FR": "frontera",
+        "TOT_RA": "raices_frontera",
+        "TOT_CAR": "caras",
+        "TOT_EQ": "caras_equilibradas",
+        "TOT_POS": "caras_positivas",
+        "TOT_NEG": "caras_negativas",
+        "TOT_IP": "i3_positivo",
+        "TOT_IN": "i3_negativo",
+        "TOT_SUM": "i3_suma_frontera",
+    }
+    for clave, campo in totales.items():
+        sustituciones[f"__{clave}__"] = str(
+            sum(d[campo] for _, d in certificados))
+    sustituciones["__TOT_CIC__"] = str(
+        sum(len(d["ciclos"]) for _, d in certificados))
+    min_total = (int(sustituciones["__TOT_MP__"])
+                 + int(sustituciones["__TOT_MN__"]))
+    sustituciones["__TOT_MIN__"] = str(min_total)
+    sustituciones["__TOT_DOB__"] = str(
+        int(sustituciones["__TOT_DP__"]) + int(sustituciones["__TOT_DN__"]))
+    if int(sustituciones["__TOT_MIN__"]) + int(
+            sustituciones["__TOT_DOB__"]) != int(sustituciones["__TOT_RA__"]):
+        raise ValueError("CoxeterInvariantesA2H25: total de raices roto")
+    if int(sustituciones["__TOT_RA__"]) + int(
+            sustituciones["__TOT_ESP__"]) != int(sustituciones["__TOT_FR__"]):
+        raise ValueError("CoxeterInvariantesA2H25: total de frontera roto")
+    if int(sustituciones["__TOT_EQ__"]) + int(
+            sustituciones["__TOT_POS__"]) + int(
+            sustituciones["__TOT_NEG__"]) != int(sustituciones["__TOT_CAR__"]):
+        raise ValueError("CoxeterInvariantesA2H25: total de caras roto")
+    if int(sustituciones["__TOT_IP__"]) + int(
+            sustituciones["__TOT_IN__"]) + int(
+            sustituciones["__TOT_ESP__"]) != int(sustituciones["__TOT_FR__"]):
+        raise ValueError("CoxeterInvariantesA2H25: total de I3 roto")
+
+    texto = PLANTILLA_COXETER_INVARIANTES_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "frontera": sustituciones["__TOT_FR__"],
+        "raices": sustituciones["__TOT_RA__"],
+        "pesos": sustituciones["__TOT_ESP__"],
+        "minimas": sustituciones["__TOT_MIN__"],
+        "dobles": sustituciones["__TOT_DOB__"],
+        "caras": sustituciones["__TOT_CAR__"],
+        "i3": (sustituciones["__TOT_IP__"], sustituciones["__TOT_IN__"],
+               sustituciones["__TOT_ESP__"]),
+        "ciclos": sustituciones["__TOT_CIC__"],
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -3242,6 +3576,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_coxeter = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                                "CoxeterInvariantesA2H25.lean")
+    texto_coxeter, coxeter = emitir_coxeter_invariantes_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -3281,6 +3622,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_fusion)
                 or open(ruta_fusion, encoding="utf-8").read() != texto_fusion):
             print("RC 1: FusionPesosA2H24.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_coxeter)
+                or open(ruta_coxeter, encoding="utf-8").read() != texto_coxeter):
+            print("RC 1: CoxeterInvariantesA2H25.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -3350,6 +3695,15 @@ def main(argv=None):
           f"q3={fusion['q3']} AA={fusion['AA']} AB={fusion['AB']} "
           f"lineas={texto_fusion.count(chr(10)) + 1} "
           f"bytes={len(texto_fusion.encode())}")
+    open(ruta_coxeter, "w", encoding="utf-8").write(texto_coxeter)
+    print(f"CoxeterInvariantesA2H25.lean: frontera={coxeter['frontera']} "
+          f"raices={coxeter['raices']} pesos={coxeter['pesos']} "
+          f"minimas={coxeter['minimas']} dobles={coxeter['dobles']} "
+          f"caras={coxeter['caras']} "
+          f"I3=({coxeter['i3'][0]},{coxeter['i3'][1]},{coxeter['i3'][2]}) "
+          f"ciclos={coxeter['ciclos']} "
+          f"lineas={texto_coxeter.count(chr(10)) + 1} "
+          f"bytes={len(texto_coxeter.encode())}")
     return 0
 
 

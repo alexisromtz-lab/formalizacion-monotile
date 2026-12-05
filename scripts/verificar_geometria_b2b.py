@@ -2292,6 +2292,175 @@ def _fusion_pesos_a2_layout(poligonos):
     }
 
 
+def _i3_a2(a, c):
+    """Cubica de Weyl `I3 = (2a+c)(-a+c)(-a-2c)`."""
+    return (2 * a + c) * (-a + c) * (-a - 2 * c)
+
+
+def _contar_i3_a2(d, cuenta):
+    """Clasifica un paso por `Q` y por el signo de `I3`."""
+    q = d[0] * d[0] + d[0] * d[1] + d[1] * d[1]
+    val = _i3_a2(d[0], d[1])
+    if q == 3:
+        if val != 0:
+            raise ValueError(f"coxeter-invariantes-a2: espejo con I3 = {val}")
+        cuenta["espejos"] += 1
+    elif q == 1:
+        if val == 2:
+            cuenta["min_pos"] += 1
+        elif val == -2:
+            cuenta["min_neg"] += 1
+        else:
+            raise ValueError(f"coxeter-invariantes-a2: raiz con I3 = {val}")
+    elif q == 4:
+        if val == 16:
+            cuenta["doble_pos"] += 1
+        elif val == -16:
+            cuenta["doble_neg"] += 1
+        else:
+            raise ValueError(
+                f"coxeter-invariantes-a2: raiz doble con I3 = {val}")
+    else:
+        raise ValueError(f"coxeter-invariantes-a2: direccion de norma {q}")
+    cuenta["i3"] += val
+
+
+def _coxeter_invariantes_a2_layout(poligonos):
+    """Certificado H25, sin importar `homologia_z12`.
+
+    Comprueba con `int`, sin red ni reloj, la inmersion de Coxeter
+    `iota(a,c) = (a, c, -a-c)` en `H_0` con `|iota|^2 = 2 Q`, las coordenadas
+    de Weyl `y(a,c) = (2a+c, -a+c, -a-2c)` con `|y|^2 = 6 Q`, la cubica
+    `I3 = y1 y2 y3` con `I3^2 + 27(a c (a+c))^2 = 4 Q^3`, sus valores en
+    espejos (`Q = 3`, `I3 = 0`), camaras (`Q = 1`, `I3 = +-2`) y raices
+    duplicadas (`Q = 4`, `I3 = +-16`), la seudo-invariancia
+    `I3(w.v) = det(w) I3(v)` bajo `W(A2) = S3`, y el censo de la frontera y de
+    las caras (cada cara con exactamente seis pasos de espejo).
+    """
+    for a in range(-8, 9):
+        for c in range(-8, 9):
+            q = a * a + a * c + c * c
+            if a + c + (-a - c) != 0 or (
+                    a * a + c * c + (-a - c) * (-a - c) != 2 * q):
+                raise ValueError("coxeter-invariantes-a2: iota no es isometria")
+            y1, y2, y3 = 2 * a + c, -a + c, -a - 2 * c
+            if y1 + y2 + y3 != 0 or y1 * y1 + y2 * y2 + y3 * y3 != 6 * q:
+                raise ValueError(
+                    "coxeter-invariantes-a2: Weyl dual no isometrico")
+            if _i3_a2(a, c) != y1 * y2 * y3:
+                raise ValueError("coxeter-invariantes-a2: I3 != y1*y2*y3")
+            if _i3_a2(a, c) ** 2 + 27 * (a * c * (a + c)) ** 2 != 4 * q ** 3:
+                raise ValueError("coxeter-invariantes-a2: discriminante roto")
+
+    pesos = [[w[0], w[1], _i3_a2(w[0], w[1])] for w in A2_PESOS]
+    if any(fila[2] != 0 for fila in pesos):
+        raise ValueError("coxeter-invariantes-a2: espejo con I3 != 0")
+    raices = [[r[0], r[1], _i3_a2(r[0], r[1])] for r in _D6_UNIDADES]
+    if sorted(fila[2] for fila in raices) != [-2, -2, -2, 2, 2, 2]:
+        raise ValueError("coxeter-invariantes-a2: I3 en raices inesperado")
+    dobles = [[2 * r[0], 2 * r[1], _i3_a2(2 * r[0], 2 * r[1])]
+              for r in _D6_UNIDADES]
+    if sorted(fila[2] for fila in dobles) != [-16, -16, -16, 16, 16, 16]:
+        raise ValueError("coxeter-invariantes-a2: I3 en dobles inesperado")
+
+    W = sorted(_clausura2({_matriz_reflexion_a2(r) for r in _D6_UNIDADES}))
+    if len(W) != 6:
+        raise ValueError("coxeter-invariantes-a2: |W| != 6")
+    for M in W:
+        sg = _det2_d12(M)
+        for r in _D6_UNIDADES + A2_PESOS:
+            v = _aplica2(M, r)
+            if _i3_a2(v[0], v[1]) != sg * _i3_a2(r[0], r[1]):
+                raise ValueError(
+                    "coxeter-invariantes-a2: I3 no seudo-invariante")
+
+    pts, aristas, caras_sign, incidencia, _tj = _celdas(poligonos)
+    ac = [((p[0] - p[1]) // 2, p[1]) for p in pts]
+    total = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+             "espejos": 0, "i3": 0}
+    ciclos = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        cuenta = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+                  "espejos": 0, "i3": 0}
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            _contar_i3_a2(d, cuenta)
+        if sum(cuenta[k] for k in ("min_pos", "min_neg", "doble_pos",
+                                   "doble_neg", "espejos")) != len(vs):
+            raise ValueError(
+                "coxeter-invariantes-a2: ciclo mal clasificado")
+        for k in total:
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), **cuenta})
+    eq = pos = neg = 0
+    for cadena in caras_sign:
+        cuenta = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+                  "espejos": 0, "i3": 0}
+        for e, signo in cadena:
+            u, v = aristas[e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            _contar_i3_a2(d, cuenta)
+        if cuenta["espejos"] != 6:
+            raise ValueError("coxeter-invariantes-a2: cara sin seis espejos")
+        rp = cuenta["min_pos"] + cuenta["doble_pos"]
+        rn = cuenta["min_neg"] + cuenta["doble_neg"]
+        if rp == rn:
+            eq += 1
+        elif rp > rn:
+            pos += 1
+        else:
+            neg += 1
+
+    frontera = sum(1 for inc in incidencia if inc == 1)
+    if total["min_pos"] + total["min_neg"] + total["doble_pos"] + (
+            total["doble_neg"]) + total["espejos"] != frontera:
+        raise ValueError("coxeter-invariantes-a2: censo de frontera inconsistente")
+    raices_min = total["min_pos"] + total["min_neg"]
+    raices_dobles = total["doble_pos"] + total["doble_neg"]
+    return {
+        "iota_norma": 2,
+        "weyl_norma": 6,
+        "iota_suma_cero": True,
+        "weyl_suma_cero": True,
+        "discriminante": True,
+        "weyl_anti": True,
+        "espejos": 3,
+        "camaras": 6,
+        "pesos": len(A2_PESOS),
+        "pesos_lista": pesos,
+        "raices_lista": raices,
+        "dobles_lista": dobles,
+        "signos_raices": [fila[2] for fila in raices],
+        "i3_cero": True,
+        "i3_camaras": True,
+        "i3_dobles": True,
+        "ciclos": ciclos,
+        "caras": len(caras_sign),
+        "caras_espejos": 6,
+        "caras_equilibradas": eq,
+        "caras_positivas": pos,
+        "caras_negativas": neg,
+        "frontera": frontera,
+        "min_pos_frontera": total["min_pos"],
+        "min_neg_frontera": total["min_neg"],
+        "doble_pos_frontera": total["doble_pos"],
+        "doble_neg_frontera": total["doble_neg"],
+        "espejos_frontera": total["espejos"],
+        "raices_minimas": raices_min,
+        "raices_dobles": raices_dobles,
+        "raices_frontera": raices_min + raices_dobles,
+        "pesos_frontera": total["espejos"],
+        "i3_positivo": total["min_pos"] + total["doble_pos"],
+        "i3_negativo": total["min_neg"] + total["doble_neg"],
+        "i3_cero_frontera": total["espejos"],
+        "i3_suma_frontera": total["i3"],
+        "conservacion": True,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -2375,7 +2544,7 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              area_green=False, simetria_modular=False,
              galois_isometria=False, giro_eisenstein=False,
              gauss_bonnet_d6=False, raices_a2=False,
-             fusion_pesos_a2=False):
+             fusion_pesos_a2=False, coxeter_invariantes_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -2436,6 +2605,16 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     raiz`, la regla `Z/3` (`2+2=1`, `2+1=0`, `1+1=2`) y el censo de color de
     ciclos y caras, con igual numero de pasos de color `1` y `2` en todo borde
     cerrado. Solo `int`.
+
+    Con `coxeter_invariantes_a2 = True` anade `coxeter_invariantes_a2`: la
+    inmersion de Coxeter `iota(a,c) = (a,c,-a-c)` en `H_0` con
+    `|iota|^2 = 2Q`, las coordenadas de Weyl `y = (2a+c,-a+c,-a-2c)` con
+    `|y|^2 = 6Q`, la cubica `I3 = y1*y2*y3` con
+    `I3^2 + 27(ac(a+c))^2 = 4Q^3`, los valores `I3 = 0` en los seis pesos
+    (espejos), `I3 = +-2` en las seis raices (camaras) y `I3 = +-16` en las
+    raices duplicadas, la seudo-invariancia `I3(w.v) = det(w)I3(v)` bajo
+    `W(A2) = S3` y el censo de la frontera y de las caras (cada cara con seis
+    pasos de espejo). Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -2532,6 +2711,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["raices_a2"] = _raices_a2_layout(poligonos)
     if fusion_pesos_a2:
         d["fusion_pesos_a2"] = _fusion_pesos_a2_layout(poligonos)
+    if coxeter_invariantes_a2:
+        d["coxeter_invariantes_a2"] = _coxeter_invariantes_a2_layout(poligonos)
     return d
 
 
@@ -2677,7 +2858,8 @@ def verificar(ruta):
                             "giro_eisenstein" in obj,
                             "gauss_bonnet_d6" in obj,
                             "raices_a2" in obj,
-                            "fusion_pesos_a2" in obj)
+                            "fusion_pesos_a2" in obj,
+                            "coxeter_invariantes_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -2759,6 +2941,16 @@ def verificar(ruta):
               f"color=({fp_['color1_frontera']},{fp_['color2_frontera']}) "
               f"raices={fp_['raices_frontera']} "
               f"conservacion={fp_['conservacion_ciclos']}")
+    co_ = obj.get("coxeter_invariantes_a2")
+    if co_ is not None:
+        z += (f", coxeter iota={co_['iota_norma']} weyl={co_['weyl_norma']} "
+              f"I3=({co_['i3_positivo']},{co_['i3_negativo']},"
+              f"{co_['i3_cero_frontera']}) "
+              f"raices=({co_['raices_minimas']},{co_['raices_dobles']}) "
+              f"caras={co_['caras']} espejos_cara={co_['caras_espejos']} "
+              f"equilibradas={co_['caras_equilibradas']} "
+              f"discriminante={co_['discriminante']} "
+              f"anti={co_['weyl_anti']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -2803,7 +2995,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      area_green=False, simetria_modular=False,
                      galois_isometria=False, giro_eisenstein=False,
                      gauss_bonnet_d6=False, raices_a2=False,
-                     fusion_pesos_a2=False):
+                     fusion_pesos_a2=False, coxeter_invariantes_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -2819,13 +3011,13 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      holgura_minima, topologia, homologia, ciclos_homologia,
                      area_green, simetria_modular, galois_isometria,
                      giro_eisenstein, gauss_bonnet_d6, raices_a2,
-                     fusion_pesos_a2)
+                     fusion_pesos_a2, coxeter_invariantes_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
             or galois_isometria or giro_eisenstein or gauss_bonnet_d6
-            or raices_a2 or fusion_pesos_a2):
+            or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -2917,6 +3109,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: fusion_pesos_a2 almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if coxeter_invariantes_a2:
+        guardada = obj.get("coxeter_invariantes_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("coxeter_invariantes_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: coxeter_invariantes_a2 almacenada no "
+                          f"coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -3092,6 +3294,7 @@ def main(argv):
     ap.add_argument("--gauss-bonnet-d6", action="store_true")
     ap.add_argument("--raices-a2", action="store_true")
     ap.add_argument("--fusion-pesos-a2", action="store_true")
+    ap.add_argument("--coxeter-invariantes-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -3101,7 +3304,8 @@ def main(argv):
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
-             or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2)
+             or a.gauss_bonnet_d6 or a.raices_a2 or a.fusion_pesos_a2
+             or a.coxeter_invariantes_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -3138,10 +3342,14 @@ def main(argv):
     if a.fusion_pesos_a2 and a.layout is None:
         print("uso: --fusion-pesos-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.coxeter_invariantes_a2 and a.layout is None:
+        print("uso: --coxeter-invariantes-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
-              "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2 no combinan "
+              "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
+              "--coxeter-invariantes-a2 no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -3154,7 +3362,8 @@ def main(argv):
                                 a.ciclos_homologia, a.area_green,
                                 a.simetria_modular, a.galois_isometria,
                                 a.giro_eisenstein, a.gauss_bonnet_d6,
-                                a.raices_a2, a.fusion_pesos_a2)
+                                a.raices_a2, a.fusion_pesos_a2,
+                                a.coxeter_invariantes_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

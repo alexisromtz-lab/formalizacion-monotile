@@ -1883,3 +1883,108 @@ sobre cada ciclo, y su conservación vale para cualquier funcional lineal. Tampo
 balance por línea de dirección (no se cumple: en el ciclo grande de H14, `(−1,2)` aparece `13`
 veces y `(1,−2)` `12`); sólo se afirma el balance agregado de color. Nada de esto decide
 fabricabilidad ni propiedades físicas del material.
+
+## 37. `H25`: inmersión de Coxeter en `H₀` y cúbica de Weyl `I₃`
+
+H23 nombró las raíces y los pesos de `A2`, y H24 demostró que los seis pesos son *todos* los de
+norma `3`. H25 responde a una pregunta distinta: ¿cómo se ve `A2` dentro del retículo físico, y
+qué invariante separa sus **espejos** de sus **cámaras**? La respuesta es una inmersión isométrica
+en el plano de traza cero `H₀ ⊂ ℤ³` y una cúbica que se anula exactamente en los espejos.
+
+**`H25_1` — inmersión de Coxeter.** El retículo `A2` se sumerge isométricamente en
+
+```
+H₀ = { x ∈ ℤ³ : x₁ + x₂ + x₃ = 0 }
+```
+
+de dos maneras complementarias:
+
+```
+iota(a,c) = (a, c, −a−c),          |iota|² = a² + c² + (a+c)² = 2·Q(a,c),
+y(a,c)    = (2a+c, −a+c, −a−2c),   |y|²    = 6·Q(a,c),
+```
+
+con `Q(a,c) = a² + ac + c²`. Las tres coordenadas de `y` son las **tres formas de espejo**
+`L₁ = 2a+c`, `L₂ = −a+c`, `L₃ = −a−2c`, que suman cero. La segunda inmersión duplica la escala
+cuadrática (`6` en vez de `2`) porque sus coordenadas son las formas lineales de los espejos.
+
+**`H25_2` — cúbica de Weyl.** La cúbica
+
+```
+I₃(a,c) = L₁·L₂·L₃ = (2a+c)(−a+c)(−a−2c)
+```
+
+es el invariante que separa espejos de cámaras. Su discriminante es exacto:
+
+```
+I₃² + 27·(a·c·(a+c))² = 4·Q³.
+```
+
+Sobre los seis pesos (`Q = 3`) vale `I₃ = 0`: **todo peso yace en un espejo**. Sobre las seis
+raíces (`Q = 1`) vale `I₃ = ±2`, con el reparto
+
+| `I₃ = +2` | `I₃ = −2` |
+|---|---|
+| `(1,0), (−1,1), (0,−1)` | `(0,1), (1,−1), (−1,0)` |
+
+y sobre las raíces duplicadas (`Q = 4`) vale `I₃ = ±16` (homogéneo de grado `3`: `I₃(2v) = 8·I₃(v)`).
+Bajo `W(A2) = S₃` la cúbica es **seudo-invariante**: `I₃(w·v) = det(w)·I₃(v)`, de modo que una
+rotación de `120°` la conserva y una reflexión le cambia el signo. El teorema `espejos_cero`
+prueba en Lean la equivalencia `I₃(a,c) = 0 ⇔ 2a+c = 0 ∨ −a+c = 0 ∨ −a−2c = 0`.
+
+**`H25_3` — censo de la frontera.** Cada paso de frontera se clasifica por `Q` y por el signo de
+`I₃`: raíz mínima (`Q = 1`, `±2`), raíz duplicada (`Q = 4`, `±16`) o espejo (`Q = 3`, `0`).
+
+| layout | ciclos | frontera | mín `+` | mín `−` | doble `+` | doble `−` | espejos | `Σ I₃` |
+|---|---|---|---|---|---|---|---|---|
+| H14 (anillo) | 2 | 167 | 42 | 32 | 8 | 13 | 72 | −60 |
+| H15 (disco) | 1 | 174 | 44 | 32 | 8 | 14 | 76 | −72 |
+| H14\{57} (disco) | 1 | 163 | 41 | 31 | 8 | 13 | 70 | −60 |
+| corona H16 (anillo) | 2 | 431 | 138 | 80 | 8 | 37 | 168 | −348 |
+| **total** | **6** | **935** | **265** | **175** | **32** | **77** | **386** | **−540** |
+
+El reparto es consistente en los tres niveles: `265 + 175 = 440` raíces mínimas, `32 + 77 = 109`
+duplicadas y `440 + 109 = 549 = 935 − 386` raíces totales. Por signo, `I₃ > 0` en `297` pasos,
+`I₃ < 0` en `252` y `I₃ = 0` en los `386` espejos: `297 + 252 + 386 = 935`.
+
+Cada una de las `331` caras tiene **exactamente seis** pasos de espejo (`caras_espejos = 6`) y se
+clasifica por el signo de sus raíces:
+
+| layout | caras | equilibradas | positivas | negativas |
+|---|---|---|---|---|
+| H14 | 77 | 38 | 17 | 22 |
+| H15 | 77 | 37 | 17 | 23 |
+| H14\{57} | 76 | 37 | 17 | 22 |
+| corona H16 | 101 | 38 | 17 | 46 |
+| **total** | **331** | **150** | **68** | **113** |
+
+**`H25_4` — certificado en Lean y paquete B2B.** `CoxeterInvariantesA2H25.lean` (197 líneas,
+generado, sin Mathlib) prueba `coxeter_norma_exacta`, `weyl_norma_dual`, `i3_factores`,
+`discriminante`, `espejos_tres`, `espejos_exactos`, `espejos_lineas`, `espejos_cero`,
+`camaras_raices`, `camaras_positivas/negativas`, `dobles_raices`, `dobles_positivas/negativas`,
+`reflexion_anti`, `weyl_s3_accion_coxeter`, `weyl_det_signo` y los censos por layout y totales.
+Los nueve teoremas con `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`;
+`espejos_cero` ni siquiera `Classical.choice`, y `total_frontera` no depende de axioma alguno.
+0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+`verificar_geometria_b2b.py --layout L --coxeter-invariantes-a2` añade el bloque
+`coxeter_invariantes_a2`; sin el flag la salida es **byte a byte** la de `a7c432a` en los 4
+layouts × (10 flags sueltos + 45 pares + combo de 10) y los 6 recibos base. El bloque sellado se
+recalcula y se exige igual clave por clave; mutar un byte da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --coxeter-invariantes-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --coxeter-invariantes-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **30 módulos y 165 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **65 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean certifica las identidades enteras (normas, factorización,
+discriminante, signos, seudo-invariancia) y los totales del censo; Python verifica el censo
+*concreto* de los cuatro layouts. `I₃` es una cúbica relativa, no un invariante topológico global:
+depende de la carta elegida y cambia de signo bajo reflexiones. Que cada cara tenga seis pasos de
+espejo y `Σ I₃ = −540` en la frontera total son hechos de estos layouts, no una ley de todos los
+complejos. Nada de esto decide fabricabilidad ni propiedades físicas del material.

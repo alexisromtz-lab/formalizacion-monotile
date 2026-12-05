@@ -1221,6 +1221,10 @@ def gauss_bonnet_d6(polys):
 
 A2_SIMPLES = ((1, 0), (-1, 1))
 A2_PESOS = ((1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1))
+# Las tres formas lineales cuyos ceros son las tres rectas de espejo de A2.
+A2_MIRRORES = ((2, 1), (-1, 1), (-1, -2))
+# Raices duplicadas: norma `4` (las direcciones de la frontera con `Q = 4`).
+A2_RAICES_DOBLES = tuple((2 * v[0], 2 * v[1]) for v in D6_UNIDADES)
 
 
 def _forma_a2(v, w):
@@ -1614,6 +1618,204 @@ def fusion_pesos_a2(polys):
         "conservacion_ciclos": True,
         "conservacion_caras": True,
     }
+
+
+def _i3_a2(a, c):
+    """Cubica de Weyl `I3 = (2a+c)(-a+c)(-a-2c)`.
+
+    Es el producto de las tres formas de espejo de `A2`: se anula exactamente
+    en las tres rectas de espejo y vale `+-2` en las direcciones de las seis
+    raices.  Bajo `W(A2) = S3` es seudo-invariante: `I3(w.v) = det(w) I3(v)`.
+    """
+    return (2 * a + c) * (-a + c) * (-a - 2 * c)
+
+
+def _iota_a2(a, c):
+    """Inmersion de Coxeter en `H_0 = {x en Z^3 : x1+x2+x3 = 0}`."""
+    return (a, c, -a - c)
+
+
+def _y_a2(a, c):
+    """Coordenadas de Weyl en `H_0`: las tres formas de espejo."""
+    return (2 * a + c, -a + c, -a - 2 * c)
+
+
+def coxeter_invariantes_a2(polys):
+    """Certificado H25: inmersion de Coxeter en `H_0` y cubica de Weyl `I3`.
+
+    Comprueba, con `int`, sin red y sin reloj:
+
+      * **Inmersion isometrica.**  `iota(a,c) = (a, c, -a-c)` vive en
+        `H_0 = {x en Z^3 : x1+x2+x3 = 0}` y cumple
+        `|iota|^2 = a^2 + c^2 + (a+c)^2 = 2 Q(a,c)`.
+      * **Coordenadas de Weyl.**  `y(a,c) = (2a+c, -a+c, -a-2c)` tambien
+        suma cero y `|y|^2 = 6 Q(a,c)`; sus tres coordenadas son las tres
+        formas de espejo, de modo que `I3 = y1 y2 y3`.
+      * **Discriminante.**  `I3^2 + 27 (a c (a+c))^2 = 4 Q^3`, la identidad
+        cubica de `A2` que relaciona la cubica con la forma cuadratica.
+      * **Espejos y camaras.**  En las seis direcciones de peso (`Q = 3`)
+        `I3 = 0`; en las seis raices (`Q = 1`) `I3 = +-2`; en las raices
+        duplicadas (`Q = 4`) `I3 = +-16`.
+      * **Seudo-invariancia.**  Para las seis matrices de `W(A2) = S3`,
+        `I3(w.v) = det(w) I3(v)` en raices y pesos.
+      * **Frontera y caras.**  Cada ciclo reparte sus pasos en raices
+        minimas (`I3 = +-2`), raices duplicadas (`I3 = +-16`) y espejos
+        (`I3 = 0`); cada cara tiene exactamente seis pasos de espejo y se
+        clasifica por el signo de sus raices.
+
+    Solo `int`, sin red y sin reloj.
+    """
+    # --- 1-3. Inmersion, coordenadas de Weyl y discriminante
+    for a in range(-8, 9):
+        for c in range(-8, 9):
+            q = forma_eisenstein(a, c)
+            x1, x2, x3 = _iota_a2(a, c)
+            if x1 + x2 + x3 != 0 or x1 * x1 + x2 * x2 + x3 * x3 != 2 * q:
+                raise ValueError("coxeter-invariantes-a2: iota no es isometria")
+            y1, y2, y3 = _y_a2(a, c)
+            if y1 + y2 + y3 != 0 or y1 * y1 + y2 * y2 + y3 * y3 != 6 * q:
+                raise ValueError("coxeter-invariantes-a2: Weyl dual no isometrico")
+            if _i3_a2(a, c) != y1 * y2 * y3:
+                raise ValueError("coxeter-invariantes-a2: I3 != y1*y2*y3")
+            if (_i3_a2(a, c) ** 2 + 27 * (a * c * (a + c)) ** 2
+                    != 4 * q ** 3):
+                raise ValueError("coxeter-invariantes-a2: discriminante roto")
+
+    # --- 4. Espejos (pesos), camaras (raices) y raices duplicadas
+    pesos = [[w[0], w[1], _i3_a2(w[0], w[1])] for w in A2_PESOS]
+    if any(fila[2] != 0 for fila in pesos):
+        raise ValueError("coxeter-invariantes-a2: espejo con I3 != 0")
+    raices = [[r[0], r[1], _i3_a2(r[0], r[1])] for r in D6_UNIDADES]
+    if sorted(fila[2] for fila in raices) != [-2, -2, -2, 2, 2, 2]:
+        raise ValueError("coxeter-invariantes-a2: I3 en raices inesperado")
+    dobles = [[r[0], r[1], _i3_a2(r[0], r[1])] for r in A2_RAICES_DOBLES]
+    if sorted(fila[2] for fila in dobles) != [-16, -16, -16, 16, 16, 16]:
+        raise ValueError("coxeter-invariantes-a2: I3 en dobles inesperado")
+
+    # --- 5. Seudo-invariancia bajo W(A2) = S3
+    W = sorted(_clausura2({_matriz_reflexion_a2(r) for r in D6_UNIDADES}))
+    if len(W) != 6:
+        raise ValueError("coxeter-invariantes-a2: |W| != 6")
+    for M in W:
+        sg = _det2(M)
+        for r in D6_UNIDADES + A2_PESOS:
+            v = _aplica2(M, r)
+            if _i3_a2(v[0], v[1]) != sg * _i3_a2(r[0], r[1]):
+                raise ValueError("coxeter-invariantes-a2: I3 no seudo-invariante")
+
+    # --- 6. Censo de frontera por ciclo y por cara
+    c = complejo(polys)
+    ac = [_punto_ac(p) for p in c["pts"]]
+    total = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+             "espejos": 0, "i3": 0}
+    ciclos = []
+    for vs, _es in c["ciclos"]:
+        cuenta = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+                  "espejos": 0, "i3": 0}
+        for k in range(len(vs)):
+            u, v = ac[vs[k]], ac[vs[(k + 1) % len(vs)]]
+            d = (v[0] - u[0], v[1] - u[1])
+            _contar_i3(d, cuenta, "coxeter-invariantes-a2")
+        if sum(cuenta[k] for k in ("min_pos", "min_neg", "doble_pos",
+                                   "doble_neg", "espejos")) != len(vs):
+            raise ValueError("coxeter-invariantes-a2: ciclo mal clasificado")
+        for k in total:
+            total[k] += cuenta[k]
+        ciclos.append({"n": len(vs), **cuenta})
+    eq = pos = neg = 0
+    for cadena in c["caras"]:
+        cuenta = {"min_pos": 0, "min_neg": 0, "doble_pos": 0, "doble_neg": 0,
+                  "espejos": 0, "i3": 0}
+        for e, signo in cadena:
+            u, v = c["aristas"][e]
+            if signo < 0:
+                u, v = v, u
+            d = (ac[v][0] - ac[u][0], ac[v][1] - ac[u][1])
+            _contar_i3(d, cuenta, "coxeter-invariantes-a2")
+        if cuenta["espejos"] != 6:
+            raise ValueError(
+                f"coxeter-invariantes-a2: cara con {cuenta['espejos']} espejos")
+        raices_pos = cuenta["min_pos"] + cuenta["doble_pos"]
+        raices_neg = cuenta["min_neg"] + cuenta["doble_neg"]
+        if raices_pos == raices_neg:
+            eq += 1
+        elif raices_pos > raices_neg:
+            pos += 1
+        else:
+            neg += 1
+
+    if c["frontera"] and (total["min_pos"] + total["min_neg"]
+                          + total["doble_pos"] + total["doble_neg"]
+                          + total["espejos"] != len(c["frontera"])):
+        raise ValueError("coxeter-invariantes-a2: censo de frontera inconsistente")
+    raices_min = total["min_pos"] + total["min_neg"]
+    raices_dobles = total["doble_pos"] + total["doble_neg"]
+    return {
+        "iota_norma": 2,
+        "weyl_norma": 6,
+        "iota_suma_cero": True,
+        "weyl_suma_cero": True,
+        "discriminante": True,
+        "weyl_anti": True,
+        "espejos": len(A2_MIRRORES),
+        "camaras": len(D6_UNIDADES),
+        "pesos": len(A2_PESOS),
+        "pesos_lista": pesos,
+        "raices_lista": raices,
+        "dobles_lista": dobles,
+        "signos_raices": [fila[2] for fila in raices],
+        "i3_cero": True,
+        "i3_camaras": True,
+        "i3_dobles": True,
+        "ciclos": ciclos,
+        "caras": len(c["caras"]),
+        "caras_espejos": 6,
+        "caras_equilibradas": eq,
+        "caras_positivas": pos,
+        "caras_negativas": neg,
+        "frontera": len(c["frontera"]),
+        "min_pos_frontera": total["min_pos"],
+        "min_neg_frontera": total["min_neg"],
+        "doble_pos_frontera": total["doble_pos"],
+        "doble_neg_frontera": total["doble_neg"],
+        "espejos_frontera": total["espejos"],
+        "raices_minimas": raices_min,
+        "raices_dobles": raices_dobles,
+        "raices_frontera": raices_min + raices_dobles,
+        "pesos_frontera": total["espejos"],
+        "i3_positivo": total["min_pos"] + total["doble_pos"],
+        "i3_negativo": total["min_neg"] + total["doble_neg"],
+        "i3_cero_frontera": total["espejos"],
+        "i3_suma_frontera": total["i3"],
+        "conservacion": True,
+    }
+
+
+def _contar_i3(d, cuenta, etiqueta):
+    """Clasifica un paso por `Q` y por el signo de `I3`."""
+    q = forma_eisenstein(d[0], d[1])
+    val = _i3_a2(d[0], d[1])
+    if q == 3:
+        if val != 0:
+            raise ValueError(f"{etiqueta}: espejo con I3 = {val}")
+        cuenta["espejos"] += 1
+    elif q == 1:
+        if val == 2:
+            cuenta["min_pos"] += 1
+        elif val == -2:
+            cuenta["min_neg"] += 1
+        else:
+            raise ValueError(f"{etiqueta}: raiz con I3 = {val}")
+    elif q == 4:
+        if val == 16:
+            cuenta["doble_pos"] += 1
+        elif val == -16:
+            cuenta["doble_neg"] += 1
+        else:
+            raise ValueError(f"{etiqueta}: raiz doble con I3 = {val}")
+    else:
+        raise ValueError(f"{etiqueta}: direccion de norma {q}")
+    cuenta["i3"] += val
 
 
 def _cadena_ciclo(c, ciclo):
@@ -2120,6 +2322,59 @@ def _self_test():
         assert all(c["color1"] == c["color2"] for c in f["ciclos"]), nombre
         assert f["conservacion_ciclos"] and f["conservacion_caras"], nombre
         assert f["caras_conservan"], nombre
+
+    # H25: inmersion de Coxeter en H_0 = {suma cero} y cubica de Weyl I3.
+    # I3 = (2a+c)(-a+c)(-a-2c) se anula en los 6 pesos (espejos) y vale +-2
+    # en las 6 raices (camaras) y +-16 en las raices duplicadas.  Bajo W=S3
+    # es seudo-invariante: I3(w.v) = det(w) I3(v).  Cada cara tiene exactamente
+    # 6 pasos de espejo; los ciclos reparten raices minimas, dobles y espejos.
+    h25 = {
+        "LAYOUT_H14_77_Z12.json": (
+            42, 32, 8, 13, 72, 167, 77, 38, 17, 22, 2, -60),
+        "LAYOUT_H15_77_Z12.json": (
+            44, 32, 8, 14, 76, 174, 77, 37, 17, 23, 1, -72),
+        "LAYOUT_LIMPIO_Z12.json": (
+            41, 31, 8, 13, 70, 163, 76, 37, 17, 22, 1, -60),
+        "LAYOUT_CORONA_Z12.json": (
+            138, 80, 8, 37, 168, 431, 101, 38, 17, 46, 2, -348),
+    }
+    totales25 = [0] * 10 + [0, 0]
+    for nombre, esperado in h25.items():
+        x = coxeter_invariantes_a2(_cargar(os.path.join(ROOT, nombre)))
+        assert (x["iota_norma"], x["weyl_norma"]) == (2, 6), nombre
+        assert x["espejos"] == 3 and x["camaras"] == 6, nombre
+        assert sorted(f[2] for f in x["pesos_lista"]) == [0] * 6, nombre
+        assert sorted(f[2] for f in x["raices_lista"]) == (
+            [-2, -2, -2, 2, 2, 2]), nombre
+        assert sorted(f[2] for f in x["dobles_lista"]) == (
+            [-16, -16, -16, 16, 16, 16]), nombre
+        assert x["discriminante"] and x["weyl_anti"], nombre
+        assert (x["min_pos_frontera"], x["min_neg_frontera"],
+                x["doble_pos_frontera"], x["doble_neg_frontera"],
+                x["espejos_frontera"], x["frontera"]) == esperado[:6], nombre
+        assert (x["caras"], x["caras_equilibradas"],
+                x["caras_positivas"], x["caras_negativas"]) == esperado[6:10], nombre
+        assert x["caras_espejos"] == 6, nombre
+        assert len(x["ciclos"]) == esperado[10], nombre
+        assert x["i3_suma_frontera"] == esperado[11], nombre
+        assert x["raices_frontera"] == (x["min_pos_frontera"]
+                                        + x["min_neg_frontera"]
+                                        + x["doble_pos_frontera"]
+                                        + x["doble_neg_frontera"]), nombre
+        assert x["i3_positivo"] + x["i3_negativo"] + x["i3_cero_frontera"] == (
+            x["frontera"]), nombre
+        for c25, k in zip(x["ciclos"], range(len(x["ciclos"]))):
+            assert c25["n"] == (c25["min_pos"] + c25["min_neg"]
+                                + c25["doble_pos"] + c25["doble_neg"]
+                                + c25["espejos"]), (nombre, k)
+        for k in range(10):
+            totales25[k] += esperado[k]
+        totales25[11] += esperado[11]
+    assert totales25[:10] == [265, 175, 32, 77, 386, 935,
+                              331, 150, 68, 113], totales25[:10]
+    assert totales25[11] == -540, totales25[11]
+    assert 265 + 175 + 32 + 77 == 440 + 109 == 549
+    assert 549 + 386 == 935 and 297 + 252 + 386 == 935
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

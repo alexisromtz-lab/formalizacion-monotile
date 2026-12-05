@@ -654,6 +654,55 @@ certifica el censo concreto. No se afirma balance por línea de dirección (fall
 de H14: `(−1,2)` aparece `13` veces y `(1,−2)` `12`); sólo el balance agregado de color. No decide
 fabricabilidad.
 
+### F'''''''''''. Inmersión de Coxeter en `H₀` y cúbica de Weyl `I₃` (H25)
+
+H25 responde a una pregunta algebraica concreta: dentro del retículo físico, ¿cómo se distinguen
+los **espejos** de `A2` de sus **cámaras**? La respuesta es una inmersión isométrica en el plano de
+traza cero y una cúbica que se anula exactamente en los espejos.
+
+El retículo `A2` se sumerge en `H₀ = {x ∈ ℤ³ : x₁+x₂+x₃ = 0}` de dos formas:
+
+```
+iota(a,c) = (a, c, −a−c),          |iota|² = 2·Q(a,c),
+y(a,c)    = (2a+c, −a+c, −a−2c),   |y|²    = 6·Q(a,c),
+I₃(a,c)   = (2a+c)(−a+c)(−a−2c) = y₁y₂y₃,
+I₃² + 27·(a·c·(a+c))² = 4·Q³.
+```
+
+Los ceros de `I₃` son las tres rectas de espejo. Por eso `I₃ = 0` en los seis pesos (`Q = 3`),
+`I₃ = ±2` en las seis raíces (`Q = 1`) y `I₃ = ±16` en las raíces duplicadas (`Q = 4`). Bajo
+`W(A2) = S₃` es seudo-invariante: `I₃(w·v) = det(w)·I₃(v)`.
+
+```json
+{"coxeter_invariantes_a2": {"iota_norma": 2, "weyl_norma": 6,
+                            "discriminante": true, "weyl_anti": true,
+                            "espejos": 3, "camaras": 6, "pesos": 6,
+                            "frontera": 935, "raices_minimas": 440,
+                            "raices_dobles": 109, "raices_frontera": 549,
+                            "espejos_frontera": 386,
+                            "i3_positivo": 297, "i3_negativo": 252,
+                            "i3_cero_frontera": 386, "i3_suma_frontera": -540,
+                            "caras": 331, "caras_espejos": 6,
+                            "caras_equilibradas": 150, "caras_positivas": 68,
+                            "caras_negativas": 113, "ciclos": 6}}
+```
+
+**Censo por layout.** H14 `167 = 42 + 32 + 8 + 13 + 72` (`Σ I₃ = −60`); H15 `174 = 44 + 32 + 8 +
+14 + 76` (`−72`); H14\{57} `163 = 41 + 31 + 8 + 13 + 70` (`−60`); corona `431 = 138 + 80 + 8 + 37 +
+168` (`−348`). Total **`935 = 265 + 175 + 32 + 77 + 386`**, con `440` raíces mínimas, `109`
+duplicadas y `549` raíces. Las `331` caras tienen exactamente `6` pasos de espejo.
+
+En Lean, `CoxeterInvariantesA2H25.lean` (197 líneas) prueba `coxeter_norma_exacta`,
+`weyl_norma_dual`, `discriminante`, `espejos_cero`, `camaras_raices`, `dobles_raices`,
+`weyl_s3_accion_coxeter` y los totales, con sólo `[propext, Classical.choice, Quot.sound]` (y
+`espejos_cero` sólo `[propext]`); 0 `sorry`, 0 `native_decide`; `lake build` 0 warnings. En el
+paquete B2B, `--coxeter-invariantes-a2` añade el bloque anterior sin alterar ninguna salida sin el
+flag.
+
+**Frontera de confianza (H25).** Lean certifica las identidades enteras y los totales; Python
+verifica el censo concreto de los cuatro layouts. `I₃` es una cúbica relativa (depende de la carta
+y cambia de signo bajo reflexiones), no un invariante topológico global. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -773,6 +822,7 @@ misma corrida.
 | **A'''''''''. Galois, normalización e isometría** | auditoría algebraica: ¿qué automorfismos tiene el anillo y cómo actúan? | `Gal ≅ C₂×C₂`, `Gal ∩ D₁₂ = {σ₁,σ₁₁}`, `⟨D₁₂,Gal⟩` de orden 48, `σ₅` normaliza `D₁₂`, isometría exacta en `ℤ[√3]` | orden 48 (no 96), `det` de carta `(+1,−1,+1,−1)`, 35 748 chequeos; 257 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''. Eisenstein, estabilizador e índice de giro** | auditoría geométrica: ¿qué fija el retículo físico y cómo gira una frontera? | `H_L` de orden 24 (índice 2), `Q(a,c)=a²+ac+c²` invariante, `Rot ∈ {±1}` sin paso antipodal, anillo vs disco | `det` 12/12, 288 chequeos de giro, 935 aristas; 200 líneas, 0 `sorry`, 0 `native_decide` |
 | **B'''''''''''. Gauss–Bonnet discreto y `D6`** | auditoría topológica: ¿el giro de la frontera cierra con la característica de Euler? | `∑Rot = −χ`, `D6` de orden 12 con `det` 6/6, seis unidades de Eisenstein en una órbita, direcciones en 2 órbitas de 6 | 4 layouts `χ∈{0,1}`, 935 aristas, 12 direcciones; 210 líneas, 0 `sorry`, 0 `native_decide` |
+| **A''''''''''''. Coxeter en `H₀` y cúbica de Weyl `I₃`** | auditoría algebraica: ¿este paso es espejo o cámara? | inmersión isométrica `2Q/6Q`, `I₃²+27(ac(a+c))²=4Q³`, `I₃=0` en espejos y `±2` en cámaras | `935 = 440+109+386`, `ΣI₃=−540`, 331 caras con 6 espejos; 197 líneas, 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

@@ -1658,3 +1658,82 @@ censo concreto. `(a−c) mod 3 ≡ 0` sobre `P`, así que no puede ser el color 
 `(a+c) mod 3`. Cualquier funcional lineal conserva `0 mod 3` en un ciclo cerrado; la elección sólo
 importa para partir los pesos en `3+3`. No se afirma balance por línea de dirección (falla en el
 ciclo grande de H14). Nada de esto decide fabricabilidad.
+
+## 28. H25: inmersión de Coxeter en `H₀` y cúbica de Weyl (2026-12-05)
+
+H24 cerró la completitud de los pesos. H25 añade el objeto que faltaba para leer `A2` dentro del
+retículo físico: una inmersión isométrica en el plano de traza cero y una cúbica que separa
+espejos de cámaras.
+
+### 28.1 `H25_1`: inmersión y cúbica en `homologia_z12.py`
+
+`coxeter_invariantes_a2()` trabaja sólo con `int`, sin red ni reloj. Comprueba en `[−8,8]²`:
+
+```
+iota(a,c) = (a, c, −a−c),          |iota|² = 2·Q(a,c),
+y(a,c)    = (2a+c, −a+c, −a−2c),   |y|²    = 6·Q(a,c),
+I₃(a,c)   = (2a+c)(−a+c)(−a−2c) = y₁y₂y₃,
+I₃² + 27·(a·c·(a+c))² = 4·Q³.
+```
+
+Las tres coordenadas de `y` son las formas de espejo `L₁, L₂, L₃`, con `L₁+L₂+L₃ = 0`. El
+certificado devuelve `iota_norma = 2`, `weyl_norma = 6`, las listas de pesos, raíces y dobles con
+su `I₃`, los seis ciclos y el censo por cara.
+
+### 28.2 `H25_2`: espejos, cámaras y seudo-invariancia
+
+| conjunto | `Q` | `I₃` |
+|---|---|---|
+| seis pesos (espejos) | `3` | `0` |
+| seis raíces mínimas (cámaras) | `1` | `+2` en `(1,0), (−1,1), (0,−1)`; `−2` en `(0,1), (1,−1), (−1,0)` |
+| seis raíces duplicadas | `4` | `±16` |
+
+Bajo `W(A2) = S₃`, `I₃(w·v) = det(w)·I₃(v)`: las tres rotaciones lo conservan y las tres
+reflexiones lo invierten. Lean prueba además `I₃(a,c) = 0 ⇔ 2a+c = 0 ∨ −a+c = 0 ∨ −a−2c = 0`.
+
+Censo de la frontera (pasos clasificados por `Q` y por el signo de `I₃`):
+
+| layout | ciclos | frontera | mín `+` | mín `−` | doble `+` | doble `−` | espejos | `Σ I₃` |
+|---|---|---|---|---|---|---|---|---|
+| H14 anillo | 2 | 167 | 42 | 32 | 8 | 13 | 72 | −60 |
+| H15 disco | 1 | 174 | 44 | 32 | 8 | 14 | 76 | −72 |
+| H14\{57} disco | 1 | 163 | 41 | 31 | 8 | 13 | 70 | −60 |
+| corona H16 anillo | 2 | 431 | 138 | 80 | 8 | 37 | 168 | −348 |
+| **total** | **6** | **935** | **265** | **175** | **32** | **77** | **386** | **−540** |
+
+`265 + 175 = 440` mínimas, `32 + 77 = 109` duplicadas, `440 + 109 = 549 = 935 − 386` raíces;
+`I₃ > 0` en `297` pasos, `I₃ < 0` en `252`, `I₃ = 0` en `386` espejos. Las `331` caras tienen
+exactamente `6` pasos de espejo y se reparten en `150` equilibradas, `68` positivas y `113`
+negativas.
+
+### 28.3 `H25_3`: certificado en Lean
+
+`CoxeterInvariantesA2H25.lean` (197 líneas, generado, sin Mathlib):
+
+- inmersión: `I3`, `iota`, `ydual`, `coxeter_norma_exacta`, `weyl_norma_dual`, `i3_factores`,
+  `discriminante`;
+- espejos y cámaras: `mirrores`, `espejos_tres`, `espejos_exactos`, `espejos_lineas`,
+  `espejos_cero`, `camaras_raices`, `camaras_positivas`, `camaras_negativas`, `dobles_raices`,
+  `dobles_positivas`, `dobles_negativas`;
+- Weyl: `reflexion_anti`, `weyl_s3_accion_coxeter`, `weyl_det_signo`;
+- censo: `h14_*`, `h15_*`, `limpio_*`, `corona_*`, `total_*`.
+
+Los nueve `#print axioms` usan sólo `[propext, Classical.choice, Quot.sound]`; `espejos_cero`
+sólo `[propext]` y `total_frontera` ninguno. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`; `lake build` 0 warnings.
+
+### 28.4 `H25_4`: `--coxeter-invariantes-a2` en el paquete B2B
+
+`--coxeter-invariantes-a2` añade el bloque `coxeter_invariantes_a2` (normas, listas, ciclos,
+censo por layout y caras). Garantías: (1) sin el flag, salida byte a byte igual a `a7c432a` en los
+4 layouts × (10 flags sueltos + 45 pares + combo de 10) y los 6 recibos base (`230/230`); (2) el
+bloque sellado se recalcula clave por clave; (3) mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **30 módulos / 165 teoremas**; `estado.py --verificar` RC 0 con **65
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `I₃` es una cúbica relativa: depende de la carta y cambia de signo bajo
+reflexiones; no es un invariante topológico global. Los totales `Σ I₃ = −540` y las `331` caras
+con seis espejos son hechos de estos cuatro layouts, no leyes de todo complejo. Nada de esto
+decide fabricabilidad.
