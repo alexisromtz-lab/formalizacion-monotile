@@ -2449,6 +2449,329 @@ def emitir_gauss_bonnet(layout_h14, layout_h15, layout_limpio, layout_corona):
     return texto, info
 
 
+PLANTILLA_SISTEMA_RAICES_A2 = r'''import FormalizacionMonotile.Topologia.GaussBonnetD6H22
+
+/-!
+# SistemaRaicesA2H23: raices A2, grupo de Weyl y reticulo de pesos
+
+Las seis unidades de Eisenstein son las raices de `A2` (`G = ((2,1),(1,2))`,
+norma `2`, productos en `{-2,-1,1,2}`, Cartan de determinante `3`).  Las seis
+raices dan solo **tres** reflexiones (involuciones de determinante `-1`) y
+generan `W(A2) = S3` de orden `6`, regular sobre las raices y con las seis
+permutaciones sobre las tres rectas.  `D6 = W union (-W)` tiene orden `12` y
+coincide con las doce matrices de `H22`.  El reticulo de pesos `P = Q^*`
+contiene a `Q = L = Z^2` con indice `3`; sus seis minimales (`Q = 3`) tienen
+colores `1,1,1,2,2,2`.  Raices y pesos explican las dos orbitas de direcciones
+de `H22` (pares e impares) y el reparto `549 + 386 = 935` de la frontera de
+los cuatro layouts.  La completitud de la lista de seis pesos se verifica en
+Python; Lean certifica que esos seis son soluciones minimales con sus colores.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace SistemaRaicesA2H23
+
+open SimetriaAreaH19 GaloisIsometriaH20 GiroEstabilidadH21 GaussBonnetD6H22
+
+/-! ## 1. La forma de `A2` y las seis raices -/
+/-- Forma bilineal de `A2` en la carta `(a, c)`: `v^T G w`, `G = ((2,1),(1,2))`. -/
+def gforma (v w : Int × Int) : Int :=
+  2 * v.1 * w.1 + v.1 * w.2 + v.2 * w.1 + 2 * v.2 * w.2
+
+/-- Las seis raices: las unidades de Eisenstein. -/
+def raices : List (Int × Int) :=
+  [(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)]
+
+theorem raices_tamano : raices.length = 6 := by decide
+
+theorem raices_norma : raices.all (fun v => gforma v v == 2) = true := by decide
+
+theorem productos_internos :
+    raices.all (fun v => raices.all (fun w =>
+      let k := gforma v w
+      k == -2 || k == -1 || k == 1 || k == 2)) = true := by decide
+
+/-- Matriz de Cartan de los simples `(1,0)` y `(-1,1)`: `[[2,-1],[-1,2]]`. -/
+theorem cartan_diagonal :
+    gforma (1, 0) (1, 0) = 2 ∧ gforma (-1, 1) (-1, 1) = 2 := by decide
+theorem cartan_cruzada :
+    gforma (1, 0) (-1, 1) = -1 ∧ gforma (-1, 1) (1, 0) = -1 := by decide
+theorem cartan_det : 2 * 2 - (-1) * (-1) = (3 : Int) := by decide
+
+/-! ## 2. Reflexiones `s_alfa` -/
+/-- Reflexion `s_alfa(v) = v - <v,alfa> alfa`. -/
+def reflex (al v : Int × Int) : Int × Int :=
+  (v.1 - gforma v al * al.1, v.2 - gforma v al * al.2)
+
+/-- Matriz de `s_alfa` en la base `(1, zeta6)`. -/
+def matrizReflex (al : Int × Int) : Mat2 :=
+  ((reflex al (1, 0)).1, (reflex al (0, 1)).1,
+   (reflex al (1, 0)).2, (reflex al (0, 1)).2)
+
+/-- Las **tres** reflexiones distintas que producen las seis raices. -/
+def matricesReflex : List Mat2 :=
+  [(-1, -1, 0, 1), (0, 1, 1, 0), (1, 0, -1, -1)]
+
+theorem reflexiones_tres :
+    raices.all (fun al => matricesReflex.contains (matrizReflex al)) = true := by
+  decide
+
+theorem reflexiones_distintas : matricesReflex.eraseDups.length = 3 := by decide
+
+theorem reflexiones_involucion :
+    matricesReflex.all (fun M => mat2mul M M == ident2 && det2 M == -1) = true := by
+  decide
+
+theorem reflexiones_permutan :
+    matricesReflex.all (fun M => raices.all (fun v =>
+      raices.contains (app2 M v))) = true := by decide
+
+theorem reflexion_alfa :
+    raices.all (fun al => reflex al al == (-al.1, -al.2)) = true := by decide
+
+theorem reflexion_signo :
+    raices.all (fun al =>
+      matrizReflex (-al.1, -al.2) == matrizReflex al) = true := by decide
+
+/-! ## 3. Ordenes de los productos de reflexiones -/
+theorem productos_orden3 :
+    raices.all (fun al => raices.all (fun be =>
+      if gforma al be == 1 || gforma al be == -1 then
+        let M := mat2mul (matrizReflex al) (matrizReflex be)
+        (M != ident2) && (mat2mul (mat2mul M M) M == ident2)
+      else true)) = true := by decide
+
+theorem productos_identidad :
+    raices.all (fun al => raices.all (fun be =>
+      if gforma al be == 2 || gforma al be == -2 then
+        mat2mul (matrizReflex al) (matrizReflex be) == ident2
+      else true)) = true := by decide
+
+theorem pares_orden3 :
+    (raices.map (fun al =>
+      (raices.filter (fun be =>
+        gforma al be == 1 || gforma al be == -1)).length)).sum = 24 := by
+  decide
+
+theorem pares_identidad :
+    (raices.map (fun al =>
+      (raices.filter (fun be =>
+        gforma al be == 2 || gforma al be == -2)).length)).sum = 12 := by
+  decide
+
+/-! ## 4. `W(A2) = S3` de orden `6` -/
+/-- Las seis matrices de `W(A2)`. -/
+def weyl : List Mat2 :=
+  [(1, 0, 0, 1), (-1, -1, 0, 1), (-1, -1, 1, 0),
+   (0, 1, -1, -1), (0, 1, 1, 0), (1, 0, -1, -1)]
+
+theorem weyl_orden_seis : weyl.length = 6 := by decide
+theorem weyl_distintos : weyl.eraseDups.length = 6 := by decide
+
+theorem weyl_contiene_generadores :
+    matricesReflex.all (fun B => weyl.contains B) = true := by decide
+
+theorem weyl_cerrado :
+    weyl.all (fun A => matricesReflex.all (fun B =>
+      weyl.contains (mat2mul A B) && weyl.contains (mat2mul B A))) = true := by
+  decide
+
+theorem weyl_determinantes :
+    (weyl.filter (fun M => det2 M == 1)).length = 3 ∧
+    (weyl.filter (fun M => det2 M == -1)).length = 3 := by decide
+
+/-- Recta `{v, -v}` con representante lexicografico minimo. -/
+def linea (v : Int × Int) : Int × Int :=
+  if v.1 < 0 then v
+  else if 0 < v.1 then (-v.1, -v.2)
+  else if v.2 < 0 then v
+  else (-v.1, -v.2)
+
+/-- Las tres rectas de raices. -/
+def lineas : List (Int × Int) := [(-1, 0), (-1, 1), (0, -1)]
+
+theorem lineas_tres : lineas.eraseDups.length = 3 := by decide
+
+theorem lineas_raices :
+    raices.all (fun v => lineas.contains (linea v)) = true := by decide
+
+theorem weyl_permuta_rectas :
+    weyl.all (fun M =>
+      (lineas.map (fun l => linea (app2 M l))).eraseDups.length == 3) = true := by
+  decide
+
+theorem weyl_seis_permutaciones :
+    (weyl.map (fun M => lineas.map (fun l => linea (app2 M l)))).eraseDups.length
+      = 6 := by decide
+
+theorem weyl_orbita_raices :
+    (weyl.map (fun M => app2 M (1, 0))).eraseDups.length = 6 := by decide
+
+theorem weyl_transitiva :
+    raices.all (fun v => weyl.any (fun M => app2 M (1, 0) == v)) = true := by
+  decide
+
+/-! ## 5. `D6 = W union (-W)` -/
+/-- Signo global de una matriz. -/
+def negM (M : Mat2) : Mat2 := (-M.1, -M.2.1, -M.2.2.1, -M.2.2.2)
+
+/-- `D6` como `W` junto con `-W`. -/
+def d6 : List Mat2 := weyl ++ weyl.map negM
+
+theorem d6_doce : d6.eraseDups.length = 12 := by decide
+
+theorem weyl_sin_negativos :
+    weyl.all (fun M => !(weyl.contains (negM M))) = true := by decide
+
+theorem d6_coincide_con_matricesD6 :
+    d6.all (fun M => matricesD6.contains M) = true := by decide
+
+theorem d6_simetria_raices :
+    d6.all (fun M => raices.all (fun v =>
+      raices.contains (app2 M v))) = true := by decide
+
+theorem d6_transitiva_raices :
+    raices.all (fun v => d6.any (fun M => app2 M (1, 0) == v)) = true := by
+  decide
+
+/-! ## 6. Reticulo de pesos `P = Q^*` -/
+/-- Los seis pesos minimales de `A2` (norma `3`). -/
+def pesos : List (Int × Int) :=
+  [(1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1)]
+
+theorem pesos_tamano : pesos.length = 6 := by decide
+theorem pesos_norma : pesos.all (fun w => Q w.1 w.2 == 3) = true := by decide
+theorem pesos_en_P : pesos.all (fun w => (w.1 - w.2) % 3 == 0) = true := by decide
+
+theorem pesos_colores :
+    (pesos.filter (fun w => (w.1 + w.2) % 3 == 1)).length = 3 ∧
+    (pesos.filter (fun w => (w.1 + w.2) % 3 == 2)).length = 3 := by decide
+
+/-! ## 7. Direcciones pares (raices) e impares (pesos) -/
+/-- Exponentes de las seis direcciones de raiz. -/
+def dirsRaices : List Int := [0, 2, 4, 6, 8, 10]
+
+/-- Exponentes de las seis direcciones de peso. -/
+def dirsPesos : List Int := [1, 3, 5, 7, 9, 11]
+
+theorem dirs_raices_pares : dirsRaices.all (fun k => k % 2 == 0) = true := by
+  decide
+
+theorem dirs_pesos_impares : dirsPesos.all (fun k => k % 2 == 1) = true := by
+  decide
+
+theorem dirs_raices_orbita : dirsRaices = orbita dirD6 0 := by decide
+theorem dirs_pesos_orbita : dirsPesos = orbita dirD6 1 := by decide
+
+theorem dirs_particion :
+    (dirsRaices ++ dirsPesos).eraseDups.length = 12 := by decide
+
+/-! ## 8. Censo de los cuatro layouts -/
+theorem h14_reparto : (__H14_AR__ : Int) + __H14_AP__ = __H14_AF__ := by decide
+theorem h15_reparto : (__H15_AR__ : Int) + __H15_AP__ = __H15_AF__ := by decide
+theorem limpio_reparto : (__LIMPIO_AR__ : Int) + __LIMPIO_AP__ = __LIMPIO_AF__ := by decide
+theorem corona_reparto : (__CORONA_AR__ : Int) + __CORONA_AP__ = __CORONA_AF__ := by decide
+
+theorem frontera_total :
+    (__H14_AF__ : Int) + __H15_AF__ + __LIMPIO_AF__ + __CORONA_AF__ = __FRONTERA_TOTAL__ := by decide
+theorem raices_total : (__H14_AR__ : Int) + __H15_AR__ + __LIMPIO_AR__ + __CORONA_AR__ = __RAICES_TOTAL__ := by decide
+theorem pesos_total : (__H14_AP__ : Int) + __H15_AP__ + __LIMPIO_AP__ + __CORONA_AP__ = __PESOS_TOTAL__ := by decide
+theorem vertices_en_Q : (__H14_V__ : Int) + __H15_V__ + __LIMPIO_V__ + __CORONA_V__ = __VERTICES_TOTAL__ := by decide
+
+#print axioms raices_norma
+#print axioms cartan_det
+#print axioms reflexiones_tres
+#print axioms reflexiones_involucion
+#print axioms productos_orden3
+#print axioms weyl_orden_seis
+#print axioms weyl_seis_permutaciones
+#print axioms d6_doce
+#print axioms pesos_colores
+
+end SistemaRaicesA2H23
+'''
+
+
+def emitir_raices_a2(layout_h14, layout_h15, layout_limpio, layout_corona):
+    """Genera `SistemaRaicesA2H23.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H23: seis raices de `A2` con norma `2`, productos
+    en `{-2,-1,1,2}`, Cartan de determinante `3`; tres reflexiones distintas
+    involutivas de determinante `-1`; productos de orden `3` (`24` pares) o
+    identidad (`12` pares); `W = S3` de orden `6`; `D6 = W union (-W)` de
+    orden `12`; seis pesos minimales con colores `1,1,1,2,2,2`; y el reparto
+    de la frontera en aristas de raiz y de peso.  El texto es determinista:
+    sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    def certificado(tag, ruta):
+        d = H.sistema_raices_a2(H._cargar(ruta))
+        if d["raices"] != 6 or d["raices_norma"] != 2:
+            raise ValueError("SistemaRaicesA2H23: raices inesperadas")
+        if d["productos"] != [-2, -1, 1, 2]:
+            raise ValueError("SistemaRaicesA2H23: productos inesperados")
+        if d["cartan"] != [[2, -1], [-1, 2]] or d["cartan_det"] != 3:
+            raise ValueError("SistemaRaicesA2H23: Cartan inesperada")
+        if (d["reflexiones"] != 3 or not d["reflexion_alfa"]
+                or not d["reflexion_signo"] or not d["reflexiones_permutan"]):
+            raise ValueError("SistemaRaicesA2H23: reflexiones inesperadas")
+        if d["productos_orden3"] != 24 or d["productos_identidad"] != 12:
+            raise ValueError("SistemaRaicesA2H23: ordenes inesperados")
+        if (d["weyl_orden"] != 6 or d["weyl_det_positivo"] != 3
+                or d["weyl_det_negativo"] != 3 or not d["weyl_s3"]
+                or d["weyl_orbitas_tamanos"] != [6] or not d["weyl_transitiva"]
+                or not d["weyl_libre"]):
+            raise ValueError("SistemaRaicesA2H23: Weyl inesperado")
+        if (d["d6_orden"] != 12 or not d["d6_igual_weyl_por_signo"]
+                or not d["d6_simetria_raices"] or not d["d6_transitiva_raices"]):
+            raise ValueError("SistemaRaicesA2H23: D6 inesperado")
+        if (d["pesos"] != 6 or d["pesos_indice"] != 3
+                or d["pesos_colores"] != [1, 1, 1, 2, 2, 2]):
+            raise ValueError("SistemaRaicesA2H23: pesos inesperados")
+        if d["vertices_en_Q"] != d["vertices"]:
+            raise ValueError("SistemaRaicesA2H23: vertices fuera de Q")
+        if d["aristas_raices"] + d["aristas_pesos"] != d["aristas_frontera"]:
+            raise ValueError("SistemaRaicesA2H23: reparto de frontera roto")
+        return d
+
+    certificados = [
+        ("H14", certificado("H14", layout_h14)),
+        ("H15", certificado("H15", layout_h15)),
+        ("LIMPIO", certificado("LIMPIO", layout_limpio)),
+        ("CORONA", certificado("CORONA", layout_corona)),
+    ]
+    sustituciones = {}
+    for tag, d in certificados:
+        sustituciones[f"__{tag}_V__"] = str(d["vertices"])
+        sustituciones[f"__{tag}_AF__"] = str(d["aristas_frontera"])
+        sustituciones[f"__{tag}_AR__"] = str(d["aristas_raices"])
+        sustituciones[f"__{tag}_AP__"] = str(d["aristas_pesos"])
+    sustituciones["__FRONTERA_TOTAL__"] = str(
+        sum(d["aristas_frontera"] for _, d in certificados))
+    sustituciones["__RAICES_TOTAL__"] = str(
+        sum(d["aristas_raices"] for _, d in certificados))
+    sustituciones["__PESOS_TOTAL__"] = str(
+        sum(d["aristas_pesos"] for _, d in certificados))
+    sustituciones["__VERTICES_TOTAL__"] = str(
+        sum(d["vertices"] for _, d in certificados))
+
+    texto = PLANTILLA_SISTEMA_RAICES_A2
+    for clave, valor in sustituciones.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in sustituciones if t in texto]
+    assert not resto, resto
+    info = {
+        "frontera": sustituciones["__FRONTERA_TOTAL__"],
+        "raices": sustituciones["__RAICES_TOTAL__"],
+        "pesos": sustituciones["__PESOS_TOTAL__"],
+        "vertices": sustituciones["__VERTICES_TOTAL__"],
+        "weyl": certificados[0][1]["weyl_orden"],
+        "d6": certificados[0][1]["d6_orden"],
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -2586,6 +2909,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_a2 = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                           "SistemaRaicesA2H23.lean")
+    texto_a2, a2 = emitir_raices_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -2617,6 +2947,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_bonnet)
                 or open(ruta_bonnet, encoding="utf-8").read() != texto_bonnet):
             print("RC 1: GaussBonnetD6H22.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_a2)
+                or open(ruta_a2, encoding="utf-8").read() != texto_a2):
+            print("RC 1: SistemaRaicesA2H23.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -2673,6 +3007,12 @@ def main(argv=None):
           f"unidades={bonnet['unidades']} "
           f"lineas={texto_bonnet.count(chr(10)) + 1} "
           f"bytes={len(texto_bonnet.encode())}")
+    open(ruta_a2, "w", encoding="utf-8").write(texto_a2)
+    print(f"SistemaRaicesA2H23.lean: frontera={a2['frontera']} "
+          f"raices={a2['raices']} pesos={a2['pesos']} "
+          f"vertices={a2['vertices']} weyl={a2['weyl']} d6={a2['d6']} "
+          f"lineas={texto_a2.count(chr(10)) + 1} "
+          f"bytes={len(texto_a2.encode())}")
     return 0
 
 

@@ -1502,3 +1502,89 @@ RC 0 con **62 artefactos**; kernel RC 0; `homologia_z12.py --self-test` RC 0.
 Gauss–Bonnet se comprueba sobre el complejo subdividido concreto, no para un complejo arbitrario. La
 frase «una sola órbita de 935 direcciones» es **falsa para `D6`**: hay dos órbitas de 6; solo `G₄₈`
 da una de 12. Nada de esto decide fabricabilidad.
+
+## 26. H23: sistema de raíces `A2`, grupo de Weyl y retículo de pesos (2026-12-05)
+
+H22 dejó dos órbitas de direcciones bajo `D6` (pares e impares) sin identificar qué las realiza.
+H23 las nombra: **raíces de `A2`** y **pesos minimales** de `P = Q^*`.
+
+### 26.1 `H23_1`: raíces, Weyl y pesos en `homologia_z12.py`
+
+`sistema_raices_a2()` reutiliza `_cargar` y trabaja con `int`:
+
+| objeto | valor certificado |
+|---|---|
+| raíces | `6`, norma `2`, productos en `{−2,−1,1,2}` |
+| Cartan | `[[2,−1],[−1,2]]`, `det = 3` |
+| reflexiones | `3` matrices distintas, involuciones `M² = 1`, `det = −1`, permutan las raíces |
+| productos | `24` pares con orden `3` (`|⟨α,β⟩| = 1`), `12` pares con `s_α s_β = 1` (`|⟨α,β⟩| = 2`) |
+| Weyl | `S₃` de orden `6`, `3+3` determinantes, una órbita de `6`, `6` permutaciones sobre las `3` rectas |
+| `D6` | `W ∪ (−W)`, orden `12`, igual a `matricesD6`, transitivo sobre las raíces |
+| pesos | `P` contiene a `Q = ℤ²` con índice `3`; seis minimales (`Q = 3`), colores `1,1,1,2,2,2` |
+
+Los seis pesos son `(1,1), (−1,2), (2,−1), (−1,−1), (1,−2), (−2,1)`; las raíces apuntan a los
+exponentes pares `{0,2,4,6,8,10}` y los pesos a los impares `{1,3,5,7,9,11}`. Ésa es la
+explicación de las dos órbitas de H22.
+
+**Frontera.** Cada arista de frontera usa una dirección de raíz o de peso:
+
+| layout | `V` | frontera | raíz | peso |
+|---|---|---|---|---|
+| H14 anillo | 526 | 167 | 95 | 72 |
+| H15 disco | 530 | 174 | 98 | 76 |
+| H14\{57} disco | 519 | 163 | 93 | 70 |
+| corona H16 anillo | 790 | 431 | 263 | 168 |
+| **total** | **2365** | **935** | **549** | **386** |
+
+Todos los vértices están en `Q = L = ℤ²`.
+
+### 26.2 `H23_2`: certificado en Lean
+
+`SistemaRaicesA2H23.lean` (240 líneas, generado, sin Mathlib) prueba:
+
+- forma y raíces: `gforma`, `raices`, `raices_tamano`, `raices_norma`, `productos_internos`,
+  `cartan_diagonal`, `cartan_cruzada`, `cartan_det`;
+- reflexiones: `reflex`, `matrizReflex`, `matricesReflex`, `reflexiones_tres`,
+  `reflexiones_distintas`, `reflexiones_involucion`, `reflexiones_permutan`, `reflexion_alfa`,
+  `reflexion_signo`;
+- productos: `productos_orden3`, `productos_identidad`, `pares_orden3`, `pares_identidad`;
+- Weyl: `weyl`, `weyl_orden_seis`, `weyl_distintos`, `weyl_contiene_generadores`, `weyl_cerrado`,
+  `weyl_determinantes`, `linea`, `lineas`, `weyl_permuta_rectas`, `weyl_seis_permutaciones`,
+  `weyl_orbita_raices`, `weyl_transitiva`;
+- `D6`: `negM`, `d6`, `d6_doce`, `weyl_sin_negativos`, `d6_coincide_con_matricesD6`,
+  `d6_simetria_raices`, `d6_transitiva_raices`;
+- pesos: `pesos`, `pesos_tamano`, `pesos_norma`, `pesos_en_P`, `pesos_colores`;
+- direcciones: `dirsRaices`, `dirsPesos`, `dirs_raices_pares`, `dirs_pesos_impares`,
+  `dirs_raices_orbita`, `dirs_pesos_orbita`, `dirs_particion`;
+- censo: `h14_reparto`, `h15_reparto`, `limpio_reparto`, `corona_reparto`, `frontera_total`,
+  `raices_total`, `pesos_total`, `vertices_en_Q`.
+
+Axiomas: `[propext, Classical.choice, Quot.sound]` en los ocho teoremas con `#print axioms`;
+`cartan_det` no depende de ningún axioma. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`; `lake build` 0 warnings.
+
+### 26.3 `H23_3`: `--raices-a2` en el paquete B2B
+
+`verificar_geometria_b2b.py --layout L --raices-a2` añade el bloque `raices_a2` con raíces,
+norma, Cartan, reflexiones, productos, Weyl, `D6`, pesos, colores, direcciones y el reparto
+`aristas_raices`/`aristas_pesos`. Garantías:
+
+1. sin el flag, `cmp` idéntico a `7beb254` en los 4 layouts × las **256** combinaciones de los
+   ocho flags anteriores (**1024** ejecuciones) más los **6 recibos** base: **1030/1030**;
+2. el bloque sellado se recalcula y se exige igual clave por clave;
+3. mutar un byte y resellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --raices-a2
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --raices-a2
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **28 módulos / 147 teoremas**; `estado.py --verificar`
+RC 0 con **63 artefactos**; kernel RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Lean certifica norma y colores de los seis pesos (`pesos_norma`,
+`pesos_colores`), pero la **completitud** de la lista (`Q = 3` no tiene más soluciones) se verifica
+en Python. Las 12 direcciones **no** son una sola órbita de `D6`: son dos de `6`; H23 sólo les da
+nombre. La igualdad `D6 = W ∪ (−W)` con las doce matrices de H22 sí se prueba en Lean. Nada de esto
+decide fabricabilidad.

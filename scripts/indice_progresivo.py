@@ -209,6 +209,17 @@ AXIOMAS = {
         "GaussBonnetD6H22.unidades_orbita",
         "GaussBonnetD6H22.orbitas_d6_dos",
     ],
+    "FormalizacionMonotile/Topologia/SistemaRaicesA2H23.lean": [
+        "SistemaRaicesA2H23.raices_norma",
+        "SistemaRaicesA2H23.cartan_det",
+        "SistemaRaicesA2H23.reflexiones_tres",
+        "SistemaRaicesA2H23.reflexiones_involucion",
+        "SistemaRaicesA2H23.productos_orden3",
+        "SistemaRaicesA2H23.weyl_orden_seis",
+        "SistemaRaicesA2H23.weyl_seis_permutaciones",
+        "SistemaRaicesA2H23.d6_doce",
+        "SistemaRaicesA2H23.pesos_colores",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

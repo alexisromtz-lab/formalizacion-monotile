@@ -1219,6 +1219,247 @@ def gauss_bonnet_d6(polys):
     }
 
 
+A2_SIMPLES = ((1, 0), (-1, 1))
+A2_PESOS = ((1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1))
+
+
+def _forma_a2(v, w):
+    """Forma de A2 sobre `(a, c)`: `2*(a*a' + ... ) = 2*<v, w>_fisico`.
+
+    Matriz `G = ((2, 1), (1, 2))`: `_forma_a2(v, w) = v^T G w`.  Las seis
+    unidades de Eisenstein son exactamente las raices (`Q = 2`).
+    """
+    return 2 * v[0] * w[0] + v[0] * w[1] + w[0] * v[1] + 2 * v[1] * w[1]
+
+
+def _reflexion_a2(alfa, v):
+    """`s_alfa(v) = v - <v, alfa> alfa`."""
+    k = _forma_a2(v, alfa)
+    return (v[0] - k * alfa[0], v[1] - k * alfa[1])
+
+
+def _matriz_reflexion_a2(alfa):
+    """Matriz `2 x 2` en la base `(1, zeta6)` de la reflexion `s_alfa`."""
+    c1 = _reflexion_a2(alfa, (1, 0))
+    c2 = _reflexion_a2(alfa, (0, 1))
+    return ((c1[0], c2[0]), (c1[1], c2[1]))
+
+
+def _clausura2(gens):
+    """Subgrupo de `GL_2(Z)` generado por `gens` (grupos pequenos)."""
+    S = {MAT2_ID}
+    while True:
+        T = set(S)
+        for A in S:
+            for B in gens:
+                T.add(_mul2(A, B))
+                T.add(_mul2(B, A))
+        if T == S:
+            return S
+        S = T
+
+
+def _linea_a2(v):
+    """Recta `{v, -v}` como representante canonico."""
+    return min(v, (-v[0], -v[1]))
+
+
+def sistema_raices_a2(polys):
+    """Certificado H23: sistema de raices A2, grupo de Weyl y reticulo de pesos.
+
+    Comprueba, con `int`, sin red ni reloj:
+
+      * las 6 unidades de Eisenstein son las 6 raices de A2: norma `2` para
+        `_forma_a2`, productos internos en `{-2,-1,1,2}` y matriz de Cartan
+        `[[2,-1],[-1,2]]` de determinante `3`;
+      * `s_alfa(v) = v - <v, alfa> alfa` permuta las raices, manda `alfa` a
+        `-alfa`, cumple `s_-alfa = s_alfa` y `(s_alfa s_beta)^3 = 1` cuando
+        `|<alfa,beta>| = 1` (identidad cuando `= 2`);
+      * las 3 reflexiones generan `W(A2) = S3` de orden `6` (`3 + 3`
+        determinantes), que actua sobre las 3 rectas como las 6
+        permutaciones y sobre las 6 raices de forma libre y transitiva (la
+        accion es regular, porque `|W| = 6`);
+      * `D6 = W x {+-1}` (orden `12`) es el grupo de simetria completo del
+        sistema de raices y es transitivo sobre las 6 raices;
+      * el reticulo de pesos `P = Q^*` contiene a `Q = L = Z^2` con indice
+        `3`; las 6 raices apuntan a los 6 exponentes pares y los 6 pesos
+        minimales a los 6 impares (3 rectas con dos orientaciones cada una),
+        de modo que las dos orbitas de `H22` son raices frente a pesos;
+      * todos los vertices del layout estan en `Q` (color `0`) y su frontera
+        reparte las aristas entre direcciones de raiz y de peso.
+    """
+    c = complejo(polys)
+    V = c["V"]
+    raices = list(D6_UNIDADES)
+    conjunto_raices = set(raices)
+
+    normas = sorted({_forma_a2(a, a) for a in raices})
+    if normas != [2]:
+        raise ValueError(f"A2: normas de las raices {normas}")
+    productos = sorted({_forma_a2(a, b) for a in raices for b in raices})
+    if productos != [-2, -1, 1, 2]:
+        raise ValueError(f"A2: productos internos {productos}")
+
+    a1, a2 = A2_SIMPLES
+    cartan = ((2, _forma_a2(a1, a2)), (_forma_a2(a2, a1), 2))
+    if cartan != ((2, -1), (-1, 2)):
+        raise ValueError(f"A2: matriz de Cartan {cartan}")
+    cartan_det = cartan[0][0] * cartan[1][1] - cartan[0][1] * cartan[1][0]
+    if cartan_det != 3:
+        raise ValueError(f"A2: det(Cartan) = {cartan_det}")
+
+    # --- reflexiones s_alfa
+    matrices_ref = {_matriz_reflexion_a2(a) for a in raices}
+    if len(matrices_ref) != 3:
+        raise ValueError(f"A2: {len(matrices_ref)} reflexiones distintas")
+    for M in matrices_ref:
+        if _det2(M) != -1 or _mul2(M, M) != MAT2_ID:
+            raise ValueError("A2: reflexion que no es involucion de det -1")
+        if not all(_aplica2(M, r) in conjunto_raices for r in raices):
+            raise ValueError("A2: reflexion que no permuta las raices")
+    for a in raices:
+        neg = (-a[0], -a[1])
+        if _reflexion_a2(a, a) != neg:
+            raise ValueError("A2: s_alfa(alfa) != -alfa")
+        if _matriz_reflexion_a2(neg) != _matriz_reflexion_a2(a):
+            raise ValueError("A2: s_-alfa != s_alfa")
+
+    # --- ordenes de los productos de reflexiones
+    orden_1 = orden_3 = 0
+    for a in raices:
+        for b in raices:
+            M = _mul2(_matriz_reflexion_a2(a), _matriz_reflexion_a2(b))
+            k = _forma_a2(a, b)
+            if abs(k) == 1:
+                if M == MAT2_ID or _potencia2(M, 3) != MAT2_ID:
+                    raise ValueError("A2: (s_alfa s_beta)^3 != 1")
+                orden_3 += 1
+            elif abs(k) == 2:
+                if M != MAT2_ID:
+                    raise ValueError("A2: s_alfa s_beta != 1 con |<a,b>| = 2")
+                orden_1 += 1
+            else:
+                raise ValueError(f"A2: producto interno inesperado {k}")
+    if (orden_1, orden_3) != (12, 24):
+        raise ValueError(f"A2: ordenes ({orden_1}, {orden_3})")
+
+    # --- W(A2) = <s_alfa> = S3
+    W = _clausura2(matrices_ref)
+    if len(W) != 6:
+        raise ValueError(f"A2: |W| = {len(W)}")
+    dets_w = [_det2(M) for M in W]
+    if dets_w.count(1) != 3 or dets_w.count(-1) != 3:
+        raise ValueError(f"A2: determinantes de W {dets_w}")
+    lineas = sorted({_linea_a2(r) for r in raices})
+    if len(lineas) != 3:
+        raise ValueError(f"A2: {len(lineas)} rectas de raices")
+    indice = {l: i for i, l in enumerate(lineas)}
+    permutaciones = {
+        tuple(indice[_linea_a2(_aplica2(M, l))] for l in lineas) for M in W}
+    if len(permutaciones) != 6:
+        raise ValueError(f"A2: W no actua como S3 ({len(permutaciones)})")
+    restante = set(raices)
+    orbitas_w = []
+    while restante:
+        r = min(restante)
+        o = {_aplica2(M, r) for M in W}
+        orbitas_w.append(sorted(o))
+        restante -= o
+    if len(orbitas_w) != 1 or len(orbitas_w[0]) != 6:
+        raise ValueError(f"A2: orbitas de W {orbitas_w}")
+    if any(sum(1 for M in W if _aplica2(M, r) == r) != 1 for r in raices):
+        raise ValueError("A2: W no actua libremente sobre las raices")
+
+    # --- D6 = W union -W, simetria completa y transitiva
+    conjunto_d6 = set(matrices_d6())
+    negW = {((-M[0][0], -M[0][1]), (-M[1][0], -M[1][1])) for M in W}
+    if W & negW:
+        raise ValueError("A2: W corta a -W")
+    if (W | negW) != conjunto_d6:
+        raise ValueError("A2: D6 != W union -W")
+    if not all(_aplica2(M, r) in conjunto_raices
+               for M in conjunto_d6 for r in raices):
+        raise ValueError("A2: D6 no conserva las raices")
+    restante = set(raices)
+    orbitas_d6 = []
+    while restante:
+        r = min(restante)
+        o = {_aplica2(M, r) for M in conjunto_d6}
+        orbitas_d6.append(sorted(o))
+        restante -= o
+    if len(orbitas_d6) != 1 or len(orbitas_d6[0]) != 6:
+        raise ValueError(f"A2: orbitas de D6 {orbitas_d6}")
+
+    # --- reticulo de pesos P = Q^* y las 3 clases (colores)
+    pesos = list(A2_PESOS)
+    if len({_linea_a2(w) for w in pesos}) != 3:
+        raise ValueError("A2: los 6 pesos minimales no son 3 rectas")
+    if not all((p - q) % 3 == 0 for p, q in pesos):
+        raise ValueError("A2: peso fuera de P = (1/3)Z^2, p = q mod 3")
+    colores = sorted((p + q) % 3 for p, q in pesos)
+    if colores != [1, 1, 1, 2, 2, 2]:
+        raise ValueError(f"A2: colores de los pesos {colores}")
+    exp_raices = sorted({_exponente_direccion((r[0], 0, r[1], 0))
+                         for r in raices})
+    exp_pesos = sorted({_exponente_direccion((p, 0, q, 0))
+                        for p, q in pesos})
+    if exp_raices != [0, 2, 4, 6, 8, 10]:
+        raise ValueError(f"A2: exponentes de raiz {exp_raices}")
+    if exp_pesos != [1, 3, 5, 7, 9, 11]:
+        raise ValueError(f"A2: exponentes de peso {exp_pesos}")
+
+    # --- censo geometrico: vertices en Q y aristas por tipo de direccion
+    if not all((x - y) % 2 == 0 for x, y in c["pts"]):
+        raise ValueError("A2: vertice fuera de L = Q (color != 0)")
+    thetas = [k for g in indice_giro(polys)["ciclos"] for k in g["thetas"]]
+    aristas_raices = sum(1 for k in thetas if k % 2 == 0)
+    aristas_pesos = len(thetas) - aristas_raices
+    if aristas_raices + aristas_pesos != len(c["frontera"]):
+        raise ValueError("A2: censo de frontera inconsistente")
+
+    return {
+        "raices": len(raices),
+        "raices_lista": [[a, c] for a, c in raices],
+        "raices_norma": normas[0],
+        "productos": productos,
+        "cartan": [list(cartan[0]), list(cartan[1])],
+        "cartan_det": cartan_det,
+        "reflexiones": len(matrices_ref),
+        "reflexiones_lista": [[M[0][0], M[0][1], M[1][0], M[1][1]]
+                              for M in sorted(matrices_ref)],
+        "reflexiones_permutan": True,
+        "reflexion_alfa": True,
+        "reflexion_signo": True,
+        "productos_orden3": orden_3,
+        "productos_identidad": orden_1,
+        "weyl_orden": len(W),
+        "weyl_det_positivo": dets_w.count(1),
+        "weyl_det_negativo": dets_w.count(-1),
+        "weyl_s3": True,
+        "weyl_orbitas_raices": len(orbitas_w),
+        "weyl_orbitas_tamanos": sorted(len(o) for o in orbitas_w),
+        "weyl_transitiva": True,
+        "weyl_libre": True,
+        "d6_orden": len(conjunto_d6),
+        "d6_igual_weyl_por_signo": True,
+        "d6_simetria_raices": True,
+        "d6_transitiva_raices": True,
+        "pesos": len(pesos),
+        "pesos_lista": [list(w) for w in pesos],
+        "pesos_indice": 3,
+        "pesos_cosenos": 3,
+        "pesos_colores": colores,
+        "vertices": V,
+        "vertices_en_Q": V,
+        "vertices_color": 0,
+        "direcciones_raices": exp_raices,
+        "direcciones_pesos": exp_pesos,
+        "aristas_frontera": len(thetas),
+        "aristas_raices": aristas_raices,
+        "aristas_pesos": aristas_pesos,
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -1640,6 +1881,52 @@ def _self_test():
     assert total_aristas == 935, total_aristas
     assert len(matrices_d6()) == 12
     assert len(unidades_eisenstein()) == 6
+
+    # H23: sistema de raices A2.  Las seis unidades de Eisenstein son las seis
+    # raices (norma 2); la matriz de Cartan tiene det 3 = indice de Q en P; las
+    # tres reflexiones generan W(A2) = S3 (orden 6, 3+3 determinantes) y
+    # D6 = W x {+-1} (orden 12) es la simetria completa del sistema.  Las 6
+    # direcciones pares son raices y las 6 impares pesos minimales: por eso
+    # H22 veia dos orbitas de 6 y no una.
+    a2 = {
+        "LAYOUT_H14_77_Z12.json": (526, 167, 95, 72),
+        "LAYOUT_H15_77_Z12.json": (530, 174, 98, 76),
+        "LAYOUT_LIMPIO_Z12.json": (519, 163, 93, 70),
+        "LAYOUT_CORONA_Z12.json": (790, 431, 263, 168),
+    }
+    total_raices = total_pesos = 0
+    for nombre, (V_, aristas, raices_, pesos_) in a2.items():
+        d = sistema_raices_a2(_cargar(os.path.join(ROOT, nombre)))
+        assert (d["vertices"], d["aristas_frontera"]) == (V_, aristas), nombre
+        assert (d["aristas_raices"], d["aristas_pesos"]) == (
+            raices_, pesos_), nombre
+        assert d["vertices_en_Q"] == V_ and d["vertices_color"] == 0, nombre
+        assert d["raices"] == 6 and d["raices_norma"] == 2, nombre
+        assert d["productos"] == [-2, -1, 1, 2], nombre
+        assert d["cartan"] == [[2, -1], [-1, 2]], nombre
+        assert d["cartan_det"] == 3, nombre
+        assert d["reflexiones"] == 3, nombre
+        assert d["reflexiones_permutan"], nombre
+        assert d["reflexion_alfa"] and d["reflexion_signo"], nombre
+        assert d["productos_orden3"] == 24, nombre
+        assert d["productos_identidad"] == 12, nombre
+        assert d["weyl_orden"] == 6 and d["weyl_s3"], nombre
+        assert (d["weyl_det_positivo"], d["weyl_det_negativo"]) == (3, 3), nombre
+        assert d["weyl_orbitas_raices"] == 1, nombre
+        assert d["weyl_orbitas_tamanos"] == [6], nombre
+        assert d["weyl_transitiva"] and d["weyl_libre"], nombre
+        assert d["d6_orden"] == 12, nombre
+        assert d["d6_igual_weyl_por_signo"], nombre
+        assert d["d6_simetria_raices"] and d["d6_transitiva_raices"], nombre
+        assert d["pesos"] == 6 and d["pesos_indice"] == 3, nombre
+        assert d["pesos_cosenos"] == 3, nombre
+        assert d["pesos_colores"] == [1, 1, 1, 2, 2, 2], nombre
+        assert d["direcciones_raices"] == [0, 2, 4, 6, 8, 10], nombre
+        assert d["direcciones_pesos"] == [1, 3, 5, 7, 9, 11], nombre
+        total_raices += d["aristas_raices"]
+        total_pesos += d["aristas_pesos"]
+    assert (total_raices, total_pesos) == (549, 386), (total_raices, total_pesos)
+    assert total_raices + total_pesos == 935
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

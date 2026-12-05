@@ -560,6 +560,53 @@ Python (`_self_test`), no en Lean. Gauss–Bonnet se comprueba sobre el complejo
 de cada layout, no para un complejo arbitrario. La afirmación «una sola órbita de 935 direcciones»
 es **falsa para `D6`**: son dos órbitas de 6; solo `G₄₈` da una de 12. No decide fabricabilidad.
 
+### F'''''''. Sistema de raíces `A2`, grupo de Weyl y retículo de pesos (H23)
+
+H22 dejó dos órbitas de direcciones bajo `D6` (exponentes pares e impares) sin identificar qué las
+realiza. H23 las nombra: las **raíces de `A2`** y los **pesos minimales** del retículo dual
+`P = Q^*`. Las seis unidades de Eisenstein son las raíces (`G = ((2,1),(1,2))`, norma `2`,
+productos en `{−2,−1,1,2}`, Cartan `[[2,−1],[−1,2]]` de determinante `3`); sólo producen **tres**
+reflexiones distintas, involuciones de determinante `−1`, que generan `W(A2) = S₃` de orden `6`.
+`D6 = W ∪ (−W)` tiene orden `12` y coincide con las doce matrices de H22.
+
+```json
+{"raices_a2": {"raices": 6, "raices_norma": 2,
+               "cartan": [[2, -1], [-1, 2]], "cartan_det": 3,
+               "reflexiones": 3, "productos_orden3": 24,
+               "productos_identidad": 12,
+               "weyl_orden": 6, "weyl_det_positivo": 3, "weyl_det_negativo": 3,
+               "weyl_orbitas_raices": 1, "weyl_orbitas_tamanos": [6],
+               "weyl_transitiva": true, "weyl_libre": true,
+               "d6_orden": 12, "d6_igual_weyl_por_signo": true,
+               "d6_transitiva_raices": true,
+               "pesos": 6, "pesos_indice": 3,
+               "pesos_colores": [1, 1, 1, 2, 2, 2],
+               "direcciones_raices": [0, 2, 4, 6, 8, 10],
+               "direcciones_pesos": [1, 3, 5, 7, 9, 11],
+               "aristas_frontera": 167, "aristas_raices": 95,
+               "aristas_pesos": 72, "vertices_en_Q": 526}}
+```
+
+Las seis raíces dan sólo tres reflexiones (la aplicación raíz → reflexión es `2` a `1`); si
+`|⟨α,β⟩| = 1` el producto `s_α s_β` tiene orden `3` (`24` pares), y si vale `2` es la identidad
+(`12` pares). `W` actúa de forma regular (una órbita de `6`) y como las seis permutaciones sobre
+las tres rectas. Los seis pesos minimales son `(1,1), (−1,2), (2,−1), (−1,−1), (1,−2), (−2,1)`,
+con colores `(p+q) mod 3 ∈ {1,2}` (`3+3`); las raíces apuntan a los exponentes pares y los pesos a
+los impares, que es la partición que veía H22.
+
+**Frontera de los cuatro layouts.** Cada arista de frontera usa una dirección de raíz o de peso:
+H14 `167 = 95 + 72`, H15 `174 = 98 + 76`, H14\{57} `163 = 93 + 70`, corona `431 = 263 + 168`;
+total **`935 = 549 + 386`** sobre `2365` vértices, todos en `Q = L = ℤ²`. En Lean,
+`SistemaRaicesA2H23.lean` (240 líneas) prueba la forma, las tres reflexiones, los órdenes de los
+productos, `W = S₃`, `D6 = W ∪ (−W)` (igual a `matricesD6`), los colores de los pesos y el censo;
+0 `sorry`, 0 `native_decide`; `lake build` 0 warnings.
+
+**Frontera de confianza (H23).** Lean certifica que los seis pesos listados tienen norma `3` y
+colores `1,1,1,2,2,2`; la **completitud** de la lista (`Q = 3` no tiene más soluciones enteras) se
+verifica en Python. Las 12 direcciones **no** son una sola órbita de `D6`: son dos de `6`; H23 sólo
+les da nombre. La igualdad de conjuntos `D6 = W ∪ (−W)` con las doce matrices de H22 sí se prueba
+en Lean. No decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir

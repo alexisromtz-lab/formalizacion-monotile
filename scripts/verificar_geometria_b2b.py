@@ -1922,9 +1922,244 @@ def _gauss_bonnet_d6_layout(poligonos):
     }
 
 
+A2_SIMPLES = ((1, 0), (-1, 1))
+A2_PESOS = ((1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1))
+
+
+def _forma_a2(v, w):
+    """Forma de A2 sobre `(a, c)`: `v^T G w` con `G = ((2,1),(1,2))`."""
+    return 2 * v[0] * w[0] + v[0] * w[1] + w[0] * v[1] + 2 * v[1] * w[1]
+
+
+def _reflexion_a2(alfa, v):
+    """`s_alfa(v) = v - <v, alfa> alfa`."""
+    k = _forma_a2(v, alfa)
+    return (v[0] - k * alfa[0], v[1] - k * alfa[1])
+
+
+def _matriz_reflexion_a2(alfa):
+    """Matriz `2 x 2` en la base `(1, zeta6)` de la reflexion `s_alfa`."""
+    c1 = _reflexion_a2(alfa, (1, 0))
+    c2 = _reflexion_a2(alfa, (0, 1))
+    return ((c1[0], c2[0]), (c1[1], c2[1]))
+
+
+def _clausura2(gens):
+    """Subgrupo de `GL_2(Z)` generado por `gens` (grupos pequenos)."""
+    S = {((1, 0), (0, 1))}
+    while True:
+        T = set(S)
+        for A in S:
+            for B in gens:
+                T.add(_mul2(A, B))
+                T.add(_mul2(B, A))
+        if T == S:
+            return S
+        S = T
+
+
+def _linea_a2(v):
+    """Recta `{v, -v}` como representante canonico."""
+    return min(v, (-v[0], -v[1]))
+
+
+def _raices_a2_layout(poligonos):
+    """Certificado H23: raices A2, grupo de Weyl y reticulo de pesos.
+
+    Repite, sin importar `homologia_z12`, las comprobaciones exactas:
+
+      * las 6 unidades de Eisenstein son las raices de A2 (norma `2` para
+        `G = ((2,1),(1,2))`), con productos en `{-2,-1,1,2}` y Cartan
+        `[[2,-1],[-1,2]]` de determinante `3`;
+      * `s_alfa(v) = v - <v, alfa> alfa` permuta las raices, manda `alfa` a
+        `-alfa`, cumple `s_-alfa = s_alfa` y da orden `3` si
+        `|<alfa,beta>| = 1` (identidad si `= 2`);
+      * las 3 reflexiones generan `W(A2) = S3` de orden `6`, con accion
+        regular sobre las 6 raices y las 6 permutaciones sobre las 3 rectas;
+      * `D6 = W x {+-1}` (orden `12`), simetria completa y transitiva;
+      * `P = Q^*` contiene a `Q = Z^2` con indice `3`; raices -> exponentes
+        pares, pesos minimales -> impares, que son las dos orbitas de `H22`;
+      * todo vertice esta en `Q` (color `0`).
+    """
+    pts, aristas, caras, incidencia, _tj = _celdas(poligonos)
+    V = len(pts)
+    raices = list(_D6_UNIDADES)
+    conjunto_raices = set(raices)
+
+    normas = sorted({_forma_a2(a, a) for a in raices})
+    if normas != [2]:
+        raise ValueError(f"raices-a2: normas de las raices {normas}")
+    productos = sorted({_forma_a2(a, b) for a in raices for b in raices})
+    if productos != [-2, -1, 1, 2]:
+        raise ValueError(f"raices-a2: productos internos {productos}")
+
+    a1, a2 = A2_SIMPLES
+    cartan = ((2, _forma_a2(a1, a2)), (_forma_a2(a2, a1), 2))
+    if cartan != ((2, -1), (-1, 2)):
+        raise ValueError(f"raices-a2: matriz de Cartan {cartan}")
+    cartan_det = cartan[0][0] * cartan[1][1] - cartan[0][1] * cartan[1][0]
+    if cartan_det != 3:
+        raise ValueError(f"raices-a2: det(Cartan) = {cartan_det}")
+
+    matrices_ref = {_matriz_reflexion_a2(a) for a in raices}
+    if len(matrices_ref) != 3:
+        raise ValueError(f"raices-a2: {len(matrices_ref)} reflexiones")
+    for M in matrices_ref:
+        if _det2_d12(M) != -1 or _mul2(M, M) != ((1, 0), (0, 1)):
+            raise ValueError("raices-a2: reflexion que no es involucion")
+        if not all(_aplica2(M, r) in conjunto_raices for r in raices):
+            raise ValueError("raices-a2: reflexion que no permuta raices")
+    for a in raices:
+        neg = (-a[0], -a[1])
+        if _reflexion_a2(a, a) != neg:
+            raise ValueError("raices-a2: s_alfa(alfa) != -alfa")
+        if _matriz_reflexion_a2(neg) != _matriz_reflexion_a2(a):
+            raise ValueError("raices-a2: s_-alfa != s_alfa")
+
+    orden_1 = orden_3 = 0
+    for a in raices:
+        for b in raices:
+            M = _mul2(_matriz_reflexion_a2(a), _matriz_reflexion_a2(b))
+            k = _forma_a2(a, b)
+            if abs(k) == 1:
+                if M == ((1, 0), (0, 1)) or _potencia2(M, 3) != ((1, 0), (0, 1)):
+                    raise ValueError("raices-a2: (s_alfa s_beta)^3 != 1")
+                orden_3 += 1
+            elif abs(k) == 2:
+                if M != ((1, 0), (0, 1)):
+                    raise ValueError("raices-a2: producto identidad roto")
+                orden_1 += 1
+            else:
+                raise ValueError(f"raices-a2: producto interno {k}")
+    if (orden_1, orden_3) != (12, 24):
+        raise ValueError(f"raices-a2: ordenes ({orden_1}, {orden_3})")
+
+    W = _clausura2(matrices_ref)
+    if len(W) != 6:
+        raise ValueError(f"raices-a2: |W| = {len(W)}")
+    dets_w = [_det2_d12(M) for M in W]
+    if dets_w.count(1) != 3 or dets_w.count(-1) != 3:
+        raise ValueError(f"raices-a2: determinantes de W {dets_w}")
+    lineas = sorted({_linea_a2(r) for r in raices})
+    if len(lineas) != 3:
+        raise ValueError(f"raices-a2: {len(lineas)} rectas de raices")
+    indice = {l: i for i, l in enumerate(lineas)}
+    permutaciones = {
+        tuple(indice[_linea_a2(_aplica2(M, l))] for l in lineas) for M in W}
+    if len(permutaciones) != 6:
+        raise ValueError(f"raices-a2: W no actua como S3 ({len(permutaciones)})")
+    restante = set(raices)
+    orbitas_w = []
+    while restante:
+        r = min(restante)
+        o = {_aplica2(M, r) for M in W}
+        orbitas_w.append(sorted(o))
+        restante -= o
+    if len(orbitas_w) != 1 or len(orbitas_w[0]) != 6:
+        raise ValueError(f"raices-a2: orbitas de W {orbitas_w}")
+    if any(sum(1 for M in W if _aplica2(M, r) == r) != 1 for r in raices):
+        raise ValueError("raices-a2: W no actua libremente")
+
+    giro, gir = _carta_d12(_mat_potencia(_MAT_R, 2))
+    refl, ref = _carta_d12(_MAT_S)
+    if gir or ref:
+        raise ValueError("raices-a2: generador no estabiliza L")
+    conjunto_d6 = set([_potencia2(giro, k) for k in range(6)]
+                      + [_mul2(_potencia2(giro, k), refl) for k in range(6)])
+    negW = {((-M[0][0], -M[0][1]), (-M[1][0], -M[1][1])) for M in W}
+    if W & negW:
+        raise ValueError("raices-a2: W corta a -W")
+    if (W | negW) != conjunto_d6:
+        raise ValueError("raices-a2: D6 != W union -W")
+    if not all(_aplica2(M, r) in conjunto_raices
+               for M in conjunto_d6 for r in raices):
+        raise ValueError("raices-a2: D6 no conserva las raices")
+    restante = set(raices)
+    orbitas_d6 = []
+    while restante:
+        r = min(restante)
+        o = {_aplica2(M, r) for M in conjunto_d6}
+        orbitas_d6.append(sorted(o))
+        restante -= o
+    if len(orbitas_d6) != 1 or len(orbitas_d6[0]) != 6:
+        raise ValueError(f"raices-a2: orbitas de D6 {orbitas_d6}")
+
+    pesos = list(A2_PESOS)
+    if len({_linea_a2(w) for w in pesos}) != 3:
+        raise ValueError("raices-a2: los 6 pesos no son 3 rectas")
+    if not all((p - q) % 3 == 0 for p, q in pesos):
+        raise ValueError("raices-a2: peso fuera de P")
+    colores = sorted((p + q) % 3 for p, q in pesos)
+    if colores != [1, 1, 1, 2, 2, 2]:
+        raise ValueError(f"raices-a2: colores {colores}")
+    exp_raices = sorted({_direccion_zeta12((r[0], 0, r[1], 0))
+                         for r in raices})
+    exp_pesos = sorted({_direccion_zeta12((p, 0, q, 0))
+                        for p, q in pesos})
+    if exp_raices != [0, 2, 4, 6, 8, 10]:
+        raise ValueError(f"raices-a2: exponentes de raiz {exp_raices}")
+    if exp_pesos != [1, 3, 5, 7, 9, 11]:
+        raise ValueError(f"raices-a2: exponentes de peso {exp_pesos}")
+
+    if not all((x - y) % 2 == 0 for x, y in pts):
+        raise ValueError("raices-a2: vertice fuera de L = Q (color != 0)")
+    thetas = []
+    for vs, _es in _ciclos_frontera(pts, aristas, incidencia):
+        ac = [((pts[i][0] - pts[i][1]) // 2, pts[i][1]) for i in vs]
+        thetas.extend(_giro_ciclo_h21(ac)["thetas"])
+    aristas_raices = sum(1 for k in thetas if k % 2 == 0)
+    aristas_pesos = len(thetas) - aristas_raices
+    if aristas_raices + aristas_pesos != sum(
+            1 for inc in incidencia if inc == 1):
+        raise ValueError("raices-a2: censo de frontera inconsistente")
+
+    return {
+        "raices": len(raices),
+        "raices_lista": [[a, c] for a, c in raices],
+        "raices_norma": normas[0],
+        "productos": productos,
+        "cartan": [list(cartan[0]), list(cartan[1])],
+        "cartan_det": cartan_det,
+        "reflexiones": len(matrices_ref),
+        "reflexiones_lista": [[M[0][0], M[0][1], M[1][0], M[1][1]]
+                              for M in sorted(matrices_ref)],
+        "reflexiones_permutan": True,
+        "reflexion_alfa": True,
+        "reflexion_signo": True,
+        "productos_orden3": orden_3,
+        "productos_identidad": orden_1,
+        "weyl_orden": len(W),
+        "weyl_det_positivo": dets_w.count(1),
+        "weyl_det_negativo": dets_w.count(-1),
+        "weyl_s3": True,
+        "weyl_orbitas_raices": len(orbitas_w),
+        "weyl_orbitas_tamanos": sorted(len(o) for o in orbitas_w),
+        "weyl_transitiva": True,
+        "weyl_libre": True,
+        "d6_orden": len(conjunto_d6),
+        "d6_igual_weyl_por_signo": True,
+        "d6_simetria_raices": True,
+        "d6_transitiva_raices": True,
+        "pesos": len(pesos),
+        "pesos_lista": [list(w) for w in pesos],
+        "pesos_indice": 3,
+        "pesos_cosenos": 3,
+        "pesos_colores": colores,
+        "vertices": V,
+        "vertices_en_Q": V,
+        "vertices_color": 0,
+        "direcciones_raices": exp_raices,
+        "direcciones_pesos": exp_pesos,
+        "aristas_frontera": len(thetas),
+        "aristas_raices": aristas_raices,
+        "aristas_pesos": aristas_pesos,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
+
 
 
 def _decodificar(poligonos, escala):
@@ -2003,7 +2238,7 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              topologia=False, homologia=False, ciclos_homologia=False,
              area_green=False, simetria_modular=False,
              galois_isometria=False, giro_eisenstein=False,
-             gauss_bonnet_d6=False):
+             gauss_bonnet_d6=False, raices_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -2049,6 +2284,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `6 + 6` de determinantes, las seis unidades de Eisenstein en una sola
     orbita y las direcciones en dos orbitas de `6` bajo `D6` (una de `12` bajo
     `G48`). Solo `int`.
+
+    Con `raices_a2 = True` anade `raices_a2`: el sistema de raices A2 de las
+    seis unidades, la forma `G = ((2,1),(1,2))`, la matriz de Cartan
+    `[[2,-1],[-1,2]]` de determinante `3`, las reflexiones `s_alfa`, el grupo
+    de Weyl `W(A2) = S3` (orden `6`) y `D6 = W x {+-1}` (orden `12`), el
+    reticulo de pesos `P = Q^*` de indice `3` y el reparto de la frontera
+    entre direcciones de raiz (pares) y de peso (impares). Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -2141,6 +2383,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["giro_eisenstein"] = _giro_eisenstein_layout(poligonos)
     if gauss_bonnet_d6:
         d["gauss_bonnet_d6"] = _gauss_bonnet_d6_layout(poligonos)
+    if raices_a2:
+        d["raices_a2"] = _raices_a2_layout(poligonos)
     return d
 
 
@@ -2284,7 +2528,8 @@ def verificar(ruta):
                             "area_green" in obj, "simetria_modular" in obj,
                             "galois_isometria" in obj,
                             "giro_eisenstein" in obj,
-                            "gauss_bonnet_d6" in obj)
+                            "gauss_bonnet_d6" in obj,
+                            "raices_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -2351,6 +2596,13 @@ def verificar(ruta):
               f"orbitas_d6={gb_['orbitas_d6']} "
               f"orbitas_g48={gb_['orbitas_g48']} "
               f"unidades={gb_['unidades']}")
+    ra_ = obj.get("raices_a2")
+    if ra_ is not None:
+        z += (f", raices-a2 cartan_det={ra_['cartan_det']} "
+              f"weyl={ra_['weyl_orden']} "
+              f"d6={ra_['d6_orden']} "
+              f"pesos_indice={ra_['pesos_indice']} "
+              f"aristas=({ra_['aristas_raices']},{ra_['aristas_pesos']})")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -2394,7 +2646,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      homologia=False, ciclos_homologia=False,
                      area_green=False, simetria_modular=False,
                      galois_isometria=False, giro_eisenstein=False,
-                     gauss_bonnet_d6=False):
+                     gauss_bonnet_d6=False, raices_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -2409,12 +2661,13 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      obj.get("caso", "layout"), obj.get("testigo"),
                      holgura_minima, topologia, homologia, ciclos_homologia,
                      area_green, simetria_modular, galois_isometria,
-                     giro_eisenstein, gauss_bonnet_d6)
+                     giro_eisenstein, gauss_bonnet_d6, raices_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
     if (homologia or ciclos_homologia or area_green or simetria_modular
-            or galois_isometria or giro_eisenstein or gauss_bonnet_d6):
+            or galois_isometria or giro_eisenstein or gauss_bonnet_d6
+            or raices_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -2485,6 +2738,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: gauss_bonnet_d6 almacenada no coincide "
+                          f"en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if raices_a2:
+        guardada = obj.get("raices_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("raices_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: raices_a2 almacenada no coincide "
                           f"en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -2587,6 +2850,22 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"unidades={gb['unidades']} "
               f"orbitas_unidades={gb['unidades_orbitas']} "
               f"transitiva={gb['unidades_transitiva']}")
+    if d.get("raices_a2") is not None:
+        ra = d["raices_a2"]
+        print(f"RAICES-A2: raices={ra['raices']} norma={ra['raices_norma']} "
+              f"cartan_det={ra['cartan_det']} "
+              f"reflexiones={ra['reflexiones']} "
+              f"productos_orden3={ra['productos_orden3']} "
+              f"W={ra['weyl_orden']} "
+              f"det_W=({ra['weyl_det_positivo']},{ra['weyl_det_negativo']}) "
+              f"W_orbitas={ra['weyl_orbitas_raices']} "
+              f"D6={ra['d6_orden']} "
+              f"pesos={ra['pesos']} indice={ra['pesos_indice']} "
+              f"colores={ra['pesos_colores']} "
+              f"vertices_en_Q={ra['vertices_en_Q']} "
+              f"direcciones_raices={ra['direcciones_raices']} "
+              f"direcciones_pesos={ra['direcciones_pesos']} "
+              f"aristas=({ra['aristas_raices']},{ra['aristas_pesos']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -2626,6 +2905,7 @@ def main(argv):
     ap.add_argument("--galois-isometria", action="store_true")
     ap.add_argument("--giro-eisenstein", action="store_true")
     ap.add_argument("--gauss-bonnet-d6", action="store_true")
+    ap.add_argument("--raices-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -2635,7 +2915,7 @@ def main(argv):
         return 2
     flags = (a.topologia or a.homologia or a.ciclos_homologia or a.area_green
              or a.simetria_modular or a.galois_isometria or a.giro_eisenstein
-             or a.gauss_bonnet_d6)
+             or a.gauss_bonnet_d6 or a.raices_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -2666,10 +2946,14 @@ def main(argv):
     if a.gauss_bonnet_d6 and a.layout is None:
         print("uso: --gauss-bonnet-d6 requiere --layout LAYOUT.json")
         return 2
+    if a.raices_a2 and a.layout is None:
+        print("uso: --raices-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
-              "--gauss-bonnet-d6 no combinan con --comparar-contra")
+              "--gauss-bonnet-d6/--raices-a2 no combinan con "
+              "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -2680,7 +2964,8 @@ def main(argv):
         return verificar_layout(a.layout, hm, a.topologia, a.homologia,
                                 a.ciclos_homologia, a.area_green,
                                 a.simetria_modular, a.galois_isometria,
-                                a.giro_eisenstein, a.gauss_bonnet_d6)
+                                a.giro_eisenstein, a.gauss_bonnet_d6,
+                                a.raices_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

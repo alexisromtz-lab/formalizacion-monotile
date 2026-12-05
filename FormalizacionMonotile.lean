@@ -24,3 +24,4 @@ import FormalizacionMonotile.Topologia.SimetriaAreaH19
 import FormalizacionMonotile.Topologia.GaloisIsometriaH20
 import FormalizacionMonotile.Topologia.GiroEstabilidadH21
 import FormalizacionMonotile.Topologia.GaussBonnetD6H22
+import FormalizacionMonotile.Topologia.SistemaRaicesA2H23
