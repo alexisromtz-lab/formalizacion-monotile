@@ -160,6 +160,11 @@
    "lineas": 240,
    "sha256": "afa1470226ce31bc64ff5ba93e1f2838336480113d9739c07419e576d9c73d04"
   },
+  "FormalizacionMonotile/Topologia/SpectreContornoWeylUniversalLefschetzH34.lean": {
+   "bytes": 22125,
+   "lineas": 528,
+   "sha256": "2ff543f3f0d9240abc9e8bb8b6b930868739554938adb4a1fc9f8c6f92ee407e"
+  },
   "FormalizacionMonotile/Topologia/TopologiaH14.lean": {
    "bytes": 149392,
    "lineas": 2658,
@@ -186,9 +191,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 137672,
+   "bytes": 142976,
    "lineas": 1,
-   "sha256": "13b7766209f41d85875d8a341779f1538f9f1337728404b03b2123c0cfedba54"
+   "sha256": "38759e61a8b6665e7834ba8b22d5ead914800ee45a908214ffed26d3b5a98187"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -266,14 +271,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 171249,
-   "lineas": 4190,
-   "sha256": "e45ed30e56c7f849e17cd5820bd4ad8449e3bab749abfde64eec73ac6ccd4ac8"
+   "bytes": 184750,
+   "lineas": 4541,
+   "sha256": "7db62bf41defc2e46d8fc901963fabff6c8cea0c3f0efd5383fba4b7bde8a09d"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 30029,
-   "lineas": 747,
-   "sha256": "0efadd27c30f8e900e49c512182f58bda811575ad9d6853a36c31b00d50d926a"
+   "bytes": 32013,
+   "lineas": 776,
+   "sha256": "dbb10d1daaa3f07a11e7508a3f7c77ec1a4477769853ec9b1069ba5927bc3cb8"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -356,9 +361,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 203967,
-   "lineas": 5061,
-   "sha256": "bc2d1562f82363e7037102dda238a8ecff724cfbca9a3fe6edbfffbfee2a5692"
+   "bytes": 215327,
+   "lineas": 5314,
+   "sha256": "58265a9d858d9402dd95ca76cd4b8fed82370a48a82f80a0a96949272bf19ba0"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

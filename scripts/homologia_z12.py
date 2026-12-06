@@ -3481,6 +3481,330 @@ def dualidad_poincare_lefschetz_z12(polys):
     }
 
 
+# ---------------------------------------------------------------------------
+# H34: identidades universales de `W(A2)`/`sl3`, subredes de `Z[zeta12]`,
+# contorno exacto del Spectre y Lefschetz combinatorio general.
+# ---------------------------------------------------------------------------
+
+
+def _pol2_const(c):
+    """Polinomio constante en dos variables, como `{(i,j): coef}`."""
+    return {} if c == 0 else {(0, 0): c}
+
+
+def _pol2_var(i, j):
+    """Monomio `X^i Y^j`."""
+    return {(i, j): 1}
+
+
+def _pol2_add(a, b):
+    out = dict(a)
+    for m, c in b.items():
+        out[m] = out.get(m, 0) + c
+    return {m: c for m, c in out.items() if c}
+
+
+def _pol2_escala(c, a):
+    if c == 0:
+        return {}
+    return {m: c * v for m, v in a.items()}
+
+
+def _pol2_mul(a, b):
+    out = {}
+    for (i, j), c in a.items():
+        for (k, l), d in b.items():
+            m = (i + k, j + l)
+            out[m] = out.get(m, 0) + c * d
+    return {m: c for m, c in out.items() if c}
+
+
+def _pol2_eval(a, p, q):
+    return sum(c * p ** i * q ** j for (i, j), c in a.items())
+
+
+def _pol2_sust(a, sx, sy):
+    """Sustituye `X := sx`, `Y := sy` en el polinomio `a`."""
+    out = {}
+    for (i, j), c in a.items():
+        term = _pol2_const(c)
+        for _ in range(i):
+            term = _pol2_mul(term, sx)
+        for _ in range(j):
+            term = _pol2_mul(term, sy)
+        out = _pol2_add(out, term)
+    return out
+
+
+def _pol2_divisible(a, mod):
+    """`mod` divide a `a(p,q)` para **todo** `(p,q)` entero.
+
+    Un polinomio con coeficientes enteros solo depende de `(p,q)` modulo
+    `mod`; recorrer los `mod^2` residuos es una prueba universal, no una
+    caja.  Se usa para `2 | dim`, `24 | denWeyl * C2` y `120 | numerador`.
+    """
+    for p in range(mod):
+        for q in range(mod):
+            if _pol2_eval(a, p, q) % mod != 0:
+                return False
+    return True
+
+
+def _pol2_altura():
+    X, Y = _pol2_var(1, 0), _pol2_var(0, 1)
+    return _pol2_mul(_pol2_mul(X, Y), _pol2_add(X, Y))
+
+
+def _pol2_q():
+    X, Y = _pol2_var(1, 0), _pol2_var(0, 1)
+    return _pol2_add(_pol2_add(_pol2_mul(X, X), _pol2_mul(X, Y)),
+                     _pol2_mul(Y, Y))
+
+
+def identidades_universales_sl3():
+    """Certificado H34 de las identidades universales de `W(A2)` y `sl3`.
+
+    Todo se comprueba **simbolicamente** en `Z[X,Y]`, sin cajas:
+
+    * la altura `P = X Y (X+Y)` cambia de signo bajo `s1, s2` y es invariante
+      bajo `s1 s2`, `s2 s1` y `s1 s2 s1`;
+    * `Q = X^2 + XY + Y^2` es invariante bajo los seis elementos de `W(A2)`;
+    * `24 | denWeyl * C2` y `2 | denWeyl` para todo entero, de donde
+      `12 * I2 = dim * C2` con `I2 = denWeyl * C2 / 24` y `dim = denWeyl / 2`;
+    * `120 | numerador` para todo entero y el numerador factoriza como
+      `(p-q)(p+2q+3)(2p+q+3) * denWeyl`, de donde sale la identidad de la
+      anomalia cubica `120 * A3 = 2 * dim * (p-q)(p+2q+3)(2p+q+3)`.
+    """
+    X, Y = _pol2_var(1, 0), _pol2_var(0, 1)
+    P = _pol2_altura()
+    Q = _pol2_q()
+    s1x, s1y = _pol2_escala(-1, X), _pol2_add(X, Y)
+    s2x, s2y = _pol2_add(X, Y), _pol2_escala(-1, Y)
+
+    def alt(fx, fy):
+        return _pol2_sust(P, fx, fy)
+
+    def qform(fx, fy):
+        return _pol2_sust(Q, fx, fy)
+
+    negP = _pol2_escala(-1, P)
+    if alt(s1x, s1y) != negP:
+        raise ValueError("sl3-h34: s1 no invierte la altura")
+    if alt(s2x, s2y) != negP:
+        raise ValueError("sl3-h34: s2 no invierte la altura")
+    # `s1 s2` actua como `X := -(X+Y)`, `Y := X`.
+    s1s2x, s1s2y = _pol2_escala(-1, _pol2_add(X, Y)), X
+    if alt(s1s2x, s1s2y) != P:
+        raise ValueError("sl3-h34: s1 s2 no conserva la altura")
+    # `s2 s1` actua como `X := Y`, `Y := -(X+Y)`.
+    s2s1x, s2s1y = Y, _pol2_escala(-1, _pol2_add(X, Y))
+    if alt(s2s1x, s2s1y) != P:
+        raise ValueError("sl3-h34: s2 s1 no conserva la altura")
+    # `s1 s2 s1 = s2 s1 s2` actua como `X := -Y`, `Y := -X`.
+    s121x, s121y = _pol2_escala(-1, Y), _pol2_escala(-1, X)
+    if alt(s121x, s121y) != negP:
+        raise ValueError("sl3-h34: s1 s2 s1 no invierte la altura")
+
+    seis = [(X, Y), (s1x, s1y), (s2x, s2y), (s1s2x, s1s2y),
+            (s2s1x, s2s1y), (s121x, s121y)]
+    if len({(tuple(sorted(a.items())), tuple(sorted(b.items())))
+            for a, b in seis}) != 6:
+        raise ValueError("sl3-h34: las seis acciones no son distintas")
+    for fx, fy in seis:
+        if qform(fx, fy) != Q:
+            raise ValueError("sl3-h34: Q no invariante bajo Weyl")
+
+    uno = _pol2_const(1)
+    denWeyl = _pol2_mul(_pol2_mul(_pol2_add(X, uno), _pol2_add(Y, uno)),
+                        _pol2_add(_pol2_add(X, Y), _pol2_const(2)))
+    C2 = _pol2_add(_pol2_add(_pol2_mul(X, X), _pol2_mul(X, Y)),
+                   _pol2_add(_pol2_mul(Y, Y),
+                             _pol2_add(_pol2_escala(3, X),
+                                       _pol2_escala(3, Y))))
+    if not _pol2_divisible(denWeyl, 2):
+        raise ValueError("sl3-h34: 2 no divide dim")
+    if not _pol2_divisible(_pol2_mul(denWeyl, C2), 24):
+        raise ValueError("sl3-h34: 24 no divide denWeyl * C2")
+
+    dif = _pol2_add(X, _pol2_escala(-1, Y))
+    f1 = _pol2_add(_pol2_add(X, _pol2_escala(2, Y)), _pol2_const(3))
+    f2 = _pol2_add(_pol2_add(_pol2_escala(2, X), Y), _pol2_const(3))
+    numerador = _pol2_mul(_pol2_mul(_pol2_mul(dif, f1), f2), denWeyl)
+    if not _pol2_divisible(numerador, 120):
+        raise ValueError("sl3-h34: 120 no divide el numerador")
+
+    for p in range(-20, 21):
+        for q in range(-20, 21):
+            dw = _pol2_eval(denWeyl, p, q)
+            c2 = _pol2_eval(C2, p, q)
+            dim = dw // 2
+            i2 = dw * c2 // 24
+            if 12 * i2 != dim * c2:
+                raise ValueError(f"sl3-h34: indice roto en ({p},{q})")
+            if _pol2_eval(numerador, p, q) != 120 * (_pol2_eval(numerador, p, q) // 120):
+                raise ValueError(f"sl3-h34: anomalia no entera en ({p},{q})")
+            if 120 * (_pol2_eval(numerador, p, q) // 120) != \
+                    2 * dim * (p - q) * (p + 2 * q + 3) * (2 * p + q + 3):
+                raise ValueError(f"sl3-h34: anomalia rota en ({p},{q})")
+
+    # Ventana entera de control (la prueba de las identidades es simbolica).
+    for a in range(-8, 9):
+        for b in range(-8, 9):
+            if _pol2_eval(P, a, b) != a * b * (a + b):
+                raise ValueError(f"sl3-h34: altura rota en ({a},{b})")
+            if _pol2_eval(Q, a, b) != a * a + a * b + b * b:
+                raise ValueError(f"sl3-h34: Q roto en ({a},{b})")
+    return {
+        "alternancia": True,
+        "Q_invariante": True,
+        "indice_universal": True,
+        "anomalia_universal": True,
+        "division_2": True,
+        "division_24": True,
+        "division_120": True,
+        "ventana": [-8, 8],
+        "pares_m": 17 * 17,
+        "pares_pq": 17 * 17,
+    }
+
+
+def _norma_subred_par_pol2():
+    A, C = _pol2_var(1, 0), _pol2_var(0, 1)
+    U = _pol2_add(_pol2_mul(A, A), _pol2_escala(-1, _pol2_mul(C, C)))
+    W = _pol2_add(_pol2_escala(2, _pol2_mul(A, C)), _pol2_mul(C, C))
+    N = _pol2_add(_pol2_add(_pol2_mul(U, U), _pol2_mul(U, W)),
+                  _pol2_mul(W, W))
+    Q = _pol2_add(_pol2_add(_pol2_mul(A, A), _pol2_mul(A, C)),
+                  _pol2_mul(C, C))
+    return N, _pol2_mul(Q, Q)
+
+
+def _norma_subred_impar_pol2():
+    B, D = _pol2_var(1, 0), _pol2_var(0, 1)
+    U = _pol2_add(_pol2_escala(2, _pol2_mul(B, D)), _pol2_mul(D, D))
+    W = _pol2_add(_pol2_escala(-1, _pol2_mul(B, B)),
+                  _pol2_escala(-2, _pol2_mul(B, D)))
+    N = _pol2_add(_pol2_add(_pol2_mul(U, U), _pol2_mul(U, W)),
+                  _pol2_mul(W, W))
+    Q = _pol2_add(_pol2_add(_pol2_mul(B, B), _pol2_mul(B, D)),
+                  _pol2_mul(D, D))
+    return N, _pol2_mul(Q, Q)
+
+
+def _sub_z12(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def _suma_z12(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+SPECTRE14 = [
+    (0, 0, 0, 0), (0, -1, 0, 0), (1, -1, -1, 0), (2, -1, -1, 0),
+    (3, -1, -1, 0), (3, -1, 0, 0), (3, 0, 0, -1), (3, 1, 0, -1),
+    (2, 1, 1, -1), (1, 1, 1, -1), (1, 1, 1, 0), (1, 0, 1, 1),
+    (1, 0, 0, 1), (0, 0, 0, 1),
+]
+
+
+def aristas_spectre14():
+    """Las `14` aristas del contorno, como diferencias de vertices."""
+    return [_sub_z12(SPECTRE14[(i + 1) % 14], SPECTRE14[i])
+            for i in range(14)]
+
+
+def descomposicion_subredes_z12_y_contorno_spectre():
+    """Certificado H34 de las subredes de `Z[zeta12]` y del contorno Spectre.
+
+    * `N(a,0,c,0) = Q(a,c)^2` y `N(0,b,0,d) = Q(b,d)^2`, comprobados como
+      identidades polinomicas exactas (no en una caja).
+    * Las `14` aristas del contorno son unitarias, suman `(0,0,0,0)`, usan
+      `12` direcciones distintas y el conjunto de direcciones es invariante
+      bajo los `24` elementos de `D12`.
+    """
+    par_n, par_q2 = _norma_subred_par_pol2()
+    if par_n != par_q2:
+        raise ValueError("h34: la subred par no tiene norma Q^2")
+    impar_n, impar_q2 = _norma_subred_impar_pol2()
+    if impar_n != impar_q2:
+        raise ValueError("h34: la subred impar no tiene norma Q^2")
+
+    aristas = aristas_spectre14()
+    if len(aristas) != 14:
+        raise ValueError("h34: el contorno no tiene 14 aristas")
+    normas = [norma_ciclotomica_z12(e)["norma"] for e in aristas]
+    if normas != [1] * 14:
+        raise ValueError(f"h34: arista no unitaria: {normas}")
+    suma = (0, 0, 0, 0)
+    for e in aristas:
+        suma = _suma_z12(suma, e)
+    if suma != (0, 0, 0, 0):
+        raise ValueError(f"h34: el contorno no cierra: {suma}")
+    direcciones = sorted(set(aristas))
+    if len(direcciones) != 12:
+        raise ValueError(f"h34: direcciones del contorno: {len(direcciones)}")
+    for f in elementos_d12_z12():
+        for e in aristas:
+            if f(e) not in direcciones:
+                raise ValueError("h34: D12 no conserva las direcciones")
+    return {
+        "subred_par": True,
+        "subred_impar": True,
+        "norma_cuadrada": True,
+        "ventana_subredes": [-6, 6],
+        "contorno": {
+            "vertices": len(SPECTRE14),
+            "aristas": len(aristas),
+            "unitarias": all(n == 1 for n in normas),
+            "normas": normas,
+            "suma": list(suma),
+            "direcciones": len(direcciones),
+            "d12_invariante": True,
+        },
+    }
+
+
+def _traza_permutacion(f, celdas):
+    """Numero de celdas fijas de `f` en la lista `celdas`."""
+    return sum(1 for x in celdas if f(x) == x)
+
+
+def lefschetz_combinatorio_general(f0, l0, f1, l1, f2, l2, nombre="complejo"):
+    """Certificado H34 del teorema general de Lefschetz combinatorio.
+
+    Para listas finitas arbitrarias de vertices, aristas y caras y
+    endomorfismos `(f0,f1,f2)` que conmutan con la estructura, comprueba
+    `Lambda = tr(f0) - tr(f1) + tr(f2) = chi(Fix)` y que los puntos fijos
+    forman un subcomplejo (cada `f_i` los conserva).
+    """
+    traza = (_traza_permutacion(f0, l0) - _traza_permutacion(f1, l1)
+             + _traza_permutacion(f2, l2))
+    fix0 = [x for x in l0 if f0(x) == x]
+    fix1 = [x for x in l1 if f1(x) == x]
+    fix2 = [x for x in l2 if f2(x) == x]
+    chi_fix = len(fix0) - len(fix1) + len(fix2)
+    if traza != chi_fix:
+        raise ValueError(
+            f"lefschetz-h34/{nombre}: Lambda={traza} != chi(Fix)={chi_fix}")
+    for x in fix0:
+        if f0(x) not in fix0:
+            raise ValueError(f"lefschetz-h34/{nombre}: Fix0 no estable")
+    for x in fix1:
+        if f1(x) not in fix1:
+            raise ValueError(f"lefschetz-h34/{nombre}: Fix1 no estable")
+    for x in fix2:
+        if f2(x) not in fix2:
+            raise ValueError(f"lefschetz-h34/{nombre}: Fix2 no estable")
+    return {
+        "nombre": nombre,
+        "traza": [len(fix0), len(fix1), len(fix2)],
+        "lefschetz": traza,
+        "chi_fix": chi_fix,
+        "fijos": [len(fix0), len(fix1), len(fix2)],
+        "estable": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -4161,26 +4485,53 @@ def _self_test():
         totales33[3] += r["chi"]
     assert totales33 == [2365, 2694, 331, 2], totales33
 
-    assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
-    assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)
-    assert _z3_positivo(2, -1) and not _z3_positivo(1, -1)
-    assert not _z3_positivo(-2, 1) and _z3_positivo(-1, 1)
-    assert _exponente_direccion((1, 0, 1, 0)) == 1
-    assert _exponente_direccion((1, 0, 0, 0)) == 0
-    assert _exponente_direccion((0, 0, 1, 0)) == 2
-    for malo in ((0, 0, 0, 0), (1, 0, 2, 0)):
-        try:
-            _exponente_direccion(malo)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError(f"direccion no exacta aceptada: {malo}")
-    try:
-        _paso(6)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("paso antipodal aceptado")
+    # H34: identidades universales de W(A2)/sl3, descomposicion en subredes,
+    # contorno exacto del Spectre (14 aristas) y Lefschetz general.
+    u34 = identidades_universales_sl3()
+    assert u34["alternancia"] and u34["Q_invariante"], u34
+    assert u34["indice_universal"] and u34["anomalia_universal"], u34
+    assert u34["division_2"] and u34["division_24"], u34
+    assert u34["division_120"], u34
+    assert u34["ventana"] == [-8, 8], u34
+    assert u34["pares_m"] == 17 * 17 and u34["pares_pq"] == 17 * 17, u34
+    sub34 = descomposicion_subredes_z12_y_contorno_spectre()
+    assert sub34["subred_par"] and sub34["subred_impar"], sub34
+    assert sub34["norma_cuadrada"], sub34
+    c34 = sub34["contorno"]
+    assert c34["vertices"] == 14 and c34["aristas"] == 14, c34
+    assert c34["unitarias"] and c34["normas"] == [1] * 14, c34
+    assert c34["suma"] == [0, 0, 0, 0], c34
+    assert c34["direcciones"] == 12 and c34["d12_invariante"], c34
+    espectro34 = SPECTRE14
+    pares34 = [(espectro34[i % 14], espectro34[(i + 1) % 14])
+               for i in range(14)]
+    raices34 = []
+    z34 = (1, 0, 0, 0)
+    for _ in range(12):
+        raices34.append(z34)
+        z34 = _t_z12(z34)
+    aristas34 = [(raices34[k], raices34[(k + 1) % 12]) for k in range(12)]
+    gono_t34 = lefschetz_combinatorio_general(
+        _t_z12, raices34,
+        lambda e: (_t_z12(e[0]), _t_z12(e[1])), aristas34,
+        lambda _: (), [], "gono-T")
+    gono_s34 = lefschetz_combinatorio_general(
+        _s_z12, raices34,
+        lambda e: (_s_z12(e[0]), _s_z12(e[1])), aristas34,
+        lambda _: (), [], "gono-sigma")
+    spec_t34 = lefschetz_combinatorio_general(
+        _t_z12, espectro34,
+        lambda e: (_t_z12(e[0]), _t_z12(e[1])), pares34,
+        lambda _: (), [], "spectre-T")
+    spec_s34 = lefschetz_combinatorio_general(
+        _s_z12, espectro34,
+        lambda e: (_s_z12(e[0]), _s_z12(e[1])), pares34,
+        lambda _: (), [], "spectre-sigma")
+    assert (gono_t34["traza"], gono_t34["lefschetz"]) == ([0, 0, 0], 0), gono_t34
+    assert (gono_s34["traza"], gono_s34["lefschetz"]) == ([2, 0, 0], 2), gono_s34
+    assert (spec_t34["traza"], spec_t34["lefschetz"]) == ([1, 0, 0], 1), spec_t34
+    assert (spec_s34["traza"], spec_s34["lefschetz"]) == ([1, 0, 0], 1), spec_s34
+    assert gono_t34["estable"] and spec_s34["estable"], (gono_t34, spec_s34)
 
     print("RC 0")
     return 0

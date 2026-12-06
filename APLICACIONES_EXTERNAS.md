@@ -1105,6 +1105,59 @@ reconstruir toda la teoría de representaciones. El Lefschetz es una instancia c
 `12`-gono y la identidad en los parches, no un teorema general de punto fijo. Nada decide
 fabricabilidad ni el valor físico de una representación.
 
+### Contorno del Spectre, universalidad de `W(A2)`/`sl3` y Lefschetz combinatorio (H34)
+
+H34 sube las instancias de H33 a identidades universales sobre `ℤ` y cierra el contorno del
+Spectre. La altura `P(m₁,m₂) = m₁m₂(m₁+m₂)` alterna bajo `s₁` y `s₂`, se conserva bajo `s₁s₂` y
+`s₂s₁` y vuelve a alternar bajo `s₁s₂s₁`; `Q = m₁²+m₁m₂+m₂²` es invariante bajo los seis elementos
+de `W(A2)`. Para todo `(p,q) ∈ ℤ²`,
+
+```
+12 · I₂(p,q) = dim(p,q) · C₂(p,q),
+120 · A₃(p,q) = 2 · dim(p,q) · (p−q)(p+2q+3)(2p+q+3),
+```
+
+con `dim = (p+1)(q+1)(p+q+2)/2`, `C₂ = p²+pq+q²+3p+3q` e `I₂ = dim·C₂/12`. La prueba pasa por
+`2 | dim`, `24 | (p+1)(q+1)(p+q+2)·C₂` y `120 | numerador`, cubiertas por clases módulo `2`, `3`,
+`5` y `8` en Lean y por residuo completo módulo `2`, `24` y `120` en Python.
+
+En `ℤ[ζ₁₂] = Λ_par ⊕ Λ_impar`, la norma ciclotómica es un cuadrado: `N(a,0,c,0) = Q(a,c)²` y
+`N(0,b,0,d) = Q(b,d)²`. Las `14` aristas del contorno del Spectre son unitarias, suman
+`(0,0,0,0)`, usan `12` direcciones distintas y el conjunto de direcciones es invariante bajo `D12`.
+El Lefschetz general, para listas arbitrarias `(V,E,F)`, da
+`Λ = tr_V − tr_E + tr_F = χ(Fix)`; se instancia en el `12`-gono (`T`: `0`, `σ`: `2`), en el
+contorno (`T`: `1`, `σ`: `1`) y en los parches (`Λ = χ`).
+
+```json
+{"spectre_contorno_weyl_lefschetz": {
+    "weyl": {"altura_alterna": true, "Q_invariante": true, "orden": 6},
+    "sl3": {"indice": true, "anomalia": true, "div_2": true, "div_24": true,
+            "div_120": true, "ventana": [-8, 8]},
+    "subredes": {"par": true, "impar": true, "Q_cuadrado": true,
+                 "ventana": [-6, 6]},
+    "contorno": {"vertices": 14, "aristas": 14, "unitarias": true,
+                 "suma": [0,0,0,0], "direcciones": 12, "d12_invariante": true},
+    "lefschetz": {"general": true, "gono": {"T": 0, "sigma": 2},
+                  "spectre": {"T": 1, "sigma": 1},
+                  "parche": {"V": 526, "E": 603, "F": 77, "chi": 0,
+                             "lefschetz": 0}}}}
+```
+
+En Lean, `SpectreContornoWeylUniversalLefschetzH34.lean` (528 líneas) declara 12 definiciones y
+prueba 42 teoremas (27 públicos y 15 auxiliares); 0 `sorry`, 0 `native_decide`, 0 `axiom` propio,
+0 warnings. En el paquete B2B, `--spectre-contorno-weyl-lefschetz` añade el bloque anterior sin
+alterar ninguna salida sin el flag (`bad=0` en 140 corridas contra `6847443`); mutar un byte sin
+re-sellar o mutar un número y re-sellar da RC 1. `LAYOUT_H34_Z12.json` almacena el payload
+re-sellado.
+
+**Frontera de confianza (H34).** La universalidad es aritmética sobre `ℤ` y polinomios enteros; no
+se formaliza teoría de representaciones ni se clasifican módulos de `sl3`. El contorno de `14`
+aristas es un modelo exacto de un contorno de parche Spectre, no la frontera completa del mosaico
+infinito ni una prueba de aperiodicidad. El Lefschetz es combinatorio sobre listas de celdas, no el
+teorema topológico general. Las subredes son identidades de norma, no una descomposición de
+módulos con estructura adicional. Nada decide fabricabilidad ni el valor físico de una
+representación.
+
 ---
 
 ## Cómo reproducir

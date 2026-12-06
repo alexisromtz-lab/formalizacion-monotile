@@ -2467,3 +2467,63 @@ general de unidades. Weyl `S3` se comprueba sobre generadores y una caja de peso
 toda la teoría de representaciones. El Lefschetz es una instancia concreta en el `12`-gono y la
 identidad en los parches, no un teorema general de punto fijo. Nada decide fabricabilidad ni el
 valor físico de una representación.
+
+## 37. H34: contorno del Spectre, universalidad de `W(A2)`/`sl3` y Lefschetz combinatorio (2026-12-06)
+
+H33 dejó `D12`, la capa unitaria, Weyl `A2` y la dualidad de Poincaré como instancias medidas en el
+`12`-gono. H34 las universaliza y cierra el contorno del Spectre. El Lean de H34 ya estaba escrito
+y compilando; esta fase completó la mitad Python/B2B, la contabilidad y el sellado.
+
+### 37.1 `H34_1`: alternancia universal de la altura y `Q` invariante
+
+Con `P(m) = m₁m₂(m₁+m₂)`, `s₁(m₁,m₂) = (−m₁,m₁+m₂)` y `s₂(m₁,m₂) = (m₁+m₂,−m₂)`, se prueba para
+todo `m ∈ Z²` que `P` cambia de signo bajo `s₁` y `s₂`, se conserva bajo `s₁s₂` y `s₂s₁`, y vuelve
+a cambiar de signo bajo `s₁s₂s₁ = s₂s₁s₂`; `Q(m) = m₁²+m₁m₂+m₂²` es invariante bajo los seis
+elementos. En Lean se usa `grind` sobre `Int × Int`; en Python se sustituye simbólicamente en
+`Z[X,Y]` y se comparan coeficientes, sin caja.
+
+### 37.2 `H34_2`: identidades maestras de `sl3`
+
+`12·I₂ = dim·C₂` y `120·A₃ = 2·dim·(p−q)(p+2q+3)(2p+q+3)` para todo `(p,q) ∈ Z²`. Lean prueba
+`2 | dim`, `24 | denWeyl·C₂` y `120 | numerador` por clases módulo `2`, `3`, `5`, `8` y luego aplica
+`Int.mul_ediv_cancel'`. Python recorre completos los residuos módulo `2`, `24` y `120`, lo que para
+un polinomio entero cubre todos los enteros, y contrasta las identidades en una ventana de control
+`[−8,8]²`.
+
+### 37.3 `H34_3`: subredes `Λ_par ⊕ Λ_impar`
+
+`N(a,0,c,0) = Q(a,c)²` y `N(0,b,0,d) = Q(b,d)²`, probados como identidades polinómicas exactas en
+Python y por `grind` en Lean. La ventana de control del B2B es `[−6,6]²`.
+
+### 37.4 `H34_4`: contorno exacto de `14` aristas
+
+Los `14` vértices del contorno en `Z[ζ₁₂]` dan `14` aristas unitarias de suma `(0,0,0,0)`, con `12`
+direcciones distintas invariantes bajo las `24` aplicaciones de `D12`. Lean lo decide con
+`decide`; Python lo recalcula en `aristas_spectre14` y en
+`_spectre_contorno_weyl_lefschetz_layout`.
+
+### 37.5 `H34_5`: Lefschetz combinatorio general
+
+Para listas `(V,E,F)` y endomorfismos `(f_V,f_E,f_F)`, `Λ = tr_V − tr_E + tr_F = χ(Fix)`, y los
+puntos fijos forman un subcomplejo. Instancias: `12`-gono (`T`: `0`, `σ`: `2`), contorno del
+Spectre (`T`: `1`, `σ`: `1`) y parches (`Λ = χ`). Python expone
+`lefschetz_combinatorio_general` y lo verifica en `_self_test`.
+
+### 37.6 `H34_6`: extensión B2B y cierre
+
+`--spectre-contorno-weyl-lefschetz` añade el bloque homónimo (`weyl`, `sl3`, `subredes`,
+`contorno`, `lefschetz`) con recálculo independiente. `LAYOUT_H34_Z12.json` lo almacena re-sellado.
+Garantías: (1) sin el flag, salida byte a byte igual a `6847443` en 7 layouts × 20 combinaciones de
+flags (`bad=0`, 140 corridas); (2) el bloque se recalcula desde cero y coincide clave por clave;
+(3) mutar un byte sin re-sellar o mutar un número y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **39 módulos**; `estado.py --verificar` RC 0 con **74
+artefactos frescos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py
+--self-test` RC 0.
+
+**Lo que no se afirma.** La universalidad es aritmética sobre `Int`, no teoría de representaciones.
+El contorno de `14` aristas es un modelo exacto de un contorno de parche, no la frontera del mosaico
+infinito ni una prueba de aperiodicidad. El Lefschetz es combinatorio sobre listas, no el teorema
+topológico general. Las subredes son identidades de norma, no una descomposición de módulos con
+estructura adicional. Nada decide fabricabilidad ni valor físico.

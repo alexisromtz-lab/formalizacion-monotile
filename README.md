@@ -2828,3 +2828,119 @@ Lefschetz es una instancia 1-dimensional concreta del `12`-gono y la identidad e
 parches, no un teorema general de punto fijo. Nada de esto decide fabricabilidad ni el valor
 físico de una representación.
 
+
+## 46. `H34`: contorno del Spectre, universalidad de `W(A2)`/`sl3` y Lefschetz combinatorio
+
+H33 cerró `D12` sobre `Z[ζ₁₂]`, la capa unitaria, Weyl `A2` y la dualidad de Poincaré, pero cada
+una de esas piezas era una **instancia** medida en el `12`-gono. H34 sube esas instancias a
+identidades universales, cierra el contorno de `14` aristas del Spectre y generaliza el Lefschetz a
+complejos arbitrarios dados por listas. Todo sigue siendo aritmética exacta sobre `Int`, sin
+Mathlib, sin `sorry` y sin axiomas propios.
+
+**Alternancia universal de Weyl.** La altura de un peso es `P(m) = m₁ m₂ (m₁ + m₂)`. Con
+`s₁(m₁,m₂) = (−m₁, m₁+m₂)` y `s₂(m₁,m₂) = (m₁+m₂, −m₂)`, H34 prueba **simbólicamente en `Z[X,Y]`**
+
+```
+P(s₁(m)) = −P(m),   P(s₂(m)) = −P(m),
+P((s₁s₂)(m)) = P(m), P((s₂s₁)(m)) = P(m), P((s₁s₂s₁)(m)) = −P(m),
+```
+
+y que `Q(m) = m₁² + m₁m₂ + m₂²` es invariante bajo los seis elementos de `W(A2) = S3`. No hay caja
+de pesos: se sustituye en el polinomio y se comparan coeficientes.
+
+**Universalidad aritmética de `sl3`.** Con `dim(p,q) = (p+1)(q+1)(p+q+2)/2`,
+`C₂(p,q) = p² + pq + q² + 3p + 3q` e `I₂ = (p+1)(q+1)(p+q+2)C₂/24`, se prueba para todo
+`(p,q) ∈ Z²`
+
+```
+12 · I₂(p,q) = dim(p,q) · C₂(p,q),
+120 · A₃(p,q) = 2 · dim(p,q) · (p−q)(p+2q+3)(2p+q+3).
+```
+
+La prueba pasa por divisibilidad exacta: `2 | (p+1)(q+1)(p+q+2)`, `24 | (p+1)(q+1)(p+q+2)C₂` y
+`120 | (p−q)(p+2q+3)(2p+q+3)(p+1)(q+1)(p+q+2)`. En Lean se cubren las clases de `p` y `q` módulo
+`2`, `3`, `5` y `8`; en Python se recorren completos los residuos módulo `2`, `24` y `120`, que para
+un polinomio entero es una prueba universal y no una caja.
+
+**Descomposición en subredes.** `Z[ζ₁₂] = Λ_par ⊕ Λ_impar` con `Λ_par = {(a,0,c,0)}` y
+`Λ_impar = {(0,b,0,d)}`. En ambas la norma ciclotómica de H32 colapsa al cuadrado de la forma
+hexagonal:
+
+```
+N(a,0,c,0) = Q(a,c)²,     N(0,b,0,d) = Q(b,d)².
+```
+
+**Contorno exacto del Spectre.** Los `14` vértices
+
+```
+(0,0,0,0) (0,−1,0,0) (1,−1,−1,0) (2,−1,−1,0) (3,−1,−1,0) (3,−1,0,0) (3,0,0,−1)
+(3,1,0,−1) (2,1,1,−1) (1,1,1,−1) (1,1,1,0) (1,0,1,1) (1,0,0,1) (0,0,0,1)
+```
+
+forman un polígono cerrado con `14` aristas unitarias: la suma es `(0,0,0,0)`, hay `12`
+direcciones distintas y el conjunto de direcciones es invariante bajo los `24` elementos de `D12`.
+Todo se decide con enteros; no hay redondeo ni punto flotante.
+
+**Lefschetz combinatorio general.** Para listas arbitrarias `(l₀,l₁,l₂)` de vértices, aristas y
+caras y endomorfismos `(f₀,f₁,f₂)`, H34 define `tr(fᵢ)` como el número de celdas fijas y prueba
+
+```
+Λ(f) = tr(f₀) − tr(f₁) + tr(f₂) = χ(Fix(f)) = |Fix₀| − |Fix₁| + |Fix₂|,
+```
+
+junto con que los puntos fijos forman un subcomplejo. Se instancia en el `12`-gono (`T`: `Λ = 0`,
+`σ`: `Λ = 2`), en el contorno del Spectre (`T`: `Λ = 1`, `σ`: `Λ = 1`) y en los parches del
+repositorio (`Λ = χ`).
+
+**Certificado en Lean.** `SpectreContornoWeylUniversalLefschetzH34.lean` (528 líneas, 22 125
+bytes, sin Mathlib) declara 12 definiciones y prueba 42 teoremas (27 públicos y 15 auxiliares
+privados). 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings. Los teoremas
+estructurales usan sólo `[propext, Classical.choice, Quot.sound]`; varias instancias de decisión no
+dependen de axioma alguno.
+
+**B2B.** `verificar_geometria_b2b.py --layout L --spectre-contorno-weyl-lefschetz` añade el bloque
+`spectre_contorno_weyl_lefschetz`, recalculado desde cero con
+`_spectre_contorno_weyl_lefschetz_layout` (sin importar `homologia_z12`). En
+`homologia_z12.py` las funciones son `identidades_universales_sl3`,
+`descomposicion_subredes_z12_y_contorno_spectre` y `lefschetz_combinatorio_general`, integradas en
+`--self-test`.
+
+```json
+{"spectre_contorno_weyl_lefschetz": {
+    "weyl": {"altura_alterna": true, "Q_invariante": true, "orden": 6},
+    "sl3": {"indice": true, "anomalia": true, "div_2": true, "div_24": true,
+            "div_120": true, "ventana": [-8, 8]},
+    "subredes": {"par": true, "impar": true, "Q_cuadrado": true,
+                 "ventana": [-6, 6]},
+    "contorno": {"vertices": 14, "aristas": 14, "unitarias": true,
+                 "suma": [0, 0, 0, 0], "direcciones": 12,
+                 "d12_invariante": true},
+    "lefschetz": {"general": true, "gono": {"T": 0, "sigma": 2},
+                  "spectre": {"T": 1, "sigma": 1},
+                  "parche": {"V": 526, "E": 603, "F": 77, "chi": 0,
+                             "lefschetz": 0}}}}
+```
+
+Sin el flag la salida es **byte a byte** la de `6847443` en 7 layouts × 20 combinaciones de flags
+(`bad = 0`, 140 corridas). El layout `LAYOUT_H34_Z12.json` lleva el bloque almacenado y re-sellado;
+mutar un byte sin re-sellar o mutar un número y re-sellar da **RC 1** en ambos casos.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H34_Z12.json --spectre-contorno-weyl-lefschetz
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --spectre-contorno-weyl-lefschetz
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **39 módulos**; `estado.py --verificar` RC 0 con **74
+artefactos frescos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py
+--self-test` RC 0.
+
+**Lo que no se afirma.** La universalidad es sobre `Int` y polinomios con coeficientes enteros; no
+se formaliza teoría de representaciones ni se clasifican módulos de `sl3`. El contorno de `14`
+aristas es un modelo exacto de un contorno de parche Spectre, no la frontera completa del mosaico
+infinito ni una prueba de aperiodicidad. El Lefschetz general es combinatorio (puntos fijos de
+aplicaciones celulares sobre listas), no el teorema topológico para espacios arbitrarios. Las
+subredes se prueban como identidades de norma, no como descomposición de módulos sobre `Z[ζ₁₂]`
+con estructura adicional. Nada de esto decide fabricabilidad ni el valor físico de una
+representación.

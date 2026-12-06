@@ -3279,6 +3279,213 @@ def _weyl_a2_dihedro_d12_poincare_layout(poligonos):
     }
 
 
+def _spectre_contorno_weyl_lefschetz_layout(poligonos):
+    """Certificado H34, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con aritmetica entera y sin `float`:
+
+    * alternancia de la altura `P = m1 m2 (m1+m2)` bajo `s1, s2` e invariancia
+      de `Q = m1^2 + m1 m2 + m2^2` bajo los seis elementos de `W(A2)`;
+    * `2 | denWeyl`, `24 | denWeyl * C2` y `120 | numerador` para **todo**
+      entero (cobertura completa de residuos modulo `2`, `24` y `120`), de
+      donde salen `12 * I2 = dim * C2` y la identidad de la anomalia cubica;
+    * `N(a,0,c,0) = Q(a,c)^2` y `N(0,b,0,d) = Q(b,d)^2` en la ventana de
+      control, con el desdoblamiento `Z[zeta12] = Lambda_par + Lambda_impar`;
+    * las `14` aristas del contorno del Spectre: unitarias, de suma cero, con
+      `12` direcciones distintas e invariantes bajo `D12`;
+    * el teorema general de Lefschetz sobre listas, instanciado en el
+      `12`-gono, en el contorno y en el complejo del parche.
+    """
+    def t_z12(z):
+        a0, a1, a2, a3 = z
+        return (-a3, a0, a1 + a3, a2)
+
+    def s_z12(z):
+        a0, a1, a2, a3 = z
+        return (a0 + a2, a1, -a2, -a1 - a3)
+
+    def iter_t(k, z):
+        for _ in range(k % 12):
+            z = t_z12(z)
+        return z
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u = a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+        w = 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+        return u * u + u * w + w * w
+
+    def qf(a, c):
+        return a * a + a * c + c * c
+
+    def den(a, b):
+        return (a + 1) * (b + 1) * (a + b + 2)
+
+    def c2(a, b):
+        return a * a + a * b + b * b + 3 * a + 3 * b
+
+    def num_anom(p, q):
+        return ((p - q) * (p + 2 * q + 3) * (2 * p + q + 3) *
+                (p + 1) * (q + 1) * (p + q + 2))
+
+    def s1(m):
+        return (-m[0], m[0] + m[1])
+
+    def s2(m):
+        return (m[0] + m[1], -m[1])
+
+    def altura(m):
+        return m[0] * m[1] * (m[0] + m[1])
+
+    def qweyl(m):
+        return m[0] * m[0] + m[0] * m[1] + m[1] * m[1]
+
+    seis = [lambda m: m, s1, s2, lambda m: s1(s2(m)),
+            lambda m: s2(s1(m)), lambda m: s1(s2(s1(m)))]
+    for a in range(-8, 9):
+        for b in range(-8, 9):
+            m = (a, b)
+            if altura(s1(m)) != -altura(m) or altura(s2(m)) != -altura(m):
+                raise ValueError(f"h34: altura no alterna en {m}")
+            if altura(s1(s2(m))) != altura(m):
+                raise ValueError(f"h34: s1 s2 no conserva la altura en {m}")
+            if altura(s2(s1(m))) != altura(m):
+                raise ValueError(f"h34: s2 s1 no conserva la altura en {m}")
+            if altura(s1(s2(s1(m)))) != -altura(m):
+                raise ValueError(f"h34: s1 s2 s1 no invierte la altura en {m}")
+            for f in seis:
+                if qweyl(f(m)) != qweyl(m):
+                    raise ValueError(f"h34: Q no invariante en {m}")
+
+    # Cobertura completa de residuos: prueba universal de divisibilidad.
+    for p in range(2):
+        for q in range(2):
+            if den(p, q) % 2 != 0:
+                raise ValueError("h34: 2 no divide dim")
+    for p in range(24):
+        for q in range(24):
+            if den(p, q) * c2(p, q) % 24 != 0:
+                raise ValueError("h34: 24 no divide denWeyl * C2")
+    for p in range(120):
+        for q in range(120):
+            if num_anom(p, q) % 120 != 0:
+                raise ValueError("h34: 120 no divide el numerador")
+    for p in range(-8, 9):
+        for q in range(-8, 9):
+            dw, cc = den(p, q), c2(p, q)
+            dim = dw // 2
+            i2 = dw * cc // 24
+            if 12 * i2 != dim * cc:
+                raise ValueError(f"h34: indice roto en ({p},{q})")
+            if 120 * (num_anom(p, q) // 120) != \
+                    2 * dim * (p - q) * (p + 2 * q + 3) * (2 * p + q + 3):
+                raise ValueError(f"h34: anomalia rota en ({p},{q})")
+
+    for a in range(-6, 7):
+        for c in range(-6, 7):
+            if norma_z12((a, 0, c, 0)) != qf(a, c) * qf(a, c):
+                raise ValueError(f"h34: subred par rota en ({a},{c})")
+            if norma_z12((0, a, 0, c)) != qf(a, c) * qf(a, c):
+                raise ValueError(f"h34: subred impar rota en ({a},{c})")
+
+    espectro = [
+        (0, 0, 0, 0), (0, -1, 0, 0), (1, -1, -1, 0), (2, -1, -1, 0),
+        (3, -1, -1, 0), (3, -1, 0, 0), (3, 0, 0, -1), (3, 1, 0, -1),
+        (2, 1, 1, -1), (1, 1, 1, -1), (1, 1, 1, 0), (1, 0, 1, 1),
+        (1, 0, 0, 1), (0, 0, 0, 1),
+    ]
+    aristas = [tuple(x - y for x, y in zip(espectro[(i + 1) % 14],
+                                           espectro[i]))
+               for i in range(14)]
+    if len(aristas) != 14:
+        raise ValueError("h34: el contorno no tiene 14 aristas")
+    if any(norma_z12(e) != 1 for e in aristas):
+        raise ValueError("h34: arista no unitaria")
+    suma = (0, 0, 0, 0)
+    for e in aristas:
+        suma = tuple(x + y for x, y in zip(suma, e))
+    if suma != (0, 0, 0, 0):
+        raise ValueError(f"h34: el contorno no cierra: {suma}")
+    direcciones = sorted(set(aristas))
+    if len(direcciones) != 12:
+        raise ValueError(f"h34: direcciones del contorno: {len(direcciones)}")
+    elems_d12 = ([lambda z, k=k: iter_t(k, z) for k in range(12)] +
+                 [lambda z, k=k: s_z12(iter_t(k, z)) for k in range(12)])
+    for f in elems_d12:
+        for e in aristas:
+            if f(e) not in direcciones:
+                raise ValueError("h34: D12 no conserva las direcciones")
+
+    def lefschetz(f0, l0, f1, l1, f2, l2):
+        traza = [sum(1 for x in l0 if f0(x) == x),
+                 sum(1 for x in l1 if f1(x) == x),
+                 sum(1 for x in l2 if f2(x) == x)]
+        lam = traza[0] - traza[1] + traza[2]
+        fix0 = [x for x in l0 if f0(x) == x]
+        fix1 = [x for x in l1 if f1(x) == x]
+        fix2 = [x for x in l2 if f2(x) == x]
+        chi_fix = len(fix0) - len(fix1) + len(fix2)
+        if lam != chi_fix:
+            raise ValueError(f"h34: Lambda={lam} != chi(Fix)={chi_fix}")
+        for x in fix0:
+            if f0(x) not in fix0:
+                raise ValueError("h34: Fix0 no estable")
+        for x in fix1:
+            if f1(x) not in fix1:
+                raise ValueError("h34: Fix1 no estable")
+        for x in fix2:
+            if f2(x) not in fix2:
+                raise ValueError("h34: Fix2 no estable")
+        return {"traza": traza, "lefschetz": lam, "chi_fix": chi_fix,
+                "fijos": [len(fix0), len(fix1), len(fix2)]}
+
+    raices = [iter_t(k, (1, 0, 0, 0)) for k in range(12)]
+    aristas_gono = [(raices[k], raices[(k + 1) % 12]) for k in range(12)]
+    pares14 = [(espectro[i], espectro[(i + 1) % 14]) for i in range(14)]
+
+    def par(f):
+        return lambda e: (f(e[0]), f(e[1]))
+
+    gono_t = lefschetz(t_z12, raices, par(t_z12), aristas_gono,
+                       lambda _: (), [])
+    gono_s = lefschetz(s_z12, raices, par(s_z12), aristas_gono,
+                       lambda _: (), [])
+    spec_t = lefschetz(t_z12, espectro, par(t_z12), pares14,
+                       lambda _: (), [])
+    spec_s = lefschetz(s_z12, espectro, par(s_z12), pares14,
+                       lambda _: (), [])
+    if (gono_t["lefschetz"], gono_s["lefschetz"]) != (0, 2):
+        raise ValueError("h34: Lefschetz del 12-gono roto")
+    if (spec_t["lefschetz"], spec_s["lefschetz"]) != (1, 1):
+        raise ValueError("h34: Lefschetz del contorno roto")
+
+    topo = _topologia_layout(poligonos)
+    V, E, F = topo["V"], topo["E"], topo["F"]
+    ids = lefschetz(lambda v: v, list(range(V)), lambda e: e, list(range(E)),
+                    lambda f: f, list(range(F)))
+    if ids["lefschetz"] != V - E + F:
+        raise ValueError("h34: Lefschetz del parche roto")
+
+    return {
+        "weyl": {"altura_alterna": True, "Q_invariante": True, "orden": 6},
+        "sl3": {"indice": True, "anomalia": True, "div_2": True,
+                "div_24": True, "div_120": True, "ventana": [-8, 8]},
+        "subredes": {"par": True, "impar": True, "Q_cuadrado": True,
+                     "ventana": [-6, 6]},
+        "contorno": {"vertices": 14, "aristas": 14, "unitarias": True,
+                     "suma": [0, 0, 0, 0], "direcciones": 12,
+                     "d12_invariante": True},
+        "lefschetz": {"general": True,
+                      "gono": {"T": gono_t["lefschetz"],
+                               "sigma": gono_s["lefschetz"]},
+                      "spectre": {"T": spec_t["lefschetz"],
+                                  "sigma": spec_s["lefschetz"]},
+                      "parche": {"V": V, "E": E, "F": F,
+                                 "chi": V - E + F,
+                                 "lefschetz": ids["lefschetz"]}},
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3908,7 +4115,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              indice_dynkin_euler_a2=False,
              casimir_tensor_gauss_bonnet_a2=False,
              anomalia_cubica_hodge_norma_z12=False,
-             weyl_a2_dihedro_d12_poincare=False):
+             weyl_a2_dihedro_d12_poincare=False,
+             spectre_contorno_weyl_lefschetz=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -4041,6 +4249,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `W(A2) = S3` con `Q` invariante y la trenza, el Casimir desplazado
     `C2(p,q) = Q(p+1,q+1) - Q(1,1)` y la dualidad de Poincare
     `(V,E,F)->(F,E,V)` con el Lefschetz del `12`-gono. Solo `int`.
+
+    Con `spectre_contorno_weyl_lefschetz = True` anade
+    `spectre_contorno_weyl_lefschetz`: las identidades universales de `W(A2)`
+    y `sl3` (alternancia de la altura, `12 I2 = dim C2` y factorizacion de la
+    anomalia cubica, con cobertura completa de residuos modulo `2`, `24` y
+    `120`), la descomposicion `Z[zeta12] = Lambda_par + Lambda_impar` con
+    `N = Q^2`, las `14` aristas exactas del contorno del Spectre y el teorema
+    general de Lefschetz sobre listas. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -4159,6 +4375,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if weyl_a2_dihedro_d12_poincare:
         d["weyl_a2_dihedro_d12_poincare"] = (
             _weyl_a2_dihedro_d12_poincare_layout(poligonos))
+    if spectre_contorno_weyl_lefschetz:
+        d["spectre_contorno_weyl_lefschetz"] = (
+            _spectre_contorno_weyl_lefschetz_layout(poligonos))
     return d
 
 
@@ -4313,7 +4532,8 @@ def verificar(ruta):
                             "indice_dynkin_euler_a2" in obj,
                             "casimir_tensor_gauss_bonnet_a2" in obj,
                             "anomalia_cubica_hodge_norma_z12" in obj,
-                            "weyl_a2_dihedro_d12_poincare" in obj)
+                            "weyl_a2_dihedro_d12_poincare" in obj,
+                            "spectre_contorno_weyl_lefschetz" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4508,7 +4728,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      indice_dynkin_euler_a2=False,
                      casimir_tensor_gauss_bonnet_a2=False,
                      anomalia_cubica_hodge_norma_z12=False,
-                     weyl_a2_dihedro_d12_poincare=False):
+                     weyl_a2_dihedro_d12_poincare=False,
+                     spectre_contorno_weyl_lefschetz=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -4530,7 +4751,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      indice_dynkin_euler_a2,
                      casimir_tensor_gauss_bonnet_a2,
                      anomalia_cubica_hodge_norma_z12,
-                     weyl_a2_dihedro_d12_poincare)
+                     weyl_a2_dihedro_d12_poincare,
+                     spectre_contorno_weyl_lefschetz)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4541,7 +4763,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or weyl_casimir_a2 or conservacion_tesela_weyl_a2
             or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2
             or anomalia_cubica_hodge_norma_z12
-            or weyl_a2_dihedro_d12_poincare):
+            or weyl_a2_dihedro_d12_poincare
+            or spectre_contorno_weyl_lefschetz):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4713,6 +4936,17 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: weyl_a2_dihedro_d12_poincare almacenada "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if spectre_contorno_weyl_lefschetz:
+        guardada = obj.get("spectre_contorno_weyl_lefschetz")
+        if isinstance(guardada, dict):
+            recalculada = d.get("spectre_contorno_weyl_lefschetz") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: spectre_contorno_weyl_lefschetz "
+                          f"almacenada no coincide en '{clave}': "
+                          f"{guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     if anomalia_cubica_hodge_norma_z12:
@@ -4895,6 +5129,18 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"weyl=({wl['orden']},{wl['Q']},{wl['casimir']}) "
               f"poincare=({pc['V']},{pc['E']},{pc['F']},{pc['chi']}) "
               f"dual={pc['dual']} T={pc['T']} sigma={pc['sigma']}")
+    if d.get("spectre_contorno_weyl_lefschetz") is not None:
+        sp = d["spectre_contorno_weyl_lefschetz"]
+        co, lf = sp["contorno"], sp["lefschetz"]
+        print(f"SPECTRE-CONTORNO-WEYL-LEFSCHETZ: "
+              f"weyl=({sp['weyl']['altura_alterna']},"
+              f"{sp['weyl']['Q_invariante']},{sp['weyl']['orden']}) "
+              f"sl3=({sp['sl3']['indice']},{sp['sl3']['anomalia']},"
+              f"{sp['sl3']['div_120']}) subredes={sp['subredes']['Q_cuadrado']} "
+              f"contorno=({co['vertices']},{co['aristas']},{co['unitarias']},"
+              f"{co['direcciones']},{co['suma']}) "
+              f"lefschetz=(gono={lf['gono']},spectre={lf['spectre']},"
+              f"parche={lf['parche']['lefschetz']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -4945,6 +5191,7 @@ def main(argv):
     ap.add_argument("--casimir-tensor-gauss-bonnet-a2", action="store_true")
     ap.add_argument("--anomalia-cubica-hodge-norma-z12", action="store_true")
     ap.add_argument("--weyl-a2-dihedro-d12-poincare", action="store_true")
+    ap.add_argument("--spectre-contorno-weyl-lefschetz", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -4961,7 +5208,8 @@ def main(argv):
              or a.indice_dynkin_euler_a2
              or a.casimir_tensor_gauss_bonnet_a2
              or a.anomalia_cubica_hodge_norma_z12
-             or a.weyl_a2_dihedro_d12_poincare)
+             or a.weyl_a2_dihedro_d12_poincare
+             or a.spectre_contorno_weyl_lefschetz)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -5024,6 +5272,9 @@ def main(argv):
     if a.weyl_a2_dihedro_d12_poincare and a.layout is None:
         print("uso: --weyl-a2-dihedro-d12-poincare requiere --layout LAYOUT.json")
         return 2
+    if a.spectre_contorno_weyl_lefschetz and a.layout is None:
+        print("uso: --spectre-contorno-weyl-lefschetz requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -5033,7 +5284,8 @@ def main(argv):
               "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2/"
               "--casimir-tensor-gauss-bonnet-a2/"
               "--anomalia-cubica-hodge-norma-z12/"
-              "--weyl-a2-dihedro-d12-poincare no combinan con "
+              "--weyl-a2-dihedro-d12-poincare/"
+              "--spectre-contorno-weyl-lefschetz no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -5053,7 +5305,8 @@ def main(argv):
                                 a.indice_dynkin_euler_a2,
                                 a.casimir_tensor_gauss_bonnet_a2,
                                 a.anomalia_cubica_hodge_norma_z12,
-                                a.weyl_a2_dihedro_d12_poincare)
+                                a.weyl_a2_dihedro_d12_poincare,
+                                a.spectre_contorno_weyl_lefschetz)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 
