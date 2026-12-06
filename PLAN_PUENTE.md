@@ -2527,3 +2527,99 @@ El contorno de `14` aristas es un modelo exacto de un contorno de parche, no la 
 infinito ni una prueba de aperiodicidad. El Lefschetz es combinatorio sobre listas, no el teorema
 topológico general. Las subredes son identidades de norma, no una descomposición de módulos con
 estructura adicional. Nada decide fabricabilidad ni valor físico.
+
+## 38. H35: inflación exacta del Spectre en `Z[ζ₁₂]` y Euler–Poincaré por rangos (2026-12-06)
+
+H34 dejó dos fronteras: el contorno de `14` aristas no tenía inflación y el B2B usaba una ventana
+`[-8,8]²` como control. H35 cierra ambas con aritmética exacta: `√3` y `μ = 2 + √3` viven en
+`Z[ζ₁₂]`, el cierre se propaga a todas las generaciones, y las identidades polinómicas se comparan
+por coeficientes en `Z[X,Y]` (la divisibilidad entera, que no es un polinomio, por residuos
+completos módulo `2`, `24` y `120`).
+
+### 38.1 `H35_1`: `√3` y el factor de inflación dentro de `Z[ζ₁₂]`
+
+Con `x⁴ = x² − 1`,
+
+```
+s = 2ζ₁₂ − ζ₁₂³ = (0,2,0,−1),    s² = 3,    N(s) = 9,
+μ = 2 + s = (2,2,0,−1),          μ² − 4μ + 1 = 0,    μ(2 − s) = 1,    N(μ) = 1.
+```
+
+`μ` es una unidad ciclotómica de polinomio mínimo entero `t² − 4t + 1`. La norma de `s` es `9` y no
+`3` porque el subcuerpo `Q(√3)` tiene índice `2` en `Q(ζ₁₂)`.
+
+### 38.2 `H35_2`: inflación jerárquica y cierre del contorno
+
+`μⁿ = aₙ + bₙ√3` con `(a₀,b₀) = (1,0)` y `(aₙ₊₁,bₙ₊₁) = (2aₙ+3bₙ, aₙ+2bₙ)`, es decir
+`M_μⁿ(1,0)` con `M_μ = [[2,3],[1,2]]` (`tr = 4`, `det = 1`). En coordenadas de `Z[ζ₁₂]`,
+`μⁿ = (aₙ, 2bₙ, 0, −bₙ)` y `N(μⁿ) = 1`.
+
+| `n` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `aₙ` | 1 | 2 | 7 | 26 | 97 | 362 | 1351 | 5042 |
+| `bₙ` | 0 | 1 | 4 | 15 | 56 | 209 | 780 | 2911 |
+
+La linealidad de `mulZ12` da `Σ vⱼ = 0 → Σ μⁿvⱼ = 0` para todo `n`; instanciado en las `14`
+aristas del Spectre, las ocho primeras generaciones siguen cerradas exactamente.
+
+### 38.3 `H35_3`: matriz del Spectre y corrección de la propuesta
+
+`M_Spec = [[3,2],[1,1]]` cumple `tr = 4`, `det = 1` y `M_Spec² − 4M_Spec + I = 0`. La propuesta
+inicial decía que `(aₙ,bₙ)ᵀ = M_Specⁿ(1,0)ᵀ`; es falso en `n = 1` (`M_Spec(1,0) = (3,1)`). Lo
+cierto es la conjugación entera
+
+```
+P = [[3,5],[1,2]],   det P = 1,   M_Spec · P = P · M_μ,
+```
+
+de modo que `M_Spec` es la matriz de sustitución (autovalor de Perron `μ`) y `M_μ` la de
+multiplicación por `μ` en la base `(1,√3)`. La sucesión se lee en `M_μ`.
+
+### 38.4 `H35_4`: Euler–Poincaré por rangos de borde
+
+Con `β₀ = C₀ − r₁`, `β₁ = (C₁ − r₁) − r₂`, `β₂ = C₂ − r₂`,
+
+```
+β₀ − β₁ + β₂ = C₀ − C₁ + C₂.
+```
+
+| complejo | `C₀` | `C₁` | `C₂` | `r₁` | `r₂` | Betti | `χ` |
+|---|---:|---:|---:|---:|---:|---|---:|
+| H14 | 526 | 603 | 77 | 525 | 77 | `(1,1,0)` | 0 |
+| H15 | 530 | 606 | 77 | 529 | 77 | `(1,0,0)` | 1 |
+| limpio | 519 | 594 | 76 | 518 | 76 | `(1,0,0)` | 1 |
+| corona | 790 | 891 | 101 | 789 | 101 | `(1,1,0)` | 0 |
+| total (unión disjunta) | 2365 | 2694 | 331 | 2361 | 331 | `(4,2,0)` | 2 |
+
+El «total» es la unión disjunta de los cuatro parches, no una esfera conexa.
+
+### 38.5 `H35_5`: certificado Lean
+
+`InflacionSpectreZ12EulerHodgeH35.lean` (430 líneas, 14 935 bytes): 24 definiciones/estructuras y
+37 teoremas; 25 sin axioma alguno y 12 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`,
+0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings. Los teoremas de decisión (cuadrado de
+`√3`, polinomio mínimo y unidad de `μ`, matrices, Euler por complejo) no dependen de axioma alguno.
+
+### 38.6 `H35_6`: extensión B2B y cierre
+
+`--inflacion-spectre-z12-euler` añade el bloque homónimo recalculado con
+`_inflacion_spectre_z12_euler_layout` (sin importar `homologia_z12`). Las identidades de `W(A2)` y
+`Q` se comparan por **coeficientes exactos en `Z[X,Y]`**, sin ventana; la divisibilidad universal
+por residuos completos módulo `2`, `24` y `120`; y se verifican las ocho generaciones de `μ`,
+`N(μⁿ) = 1`, el cierre del contorno y Euler–Poincaré en el complejo actual y en los cinco del
+corpus. `LAYOUT_H35_Z12.json` (13 523 bytes) guarda el payload re-sellado. Garantías: (1) sin el
+flag, salida byte a byte igual a `73f3101` en 8 layouts × 21 combinaciones (`bad = 0`, 168
+corridas); (2) el
+bloque se recalcula y coincide clave por clave; (3) mutar un byte sin re-sellar o un número con
+re-sello da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 (**40 módulos, 369 teoremas**); `estado.py --verificar`
+RC 0 (**75 artefactos**); `kernel_separacion_exacta.py --self-test` RC 0 (17 grupos, 1 694 043
+casos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La inflación certifica el contorno cerrado de `14` aristas, no la
+generación del mosaico infinito ni aperiodicidad. `M_Spec` se identifica por su polinomio
+característico y su conjugación entera con `M_μ`, no por una teoría de sustituciones. Euler–
+Poincaré es aritmética de rangos de cadenas libres. El «total» es una unión disjunta. Nada decide
+fabricabilidad ni valor físico.

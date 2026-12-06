@@ -3805,6 +3805,108 @@ def lefschetz_combinatorio_general(f0, l0, f1, l1, f2, l2, nombre="complejo"):
     }
 
 
+def _potencia_z12(z, n):
+    """`z^n` en `Z[zeta12]`, con `z^0 = 1`."""
+    out = (1, 0, 0, 0)
+    for _ in range(n):
+        out = _mul_z12(out, z)
+    return out
+
+
+def _par_mu_h35(n):
+    """`(a_n, b_n)` con `mu^n = a_n + b_n sqrt 3`, via `[[2,3],[1,2]]^n (1,0)`."""
+    a, b = 1, 0
+    for _ in range(n):
+        a, b = 2 * a + 3 * b, a + 2 * b
+    return (a, b)
+
+
+# (C0, C1, C2, rango(d1), rango(d2), Betti) de los cinco complejos sellados.
+COMPLEJOS_H35 = {
+    "h14": (526, 603, 77, 525, 77, (1, 1, 0)),
+    "h15": (530, 606, 77, 529, 77, (1, 0, 0)),
+    "limpio": (519, 594, 76, 518, 76, (1, 0, 0)),
+    "corona": (790, 891, 101, 789, 101, (1, 1, 0)),
+    "total": (2365, 2694, 331, 2361, 331, (4, 2, 0)),
+}
+
+
+def inflacion_spectre_z12_y_euler():
+    """Certificado H35 de la inflacion del Spectre y Euler-Poincare.
+
+    * `sqrt 3 = 2 zeta12 - zeta12^3 = (0,2,0,-1)` cumple `s^2 = 3` y
+      `N(s) = 9`.
+    * `mu = 2 + sqrt 3 = (2,2,0,-1)` cumple `mu^2 - 4 mu + 1 = 0`, es una
+      unidad (`mu (2 - sqrt 3) = 1`, `N(mu) = 1`).
+    * Las primeras `8` generaciones `mu^n = a_n + b_n sqrt 3` se calculan con
+      la matriz entera `[[2,3],[1,2]]` y conservan el cierre del contorno de
+      `14` aristas: `sum mu^n v_j = 0`.
+    * Euler-Poincare por rangos de borde en los cinco complejos del corpus:
+      `beta_0 - beta_1 + beta_2 = C_0 - C_1 + C_2`.
+    """
+    raiz3 = (0, 2, 0, -1)
+    mu = (2, 2, 0, -1)
+    conjugado = (2, -2, 0, 1)
+
+    if _mul_z12(raiz3, raiz3) != (3, 0, 0, 0):
+        raise ValueError("h35: sqrt 3 al cuadrado no es 3")
+    if norma_ciclotomica_z12(raiz3)["norma"] != 9:
+        raise ValueError("h35: N(sqrt 3) != 9")
+    if _mul_z12(mu, mu) != (7, 8, 0, -4):
+        raise ValueError("h35: mu^2 != 7 + 4 sqrt 3")
+    if _mul_z12(mu, mu) != _sub_z12(tuple(4 * x for x in mu),
+                                     (1, 0, 0, 0)):
+        raise ValueError("h35: mu^2 - 4 mu + 1 != 0")
+    if _mul_z12(mu, conjugado) != (1, 0, 0, 0):
+        raise ValueError("h35: mu (2 - sqrt 3) != 1")
+    if norma_ciclotomica_z12(mu)["norma"] != 1:
+        raise ValueError("h35: N(mu) != 1")
+
+    aristas = aristas_spectre14()
+    if len(aristas) != 14:
+        raise ValueError("h35: el contorno no tiene 14 aristas")
+    potencias = []
+    for n in range(8):
+        a, b = _par_mu_h35(n)
+        p = _potencia_z12(mu, n)
+        if p != (a, 2 * b, 0, -b):
+            raise ValueError(f"h35: mu^{n} no acopla con (a_n,b_n)")
+        if norma_ciclotomica_z12(p)["norma"] != 1:
+            raise ValueError(f"h35: N(mu^{n}) != 1")
+        suma = (0, 0, 0, 0)
+        for e in aristas:
+            suma = _suma_z12(suma, _mul_z12(p, e))
+        if suma != (0, 0, 0, 0):
+            raise ValueError(f"h35: el contorno inflado {n} no cierra")
+        potencias.append([a, b])
+
+    complejos = {}
+    for nombre, (C0, C1, C2, r1, r2, betti) in COMPLEJOS_H35.items():
+        b0, b1, b2 = C0 - r1, (C1 - r1) - r2, C2 - r2
+        if (b0, b1, b2) != betti:
+            raise ValueError(f"h35: Betti de {nombre} no cuadran")
+        chi = C0 - C1 + C2
+        if b0 - b1 + b2 != chi:
+            raise ValueError(f"h35: Euler-Poincare roto en {nombre}")
+        complejos[nombre] = {
+            "C": [C0, C1, C2], "rango": [r1, r2],
+            "betti": [b0, b1, b2], "chi": chi, "identidad": True,
+        }
+
+    return {
+        "raiz3": {"coordenadas": list(raiz3), "cuadrado": [3, 0, 0, 0],
+                  "norma": 9},
+        "mu": {"coordenadas": list(mu), "cuadrado": [7, 8, 0, -4],
+               "conjugado": list(conjugado), "norma": 1,
+               "unidad": True, "polinomio_minimo": True},
+        "potencias": potencias,
+        "inflacion": {"generaciones": 8, "aristas": 14,
+                      "cierra": True, "norma_uno": True},
+        "euler_poincare": {"general": True, "complejos": complejos},
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -4532,6 +4634,27 @@ def _self_test():
     assert (spec_t34["traza"], spec_t34["lefschetz"]) == ([1, 0, 0], 1), spec_t34
     assert (spec_s34["traza"], spec_s34["lefschetz"]) == ([1, 0, 0], 1), spec_s34
     assert gono_t34["estable"] and spec_s34["estable"], (gono_t34, spec_s34)
+
+    # H35: inmersion exacta de sqrt3 y del factor de inflacion del Spectre en
+    # Z[zeta12], cierre bajo inflacion iterada y Euler-Poincare por rangos.
+    h35 = inflacion_spectre_z12_y_euler()
+    assert h35["raiz3"]["cuadrado"] == [3, 0, 0, 0], h35
+    assert h35["raiz3"]["norma"] == 9, h35
+    assert h35["mu"]["cuadrado"] == [7, 8, 0, -4], h35
+    assert h35["mu"]["norma"] == 1 and h35["mu"]["unidad"], h35
+    assert h35["mu"]["polinomio_minimo"], h35
+    assert h35["potencias"][:3] == [[1, 0], [2, 1], [7, 4]], h35
+    assert h35["inflacion"] == {"generaciones": 8, "aristas": 14,
+                               "cierra": True, "norma_uno": True}, h35
+    ep35 = h35["euler_poincare"]
+    assert ep35["general"], h35
+    assert sorted(ep35["complejos"]) == ["corona", "h14", "h15",
+                                         "limpio", "total"], ep35
+    for nombre, fila in ep35["complejos"].items():
+        assert fila["identidad"], (nombre, fila)
+        assert (fila["betti"][0] - fila["betti"][1] + fila["betti"][2]
+                == fila["chi"]), (nombre, fila)
+    assert ep35["complejos"]["total"]["betti"] == [4, 2, 0], ep35
 
     print("RC 0")
     return 0

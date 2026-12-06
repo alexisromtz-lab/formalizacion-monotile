@@ -1160,6 +1160,72 @@ representación.
 
 ---
 
+### Inflación exacta del Spectre en `Z[ζ₁₂]` y Euler–Poincaré por rangos (H35)
+
+H35 lleva el contorno de H34 a la inflación jerárquica y elimina la ventana de control del B2B. En
+`Z[ζ₁₂]`, con `x⁴ = x² − 1`,
+
+```
+s = 2ζ₁₂ − ζ₁₂³ = (0,2,0,−1),   s² = 3,   N(s) = 9,
+μ = 2 + s = (2,2,0,−1),         μ² − 4μ + 1 = 0,   μ(2 − s) = 1,   N(μ) = 1.
+```
+
+`μ` es la unidad ciclotómica de polinomio mínimo `t² − 4t + 1`. La sucesión `μⁿ = aₙ + bₙ√3` se
+genera con `M_μ = [[2,3],[1,2]]` (`M_μⁿ(1,0)`): `(1,0)`, `(2,1)`, `(7,4)`, `(26,15)`, `(97,56)`,
+`(362,209)`, `(1351,780)`, `(5042,2911)`. Si `Σvⱼ = 0`, entonces `Σμⁿvⱼ = 0`: el contorno de `14`
+aristas del Spectre sigue cerrado en las ocho primeras generaciones, sin salir de `Z[ζ₁₂]`.
+
+**Matriz del Spectre.** `M_Spec = [[3,2],[1,1]]` tiene `tr = 4`, `det = 1` y cumple
+`M_Spec² − 4M_Spec + I = 0`. La propuesta inicial lo emparejaba directamente con `(aₙ,bₙ)`; eso es
+falso en `n = 1`. Lo certificado es la conjugación entera `M_Spec · P = P · M_μ` con
+`P = [[3,5],[1,2]]`, `det P = 1`: `M_Spec` es la matriz de sustitución (Perron `μ`) y `M_μ` la de
+multiplicación por `μ` en la base `(1,√3)`.
+
+**Euler–Poincaré.** `β₀ = C₀ − r₁`, `β₁ = (C₁ − r₁) − r₂`, `β₂ = C₂ − r₂` y
+`β₀ − β₁ + β₂ = C₀ − C₁ + C₂` en los cinco complejos del corpus:
+
+| complejo | `C₀,C₁,C₂` | `r₁,r₂` | Betti | `χ` |
+|---|---|---|---|---:|
+| H14 | 526,603,77 | 525,77 | `(1,1,0)` | 0 |
+| H15 | 530,606,77 | 529,77 | `(1,0,0)` | 1 |
+| limpio | 519,594,76 | 518,76 | `(1,0,0)` | 1 |
+| corona | 790,891,101 | 789,101 | `(1,1,0)` | 0 |
+| total (unión disjunta) | 2365,2694,331 | 2361,331 | `(4,2,0)` | 2 |
+
+```json
+{"inflacion_spectre_z12_euler": {
+    "simbolico": {"comparacion": "coeficientes Z[X,Y]", "W": true, "Q": true,
+                  "indice": true, "anomalia": true, "division_2": true,
+                  "division_24": true, "division_120": true},
+    "raiz3": {"coordenadas": [0,2,0,-1], "cuadrado": [3,0,0,0], "norma": 9},
+    "mu": {"coordenadas": [2,2,0,-1], "cuadrado": [7,8,0,-4], "conjugado": [2,-2,0,1],
+           "norma": 1, "unidad": true, "polinomio_minimo": true},
+    "potencias": [[1,0],[2,1],[7,4],[26,15],[97,56],[362,209],[1351,780],[5042,2911]],
+    "inflacion": {"generaciones": 8, "aristas": 14, "cierra": true, "norma_uno": true},
+    "euler_poincare": {"general": true, "actual": {"C": [526,603,77], "rango": [525,77],
+                       "betti": [1,1,0], "chi": 0, "identidad": true},
+                       "corpus": {"h14": {...}, "h15": {...}, "limpio": {...},
+                                  "corona": {...}, "total": {...}}}}}
+```
+
+En Lean, `InflacionSpectreZ12EulerHodgeH35.lean` (430 líneas) declara 24 definiciones/estructuras
+y prueba 37 teoremas: 25 sin axioma alguno y 12 con los estándar `[propext, Classical.choice,
+Quot.sound]`; 0 `sorry`, 0 `native_decide`, 0 `axiom` propio, 0 warnings. En el B2B,
+`--inflacion-spectre-z12-euler` recalcula el bloque con `_inflacion_spectre_z12_euler_layout`: las
+identidades de `W(A2)`/`Q` por **coeficientes exactos en `Z[X,Y]`** (sin ventana), la divisibilidad
+por residuos completos módulo `2`, `24` y `120`, las ocho generaciones y Euler–Poincaré.
+`LAYOUT_H35_Z12.json` guarda el payload re-sellado; sin el flag la salida es byte a byte la de
+`73f3101` (`bad = 0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H35).** La inflación es exacta para el contorno cerrado de `14` aristas,
+no una prueba de aperiodicidad ni de que la sustitución genere el mosaico infinito. `M_Spec` se
+identifica por su polinomio característico y su conjugación entera con `M_μ`, no por una teoría de
+sustituciones de teselas. Euler–Poincaré es aritmética de rangos de cadenas libres; el «total» es
+una unión disjunta (`β₀ = 4`), no una esfera conexa. Nada decide fabricabilidad ni el valor físico
+de una representación.
+
+---
+
 ## Cómo reproducir
 
 ```bash

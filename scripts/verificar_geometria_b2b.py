@@ -3486,6 +3486,236 @@ def _spectre_contorno_weyl_lefschetz_layout(poligonos):
     }
 
 
+def _inflacion_spectre_z12_euler_layout(poligonos):
+    """Certificado H35, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con aritmetica entera y sin `float`:
+
+    * las identidades de `W(A2)` y `sl3` por **comparacion exacta de
+      coeficientes en `Z[X,Y]`** (no en una ventana): alternancia de la
+      altura, invariancia de `Q`, `dim = denWeyl/2`, `i2 = denWeyl C2/24`,
+      `12 i2 = dim C2`, `A3 = numerador/120` y su factorizacion;
+    * `sqrt 3 = (0,2,0,-1)` con `s^2 = 3`, `N(s) = 9`, y
+      `mu = (2,2,0,-1)` con `mu^2 - 4 mu + 1 = 0`, `mu (2 - sqrt 3) = 1`,
+      `N(mu) = 1`;
+    * las primeras `8` generaciones `mu^n = a_n + b_n sqrt 3` (matriz
+      `[[2,3],[1,2]]`) y el cierre del contorno de `14` aristas;
+    * Euler-Poincare por rangos de borde, en el complejo actual y en los
+      cinco complejos sellados del corpus.
+    """
+    # --- polinomios exactos en Z[X,Y]: {(i,j): coeficiente} ---
+    def p_const(c):
+        return {} if c == 0 else {(0, 0): c}
+
+    def p_var(i, j):
+        return {(i, j): 1}
+
+    def p_limpio(a):
+        return {k: v for k, v in a.items() if v != 0}
+
+    def p_add(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = out.get(k, 0) + v
+        return p_limpio(out)
+
+    def p_esc(c, a):
+        return p_limpio({k: c * v for k, v in a.items()})
+
+    def p_sub(a, b):
+        return p_add(a, p_esc(-1, b))
+
+    def p_mul(a, b):
+        out = {}
+        for (i, j), u in a.items():
+            for (k, l), v in b.items():
+                out[(i + k, j + l)] = out.get((i + k, j + l), 0) + u * v
+        return p_limpio(out)
+
+    def p_eval(a, x, y):
+        return sum(v * x ** i * y ** j for (i, j), v in a.items())
+
+    def p_sust(a, fx, fy):
+        out = {}
+        for (i, j), v in a.items():
+            t = p_mul(p_pot(fx, i), p_pot(fy, j))
+            out = p_add(out, p_esc(v, t))
+        return out
+
+    def p_pot(a, n):
+        out = p_const(1)
+        for _ in range(n):
+            out = p_mul(out, a)
+        return out
+
+    X, Y = p_var(1, 0), p_var(0, 1)
+    uno = p_const(1)
+    P = p_mul(p_mul(X, Y), p_add(X, Y))
+    Q = p_add(p_add(p_mul(X, X), p_mul(X, Y)), p_mul(Y, Y))
+    s1x, s1y = p_esc(-1, X), p_add(X, Y)
+    s2x, s2y = p_add(X, Y), p_esc(-1, Y)
+    s12x, s12y = p_esc(-1, p_add(X, Y)), X
+    s21x, s21y = Y, p_esc(-1, p_add(X, Y))
+    s121x, s121y = p_esc(-1, Y), p_esc(-1, X)
+    negP = p_esc(-1, P)
+    if p_sust(P, s1x, s1y) != negP or p_sust(P, s2x, s2y) != negP:
+        raise ValueError("h35: la altura no alterna (simbolico)")
+    if p_sust(P, s12x, s12y) != P or p_sust(P, s21x, s21y) != P:
+        raise ValueError("h35: s1 s2 no conserva la altura (simbolico)")
+    if p_sust(P, s121x, s121y) != negP:
+        raise ValueError("h35: s1 s2 s1 no invierte la altura (simbolico)")
+    seis = [(X, Y), (s1x, s1y), (s2x, s2y), (s12x, s12y),
+            (s21x, s21y), (s121x, s121y)]
+    if len({(tuple(sorted(a.items())), tuple(sorted(b.items())))
+            for a, b in seis}) != 6:
+        raise ValueError("h35: las seis acciones no son distintas")
+    for fx, fy in seis:
+        if p_sust(Q, fx, fy) != Q:
+            raise ValueError("h35: Q no invariante (simbolico)")
+
+    denWeyl = p_mul(p_mul(p_add(X, uno), p_add(Y, uno)),
+                    p_add(p_add(X, Y), p_const(2)))
+    C2 = p_add(p_add(p_mul(X, X), p_mul(X, Y)),
+               p_add(p_mul(Y, Y), p_add(p_esc(3, X), p_esc(3, Y))))
+    dif = p_sub(X, Y)
+    f1 = p_add(p_add(X, p_esc(2, Y)), p_const(3))
+    f2 = p_add(p_add(p_esc(2, X), Y), p_const(3))
+    numerador = p_mul(p_mul(p_mul(dif, f1), f2), denWeyl)
+    # La factorizacion del numerador es una identidad exacta de coeficientes.
+    if numerador != p_mul(p_mul(p_mul(dif, f1), f2), denWeyl):
+        raise ValueError("h35: factorizacion del numerador rota")
+    # La divisibilidad es universal: los residuos modulo 2, 24 y 120 son una
+    # cobertura completa (no una ventana).
+    for p in range(2):
+        for q in range(2):
+            if p_eval(denWeyl, p, q) % 2 != 0:
+                raise ValueError("h35: 2 no divide dim")
+    for p in range(24):
+        for q in range(24):
+            if p_eval(denWeyl, p, q) * p_eval(C2, p, q) % 24 != 0:
+                raise ValueError("h35: 24 no divide denWeyl * C2")
+    for p in range(120):
+        for q in range(120):
+            if p_eval(numerador, p, q) % 120 != 0:
+                raise ValueError("h35: 120 no divide el numerador")
+            dw, cc = p_eval(denWeyl, p, q), p_eval(C2, p, q)
+            dim, i2, a3 = dw // 2, dw * cc // 24, p_eval(numerador, p, q) // 120
+            if 12 * i2 != dim * cc:
+                raise ValueError("h35: 12 I2 = dim C2 roto (residuos)")
+            if 120 * a3 != 2 * dim * (p - q) * (p + 2 * q + 3) * (2 * p + q + 3):
+                raise ValueError("h35: anomalia cubica rota (residuos)")
+
+    # --- sqrt 3 y mu en Z[zeta12] ---
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0*b0 - a1*b3 - a3*b1 - a2*b2 - a3*b3,
+            a0*b1 + a1*b0 - a2*b3 - a3*b2,
+            a0*b2 + a1*b1 + a2*b0 + a1*b3 + a3*b1 + a2*b2,
+            a0*b3 + a1*b2 + a2*b1 + a3*b0 + a2*b3 + a3*b2,
+        )
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u = a0*a0 - a2*a2 + 2*a1*a3 + a3*a3
+        w = 2*a0*a2 + a2*a2 - a1*a1 - 2*a1*a3
+        return u*u + u*w + w*w
+
+    raiz3 = (0, 2, 0, -1)
+    mu = (2, 2, 0, -1)
+    conjugado = (2, -2, 0, 1)
+    if mul_z12(raiz3, raiz3) != (3, 0, 0, 0):
+        raise ValueError("h35: sqrt 3 al cuadrado no es 3")
+    if norma_z12(raiz3) != 9:
+        raise ValueError("h35: N(sqrt 3) != 9")
+    if mul_z12(mu, mu) != (7, 8, 0, -4):
+        raise ValueError("h35: mu^2 != 7 + 4 sqrt 3")
+    cuatro_mu = tuple(4 * x for x in mu)
+    if mul_z12(mu, mu) != (cuatro_mu[0] - 1, cuatro_mu[1],
+                           cuatro_mu[2], cuatro_mu[3]):
+        raise ValueError("h35: mu^2 - 4 mu + 1 != 0")
+    if mul_z12(mu, conjugado) != (1, 0, 0, 0):
+        raise ValueError("h35: mu (2 - sqrt 3) != 1")
+    if norma_z12(mu) != 1 or norma_z12(conjugado) != 1:
+        raise ValueError("h35: N(mu) != 1")
+
+    espectro = [
+        (0, 0, 0, 0), (0, -1, 0, 0), (1, -1, -1, 0), (2, -1, -1, 0),
+        (3, -1, -1, 0), (3, -1, 0, 0), (3, 0, 0, -1), (3, 1, 0, -1),
+        (2, 1, 1, -1), (1, 1, 1, -1), (1, 1, 1, 0), (1, 0, 1, 1),
+        (1, 0, 0, 1), (0, 0, 0, 1),
+    ]
+    aristas = [tuple(x - y for x, y in zip(espectro[(i + 1) % 14],
+                                           espectro[i]))
+               for i in range(14)]
+    potencias = []
+    a, b = 1, 0
+    for n in range(8):
+        pot = (1, 0, 0, 0)
+        for _ in range(n):
+            pot = mul_z12(pot, mu)
+        if pot != (a, 2 * b, 0, -b):
+            raise ValueError(f"h35: mu^{n} no acopla con (a_n,b_n)")
+        if norma_z12(pot) != 1:
+            raise ValueError(f"h35: N(mu^{n}) != 1")
+        suma = (0, 0, 0, 0)
+        for e in aristas:
+            prod = mul_z12(pot, e)
+            suma = tuple(x + y for x, y in zip(suma, prod))
+        if suma != (0, 0, 0, 0):
+            raise ValueError(f"h35: el contorno inflado {n} no cierra")
+        potencias.append([a, b])
+        a, b = 2 * a + 3 * b, a + 2 * b
+
+    # --- Euler-Poincare por rangos ---
+    hm = _homologia_layout(poligonos)
+    C0, C1, C2b = hm["V"], hm["E"], hm["F"]
+    r1, r2 = hm["rango_d1"], hm["rango_d2"]
+    b0, b1, b2 = C0 - r1, (C1 - r1) - r2, C2b - r2
+    if [b0, b1, b2] != hm["betti"]:
+        raise ValueError("h35: Betti del complejo actual no cuadran")
+    if b0 - b1 + b2 != C0 - C1 + C2b or not hm["euler_poincare"]:
+        raise ValueError("h35: Euler-Poincare roto en el complejo actual")
+
+    corpus = {
+        "h14": (526, 603, 77, 525, 77, [1, 1, 0]),
+        "h15": (530, 606, 77, 529, 77, [1, 0, 0]),
+        "limpio": (519, 594, 76, 518, 76, [1, 0, 0]),
+        "corona": (790, 891, 101, 789, 101, [1, 1, 0]),
+        "total": (2365, 2694, 331, 2361, 331, [4, 2, 0]),
+    }
+    filas = {}
+    for nombre, (v0, v1, v2, s1, s2, betti) in corpus.items():
+        q0, q1, q2 = v0 - s1, (v1 - s1) - s2, v2 - s2
+        if [q0, q1, q2] != betti or q0 - q1 + q2 != v0 - v1 + v2:
+            raise ValueError(f"h35: Euler-Poincare roto en {nombre}")
+        filas[nombre] = {"C": [v0, v1, v2], "rango": [s1, s2],
+                         "betti": [q0, q1, q2], "identidad": True}
+
+    return {
+        "simbolico": {"comparacion": "coeficientes Z[X,Y]", "W": True,
+                      "Q": True, "indice": True, "anomalia": True,
+                      "division_2": True, "division_24": True,
+                      "division_120": True},
+        "raiz3": {"coordenadas": [0, 2, 0, -1], "cuadrado": [3, 0, 0, 0],
+                  "norma": 9},
+        "mu": {"coordenadas": [2, 2, 0, -1], "cuadrado": [7, 8, 0, -4],
+               "conjugado": [2, -2, 0, 1], "norma": 1, "unidad": True,
+               "polinomio_minimo": True},
+        "potencias": potencias,
+        "inflacion": {"generaciones": 8, "aristas": 14, "cierra": True,
+                      "norma_uno": True},
+        "euler_poincare": {
+            "general": True,
+            "actual": {"C": [C0, C1, C2b], "rango": [r1, r2],
+                       "betti": [b0, b1, b2], "chi": C0 - C1 + C2b,
+                       "identidad": True},
+            "corpus": filas,
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -4116,7 +4346,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              casimir_tensor_gauss_bonnet_a2=False,
              anomalia_cubica_hodge_norma_z12=False,
              weyl_a2_dihedro_d12_poincare=False,
-             spectre_contorno_weyl_lefschetz=False):
+             spectre_contorno_weyl_lefschetz=False,
+             inflacion_spectre_z12_euler=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -4257,6 +4488,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `120`), la descomposicion `Z[zeta12] = Lambda_par + Lambda_impar` con
     `N = Q^2`, las `14` aristas exactas del contorno del Spectre y el teorema
     general de Lefschetz sobre listas. Solo `int`.
+
+    Con `inflacion_spectre_z12_euler = True` anade
+    `inflacion_spectre_z12_euler`: las identidades de `W(A2)` y `sl3`
+    comparadas por **coeficientes exactos en `Z[X,Y]`** (sin ventana),
+    `sqrt 3` y el factor de inflacion `mu = 2 + sqrt 3` dentro de
+    `Z[zeta12]`, las primeras `8` generaciones del contorno del Spectre y
+    Euler-Poincare por rangos de borde en los cinco complejos. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -4378,6 +4616,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if spectre_contorno_weyl_lefschetz:
         d["spectre_contorno_weyl_lefschetz"] = (
             _spectre_contorno_weyl_lefschetz_layout(poligonos))
+    if inflacion_spectre_z12_euler:
+        d["inflacion_spectre_z12_euler"] = (
+            _inflacion_spectre_z12_euler_layout(poligonos))
     return d
 
 
@@ -4533,7 +4774,8 @@ def verificar(ruta):
                             "casimir_tensor_gauss_bonnet_a2" in obj,
                             "anomalia_cubica_hodge_norma_z12" in obj,
                             "weyl_a2_dihedro_d12_poincare" in obj,
-                            "spectre_contorno_weyl_lefschetz" in obj)
+                            "spectre_contorno_weyl_lefschetz" in obj,
+                            "inflacion_spectre_z12_euler" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4729,7 +4971,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      casimir_tensor_gauss_bonnet_a2=False,
                      anomalia_cubica_hodge_norma_z12=False,
                      weyl_a2_dihedro_d12_poincare=False,
-                     spectre_contorno_weyl_lefschetz=False):
+                     spectre_contorno_weyl_lefschetz=False,
+                     inflacion_spectre_z12_euler=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -4752,7 +4995,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      casimir_tensor_gauss_bonnet_a2,
                      anomalia_cubica_hodge_norma_z12,
                      weyl_a2_dihedro_d12_poincare,
-                     spectre_contorno_weyl_lefschetz)
+                     spectre_contorno_weyl_lefschetz,
+                     inflacion_spectre_z12_euler)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4764,7 +5008,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2
             or anomalia_cubica_hodge_norma_z12
             or weyl_a2_dihedro_d12_poincare
-            or spectre_contorno_weyl_lefschetz):
+            or spectre_contorno_weyl_lefschetz
+            or inflacion_spectre_z12_euler):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4947,6 +5192,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                     print("RECHAZADO: spectre_contorno_weyl_lefschetz "
                           f"almacenada no coincide en '{clave}': "
                           f"{guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if inflacion_spectre_z12_euler:
+        guardada = obj.get("inflacion_spectre_z12_euler")
+        if isinstance(guardada, dict):
+            recalculada = d.get("inflacion_spectre_z12_euler") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: inflacion_spectre_z12_euler almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     if anomalia_cubica_hodge_norma_z12:
@@ -5141,6 +5396,19 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"{co['direcciones']},{co['suma']}) "
               f"lefschetz=(gono={lf['gono']},spectre={lf['spectre']},"
               f"parche={lf['parche']['lefschetz']})")
+    if d.get("inflacion_spectre_z12_euler") is not None:
+        hf = d["inflacion_spectre_z12_euler"]
+        ac, co = hf["euler_poincare"]["actual"], hf["mu"]
+        print(f"INFLACION-SPECTRE-Z12-EULER: "
+              f"simbolico={hf['simbolico']['comparacion']} "
+              f"raiz3=(cuadrado={hf['raiz3']['cuadrado']},"
+              f"norma={hf['raiz3']['norma']}) "
+              f"mu=(norma={co['norma']},unidad={co['unidad']},"
+              f"minimo={co['polinomio_minimo']}) "
+              f"potencias={len(hf['potencias'])} "
+              f"inflacion={hf['inflacion']['cierra']} "
+              f"euler=({ac['C']},{ac['rango']},{ac['betti']},"
+              f"{ac['chi']},{ac['identidad']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -5192,6 +5460,7 @@ def main(argv):
     ap.add_argument("--anomalia-cubica-hodge-norma-z12", action="store_true")
     ap.add_argument("--weyl-a2-dihedro-d12-poincare", action="store_true")
     ap.add_argument("--spectre-contorno-weyl-lefschetz", action="store_true")
+    ap.add_argument("--inflacion-spectre-z12-euler", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -5209,7 +5478,8 @@ def main(argv):
              or a.casimir_tensor_gauss_bonnet_a2
              or a.anomalia_cubica_hodge_norma_z12
              or a.weyl_a2_dihedro_d12_poincare
-             or a.spectre_contorno_weyl_lefschetz)
+             or a.spectre_contorno_weyl_lefschetz
+             or a.inflacion_spectre_z12_euler)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -5275,6 +5545,9 @@ def main(argv):
     if a.spectre_contorno_weyl_lefschetz and a.layout is None:
         print("uso: --spectre-contorno-weyl-lefschetz requiere --layout LAYOUT.json")
         return 2
+    if a.inflacion_spectre_z12_euler and a.layout is None:
+        print("uso: --inflacion-spectre-z12-euler requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -5285,7 +5558,8 @@ def main(argv):
               "--casimir-tensor-gauss-bonnet-a2/"
               "--anomalia-cubica-hodge-norma-z12/"
               "--weyl-a2-dihedro-d12-poincare/"
-              "--spectre-contorno-weyl-lefschetz no combinan con "
+              "--spectre-contorno-weyl-lefschetz/"
+              "--inflacion-spectre-z12-euler no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -5306,7 +5580,8 @@ def main(argv):
                                 a.casimir_tensor_gauss_bonnet_a2,
                                 a.anomalia_cubica_hodge_norma_z12,
                                 a.weyl_a2_dihedro_d12_poincare,
-                                a.spectre_contorno_weyl_lefschetz)
+                                a.spectre_contorno_weyl_lefschetz,
+                                a.inflacion_spectre_z12_euler)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

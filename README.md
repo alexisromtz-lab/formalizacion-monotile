@@ -2944,3 +2944,127 @@ aplicaciones celulares sobre listas), no el teorema topológico para espacios ar
 subredes se prueban como identidades de norma, no como descomposición de módulos sobre `Z[ζ₁₂]`
 con estructura adicional. Nada de esto decide fabricabilidad ni el valor físico de una
 representación.
+
+## 47. `H35`: inflación exacta del Spectre en `Z[ζ₁₂]` y Euler–Poincaré por rangos
+
+H34 cerró el contorno de `14` aristas y dejó dos fronteras anotadas: el contorno era rígido (sin
+inflación) y el verificador B2B usaba una ventana de control `[-8,8]²` para las identidades de
+`sl3`. H35 ataca ambas: mete `√3` y el factor de inflación del Spectre dentro de `Z[ζ₁₂]`, propaga
+el cierre a todas las generaciones y sustituye la ventana por comparación exacta de coeficientes en
+`Z[X,Y]` (la divisibilidad, que es aritmética entera y no un polinomio, se cubre por residuos
+completos módulo `2`, `24` y `120`, no por una caja).
+
+**Inmersión de `√3`.** Con `x⁴ = x² − 1`, el elemento
+
+```
+s = 2ζ₁₂ − ζ₁₂³ = (0,2,0,−1)      cumple s² = (3,0,0,0) = 3,   N(s) = 9 = 3².
+```
+
+La norma es `9` y no `3` porque `[Q(ζ₁₂):Q(√3)] = 2`: `N_{L/Q}(√3) = N_{Q(√3)/Q}(3) = 9`.
+
+**Factor de inflación.** `μ = 2 + √3 = (2,2,0,−1)` cumple exactamente
+
+```
+μ² − 4μ + 1 = 0,        μ · (2 − √3) = 1,        N(μ) = 1,
+```
+
+es decir, `μ` es una unidad del anillo ciclotómico y su polinomio mínimo entero es `t² − 4t + 1`.
+Su conjugado es `2 − √3 = (2,−2,0,1)`.
+
+**Inflación jerárquica.** La sucesión `(aₙ,bₙ)` se define por `(a₀,b₀) = (1,0)` y
+`(aₙ₊₁,bₙ₊₁) = (2aₙ+3bₙ, aₙ+2bₙ)`, o sea `M_μⁿ(1,0)` con `M_μ = [[2,3],[1,2]]` (`tr = 4`,
+`det = 1`). Se prueba `μⁿ = aₙ + bₙ√3`, esto es `(aₙ, 2bₙ, 0, −bₙ)` en coordenadas de `Z[ζ₁₂]`, y
+`N(μⁿ) = 1`.
+
+| `n` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `aₙ` | 1 | 2 | 7 | 26 | 97 | 362 | 1351 | 5042 |
+| `bₙ` | 0 | 1 | 4 | 15 | 56 | 209 | 780 | 2911 |
+
+Si un contorno suma cero, `Σⱼ vⱼ = 0`, entonces `Σⱼ μⁿvⱼ = 0` para todo `n ∈ ℕ` por linealidad de
+la multiplicación. El teorema se instancia en las `14` aristas del Spectre: el contorno inflado
+`n = 0,…,7` sigue cerrado exactamente en `Z[ζ₁₂]`.
+
+**Matriz del Spectre y una corrección registrada.** `M_Spec = [[3,2],[1,1]]` tiene `tr = 4`,
+`det = 1` y cumple Cayley–Hamilton `M_Spec² − 4M_Spec + I = 0`. La propuesta inicial afirmaba
+`μⁿ = aₙ + bₙ√3` con `(aₙ,bₙ)ᵀ = M_Specⁿ(1,0)ᵀ`; eso es **falso** en `n = 1`, porque
+`M_Spec(1,0) = (3,1)` y `μ = (2,1)`. Lo que sí vale, y se certifica, es que ambas matrices tienen
+el mismo polinomio característico y son conjugadas en `GL₂(ℤ)`:
+
+```
+P = [[3,5],[1,2]],   det P = 1,   M_Spec · P = P · M_μ.
+```
+
+Así `M_Spec` es la matriz de sustitución (su autovalor de Perron es `μ`) y `M_μ` es la matriz de
+multiplicación por `μ` en la base `(1,√3)`; la sucesión `(aₙ,bₙ)` se lee en `M_μ`, no en
+`M_Spec`.
+
+**Euler–Poincaré por rangos de borde.** Para un complejo de cadenas finito `(C₀,C₁,C₂)` sobre `ℤ`
+con `r₁ = rk ∂₁`, `r₂ = rk ∂₂`,
+
+```
+β₀ = C₀ − r₁,   β₁ = (C₁ − r₁) − r₂,   β₂ = C₂ − r₂,
+β₀ − β₁ + β₂ = C₀ − C₁ + C₂.
+```
+
+| complejo | `C₀` | `C₁` | `C₂` | `r₁` | `r₂` | `β₀` | `β₁` | `β₂` | `χ` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| H14 (anillo) | 526 | 603 | 77 | 525 | 77 | 1 | 1 | 0 | 0 |
+| H15 (disco) | 530 | 606 | 77 | 529 | 77 | 1 | 0 | 0 | 1 |
+| limpio (disco) | 519 | 594 | 76 | 518 | 76 | 1 | 0 | 0 | 1 |
+| corona (anillo) | 790 | 891 | 101 | 789 | 101 | 1 | 1 | 0 | 0 |
+| total (unión disjunta) | 2365 | 2694 | 331 | 2361 | 331 | 4 | 2 | 0 | 2 |
+
+Los rangos `r₁`, `r₂` son los medidos por eliminación entera de Bareiss en los layouts sellados. El
+«total» es la **unión disjunta** de los cuatro parches (la convención del corpus: `2365/2694/331`),
+de ahí `β₀ = 4`; no se afirma que sea una esfera.
+
+**Certificado en Lean.** `InflacionSpectreZ12EulerHodgeH35.lean` (430 líneas, 14 935 bytes) declara
+24 definiciones/estructuras y prueba 37 teoremas: 25 sin axioma alguno y 12 con los estándar
+`[propext, Classical.choice, Quot.sound]` (los que usan `grind`/`omega`); 0 `sorry`, 0 `admit`,
+0 `axiom` propio, 0 `native_decide`, 0 warnings. Los teoremas de decisión (`raiz3_cuadrado`,
+`mu_polinomio_minimo`, `mu_unidad`, matrices, Euler por complejo) no dependen de ningún axioma.
+
+**Verificador B2B.** `--inflacion-spectre-z12-euler` añade el bloque homónimo, recalculado desde
+cero con `_inflacion_spectre_z12_euler_layout` (sin importar `homologia_z12`):
+
+```json
+{"inflacion_spectre_z12_euler": {
+    "simbolico": {"comparacion": "coeficientes Z[X,Y]", "W": true, "Q": true,
+                  "indice": true, "anomalia": true, "division_2": true,
+                  "division_24": true, "division_120": true},
+    "raiz3": {"coordenadas": [0,2,0,-1], "cuadrado": [3,0,0,0], "norma": 9},
+    "mu": {"coordenadas": [2,2,0,-1], "cuadrado": [7,8,0,-4],
+           "conjugado": [2,-2,0,1], "norma": 1, "unidad": true,
+           "polinomio_minimo": true},
+    "potencias": [[1,0],[2,1],[7,4],[26,15],[97,56],[362,209],[1351,780],[5042,2911]],
+    "inflacion": {"generaciones": 8, "aristas": 14, "cierra": true, "norma_uno": true},
+    "euler_poincare": {"general": true, "actual": {"C": [526,603,77],
+                       "rango": [525,77], "betti": [1,1,0], "chi": 0, "identidad": true},
+                       "corpus": {"h14": {...}, "h15": {...}, "limpio": {...},
+                                  "corona": {...}, "total": {...}}}}}
+```
+
+La comparación `W(A2)`/`Q` es **exacta por coeficientes** en `Z[X,Y]`: no hay ventana. La
+divisibilidad `2 | dim`, `24 | denWeyl·C₂` y `120 | numerador` se certifica por cobertura completa
+de residuos módulo `2`, `24` y `120`, y la factorización del numerador por igualdad de coeficientes.
+`LAYOUT_H35_Z12.json` almacena el payload re-sellado. Sin el flag la salida es **byte a byte** la de
+`73f3101` en 8 layouts × 21 combinaciones de flags (sin bandera + 20 banderas), **168 corridas
+`bad = 0`**; mutar un byte sin re-sellar o mutar un número y re-sellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H35_Z12.json --inflacion-spectre-z12-euler
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **40 módulos y 369 teoremas** con axiomas;
+`estado.py --verificar` RC 0 con **75 artefactos**; `kernel_separacion_exacta.py --self-test` RC 0
+(17 grupos, 1 694 043 casos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La inflación es exacta para el contorno cerrado de `14` aristas, no una
+prueba de que la sustitución genere el mosaico aperiódico completo ni de aperiodicidad. `M_Spec` se
+identifica por su polinomio característico y su conjugación entera con `M_μ`, no por una teoría de
+sustituciones de teselas. Euler–Poincaré es aritmética de rangos de cadenas libres, no el teorema
+para complejos con torsión arbitraria. El «total» es una unión disjunta, no un espacio conexo.
+Nada de esto decide fabricabilidad ni el valor físico de una representación.
