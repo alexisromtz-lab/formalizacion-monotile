@@ -3231,6 +3231,256 @@ def _cargar_zeta(ruta):
     return [[tuple(v) for v in f] for f in obj["poligonos"]]
 
 
+# ---------------------------------------------------------------------------
+# H33: D12 sobre Z[zeta12], capa hexagonal, Weyl A2 y Poincare-Lefschetz.
+# ---------------------------------------------------------------------------
+
+def _t_z12(z):
+    """Multiplicacion por `zeta12`: `T(a0,a1,a2,a3)=(-a3,a0,a1+a3,a2)`."""
+    a0, a1, a2, a3 = z
+    return (-a3, a0, a1 + a3, a2)
+
+
+def _s_z12(z):
+    """Conjugacion `zeta12 -> zeta12^-1`."""
+    a0, a1, a2, a3 = z
+    return (a0 + a2, a1, -a2, -a1 - a3)
+
+
+def _iter_t_z12(k, z):
+    """`T^k(z)` con `k` reducido modulo `12`."""
+    for _ in range(k % 12):
+        z = _t_z12(z)
+    return z
+
+
+def _huella_d12(f):
+    """Huella de una aplicacion de `Z[zeta12]` en `(1, zeta12)`."""
+    return (f((1, 0, 0, 0)), f((0, 1, 0, 0)))
+
+
+def elementos_d12_z12():
+    """Las `24` aplicaciones `T^k` y `sigma T^k` de `D12`."""
+    elems = []
+    for k in range(12):
+        elems.append(lambda z, k=k: _iter_t_z12(k, z))
+    for k in range(12):
+        elems.append(lambda z, k=k: _s_z12(_iter_t_z12(k, z)))
+    return elems
+
+
+def orbita_dihedro_d12_z12(z):
+    """Orbita exacta de `z` bajo `T` y `sigma` (clausura finita)."""
+    vistos = set()
+    pila = [tuple(z)]
+    while pila:
+        v = pila.pop()
+        if v in vistos:
+            continue
+        vistos.add(v)
+        pila.append(_t_z12(v))
+        pila.append(_s_z12(v))
+    return sorted(vistos)
+
+
+def dihedro_d12_zeta12():
+    """Certificado H33 de la accion de `D12` sobre `Z[zeta12]`.
+
+    Comprueba `T^6 = -1`, `T^12 = 1`, `sigma^2 = 1`, `T sigma T = sigma`
+    (equivalentemente `sigma T sigma = T^-1`), que las `24` huellas en
+    `(1, zeta12)` son distintas, la clausura del grupo y la invariancia de la
+    norma ciclotomica de H32.  Sin red, sin reloj y sin `float`.
+    """
+    elems = elementos_d12_z12()
+    huellas = [_huella_d12(f) for f in elems]
+    if len(set(huellas)) != 24:
+        raise ValueError("d12-z12: las 24 huellas no son distintas")
+    indice = {h: f for h, f in zip(huellas, elems)}
+
+    puntos = [(a, b, c, d)
+              for a in range(-2, 3) for b in range(-2, 3)
+              for c in range(-2, 3) for d in range(-2, 3)]
+    for z in puntos:
+        if _iter_t_z12(6, z) != tuple(-v for v in z):
+            raise ValueError(f"d12-z12: T^6 != -1 en {z}")
+        if _iter_t_z12(12, z) != z:
+            raise ValueError(f"d12-z12: T^12 != 1 en {z}")
+        if _s_z12(_s_z12(z)) != z:
+            raise ValueError(f"d12-z12: sigma no involutiva en {z}")
+        if _t_z12(_s_z12(_t_z12(z))) != _s_z12(z):
+            raise ValueError(f"d12-z12: T sigma T != sigma en {z}")
+        if _s_z12(_t_z12(_s_z12(z))) != _iter_t_z12(11, z):
+            raise ValueError(f"d12-z12: sigma T sigma != T^-1 en {z}")
+        if norma_ciclotomica_z12(_t_z12(z))["norma"] != \
+                norma_ciclotomica_z12(z)["norma"]:
+            raise ValueError(f"d12-z12: T no conserva la norma en {z}")
+        if norma_ciclotomica_z12(_s_z12(z))["norma"] != \
+                norma_ciclotomica_z12(z)["norma"]:
+            raise ValueError(f"d12-z12: sigma no conserva la norma en {z}")
+
+    for f in elems:
+        for g in elems:
+            def comp(v, f=f, g=g):
+                return f(g(v))
+            if _huella_d12(comp) not in indice:
+                raise ValueError("d12-z12: el conjunto no es cerrado")
+    return {
+        "orden": len(elems),
+        "huellas_distintas": len(set(huellas)),
+        "T6_menos_uno": True,
+        "T12_uno": True,
+        "sigma2_uno": True,
+        "T_sigma_T": True,
+        "sigma_T_sigma": True,
+        "norma_invariante": True,
+        "cerrado": True,
+        "orbita_uno": len(orbita_dihedro_d12_z12((1, 0, 0, 0))),
+    }
+
+
+def capa_hexagonal_eisenstein_u1():
+    """Certificado H33 de la capa unitaria y de las raices duodecimas.
+
+    `u^2 + u w + w^2 = 1` tiene exactamente seis soluciones enteras.  Las doce
+    raices `zeta12^k` se proyectan en las tres raices cubicas de la unidad,
+    cada una con cuatro preimagenes.
+    """
+    sol = [(u, w) for u in range(-3, 4) for w in range(-3, 4)
+           if u * u + u * w + w * w == 1]
+    esperado = [(-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0)]
+    if sorted(sol) != esperado:
+        raise ValueError(f"capa-u1: soluciones inesperadas {sol}")
+    raices = []
+    z = (1, 0, 0, 0)
+    for _ in range(12):
+        raices.append(z)
+        z = _t_z12(z)
+    if any(norma_ciclotomica_z12(z)["norma"] != 1 for z in raices):
+        raise ValueError("capa-u1: raiz de norma distinta de uno")
+    phis = [_phi_z12(z) for z in raices]
+    multipl = {}
+    for p in phis:
+        multipl[p] = multipl.get(p, 0) + 1
+    if sorted(multipl) != [(-1, 1), (0, -1), (1, 0)]:
+        raise ValueError(f"capa-u1: imagenes inesperadas {sorted(multipl)}")
+    if sorted(multipl.values()) != [4, 4, 4]:
+        raise ValueError(f"capa-u1: multiplicidades {multipl}")
+    return {
+        "unidades": sorted(sol),
+        "raices_norma": [norma_ciclotomica_z12(z)["norma"] for z in raices],
+        "phi": [list(p) for p in phis],
+        "multiplicidades": [[list(p), n] for p, n in sorted(multipl.items())],
+        "total": sum(multipl.values()),
+    }
+
+
+def weyl_a2_casimir_desplazado():
+    """Certificado H33 del grupo de Weyl `W(A2) = S3` y del Casimir.
+
+    `s1(m1,m2)=(-m1,m1+m2)` y `s2(m1,m2)=(m1+m2,-m2)` son involuciones,
+    conservan `Q=m1^2+m1 m2+m2^2` y cumplen la relacion de trenza.  El
+    corrimiento `(p,q)->(p+1,q+1)` da `C2(p,q)=Q(p+1,q+1)-Q(1,1)` y el
+    denominador de Weyl cambia de signo bajo las reflexiones afines.
+    """
+    def s1(m):
+        return (-m[0], m[0] + m[1])
+
+    def s2(m):
+        return (m[0] + m[1], -m[1])
+
+    def qform(m):
+        return m[0] * m[0] + m[0] * m[1] + m[1] * m[1]
+
+    def den(p, q):
+        return (p + 1) * (q + 1) * (p + q + 2)
+
+    puntos = [(a, b) for a in range(-5, 6) for b in range(-5, 6)]
+    for m in puntos:
+        if s1(s1(m)) != m or s2(s2(m)) != m:
+            raise ValueError(f"weyl-a2: involucion rota en {m}")
+        if s1(s2(s1(m))) != s2(s1(s2(m))):
+            raise ValueError(f"weyl-a2: trenza rota en {m}")
+        if qform(s1(m)) != qform(m) or qform(s2(m)) != qform(m):
+            raise ValueError(f"weyl-a2: Q no invariante en {m}")
+    for p in range(-5, 6):
+        for q in range(-5, 6):
+            if qform((p + 1, q + 1)) - qform((1, 1)) != \
+                    p * p + p * q + q * q + 3 * p + 3 * q:
+                raise ValueError(f"weyl-a2: Casimir roto en ({p},{q})")
+            if den(-p - 2, p + q + 1) != -den(p, q):
+                raise ValueError(f"weyl-a2: denominador s1 en ({p},{q})")
+            if den(p + q + 1, -q - 2) != -den(p, q):
+                raise ValueError(f"weyl-a2: denominador s2 en ({p},{q})")
+    huellas = [(f((1, 0)), f((0, 1))) for f in (
+        lambda m: m, s1, s2, lambda m: s1(s2(m)),
+        lambda m: s2(s1(m)), lambda m: s1(s2(s1(m))))]
+    if len(set(huellas)) != 6:
+        raise ValueError("weyl-a2: las seis huellas no son distintas")
+    return {
+        "huellas": huellas,
+        "orden": len(set(huellas)),
+        "casimir": True,
+        "denominador_signo": True,
+        "Q_invariante": True,
+    }
+
+
+def _fijos_gono_z12(f):
+    """Vertices y aristas del 12-gono fijados por `f`."""
+    raices = []
+    z = (1, 0, 0, 0)
+    for _ in range(12):
+        raices.append(z)
+        z = _t_z12(z)
+    fv = sum(1 for k in range(12) if f(raices[k]) == raices[k])
+    fe = 0
+    for k in range(12):
+        a, b = raices[k], raices[(k + 1) % 12]
+        fa, fb = f(a), f(b)
+        if (fa == a and fb == b) or (fa == b and fb == a):
+            fe += 1
+    return fv, fe
+
+
+def dualidad_poincare_lefschetz_z12(polys):
+    """Certificado H33 de dualidad y Lefschetz sobre un 2-complejo.
+
+    La dualidad `(V,E,F)->(F,E,V)` conserva `chi`; para la identidad
+    `Lambda = t0 - t1 + t2 = chi`.  En el 12-gono, `T` no fija celda
+    (`Lambda = 0`) y `sigma` fija dos vertices y ninguna arista
+    (`Lambda = 2 = chi(Fix sigma)`).
+    """
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    chi = V - E + F
+    if chi != c["chi"]:
+        raise ValueError("poincare-h33: chi inconsistente")
+    chi_dual = F - E + V
+    if chi_dual != chi:
+        raise ValueError("poincare-h33: la dualidad no conserva chi")
+    fv_t, fe_t = _fijos_gono_z12(_t_z12)
+    fv_s, fe_s = _fijos_gono_z12(_s_z12)
+    lf_t = fv_t - fe_t + 0
+    lf_s = fv_s - fe_s + 0
+    if (fv_t, fe_t, lf_t) != (0, 0, 0):
+        raise ValueError("poincare-h33: Lefschetz de T roto")
+    if (fv_s, fe_s, lf_s) != (2, 0, 2):
+        raise ValueError("poincare-h33: Lefschetz de sigma roto")
+    return {
+        "V": V,
+        "E": E,
+        "F": F,
+        "chi": chi,
+        "dual": [F, E, V],
+        "chi_dual": chi_dual,
+        "lefschetz_identidad": V - E + F,
+        "gono": {
+            "T": {"vertices": fv_t, "aristas": fe_t, "lefschetz": lf_t},
+            "sigma": {"vertices": fv_s, "aristas": fe_s, "lefschetz": lf_s},
+        },
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -3869,6 +4119,47 @@ def _self_test():
     assert totales32 == [2365, 2694, 331, 2, 3795, -3791], totales32
     assert totales32[0] - totales32[1] + totales32[2] == totales32[3] == 2
     assert totales32[4] + totales32[5] == 2 * totales32[3] == 4
+
+    # H33: accion de D12 sobre Z[zeta12], capa hexagonal, Weyl A2 y
+    # dualidad de Poincare / Lefschetz.
+    d12r = dihedro_d12_zeta12()
+    assert d12r["orden"] == 24 and d12r["huellas_distintas"] == 24, d12r
+    assert d12r["T6_menos_uno"] and d12r["T12_uno"], d12r
+    assert d12r["sigma2_uno"] and d12r["T_sigma_T"], d12r
+    assert d12r["sigma_T_sigma"] and d12r["norma_invariante"], d12r
+    assert d12r["cerrado"] and d12r["orbita_uno"] == 12, d12r
+    assert len(orbita_dihedro_d12_z12((1, 2, 3, 4))) == 24
+    capa = capa_hexagonal_eisenstein_u1()
+    assert capa["unidades"] == [(-1, 0), (-1, 1), (0, -1),
+                                (0, 1), (1, -1), (1, 0)], capa
+    assert capa["raices_norma"] == [1] * 12, capa
+    assert capa["multiplicidades"] == [
+        [[-1, 1], 4], [[0, -1], 4], [[1, 0], 4]], capa
+    assert capa["total"] == 12, capa
+    weylr = weyl_a2_casimir_desplazado()
+    assert weylr["orden"] == 6, weylr
+    assert weylr["casimir"] and weylr["denominador_signo"], weylr
+    assert weylr["Q_invariante"], weylr
+    h33 = {
+        "LAYOUT_H14_77_Z12.json": (526, 603, 77, 0),
+        "LAYOUT_H15_77_Z12.json": (530, 606, 77, 1),
+        "LAYOUT_LIMPIO_Z12.json": (519, 594, 76, 1),
+        "LAYOUT_CORONA_Z12.json": (790, 891, 101, 0),
+    }
+    totales33 = [0, 0, 0, 0]
+    for nombre, (V, E, F, chi_esp) in h33.items():
+        r = dualidad_poincare_lefschetz_z12(
+            _cargar(os.path.join(ROOT, nombre)))
+        assert (r["V"], r["E"], r["F"], r["chi"]) == (V, E, F, chi_esp), nombre
+        assert r["dual"] == [F, E, V] and r["chi_dual"] == chi_esp, nombre
+        assert r["lefschetz_identidad"] == chi_esp, nombre
+        assert r["gono"]["T"]["lefschetz"] == 0, nombre
+        assert r["gono"]["sigma"]["lefschetz"] == 2, nombre
+        totales33[0] += r["V"]
+        totales33[1] += r["E"]
+        totales33[2] += r["F"]
+        totales33[3] += r["chi"]
+    assert totales33 == [2365, 2694, 331, 2], totales33
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

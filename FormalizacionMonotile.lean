@@ -34,3 +34,4 @@ import FormalizacionMonotile.Topologia.ConservacionTeselaWeylA2H29
 import FormalizacionMonotile.Topologia.IndiceDynkinEulerA2H30
 import FormalizacionMonotile.Topologia.CasimirTensorGaussBonnetA2H31
 import FormalizacionMonotile.Topologia.AnomaliaCubicaHodgeNormaZ12H32
+import FormalizacionMonotile.Topologia.WeylA2DihedroD12PoincareH33

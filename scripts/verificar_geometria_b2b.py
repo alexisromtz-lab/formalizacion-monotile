@@ -3070,6 +3070,215 @@ def _anomalia_cubica_hodge_norma_z12_layout(poligonos):
     }
 
 
+def casimir3_b2b(p, q):
+    """Casimir cuadratico de `A2` en `(p,q)`: `p^2 + p q + q^2 + 3p + 3q`."""
+    return p * p + p * q + q * q + 3 * p + 3 * q
+
+
+def _weyl_a2_dihedro_d12_poincare_layout(poligonos):
+    """Certificado H33, sin importar `homologia_z12`.
+
+    * **`D12` sobre `Z[zeta12]`.**  `T(a0,a1,a2,a3) = (-a3,a0,a1+a3,a2)` es la
+      multiplicacion por `zeta12` y `sigma` la conjugacion.  Se comprueban
+      `T^6 = -1`, `T^12 = 1`, `sigma^2 = 1`, `T sigma T = sigma` (o
+      `sigma T sigma = T^11`), la invariancia de la norma ciclotomica, las
+      `24` huellas distintas en `(1,zeta12)` y la clausura del grupo.
+    * **Capa unitaria.**  `u^2 + u w + w^2 = 1` tiene seis soluciones enteras;
+      las doce raices duodecimas caen en las tres raices cubicas, `4` veces
+      cada una.
+    * **Weyl `A2`.**  `s1(m1,m2)=(-m1,m1+m2)` y `s2(m1,m2)=(m1+m2,-m2)` son
+      involuciones, conservan `Q` y cumplen la trenza; el corrimiento
+      `(p,q)->(p+1,q+1)` reproduce `C2 = Q(p+1,q+1) - Q(1,1)` y el
+      denominador de Weyl cambia de signo bajo las dos reflexiones afines.
+    * **Poincare y Lefschetz.**  `(V,E,F)->(F,E,V)` conserva `chi`; en el
+      `12`-gono la rotacion `T` fija `0` vertices y `0` aristas (`Lambda=0`)
+      y `sigma` fija `2` vertices y `0` aristas (`Lambda=2`).
+    """
+    def t_z12(z):
+        a0, a1, a2, a3 = z
+        return (-a3, a0, a1 + a3, a2)
+
+    def s_z12(z):
+        a0, a1, a2, a3 = z
+        return (a0 + a2, a1, -a2, -a1 - a3)
+
+    def iter_t(k, z):
+        for _ in range(k % 12):
+            z = t_z12(z)
+        return z
+
+    def huella_d12(f):
+        return (f((1, 0, 0, 0)), f((0, 1, 0, 0)))
+
+    def u_z12(a0, a1, a2, a3):
+        return a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+
+    def w_z12(a0, a1, a2, a3):
+        return 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u, w = u_z12(a0, a1, a2, a3), w_z12(a0, a1, a2, a3)
+        return u * u + u * w + w * w
+
+    elems = ([lambda z, k=k: iter_t(k, z) for k in range(12)] +
+             [lambda z, k=k: s_z12(iter_t(k, z)) for k in range(12)])
+    huellas = [huella_d12(f) for f in elems]
+    if len(set(huellas)) != 24 or len(elems) != 24:
+        raise ValueError("weyl-d12: las 24 huellas no son distintas")
+    indice = {h: f for h, f in zip(huellas, elems)}
+
+    for a0 in range(-2, 3):
+        for a1 in range(-2, 3):
+            for a2 in range(-2, 3):
+                for a3 in range(-2, 3):
+                    z = (a0, a1, a2, a3)
+                    if iter_t(6, z) != tuple(-v for v in z):
+                        raise ValueError("weyl-d12: T^6 != -1")
+                    if iter_t(12, z) != z:
+                        raise ValueError("weyl-d12: T^12 != 1")
+                    if s_z12(s_z12(z)) != z:
+                        raise ValueError("weyl-d12: sigma no involutiva")
+                    if t_z12(s_z12(t_z12(z))) != s_z12(z):
+                        raise ValueError("weyl-d12: T sigma T != sigma")
+                    if s_z12(t_z12(s_z12(z))) != iter_t(11, z):
+                        raise ValueError("weyl-d12: sigma T sigma != T^-1")
+                    if norma_z12(t_z12(z)) != norma_z12(z):
+                        raise ValueError("weyl-d12: T no conserva la norma")
+                    if norma_z12(s_z12(z)) != norma_z12(z):
+                        raise ValueError("weyl-d12: sigma no conserva la norma")
+    for f in elems:
+        for g in elems:
+            if huella_d12(lambda v, f=f, g=g: f(g(v))) not in indice:
+                raise ValueError("weyl-d12: el conjunto no es cerrado")
+
+    vistos = {(1, 0, 0, 0)}
+    pila = [(1, 0, 0, 0)]
+    while pila:
+        v = pila.pop()
+        for w in (t_z12(v), s_z12(v)):
+            if w not in vistos:
+                vistos.add(w)
+                pila.append(w)
+    if len(vistos) != 12:
+        raise ValueError("weyl-d12: orbita de 1 inesperada")
+
+    raices = [iter_t(k, (1, 0, 0, 0)) for k in range(12)]
+    if any(norma_z12(z) != 1 for z in raices):
+        raise ValueError("weyl-d12: raiz de norma distinta de uno")
+    multipl = {}
+    for z in raices:
+        par = (u_z12(*z), w_z12(*z))
+        multipl[par] = multipl.get(par, 0) + 1
+    if sorted(multipl.values()) != [4, 4, 4]:
+        raise ValueError("weyl-d12: multiplicidades de raices rotas")
+    unidades = sorted((u, w) for u in range(-3, 4) for w in range(-3, 4)
+                      if u * u + u * w + w * w == 1)
+
+    def s1(m):
+        return (-m[0], m[0] + m[1])
+
+    def s2(m):
+        return (m[0] + m[1], -m[1])
+
+    def qform(m):
+        return m[0] * m[0] + m[0] * m[1] + m[1] * m[1]
+
+    def den(p, q):
+        return (p + 1) * (q + 1) * (p + q + 2)
+
+    for a in range(-5, 6):
+        for b in range(-5, 6):
+            m = (a, b)
+            if s1(s1(m)) != m or s2(s2(m)) != m:
+                raise ValueError("weyl-d12: reflexion no involutiva")
+            if s1(s2(s1(m))) != s2(s1(s2(m))):
+                raise ValueError("weyl-d12: trenza rota")
+            if qform(s1(m)) != qform(m) or qform(s2(m)) != qform(m):
+                raise ValueError("weyl-d12: Q no invariante")
+    for p in range(-5, 6):
+        for q in range(-5, 6):
+            if qform((p + 1, q + 1)) - qform((1, 1)) != casimir3_b2b(p, q):
+                raise ValueError("weyl-d12: Casimir desplazado roto")
+            if den(-p - 2, p + q + 1) != -den(p, q):
+                raise ValueError("weyl-d12: denominador s1 roto")
+            if den(p + q + 1, -q - 2) != -den(p, q):
+                raise ValueError("weyl-d12: denominador s2 roto")
+    wf = [lambda m: m, s1, s2, lambda m: s1(s2(m)),
+          lambda m: s2(s1(m)), lambda m: s1(s2(s1(m)))]
+    whuellas = [(f((1, 0)), f((0, 1))) for f in wf]
+    if len(set(whuellas)) != 6:
+        raise ValueError("weyl-d12: las seis huellas de Weyl no son distintas")
+
+    topo = _topologia_layout(poligonos)
+    if topo["componentes"] != 1:
+        raise ValueError("weyl-d12: complejo no conexo")
+    V, E, F = topo["V"], topo["E"], topo["F"]
+    chi = V - E + F
+    chi_dual = F - E + V
+    if chi_dual != chi:
+        raise ValueError("weyl-d12: la dualidad no conserva chi")
+
+    def fijos(f):
+        fv = sum(1 for k in range(12) if f(raices[k]) == raices[k])
+        fe = 0
+        for k in range(12):
+            a, b = raices[k], raices[(k + 1) % 12]
+            fa, fb = f(a), f(b)
+            if (fa == a and fb == b) or (fa == b and fb == a):
+                fe += 1
+        return fv, fe
+
+    fv_t, fe_t = fijos(t_z12)
+    fv_s, fe_s = fijos(s_z12)
+    lf_t = fv_t - fe_t
+    lf_s = fv_s - fe_s
+    if (fv_t, fe_t, lf_t) != (0, 0, 0):
+        raise ValueError("weyl-d12: Lefschetz de T roto")
+    if (fv_s, fe_s, lf_s) != (2, 0, 2):
+        raise ValueError("weyl-d12: Lefschetz de sigma roto")
+
+    return {
+        "d12": {
+            "orden": 24,
+            "huellas": len(set(huellas)),
+            "T6": True,
+            "T12": True,
+            "sigma2": True,
+            "conmutacion": True,
+            "norma": True,
+            "cerrado": True,
+            "orbita_raiz": len(vistos),
+        },
+        "capa": {
+            "unidades": [[u, w] for u, w in unidades],
+            "raices_norma": [norma_z12(z) for z in raices],
+            "multiplicidades": [[list(par), n]
+                                for par, n in sorted(multipl.items())],
+            "total": sum(multipl.values()),
+        },
+        "weyl": {
+            "huellas": [[list(a), list(b)] for a, b in whuellas],
+            "orden": len(set(whuellas)),
+            "Q": True,
+            "trenza": True,
+            "casimir": True,
+            "denominador": True,
+        },
+        "poincare": {
+            "V": V,
+            "E": E,
+            "F": F,
+            "chi": chi,
+            "dual": [F, E, V],
+            "chi_dual": chi_dual,
+            "identidad": chi,
+            "T": [fv_t, fe_t, lf_t],
+            "sigma": [fv_s, fe_s, lf_s],
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3698,7 +3907,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
              indice_dynkin_euler_a2=False,
              casimir_tensor_gauss_bonnet_a2=False,
-             anomalia_cubica_hodge_norma_z12=False):
+             anomalia_cubica_hodge_norma_z12=False,
+             weyl_a2_dihedro_d12_poincare=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -3822,6 +4032,15 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `N(1 + zeta12^2) = 9`), la anomalia cubica entera de `A2` con sus cinco
     fusiones y el Hodge-Euler `chi = b0 - b1 + b2` con pegado
     Mayer-Vietoris `sum dV + sum dF = 2 chi`. Solo `int`.
+
+    Con `weyl_a2_dihedro_d12_poincare = True` anade
+    `weyl_a2_dihedro_d12_poincare`: la accion de `D12` sobre `Z[zeta12]`
+    (`T^6 = -1`, `T^12 = 1`, `sigma^2 = 1`, `T sigma T = sigma`, norma
+    invariante y `24` huellas distintas), la capa unitaria hexagonal con las
+    doce raices cayendo `4+4+4` en las tres raices cubicas, el grupo de Weyl
+    `W(A2) = S3` con `Q` invariante y la trenza, el Casimir desplazado
+    `C2(p,q) = Q(p+1,q+1) - Q(1,1)` y la dualidad de Poincare
+    `(V,E,F)->(F,E,V)` con el Lefschetz del `12`-gono. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3937,6 +4156,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if anomalia_cubica_hodge_norma_z12:
         d["anomalia_cubica_hodge_norma_z12"] = (
             _anomalia_cubica_hodge_norma_z12_layout(poligonos))
+    if weyl_a2_dihedro_d12_poincare:
+        d["weyl_a2_dihedro_d12_poincare"] = (
+            _weyl_a2_dihedro_d12_poincare_layout(poligonos))
     return d
 
 
@@ -4090,7 +4312,8 @@ def verificar(ruta):
                             "conservacion_tesela_weyl_a2" in obj,
                             "indice_dynkin_euler_a2" in obj,
                             "casimir_tensor_gauss_bonnet_a2" in obj,
-                            "anomalia_cubica_hodge_norma_z12" in obj)
+                            "anomalia_cubica_hodge_norma_z12" in obj,
+                            "weyl_a2_dihedro_d12_poincare" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4284,7 +4507,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
                      indice_dynkin_euler_a2=False,
                      casimir_tensor_gauss_bonnet_a2=False,
-                     anomalia_cubica_hodge_norma_z12=False):
+                     anomalia_cubica_hodge_norma_z12=False,
+                     weyl_a2_dihedro_d12_poincare=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -4305,7 +4529,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      weyl_casimir_a2, conservacion_tesela_weyl_a2,
                      indice_dynkin_euler_a2,
                      casimir_tensor_gauss_bonnet_a2,
-                     anomalia_cubica_hodge_norma_z12)
+                     anomalia_cubica_hodge_norma_z12,
+                     weyl_a2_dihedro_d12_poincare)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4315,7 +4540,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or mordell_dualidad_a2 or chevalley_verlinde_a2
             or weyl_casimir_a2 or conservacion_tesela_weyl_a2
             or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2
-            or anomalia_cubica_hodge_norma_z12):
+            or anomalia_cubica_hodge_norma_z12
+            or weyl_a2_dihedro_d12_poincare):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4476,6 +4702,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: casimir_tensor_gauss_bonnet_a2 almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if weyl_a2_dihedro_d12_poincare:
+        guardada = obj.get("weyl_a2_dihedro_d12_poincare")
+        if isinstance(guardada, dict):
+            recalculada = d.get("weyl_a2_dihedro_d12_poincare") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: weyl_a2_dihedro_d12_poincare almacenada "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -4649,6 +4885,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"hodge=({hg['V']},{hg['E']},{hg['F']},{hg['chi']}) "
               f"b={hg['b']} defectos=({hg['defecto_vertices']},"
               f"{hg['defecto_caras']}) tipo={hg['tipo']}")
+    if d.get("weyl_a2_dihedro_d12_poincare") is not None:
+        wp = d["weyl_a2_dihedro_d12_poincare"]
+        d12, cp, wl, pc = wp["d12"], wp["capa"], wp["weyl"], wp["poincare"]
+        print(f"WEYL-A2-DIHEDRO-D12-POINCARE: "
+              f"d12=({d12['orden']},{d12['huellas']},{d12['orbita_raiz']}) "
+              f"capa=({len(cp['unidades'])},{cp['total']},"
+              f"{[n for _p, n in cp['multiplicidades']]}) "
+              f"weyl=({wl['orden']},{wl['Q']},{wl['casimir']}) "
+              f"poincare=({pc['V']},{pc['E']},{pc['F']},{pc['chi']}) "
+              f"dual={pc['dual']} T={pc['T']} sigma={pc['sigma']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -4698,6 +4944,7 @@ def main(argv):
     ap.add_argument("--indice-dynkin-euler-a2", action="store_true")
     ap.add_argument("--casimir-tensor-gauss-bonnet-a2", action="store_true")
     ap.add_argument("--anomalia-cubica-hodge-norma-z12", action="store_true")
+    ap.add_argument("--weyl-a2-dihedro-d12-poincare", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -4713,7 +4960,8 @@ def main(argv):
              or a.conservacion_tesela_weyl_a2
              or a.indice_dynkin_euler_a2
              or a.casimir_tensor_gauss_bonnet_a2
-             or a.anomalia_cubica_hodge_norma_z12)
+             or a.anomalia_cubica_hodge_norma_z12
+             or a.weyl_a2_dihedro_d12_poincare)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -4773,6 +5021,8 @@ def main(argv):
         return 2
     if a.anomalia_cubica_hodge_norma_z12 and a.layout is None:
         print("uso: --anomalia-cubica-hodge-norma-z12 requiere --layout LAYOUT.json")
+    if a.weyl_a2_dihedro_d12_poincare and a.layout is None:
+        print("uso: --weyl-a2-dihedro-d12-poincare requiere --layout LAYOUT.json")
         return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
@@ -4782,7 +5032,8 @@ def main(argv):
               "--chevalley-verlinde-a2/--weyl-casimir-a2/"
               "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2/"
               "--casimir-tensor-gauss-bonnet-a2/"
-              "--anomalia-cubica-hodge-norma-z12 no combinan con "
+              "--anomalia-cubica-hodge-norma-z12/"
+              "--weyl-a2-dihedro-d12-poincare no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -4801,7 +5052,8 @@ def main(argv):
                                 a.conservacion_tesela_weyl_a2,
                                 a.indice_dynkin_euler_a2,
                                 a.casimir_tensor_gauss_bonnet_a2,
-                                a.anomalia_cubica_hodge_norma_z12)
+                                a.anomalia_cubica_hodge_norma_z12,
+                                a.weyl_a2_dihedro_d12_poincare)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

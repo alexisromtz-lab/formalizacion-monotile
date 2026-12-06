@@ -1062,6 +1062,49 @@ algebraica de números general. La anomalía es una identidad polinómica entera
 `p+q ≤ 4`; no se clasifican anomalías globales. Hodge–Euler es combinatorio en estos cuatro parches
 y Mayer–Vietoris es una suma de enteros, no una sucesión exacta general. Nada decide fabricabilidad.
 
+### Acción de `D12`, Weyl `A2` y dualidad de Poincaré–Lefschetz (H33)
+
+H33 añade el grupo dihedral que actúa sobre `ℤ[ζ₁₂]`, la capa unitaria y el grupo de Weyl de `A2`,
+y la dualidad combinatoria con el Lefschetz del `12`-gono. La multiplicación por `x = ζ₁₂` es
+`T(a₀,a₁,a₂,a₃) = (−a₃,a₀,a₁+a₃,a₂)` y la conjugación
+`σ(a₀,a₁,a₂,a₃) = (a₀+a₂,a₁,−a₂,−a₁−a₃)`. Se verifica `T⁶ = −1`, `T¹² = 1`, `σ² = 1`,
+`TσT = σ`, `σTσ = T¹¹`, la invariancia de la norma y que las `24` huellas en `(1,x)` son distintas.
+
+La capa `u² + uw + w² = 1` tiene seis unidades de Eisenstein; las doce raíces `xᵏ` caen `4+4+4` en
+las tres raíces cúbicas. Las reflexiones `s₁(m₁,m₂)=(−m₁,m₁+m₂)` y `s₂(m₁,m₂)=(m₁+m₂,−m₂)`
+generan `W(A2) = S3`, conservan `Q = m₁²+m₁m₂+m₂²` y cumplen la trenza. El Casimir desplazado es
+`C₂(p,q) = Q(p+1,q+1) − Q(1,1) = p²+pq+q²+3p+3q`, y `(p+1)(q+1)(p+q+2)` cambia de signo bajo
+las dos reflexiones afines.
+
+La dualidad `(V,E,F) ↦ (F,E,V)` conserva `χ`; para la identidad `Λ = χ`. En el `12`-gono la
+rotación `T` no fija celda (`Λ = 0`) y `σ` fija dos vértices y ninguna arista (`Λ = 2`).
+
+```json
+{"weyl_a2_dihedro_d12_poincare": {
+    "d12": {"orden": 24, "huellas": 24, "orbita_raiz": 12,
+            "T6": true, "T12": true, "sigma2": true,
+            "conmutacion": true, "norma": true, "cerrado": true},
+    "capa": {"unidades": 6, "total": 12, "multiplicidades": [[[-1,1],4],
+                                                            [[0,-1],4],[[1,0],4]]},
+    "weyl": {"orden": 6, "Q": true, "trenza": true,
+             "casimir": true, "denominador": true},
+    "poincare": {"V": 526, "E": 603, "F": 77, "chi": 0,
+                 "dual": [77,603,526], "T": [0,0,0], "sigma": [2,0,2]}}}
+```
+
+En Lean, `WeylA2DihedroD12PoincareH33.lean` (392 líneas) declara 17 definiciones, 1 abreviatura y
+prueba 38 teoremas; 0 `sorry`, 0 `native_decide`, 0 warnings, sin axiomas propios. En el paquete
+B2B, `--weyl-a2-dihedro-d12-poincare` añade el bloque anterior sin alterar ninguna salida sin el
+flag (`bad=0` en 140 corridas contra `5cad300`); mutar un byte y re-sellar o mutar un número y
+re-sellar da RC 1.
+
+**Frontera de confianza (H33).** `D12` actúa sobre la presentación concreta `x⁴ = x² − 1`, no sobre
+una clausura integral maximal arbitraria. La capa unitaria se enumera por cotas enteras, no por
+teoría general de unidades. Weyl `S3` se comprueba sobre generadores y una caja de pesos, sin
+reconstruir toda la teoría de representaciones. El Lefschetz es una instancia concreta en el
+`12`-gono y la identidad en los parches, no un teorema general de punto fijo. Nada decide
+fabricabilidad ni el valor físico de una representación.
+
 ---
 
 ## Cómo reproducir

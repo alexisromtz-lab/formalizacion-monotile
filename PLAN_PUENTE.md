@@ -2387,3 +2387,83 @@ algebraica de números general. La anomalía es una identidad polinómica entera
 `p + q ≤ 4`; no se clasifican anomalías globales. Hodge–Euler es combinatorio en estos cuatro
 parches; Mayer–Vietoris es una suma de enteros, no una sucesión exacta general. Nada decide
 fabricabilidad ni el valor físico de una representación.
+
+## 36. H33: acción de `D12` sobre `Z[ζ₁₂]`, Weyl `A2` y dualidad de Poincaré–Lefschetz (2026-12-06)
+
+H32 cerró la norma ciclotómica, la anomalía cúbica y el Hodge–Euler de los cuatro parches. Quedaban
+tres estructuras discretas sin certificar: el grupo dihedral que multiplica en `Z[ζ₁₂]`, la capa
+unitaria con el grupo de Weyl de `A2`, y la dualidad que empareja un complejo con su dual. H33 las
+añade con aritmética exacta y mantiene intacta toda la cadena anterior.
+
+### 36.1 `H33_1`: `D12` como multiplicación y conjugación
+
+Con `x = ζ₁₂`, `x⁴ = x² − 1`, la multiplicación por `x` es
+
+```
+T(a₀,a₁,a₂,a₃) = (−a₃, a₀, a₁ + a₃, a₂),
+σ(a₀,a₁,a₂,a₃) = (a₀ + a₂, a₁, −a₂, −a₁ − a₃).
+```
+
+`T` es multiplicar por `x` y `σ` es la conjugación `x ↦ x⁻¹`. Se prueban `T⁶ = −1`, `T¹² = 1`,
+`σ² = 1`, `TσT = σ` equivalente a `σTσ = T¹¹`, y que ambas conservan la norma de H32. Las `24`
+aplicaciones `Tᵏ` y `σTᵏ` se separan por su huella en `(1, x)`, el conjunto es cerrado bajo
+composición y la órbita de `1` tiene `12` elementos.
+
+### 36.2 `H33_2`: capa unitaria hexagonal
+
+`u² + uw + w² = 1` tiene exactamente seis soluciones enteras, las unidades de Eisenstein
+`(1,0)`, `(−1,0)`, `(0,1)`, `(0,−1)`, `(1,−1)`, `(−1,1)`. Las doce raíces `xᵏ` tienen norma `1` y
+su imagen en `Z[ω]` son las tres raíces cúbicas `(1,0)`, `(0,−1)`, `(−1,1)`, cada una con
+multiplicidad `4`; la suma de multiplicidades es `12`.
+
+### 36.3 `H33_3`: Weyl `A2 = S3` y Casimir desplazado
+
+Las reflexiones `s₁(m₁,m₂) = (−m₁,m₁+m₂)` y `s₂(m₁,m₂) = (m₁+m₂,−m₂)` son involuciones, conservan
+`Q = m₁² + m₁m₂ + m₂²` y cumplen la trenza `s₁s₂s₁ = s₂s₁s₂`; sus seis elementos quedan separados
+por la huella en `(1,0),(0,1)`. El corrimiento `(p,q) ↦ (p+1,q+1)` da
+
+```
+C₂(p,q) = Q(p+1,q+1) − Q(1,1) = p² + pq + q² + 3p + 3q,
+```
+
+y el denominador `(p+1)(q+1)(p+q+2)` cambia de signo bajo las dos reflexiones afines.
+
+### 36.4 `H33_4`: Poincaré y Lefschetz
+
+La dualidad `(V,E,F) ↦ (F,E,V)` conserva `χ = V − E + F`; para la identidad, `Λ = t₀ − t₁ + t₂`
+coincide con `χ`. En el `12`-gono, `T` no fija vértice ni arista (`Λ = 0`) y `σ` fija dos vértices
+y ninguna arista (`Λ = 2 = χ(Fix σ)`). Los cinco complejos quedan sellados:
+
+| complejo | `V` | `E` | `F` | `χ` | dual `χ` |
+|---|---:|---:|---:|---:|---:|
+| H14 | 526 | 603 | 77 | 0 | 0 |
+| H15 | 530 | 606 | 77 | 1 | 1 |
+| limpio | 519 | 594 | 76 | 1 | 1 |
+| corona | 790 | 891 | 101 | 0 | 0 |
+| total | 2365 | 2694 | 331 | 2 | 2 |
+
+### 36.5 `H33_5`: certificado Lean y paquete B2B
+
+`WeylA2DihedroD12PoincareH33.lean` (392 líneas, 14 125 bytes, sin Mathlib) declara 17 definiciones,
+1 abreviatura y prueba 38 teoremas; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0
+warnings. Los teoremas de decisión no dependen de axioma alguno; los estructurales usan sólo
+`[propext, Quot.sound]`.
+
+`--weyl-a2-dihedro-d12-poincare` añade el bloque homónimo (`d12`, `capa`, `weyl`, `poincare`).
+Garantías: (1) sin el flag, salida byte a byte igual a `5cad300` en 7 layouts × 20 combinaciones de
+flags (`bad=0`, 140 corridas); (2) el bloque se recalcula con
+`_weyl_a2_dihedro_d12_poincare_layout` (reutiliza `_topologia_layout`, sin importar
+`homologia_z12`) y coincide clave por clave; (3) mutar un byte y re-sellar o mutar un número y
+re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **38 módulos y 308 teoremas** con axiomas;
+`estado.py --verificar` RC 0; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `D12` actúa sobre la presentación concreta `x⁴ = x² − 1`, no sobre una
+clausura integral maximal arbitraria. La capa unitaria se enumera por cotas enteras, no por teoría
+general de unidades. Weyl `S3` se comprueba sobre generadores y una caja de pesos, sin reconstruir
+toda la teoría de representaciones. El Lefschetz es una instancia concreta en el `12`-gono y la
+identidad en los parches, no un teorema general de punto fijo. Nada decide fabricabilidad ni el
+valor físico de una representación.

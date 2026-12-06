@@ -2731,3 +2731,100 @@ de `A2` tengan anomalía cero ni se clasifican anomalías globales. Hodge–Eule
 estos cuatro parches; Mayer–Vietoris se comprueba como suma de enteros, no como sucesión exacta
 general. Nada de esto decide fabricabilidad ni el valor físico de una representación.
 
+
+## 45. `H33`: acción de `D12` sobre `Z[ζ₁₂]`, Weyl `A2` y dualidad de Poincaré–Lefschetz
+
+H32 dejó tres estructuras discretas sin certificar: el grupo dihedral que actúa sobre el anillo
+`Z[ζ₁₂]`, la capa unitaria y el grupo de Weyl de `A2` con el corrimiento de Casimir, y la dualidad
+combinatoria que relaciona un complejo con su dual. H33 las cierra sin salir de `Int`.
+
+**`D12` sobre `Z[ζ₁₂]`.** Con `x = ζ₁₂` y `x⁴ = x² − 1`, la multiplicación por `x` es
+
+```
+T(a₀,a₁,a₂,a₃) = (−a₃, a₀, a₁ + a₃, a₂)
+```
+
+y la conjugación `x ↦ x⁻¹` es
+
+```
+σ(a₀,a₁,a₂,a₃) = (a₀ + a₂, a₁, −a₂, −a₁ − a₃).
+```
+
+Se prueban `T⁶ = −1`, `T¹² = 1`, `σ² = 1`, `TσT = σ` y `σTσ = T¹¹`; ambas aplicaciones conservan
+la norma ciclotómica de H32. Las `24` aplicaciones `Tᵏ` y `σTᵏ` se distinguen por su huella en
+`(1, x)` y forman un conjunto cerrado bajo composición. La órbita de `1` tiene `12` elementos.
+
+**Capa unitaria.** `u² + uw + w² = 1` tiene exactamente las seis unidades de Eisenstein
+
+```
+(1,0), (−1,0), (0,1), (0,−1), (1,−1), (−1,1).
+```
+
+Las doce raíces `xᵏ` tienen norma `1` y caen en las tres raíces cúbicas `(1,0)`, `(0,−1)`,
+`(−1,1)`, cada una con multiplicidad exacta `4` (`4 + 4 + 4 = 12`).
+
+**Weyl `W(A2) = S3` y Casimir desplazado.** Las reflexiones simples
+
+```
+s₁(m₁,m₂) = (−m₁, m₁ + m₂),      s₂(m₁,m₂) = (m₁ + m₂, −m₂)
+```
+
+son involuciones, conservan `Q = m₁² + m₁m₂ + m₂²` y satisfacen la relación de trenza
+`s₁s₂s₁ = s₂s₁s₂`. Sus seis elementos se separan por la huella en `(1,0),(0,1)`. El corrimiento
+`(p,q) ↦ (p+1,q+1)` reproduce
+
+```
+C₂(p,q) = Q(p+1,q+1) − Q(1,1) = p² + pq + q² + 3p + 3q,
+```
+
+y el denominador de Weyl `(p+1)(q+1)(p+q+2)` cambia de signo bajo las dos reflexiones afines:
+
+```
+denWeyl(−p−2, p+q+1) = −denWeyl(p,q),
+denWeyl(p+q+1, −q−2) = −denWeyl(p,q).
+```
+
+**Poincaré y Lefschetz.** La dualidad combinatoria `(V,E,F) ↦ (F,E,V)` conserva
+`χ = V − E + F`. Para la identidad `Λ = t₀ − t₁ + t₂ = χ`. En el `12`-gono, la rotación `T` no
+fija ningún vértice ni arista (`Λ = 0`) y la conjugación `σ` fija dos vértices y ninguna arista
+(`Λ = 2 = χ(Fix σ)` para dos puntos aislados). Los cinco complejos del repositorio quedan sellados:
+
+| complejo | `V` | `E` | `F` | `χ` | dual `χ` |
+|---|---:|---:|---:|---:|---:|
+| H14 (anillo) | 526 | 603 | 77 | 0 | 0 |
+| H15 (disco) | 530 | 606 | 77 | 1 | 1 |
+| limpio (disco) | 519 | 594 | 76 | 1 | 1 |
+| corona (anillo) | 790 | 891 | 101 | 0 | 0 |
+| total (esfera) | 2365 | 2694 | 331 | 2 | 2 |
+
+**Certificado en Lean.** `WeylA2DihedroD12PoincareH33.lean` (392 líneas, 14 125 bytes, sin
+Mathlib) declara 17 definiciones, 1 abreviatura y prueba 38 teoremas. 0 `sorry`, 0 `admit`,
+0 `axiom` propio, 0 `native_decide`, 0 warnings. Los teoremas de decisión no dependen de axioma
+alguno; los estructurales usan sólo `[propext, Quot.sound]`.
+
+`verificar_geometria_b2b.py --layout L --weyl-a2-dihedro-d12-poincare` añade el bloque
+`weyl_a2_dihedro_d12_poincare` con cuatro partes: `d12` (orden, huellas, leyes e invariancia de
+norma), `capa` (unidades, normas y multiplicidades), `weyl` (huellas, `Q`, trenza, Casimir y
+denominador) y `poincare` (`V/E/F/χ`, dual, identidad y celdas fijas `T`/`σ`). Se recalcula con
+`_weyl_a2_dihedro_d12_poincare_layout`, sin importar `homologia_z12`. Sin el flag la salida es
+**byte a byte** la de `5cad300` en 7 layouts × 20 combinaciones de flags (`bad = 0`, 140 corridas).
+Mutar un byte y re-sellar, o mutar un número y re-sellar, da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --weyl-a2-dihedro-d12-poincare
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --weyl-a2-dihedro-d12-poincare
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **38 módulos y 308 teoremas** con axiomas;
+`estado.py --verificar` RC 0; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `D12` actúa sobre la presentación concreta `x⁴ = x² − 1`; no se prueba
+que ésta sea la clausura integral maximal ni se clasifican otras presentaciones. La capa unitaria
+se enumera por cotas enteras, no por teoría de unidades general. Weyl `S3` se comprueba sobre los
+generadores y una caja de pesos; no se reconstruye la teoría de representaciones completa. El
+Lefschetz es una instancia 1-dimensional concreta del `12`-gono y la identidad en los cuatro
+parches, no un teorema general de punto fijo. Nada de esto decide fabricabilidad ni el valor
+físico de una representación.
+
