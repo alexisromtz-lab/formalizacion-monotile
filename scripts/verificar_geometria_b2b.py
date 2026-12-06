@@ -2760,6 +2760,147 @@ def _indice_dynkin_euler_a2_layout(poligonos):
     }
 
 
+def _casimir_tensor_gauss_bonnet_a2_layout(poligonos):
+    """Certificado H31, sin importar `homologia_z12`.
+
+    Recalcula con `int` el Gauss-Bonnet combinatorio
+    `sum_v (2 - deg v + f(v)) + sum_f (2 - L(df)) = 2 (V - E + F)`, el censo
+    de vertices (interiores `dV = 2`, borde simple `dV = 1`, pinzamientos
+    `dV <= 0`) y las cuatro fusiones tensoriales de `sl3`:
+    `3 x 3b`, `3 x 3`, `3 x 8` y `8 x 8`.  Para cada una exige a la vez la
+    aditividad de dimension, de indice de Dynkin y de Casimir cuadratico.
+    """
+    def casimir3(a, b):
+        return a * a + a * b + b * b + 3 * a + 3 * b
+
+    def weyl_dim(a, b):
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("casimir-tensor: dimension de Weyl no entera")
+        return num // 2
+
+    def indice(a, b):
+        num = weyl_dim(a, b) * casimir3(a, b)
+        if num % 12:
+            raise ValueError("casimir-tensor: indice no entero")
+        return num // 12
+
+    def rep(a, b):
+        return [a, b, weyl_dim(a, b), casimir3(a, b), indice(a, b)]
+
+    topo = _topologia_layout(poligonos)
+    if topo["componentes"] != 1:
+        raise ValueError("casimir-tensor: complejo no conexo")
+    pts, aristas, caras_sign, incidencia, tj = _celdas(poligonos)
+    V, E, F = len(pts), len(aristas), len(poligonos)
+    chi = V - E + F
+    if (V, E, F, chi) != (topo["V"], topo["E"], topo["F"], topo["chi"]):
+        raise ValueError("casimir-tensor: topologia inconsistente")
+
+    grado = [0] * V
+    for a, b in aristas:
+        grado[a] += 1
+        grado[b] += 1
+    caras_de_v = [set() for _ in range(V)]
+    perimetros = []
+    for fi, fila in enumerate(caras_sign):
+        vertices = set()
+        for e, _s in fila:
+            a, b = aristas[e]
+            vertices.add(a)
+            vertices.add(b)
+        for v in vertices:
+            caras_de_v[v].add(fi)
+        perimetros.append(len(fila))
+
+    dV = [2 - grado[v] + len(caras_de_v[v]) for v in range(V)]
+    dF = [2 - L for L in perimetros]
+    suma_dV, suma_dF = sum(dV), sum(dF)
+    if sum(len(s) for s in caras_de_v) != sum(perimetros):
+        raise ValueError("casimir-tensor: incidencia vertice/cara rota")
+    if suma_dV + suma_dF != 2 * chi:
+        raise ValueError("casimir-tensor: Gauss-Bonnet roto")
+
+    cuenta = {}
+    for x in dV:
+        cuenta[x] = cuenta.get(x, 0) + 1
+    interior = cuenta.get(2, 0)
+    borde = cuenta.get(1, 0)
+    pinzamiento = sum(n for k, n in cuenta.items() if k <= 0)
+    otros = sum(n for k, n in cuenta.items() if k > 2)
+    suma_clases = (2 * interior + borde
+                   + sum(k * n for k, n in cuenta.items() if k <= 0)
+                   + sum(k * n for k, n in cuenta.items() if k > 2))
+    if suma_clases != suma_dV:
+        raise ValueError("casimir-tensor: censo de vertices roto")
+
+    perim_cuenta = {}
+    for L in perimetros:
+        perim_cuenta[L] = perim_cuenta.get(L, 0) + 1
+    if sum((2 - L) * n for L, n in perim_cuenta.items()) != suma_dF:
+        raise ValueError("casimir-tensor: defecto de caras roto")
+
+    fusiones = [
+        ("3x3b", (1, 0), (0, 1), [(1, 1), (0, 0)]),
+        ("3x3", (1, 0), (1, 0), [(2, 0), (0, 1)]),
+        ("3x8", (1, 0), (1, 1), [(2, 1), (0, 2), (1, 0)]),
+        ("8x8", (1, 1), (1, 1), [(2, 2), (3, 0), (0, 3),
+                                 (1, 1), (1, 1), (0, 0)]),
+    ]
+    salida = []
+    for nombre, u, w, rs in fusiones:
+        ru, rw = rep(*u), rep(*w)
+        des = [rep(*r) for r in rs]
+        dim_l = sum(r[2] for r in des)
+        dim_r = ru[2] * rw[2]
+        idx_l = sum(r[4] for r in des)
+        idx_r = ru[4] * rw[2] + rw[4] * ru[2]
+        cas_l = sum(r[2] * r[3] for r in des)
+        cas_r = ru[2] * rw[2] * (ru[3] + rw[3])
+        if (dim_l, idx_l, cas_l) != (dim_r, idx_r, cas_r):
+            raise ValueError(f"casimir-tensor: fusion rota en {nombre}")
+        salida.append({
+            "nombre": nombre,
+            "U": [u[0], u[1], ru[2], ru[3], ru[4]],
+            "W": [w[0], w[1], rw[2], rw[3], rw[4]],
+            "descomposicion": des,
+            "dimension": [dim_l, dim_r],
+            "indice_dynkin": [idx_l, idx_r],
+            "casimir": [cas_l, cas_r],
+        })
+
+    return {
+        "gauss_bonnet": {
+            "V": V,
+            "E": E,
+            "F": F,
+            "chi": chi,
+            "defecto_vertices": suma_dV,
+            "defecto_caras": suma_dF,
+            "suma": suma_dV + suma_dF,
+            "identidad": True,
+            "vertices": {
+                "interior": interior,
+                "borde": borde,
+                "pinzamiento": pinzamiento,
+                "otros": otros,
+                "delta": [[k, n] for k, n in sorted(cuenta.items())],
+            },
+            "caras": {
+                "perimetro": [[L, n] for L, n in sorted(perim_cuenta.items())],
+                "defecto": suma_dF,
+            },
+        },
+        "tensor": {
+            "fusiones": salida,
+            "dimension": [f["dimension"] for f in salida],
+            "indice_dynkin": [f["indice_dynkin"] for f in salida],
+            "casimir": [f["casimir"] for f in salida],
+            "identidades": True,
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3386,7 +3527,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              fusion_pesos_a2=False, coxeter_invariantes_a2=False,
              mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
              weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
-             indice_dynkin_euler_a2=False):
+             indice_dynkin_euler_a2=False,
+             casimir_tensor_gauss_bonnet_a2=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -3495,6 +3637,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     24`, la aditividad tensorial `3 x 3b = 8 + 1` y `3 x 3 = 6 + 3b`, y el
     Euler celular `V - E + F = 2 - #ciclos` con `sum L(df) = 2 Ei + Eb`.
     Solo `int`.
+
+    Con `casimir_tensor_gauss_bonnet_a2 = True` anade
+    `casimir_tensor_gauss_bonnet_a2`: el Gauss-Bonnet combinatorio
+    `sum_v (2 - deg v + f(v)) + sum_f (2 - L(df)) = 2 chi`, el censo de
+    vertices (interiores `dV = 2`, borde simple `dV = 1`, pinzamientos
+    `dV <= 0`) y las fusiones tensoriales `3 x 3b`, `3 x 3`, `3 x 8` y
+    `8 x 8` con aditividad simultanea de dimension, indice de Dynkin y
+    Casimir cuadratico. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3604,6 +3754,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
             poligonos)
     if indice_dynkin_euler_a2:
         d["indice_dynkin_euler_a2"] = _indice_dynkin_euler_a2_layout(poligonos)
+    if casimir_tensor_gauss_bonnet_a2:
+        d["casimir_tensor_gauss_bonnet_a2"] = (
+            _casimir_tensor_gauss_bonnet_a2_layout(poligonos))
     return d
 
 
@@ -3755,7 +3908,8 @@ def verificar(ruta):
                             "chevalley_verlinde_a2" in obj,
                             "weyl_casimir_a2" in obj,
                             "conservacion_tesela_weyl_a2" in obj,
-                            "indice_dynkin_euler_a2" in obj)
+                            "indice_dynkin_euler_a2" in obj,
+                            "casimir_tensor_gauss_bonnet_a2" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3890,6 +4044,16 @@ def verificar(ruta):
               f"freudenthal={id_['freudenthal']} "
               f"tensor={id_['tensor']} euler={id_['euler']} "
               f"tipo={id_['tipo']}")
+    ctgb_ = obj.get("casimir_tensor_gauss_bonnet_a2")
+    if ctgb_ is not None:
+        gb_ = ctgb_["gauss_bonnet"]
+        z += (f", casimir-tensor gauss=({gb_['V']},{gb_['E']},"
+              f"{gb_['F']},{gb_['chi']}) defectos=({gb_['defecto_vertices']},"
+              f"{gb_['defecto_caras']}) "
+              f"vertices=({gb_['vertices']['interior']},"
+              f"{gb_['vertices']['borde']},"
+              f"{gb_['vertices']['pinzamiento']}) "
+              f"tensor={ctgb_['tensor']['casimir']}")
     print(f"RECIBO VALIDO: {obj['caso']} ({obj['n']} poligonos, "
           f"{obj['pares_ordenados']} pares, {obj['aristas']['pares']} pares de "
           f"aristas, veredicto {obj['veredicto']}{h}{z}{extra})")
@@ -3937,7 +4101,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      fusion_pesos_a2=False, coxeter_invariantes_a2=False,
                      mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
                      weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
-                     indice_dynkin_euler_a2=False):
+                     indice_dynkin_euler_a2=False,
+                     casimir_tensor_gauss_bonnet_a2=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -3956,7 +4121,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      fusion_pesos_a2, coxeter_invariantes_a2,
                      mordell_dualidad_a2, chevalley_verlinde_a2,
                      weyl_casimir_a2, conservacion_tesela_weyl_a2,
-                     indice_dynkin_euler_a2)
+                     indice_dynkin_euler_a2,
+                     casimir_tensor_gauss_bonnet_a2)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -3965,7 +4131,7 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
             or mordell_dualidad_a2 or chevalley_verlinde_a2
             or weyl_casimir_a2 or conservacion_tesela_weyl_a2
-            or indice_dynkin_euler_a2):
+            or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4117,6 +4283,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: indice_dynkin_euler_a2 almacenada no "
                           f"coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if casimir_tensor_gauss_bonnet_a2:
+        guardada = obj.get("casimir_tensor_gauss_bonnet_a2")
+        if isinstance(guardada, dict):
+            recalculada = d.get("casimir_tensor_gauss_bonnet_a2") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: casimir_tensor_gauss_bonnet_a2 almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     h = ""
@@ -4311,6 +4487,7 @@ def main(argv):
     ap.add_argument("--weyl-casimir-a2", action="store_true")
     ap.add_argument("--conservacion-tesela-weyl-a2", action="store_true")
     ap.add_argument("--indice-dynkin-euler-a2", action="store_true")
+    ap.add_argument("--casimir-tensor-gauss-bonnet-a2", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -4324,7 +4501,8 @@ def main(argv):
              or a.coxeter_invariantes_a2 or a.mordell_dualidad_a2
              or a.chevalley_verlinde_a2 or a.weyl_casimir_a2
              or a.conservacion_tesela_weyl_a2
-             or a.indice_dynkin_euler_a2)
+             or a.indice_dynkin_euler_a2
+             or a.casimir_tensor_gauss_bonnet_a2)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -4379,14 +4557,18 @@ def main(argv):
     if a.indice_dynkin_euler_a2 and a.layout is None:
         print("uso: --indice-dynkin-euler-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.casimir_tensor_gauss_bonnet_a2 and a.layout is None:
+        print("uso: --casimir-tensor-gauss-bonnet-a2 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
               "--gauss-bonnet-d6/--raices-a2/--fusion-pesos-a2/"
               "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
               "--chevalley-verlinde-a2/--weyl-casimir-a2/"
-              "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2 "
-              "no combinan con --comparar-contra")
+              "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2/"
+              "--casimir-tensor-gauss-bonnet-a2 no combinan con "
+              "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -4402,7 +4584,8 @@ def main(argv):
                                 a.coxeter_invariantes_a2, a.mordell_dualidad_a2,
                                 a.chevalley_verlinde_a2, a.weyl_casimir_a2,
                                 a.conservacion_tesela_weyl_a2,
-                                a.indice_dynkin_euler_a2)
+                                a.indice_dynkin_euler_a2,
+                                a.casimir_tensor_gauss_bonnet_a2)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

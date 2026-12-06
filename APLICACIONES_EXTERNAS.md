@@ -963,6 +963,53 @@ caja acotada, no para todo `(a,b)`. `I₂` es el doble de `T(R)`; la normalizaci
 Freudenthal–de Vries se evalúa en `A2`, no se formaliza en general. Anillo/disco y `V,E,F` son de
 estos cuatro layouts; `χ = 2−b` e incidencia son combinatorias. Nada de esto decide fabricabilidad.
 
+### Gauss–Bonnet combinatorio y fusión tensorial de `A2` (H31)
+
+H31 cierra el lado tensorial y el defecto angular. En el 2-complejo se define
+`δ_V(v) = 2 − deg(v) + f(v)` y `δ_F(f) = 2 − L(∂f)`; como `Σ_v f(v) = Σ_f L(∂f)`, el término de
+incidencia se cancela y queda `Σδ_V + Σδ_F = 2(V − E + F) = 2χ`.
+
+| layout | `V` | `E` | `F` | `χ` | `Σδ_V` | `Σδ_F` | interior | borde | pinza |
+|---|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 885 | −885 | 359 | 167 | 0 |
+| H15 | 530 | 606 | 77 | 1 | 886 | −884 | 356 | 174 | 0 |
+| H14\{57} | 519 | 594 | 76 | 1 | 875 | −873 | 356 | 163 | 0 |
+| corona H16 | 790 | 891 | 101 | 0 | 1149 | −1149 | 359 | 431 | 0 |
+| **total** | **2365** | **2694** | **331** | **2** | **3795** | **−3791** | **1430** | **935** | **0** |
+
+En cada fila `Σδ_V + Σδ_F = 2χ` (`0, 2, 2, 0`). **Corrección registrada:** no hay vértices de
+pinzamiento (`δ_V ≤ 0`) en ninguno de los cuatro layouts — todos son interiores (`δ_V = 2`) o de
+borde simple (`δ_V = 1`); el defecto negativo vive en las caras (`L = 13` o `14`). La cirugía
+`H14 → LIMPIO` quita `7` vértices, `9` aristas y `1` cara: `(526−7) − (603−9) + (77−1) = 1`, con
+`χ: 0 → 1`.
+
+Las cuatro fusiones de `𝔰𝔩₃` cierran a la vez dimensión, índice de Dynkin ponderado y Casimir:
+
+```json
+{"casimir_tensor_gauss_bonnet_a2": {
+    "gauss_bonnet": {"V": 526, "E": 603, "F": 77, "chi": 0,
+                     "defecto_vertices": 885, "defecto_caras": -885,
+                     "suma": 0, "identidad": true,
+                     "vertices": {"interior": 359, "borde": 167,
+                                  "pinzamiento": 0, "otros": 0}},
+    "tensor": {"dimension": [[9,9],[9,9],[24,24],[64,64]],
+               "indice_dynkin": [[6,6],[6,6],[26,26],[96,96]],
+               "casimir": [[72,72],[72,72],[312,312],[1152,1152]],
+               "identidades": true}}}
+```
+
+Las fusiones son `3⊗3̄ = 8⊕1`, `3⊗3 = 6⊕3̄`, `3⊗8 = 15⊕6̄⊕3` y
+`8⊗8 = 27⊕10⊕10̄⊕8⊕8⊕1`. En Lean, `CasimirTensorGaussBonnetA2H31.lean` (131 líneas) prueba
+`gauss_bonnet_combinatorio_2d`, las cuatro evaluaciones `δ_V + δ_F = 2χ`, `censo_vertices`, la
+cirugía y las doce identidades tensoriales; 0 `sorry`, 0 `native_decide`, 0 warnings, sin axiomas
+propios. En el paquete B2B, `--casimir-tensor-gauss-bonnet-a2` añade el bloque anterior sin alterar
+ninguna salida sin el flag (`bad=0` en 490 corridas contra `3f04e27`).
+
+**Frontera de confianza (H31).** Gauss–Bonnet se certifica en forma combinatoria y en estos cuatro
+layouts; el censo sin pinzamientos es de estos parches, no de todo complejo. La integralidad de `I₂`
+sigue acotada a los 15 dominantes y a la caja `a+b ≤ 4`. Las fusiones son identidades numéricas de
+`dim`, `I₂` y Casimir, no reglas de Littlewood–Richardson generales. Nada decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir

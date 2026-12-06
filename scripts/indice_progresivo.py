@@ -322,6 +322,17 @@ AXIOMAS = {
         "IndiceDynkinEulerA2H30.incidencia_corona",
         "IndiceDynkinEulerA2H30.incidencia_total",
     ],
+    "FormalizacionMonotile/Topologia/CasimirTensorGaussBonnetA2H31.lean": [
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_combinatorio_2d",
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_h14",
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_h15",
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_limpio",
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_corona",
+        "CasimirTensorGaussBonnetA2H31.gauss_bonnet_total",
+        "CasimirTensorGaussBonnetA2H31.censo_vertices",
+        "CasimirTensorGaussBonnetA2H31.cirugia_pinzamiento_h14_limpio",
+        "CasimirTensorGaussBonnetA2H31.casimir_tensor_sl3_identidades",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

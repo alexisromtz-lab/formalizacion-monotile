@@ -3797,6 +3797,140 @@ end IndiceDynkinEulerA2H30
 '''
 
 
+PLANTILLA_CASIMIR_TENSOR_GAUSS_BONNET_A2 = r'''import FormalizacionMonotile.Topologia.IndiceDynkinEulerA2H30
+
+/-!
+# CasimirTensorGaussBonnetA2H31: Gauss-Bonnet combinatorio y fusion tensorial
+
+H30 cerro el indice de Dynkin entero y el Euler celular.  H31 cierra el
+lado tensorial y el defecto angular de los cuatro parches.
+
+* **Gauss-Bonnet combinatorio.**  Con `dV(v) = 2 - deg(v) + f(v)` y
+  `dF(f) = 2 - L(df)`, la identidad de incidencia `sum_v f(v) = sum_f L(df)`
+  hace que el termino comun `inc` se cancele y deja
+  `sum_v dV + sum_f dF = 2 (V - E + F) = 2 chi`.  En los cuatro parches las
+  sumas son `0, 2, 2, 0`; el censo da `2 * interior + borde = sum dV`
+  porque no hay pinzamientos (`dV <= 0`).
+* **Cirugia `H14 -> H14 \ {57}`.**  Quitar `7` vertices, `9` aristas y `1`
+  cara pasa `chi = 0` a `chi = 1`; el vector `(7, 9, 1)` es exacto.
+* **Tensor `sl3`.**  Las cuatro fusiones `3 x 3b = 8 + 1`,
+  `3 x 3 = 6 + 3b`, `3 x 8 = 15 + 6b + 3` y
+  `8 x 8 = 27 + 10 + 10b + 8 + 8 + 1` cierran simultaneamente dimension,
+  indice de Dynkin y Casimir ponderado.
+
+Sin `sorry`, sin `native_decide` y sin axiomas propios; solo `Int`.
+-/
+
+namespace CasimirTensorGaussBonnetA2H31
+
+set_option maxRecDepth 100000
+
+open WeylCasimirA2H28
+open IndiceDynkinEulerA2H30
+
+/-! ## 1. Identidad combinatoria de Gauss-Bonnet -/
+
+/-- **Gauss-Bonnet combinatorio.**  `dV` acumula `2V - 2E` mas la incidencia
+`inc`, `dF` acumula `2F` menos la misma incidencia; al sumar, `inc` se
+cancela y queda `2 (V - E + F)`. -/
+theorem gauss_bonnet_combinatorio_2d (V E F inc dV dF : Int)
+    (hV : dV = 2 * V - 2 * E + inc) (hF : dF = 2 * F - inc) :
+    dV + dF = 2 * (V - E + F) := by omega
+
+/-- **H14 (anillo).**  `885 + (-885) = 2 * 0`. -/
+theorem gauss_bonnet_h14 :
+    (__H14_DV__:Int) + (__H14_DF__:Int) = 2 * (__H14_CHI__:Int) := by decide
+
+/-- **H15 (disco).** -/
+theorem gauss_bonnet_h15 :
+    (__H15_DV__:Int) + (__H15_DF__:Int) = 2 * (__H15_CHI__:Int) := by decide
+
+/-- **LIMPIO (disco).** -/
+theorem gauss_bonnet_limpio :
+    (__LIMPIO_DV__:Int) + (__LIMPIO_DF__:Int) = 2 * (__LIMPIO_CHI__:Int) := by
+  decide
+
+/-- **CORONA (anillo).** -/
+theorem gauss_bonnet_corona :
+    (__CORONA_DV__:Int) + (__CORONA_DF__:Int) = 2 * (__CORONA_CHI__:Int) := by
+  decide
+
+/-- **Suma de los cuatro parches.**  `3795 + (-3791) = 2 * 2` y `2 = 8 - 6`. -/
+theorem gauss_bonnet_total :
+    (__TOT_DV__:Int) + (__TOT_DF__:Int) = 2 * (__TOT_CHI__:Int) ∧
+    (__TOT_CHI__:Int) = 2 * 4 - __TOT_CIC__ := by decide
+
+/-- **Censo de vertices.**  Sin pinzamientos, `2 * interior + borde = dV` en
+los cuatro parches. -/
+theorem censo_vertices :
+    2 * (__H14_INT__:Int) + __H14_BOR__ + __H14_PIN__ = __H14_DV__ ∧
+    2 * (__H15_INT__:Int) + __H15_BOR__ + __H15_PIN__ = __H15_DV__ ∧
+    2 * (__LIMPIO_INT__:Int) + __LIMPIO_BOR__ + __LIMPIO_PIN__ =
+      __LIMPIO_DV__ ∧
+    2 * (__CORONA_INT__:Int) + __CORONA_BOR__ + __CORONA_PIN__ =
+      __CORONA_DV__ ∧
+    (__H14_PIN__:Int) + __H15_PIN__ + __LIMPIO_PIN__ + __CORONA_PIN__ = 0 := by
+  decide
+
+/-! ## 2. Cirugia `H14 -> H14 \ {57}` -/
+
+/-- **Cirugia.**  Quitar `7` vertices, `9` aristas y `1` cara reconstruye
+LIMPIO y pasa `chi = 0` a `chi = 1`. -/
+theorem cirugia_pinzamiento_h14_limpio :
+    (__H14_V__:Int) - __REM_V__ = __LIMPIO_V__ ∧
+    (__H14_E__:Int) - __REM_E__ = __LIMPIO_E__ ∧
+    (__H14_F__:Int) - __REM_F__ = __LIMPIO_F__ ∧
+    (__REM_V__:Int) - __REM_E__ + __REM_F__ =
+      (__H14_CHI__:Int) - __LIMPIO_CHI__ ∧
+    (__H14_CHI__:Int) + 1 = __LIMPIO_CHI__ := by decide
+
+/-! ## 3. Fusiones tensoriales de `sl3` -/
+
+/-- **Fusiones `sl3`.**  Para `3 x 3b`, `3 x 3`, `3 x 8` y `8 x 8` se cierra a
+la vez la dimension, el indice de Dynkin ponderado y el Casimir cuadratico
+ponderado. -/
+theorem casimir_tensor_sl3_identidades :
+    weylDim 1 0 * weylDim 0 1 = weylDim 1 1 + weylDim 0 0 ∧
+    indiceDynkin 1 0 * weylDim 0 1 + indiceDynkin 0 1 * weylDim 1 0 =
+      indiceDynkin 1 1 + indiceDynkin 0 0 ∧
+    weylDim 1 0 * weylDim 0 1 * (casimir3 1 0 + casimir3 0 1) =
+      weylDim 1 1 * casimir3 1 1 + weylDim 0 0 * casimir3 0 0 ∧
+    weylDim 1 0 * weylDim 1 0 = weylDim 2 0 + weylDim 0 1 ∧
+    indiceDynkin 1 0 * weylDim 1 0 + indiceDynkin 1 0 * weylDim 1 0 =
+      indiceDynkin 2 0 + indiceDynkin 0 1 ∧
+    weylDim 1 0 * weylDim 1 0 * (casimir3 1 0 + casimir3 1 0) =
+      weylDim 2 0 * casimir3 2 0 + weylDim 0 1 * casimir3 0 1 ∧
+    weylDim 1 0 * weylDim 1 1 = weylDim 2 1 + weylDim 0 2 + weylDim 1 0 ∧
+    indiceDynkin 1 0 * weylDim 1 1 + indiceDynkin 1 1 * weylDim 1 0 =
+      indiceDynkin 2 1 + indiceDynkin 0 2 + indiceDynkin 1 0 ∧
+    weylDim 1 0 * weylDim 1 1 * (casimir3 1 0 + casimir3 1 1) =
+      weylDim 2 1 * casimir3 2 1 + weylDim 0 2 * casimir3 0 2 +
+      weylDim 1 0 * casimir3 1 0 ∧
+    weylDim 1 1 * weylDim 1 1 =
+      weylDim 2 2 + weylDim 3 0 + weylDim 0 3 + weylDim 1 1 + weylDim 1 1 +
+      weylDim 0 0 ∧
+    indiceDynkin 1 1 * weylDim 1 1 + indiceDynkin 1 1 * weylDim 1 1 =
+      indiceDynkin 2 2 + indiceDynkin 3 0 + indiceDynkin 0 3 +
+      indiceDynkin 1 1 + indiceDynkin 1 1 + indiceDynkin 0 0 ∧
+    weylDim 1 1 * weylDim 1 1 * (casimir3 1 1 + casimir3 1 1) =
+      weylDim 2 2 * casimir3 2 2 + weylDim 3 0 * casimir3 3 0 +
+      weylDim 0 3 * casimir3 0 3 + weylDim 1 1 * casimir3 1 1 +
+      weylDim 1 1 * casimir3 1 1 + weylDim 0 0 * casimir3 0 0 := by decide
+
+#print axioms gauss_bonnet_combinatorio_2d
+#print axioms gauss_bonnet_h14
+#print axioms gauss_bonnet_h15
+#print axioms gauss_bonnet_limpio
+#print axioms gauss_bonnet_corona
+#print axioms gauss_bonnet_total
+#print axioms censo_vertices
+#print axioms cirugia_pinzamiento_h14_limpio
+#print axioms casimir_tensor_sl3_identidades
+
+end CasimirTensorGaussBonnetA2H31
+'''
+
+
 PLANTILLA_WEYL_CASIMIR_A2 = r'''import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
 
 /-!
@@ -4889,6 +5023,102 @@ def emitir_indice_dynkin_euler_a2(layout_h14, layout_h15, layout_limpio,
     return texto, info
 
 
+def emitir_casimir_tensor_gauss_bonnet_a2(layout_h14, layout_h15,
+                                          layout_limpio, layout_corona):
+    """Genera `CasimirTensorGaussBonnetA2H31.lean` desde los cuatro layouts.
+
+    Comprueba el certificado H31: Gauss-Bonnet combinatorio
+    `sum dV + sum dF = 2 chi` con censo `2 interior + borde = sum dV` y sin
+    pinzamientos, la cirugia `H14 -> LIMPIO` con vector `(7, 9, 1)` y
+    `chi: 0 -> 1`, y las cuatro fusiones tensoriales de `sl3` con aditividad
+    simultanea de dimension, indice de Dynkin y Casimir.  El texto es
+    determinista: sin reloj, sin red y solo enteros.
+    """
+    import homologia_z12 as H
+
+    layouts = [("H14", layout_h14), ("H15", layout_h15),
+               ("LIMPIO", layout_limpio), ("CORONA", layout_corona)]
+    esperado_dim = [[9, 9], [9, 9], [24, 24], [64, 64]]
+    esperado_idx = [[6, 6], [6, 6], [26, 26], [96, 96]]
+    esperado_cas = [[72, 72], [72, 72], [312, 312], [1152, 1152]]
+
+    ds = {}
+    for tag, ruta in layouts:
+        d = H.casimir_tensor_gauss_bonnet_a2(H._cargar(ruta))
+        g = d["gauss_bonnet"]
+        v = g["vertices"]
+        if g["defecto_vertices"] + g["defecto_caras"] != 2 * g["chi"]:
+            raise ValueError(f"CasimirTensorA2H31: Gauss-Bonnet roto en {tag}")
+        if v["pinzamiento"] != 0 or v["otros"] != 0:
+            raise ValueError(f"CasimirTensorA2H31: pinzamiento en {tag}")
+        if 2 * v["interior"] + v["borde"] != g["defecto_vertices"]:
+            raise ValueError(f"CasimirTensorA2H31: censo roto en {tag}")
+        t = d["tensor"]
+        if (t["dimension"], t["indice_dynkin"], t["casimir"]) != (
+                esperado_dim, esperado_idx, esperado_cas):
+            raise ValueError(f"CasimirTensorA2H31: fusion rota en {tag}")
+        ds[tag] = d
+
+    cir = H.cirugia_pinzamiento_a2(H._cargar(layout_h14),
+                                   H._cargar(layout_limpio))
+    if (cir["removidos"] != [7, 9, 1] or cir["delta_chi"] != 1
+            or (cir["chi_antes"], cir["chi_despues"]) != (0, 1)):
+        raise ValueError("CasimirTensorA2H31: cirugia inesperada")
+
+    subs = {}
+    for tag, _ in layouts:
+        g = ds[tag]["gauss_bonnet"]
+        v = g["vertices"]
+        for clave, valor in (("V", g["V"]), ("E", g["E"]), ("F", g["F"]),
+                             ("CHI", g["chi"]), ("DV", g["defecto_vertices"]),
+                             ("DF", g["defecto_caras"]),
+                             ("INT", v["interior"]), ("BOR", v["borde"]),
+                             ("PIN", v["pinzamiento"])):
+            subs[f"__{tag}_{clave}__"] = str(valor)
+    for clave, valor in (("V", cir["removidos"][0]), ("E", cir["removidos"][1]),
+                         ("F", cir["removidos"][2])):
+        subs[f"__REM_{clave}__"] = str(valor)
+
+    tot_v = sum(ds[tag]["gauss_bonnet"]["V"] for tag, _ in layouts)
+    tot_e = sum(ds[tag]["gauss_bonnet"]["E"] for tag, _ in layouts)
+    tot_f = sum(ds[tag]["gauss_bonnet"]["F"] for tag, _ in layouts)
+    tot_dv = sum(ds[tag]["gauss_bonnet"]["defecto_vertices"] for tag, _ in layouts)
+    tot_df = sum(ds[tag]["gauss_bonnet"]["defecto_caras"] for tag, _ in layouts)
+    tot_chi = sum(ds[tag]["gauss_bonnet"]["chi"] for tag, _ in layouts)
+    tot_cic = sum(2 - ds[tag]["gauss_bonnet"]["chi"] for tag, _ in layouts)
+    if (tot_v, tot_e, tot_f, tot_dv, tot_df, tot_chi, tot_cic) != (
+            2365, 2694, 331, 3795, -3791, 2, 6):
+        raise ValueError("CasimirTensorA2H31: totales inesperados")
+    if tot_dv + tot_df != 2 * tot_chi or tot_chi != 2 * 4 - tot_cic:
+        raise ValueError("CasimirTensorA2H31: Gauss-Bonnet total roto")
+    subs["__TOT_DV__"] = str(tot_dv)
+    subs["__TOT_DF__"] = str(tot_df)
+    subs["__TOT_CHI__"] = str(tot_chi)
+    subs["__TOT_CIC__"] = str(tot_cic)
+    subs["__TOT_F__"] = str(tot_f)
+
+    texto = PLANTILLA_CASIMIR_TENSOR_GAUSS_BONNET_A2
+    for clave, valor in subs.items():
+        texto = texto.replace(clave, valor)
+    resto = [t for t in subs if t in texto]
+    assert not resto, resto
+    info = {
+        "gauss": f"{tot_dv}/{tot_df}",
+        "chi": tot_chi,
+        "vertices": "/".join(
+            f"{ds[tag]['gauss_bonnet']['vertices']['interior']}."
+            f"{ds[tag]['gauss_bonnet']['vertices']['borde']}."
+            f"{ds[tag]['gauss_bonnet']['vertices']['pinzamiento']}"
+            for tag, _ in layouts),
+        "cirugia": ",".join(str(x) for x in cir["removidos"]),
+        "delta_chi": cir["delta_chi"],
+        "tensor": "/".join(
+            f"{f['casimir'][0]}={f['casimir'][1]}"
+            for f in ds["H14"]["tensor"]["fusiones"]),
+    }
+    return texto, info
+
+
 def emitir_galois(layout_h14, layout_h15, layout_limpio, layout_corona):
     """Genera `GaloisIsometriaH20.lean` desde los cuatro layouts.
 
@@ -5082,6 +5312,13 @@ def main(argv=None):
         os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
         os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
         os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
+    ruta_ctgb = os.path.join(ROOT, "FormalizacionMonotile", "Topologia",
+                             "CasimirTensorGaussBonnetA2H31.lean")
+    texto_ctgb, ctgb = emitir_casimir_tensor_gauss_bonnet_a2(
+        os.path.join(ROOT, "LAYOUT_H14_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_H15_77_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json"),
+        os.path.join(ROOT, "LAYOUT_CORONA_Z12.json"))
     if a.verificar:
         for ruta, texto, _ in modulos:
             if not os.path.exists(ruta):
@@ -5145,6 +5382,10 @@ def main(argv=None):
         if (not os.path.exists(ruta_dynkin)
                 or open(ruta_dynkin, encoding="utf-8").read() != texto_dynkin):
             print("RC 1: IndiceDynkinEulerA2H30.lean no es el generado")
+            return 1
+        if (not os.path.exists(ruta_ctgb)
+                or open(ruta_ctgb, encoding="utf-8").read() != texto_ctgb):
+            print("RC 1: CasimirTensorGaussBonnetA2H31.lean no es el generado")
             return 1
         print("RC 0")
         return 0
@@ -5258,6 +5499,13 @@ def main(argv=None):
           f"incidencia={dynkin['incidencia']} tipos={dynkin['tipos']} "
           f"lineas={texto_dynkin.count(chr(10)) + 1} "
           f"bytes={len(texto_dynkin.encode())}")
+    open(ruta_ctgb, "w", encoding="utf-8").write(texto_ctgb)
+    print(f"CasimirTensorGaussBonnetA2H31.lean: gauss={ctgb['gauss']} "
+          f"chi={ctgb['chi']} vertices={ctgb['vertices']} "
+          f"cirugia={ctgb['cirugia']} delta_chi={ctgb['delta_chi']} "
+          f"tensor={ctgb['tensor']} "
+          f"lineas={texto_ctgb.count(chr(10)) + 1} "
+          f"bytes={len(texto_ctgb.encode())}")
     return 0
 
 

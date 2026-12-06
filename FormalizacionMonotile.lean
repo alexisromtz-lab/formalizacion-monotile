@@ -32,3 +32,4 @@ import FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27
 import FormalizacionMonotile.Topologia.WeylCasimirA2H28
 import FormalizacionMonotile.Topologia.ConservacionTeselaWeylA2H29
 import FormalizacionMonotile.Topologia.IndiceDynkinEulerA2H30
+import FormalizacionMonotile.Topologia.CasimirTensorGaussBonnetA2H31

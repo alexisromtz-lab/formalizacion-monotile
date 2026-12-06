@@ -2164,3 +2164,92 @@ artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py 
 `a+b ≤ 4`, no para todo `(a,b)`. `I₂` es el doble de `T(R)`; la normalización se declara.
 Freudenthal–de Vries se evalúa en `A2`, no en general. Anillo/disco y `V,E,F` son de estos cuatro
 layouts; `χ = 2−b` e incidencia son combinatorias. Nada decide fabricabilidad.
+
+## 34. H31: Gauss–Bonnet combinatorio y fusión tensorial de `A2` (2026-12-05)
+
+H31 cierra el lado tensorial de `𝔰𝔩₃` y el defecto angular de los cuatro parches. No introduce
+geometría nueva: mide defectos enteros, formaliza su cancelación y verifica las cuatro fusiones.
+
+### 34.1 `H31_1`: defectos de vértice y de cara
+
+En el 2-complejo celular:
+
+```
+δ_V(v) = 2 − deg(v) + f(v),        δ_F(f) = 2 − L(∂f).
+```
+
+Cada cara aporta sus vértices una vez, luego `Σ_v f(v) = Σ_f L(∂f)` y el término de incidencia se
+cancela:
+
+```
+Σ_v δ_V + Σ_f δ_F = 2V − 2E + Σ_f L + 2F − Σ_f L = 2(V − E + F) = 2χ.
+```
+
+`gauss_bonnet_combinatorio_2d` prueba la cancelación algebraica: si `dV = 2V − 2E + inc` y
+`dF = 2F − inc`, entonces `dV + dF = 2(V−E+F)` (por `omega`). No se formaliza el teorema continuo.
+
+### 34.2 `H31_2`: medición en los cuatro parches
+
+| layout | `V` | `E` | `F` | `χ` | `Σδ_V` | `Σδ_F` | interior | borde | pinza | `L=14` / `L=13` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H14 | 526 | 603 | 77 | 0 | 885 | −885 | 359 | 167 | 0 | 38 / 39 |
+| H15 | 530 | 606 | 77 | 1 | 886 | −884 | 356 | 174 | 0 | 37 / 40 |
+| H14\{57} | 519 | 594 | 76 | 1 | 875 | −873 | 356 | 163 | 0 | 37 / 39 |
+| corona H16 | 790 | 891 | 101 | 0 | 1149 | −1149 | 359 | 431 | 0 | 38 / 63 |
+| **total** | **2365** | **2694** | **331** | **2** | **3795** | **−3791** | **1430** | **935** | **0** | **150 / 181** |
+
+`Σδ_V + Σδ_F = 2χ` en cada fila (`0, 2, 2, 0`) y en el total `3795 − 3791 = 4 = 2·2`. El censo
+`2·interior + borde = Σδ_V` vale porque **no hay pinzamientos** (`δ_V ≤ 0`) ni `δ_V > 2`: es una
+corrección a la propuesta inicial, que anticipaba vértices de pinzamiento. El defecto negativo está
+en las caras: `δ_F = −12` para `L = 14` y `−11` para `L = 13`, con `Σδ_F = −(12·150 + 11·181)`.
+
+### 34.3 `H31_3`: cirugía `H14 → LIMPIO`
+
+Quitar la cara `57` elimina `7` vértices, `9` aristas y `1` cara:
+
+```
+(526 − 7) − (603 − 9) + (77 − 1) = 1,        χ: 0 → 1,
+7 − 9 + 1 = −1 = χ_antes − χ_despues.
+```
+
+`cirugia_pinzamiento_h14_limpio` prueba las tres componentes, la conservación del vector y el salto
+de `χ`. El vector `(7, 9, 1)` es exacto para este par de layouts.
+
+### 34.4 `H31_4`: fusiones tensoriales
+
+```
+3 ⊗ 3̄ = 8 ⊕ 1:       dim 9 = 9,        I₂ 6 = 6,            Casimir 72 = 72,
+3 ⊗ 3  = 6 ⊕ 3̄:       dim 9 = 9,        I₂ 6 = 5 + 1,        Casimir 72 = 60 + 12,
+3 ⊗ 8  = 15 ⊕ 6̄ ⊕ 3:  dim 24 = 24,      I₂ 26 = 20 + 5 + 1,  Casimir 312 = 240 + 60 + 12,
+8 ⊗ 8  = 27 ⊕ 10 ⊕ 10̄ ⊕ 8 ⊕ 8 ⊕ 1:
+                      dim 64 = 64,      I₂ 96 = 54 + 15 + 15 + 6 + 6 + 0,
+                      Casimir 1152 = 648 + 180 + 180 + 72 + 72 + 0.
+```
+
+`casimir_tensor_sl3_identidades` prueba las doce igualdades (tres por fusión) con las identidades
+`dim(U)dim(W) = Σdim(R)`, `I₂(U)dim(W) + I₂(W)dim(U) = ΣI₂(R)` y
+`dim(U)dim(W)(3C₂(U)+3C₂(W)) = Σ dim(R)3C₂(R)`. `3⊗8` usa `6̄=(0,2)`; `8⊗8` incluye el adjunto
+`(1,1)` con multiplicidad `2`.
+
+### 34.5 `H31_5`: certificado Lean y paquete B2B
+
+`CasimirTensorGaussBonnetA2H31.lean` (131 líneas, 5176 bytes, generado, sin Mathlib) prueba
+`gauss_bonnet_combinatorio_2d`, las cuatro evaluaciones `δ_V + δ_F = 2χ`, el total, `censo_vertices`,
+la cirugía y las doce identidades tensoriales. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings.
+
+`--casimir-tensor-gauss-bonnet-a2` añade el bloque homónimo (`gauss_bonnet` y `tensor`). Garantías:
+(1) sin el flag, salida byte a byte igual a `3f04e27` en 4 layouts × (15 flags + 105 pares + combo)
+y 6 recibos (`bad=0`, 490 corridas); (2) el bloque se recalcula con
+`_casimir_tensor_gauss_bonnet_a2_layout` (reutiliza `_topologia_layout` y `_celdas`, sin importar
+`homologia_z12`) y coincide clave por clave; (3) mutar un byte y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0; `generar_topologia_z12.py --verificar` RC 0; `indice_progresivo.py
+--verificar` RC 0 con **36 módulos / 244 teoremas**; `estado.py --verificar` RC 0 con **71
+artefactos**; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Gauss–Bonnet se certifica en forma combinatoria `Σδ_V + Σδ_F = 2χ` y en
+estos cuatro layouts; el censo sin pinzamientos es de estos parches, no de todo complejo. La
+integralidad de `I₂` sigue acotada a los 15 dominantes y a la caja `a+b ≤ 4`. Las fusiones son
+identidades numéricas de `dim`, `I₂` y Casimir, no reglas de Littlewood–Richardson generales. Nada
+decide fabricabilidad ni el valor físico de una representación.

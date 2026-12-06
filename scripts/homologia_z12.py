@@ -2717,6 +2717,172 @@ def indice_dynkin_euler_a2(polys):
     }
 
 
+def casimir_tensor_gauss_bonnet_a2(polys):
+    """Certificado H31: Gauss-Bonnet combinatorio y fusion tensorial de `A2`.
+
+    * **Gauss-Bonnet combinatorio.**  En el 2-complejo celular se define el
+      defecto entero de vertice `dV(v) = 2 - deg(v) + f(v)`, donde `f(v)` es
+      el numero de caras que inciden en `v`, y el defecto de cara
+      `dF(f) = 2 - L(df)`.  Cada cara aporta sus vertices una vez, luego
+      `sum_v f(v) = sum_f L(df)` y
+      `sum_v dV(v) + sum_f dF(f) = 2 (V - E + F) = 2 chi`.
+    * **Censo de vertices.**  Se cuenta `dV = 2` (interior), `dV = 1`
+      (borde simple), `dV <= 0` (pinzamiento/multiple) y el resto.
+    * **Fusion tensorial de `sl3`.**  Para
+      `3 x 3b = 8 + 1`, `3 x 3 = 6 + 3b`, `3 x 8 = 15 + 6b + 3` y
+      `8 x 8 = 27 + 10 + 10 + 8 + 8 + 1`, se comprueba a la vez
+      `dim(U) dim(W) = sum_R dim(R)`,
+      `I2(U) dim(W) + I2(W) dim(U) = sum_R I2(R)` y
+      `dim(U) dim(W) (3C2(U) + 3C2(W)) = sum_R dim(R) 3C2(R)`.
+
+    Solo enteros: sin `float`, sin red y sin reloj.
+    """
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    chi = V - E + F
+    if c["componentes"] != 1:
+        raise ValueError("casimir-tensor: complejo no conexo")
+
+    grado = [0] * V
+    for a, b in c["aristas"]:
+        grado[a] += 1
+        grado[b] += 1
+    caras_de_v = [set() for _ in range(V)]
+    perimetros = []
+    for fi, fila in enumerate(c["caras"]):
+        vertices = set()
+        for e, _s in fila:
+            a, b = c["aristas"][e]
+            vertices.add(a)
+            vertices.add(b)
+        for v in vertices:
+            caras_de_v[v].add(fi)
+        perimetros.append(len(fila))
+
+    dV = [2 - grado[v] + len(caras_de_v[v]) for v in range(V)]
+    dF = [2 - L for L in perimetros]
+    suma_dV, suma_dF = sum(dV), sum(dF)
+    if sum(len(s) for s in caras_de_v) != sum(perimetros):
+        raise ValueError("casimir-tensor: incidencia vertice/cara rota")
+    if suma_dV + suma_dF != 2 * chi:
+        raise ValueError("casimir-tensor: Gauss-Bonnet roto")
+
+    cuenta = {}
+    for x in dV:
+        cuenta[x] = cuenta.get(x, 0) + 1
+    interior = cuenta.get(2, 0)
+    borde = cuenta.get(1, 0)
+    pinzamiento = sum(n for k, n in cuenta.items() if k <= 0)
+    otros = sum(n for k, n in cuenta.items() if k > 2)
+    suma_clases = (2 * interior + borde
+                   + sum(k * n for k, n in cuenta.items() if k <= 0)
+                   + sum(k * n for k, n in cuenta.items() if k > 2))
+    if suma_clases != suma_dV:
+        raise ValueError("casimir-tensor: censo de vertices roto")
+
+    perim_cuenta = {}
+    for L in perimetros:
+        perim_cuenta[L] = perim_cuenta.get(L, 0) + 1
+    if sum((2 - L) * n for L, n in perim_cuenta.items()) != suma_dF:
+        raise ValueError("casimir-tensor: defecto de caras roto")
+
+    def rep(a, b):
+        dim = _weyl_dim_a2(a, b)
+        c3 = _casimir3_a2(a, b)
+        num = dim * c3
+        if num % 12:
+            raise ValueError("casimir-tensor: indice no entero")
+        return [a, b, dim, c3, num // 12]
+
+    fusiones = [
+        ("3x3b", (1, 0), (0, 1), [(1, 1), (0, 0)]),
+        ("3x3", (1, 0), (1, 0), [(2, 0), (0, 1)]),
+        ("3x8", (1, 0), (1, 1), [(2, 1), (0, 2), (1, 0)]),
+        ("8x8", (1, 1), (1, 1), [(2, 2), (3, 0), (0, 3),
+                                 (1, 1), (1, 1), (0, 0)]),
+    ]
+    salida = []
+    for nombre, u, w, rs in fusiones:
+        ru, rw = rep(*u), rep(*w)
+        des = [rep(*r) for r in rs]
+        dim_l = sum(r[2] for r in des)
+        dim_r = ru[2] * rw[2]
+        idx_l = sum(r[4] for r in des)
+        idx_r = ru[4] * rw[2] + rw[4] * ru[2]
+        cas_l = sum(r[2] * r[3] for r in des)
+        cas_r = ru[2] * rw[2] * (ru[3] + rw[3])
+        if (dim_l, idx_l, cas_l) != (dim_r, idx_r, cas_r):
+            raise ValueError(f"casimir-tensor: fusion rota en {nombre}")
+        salida.append({
+            "nombre": nombre,
+            "U": [u[0], u[1], ru[2], ru[3], ru[4]],
+            "W": [w[0], w[1], rw[2], rw[3], rw[4]],
+            "descomposicion": des,
+            "dimension": [dim_l, dim_r],
+            "indice_dynkin": [idx_l, idx_r],
+            "casimir": [cas_l, cas_r],
+        })
+
+    return {
+        "gauss_bonnet": {
+            "V": V,
+            "E": E,
+            "F": F,
+            "chi": chi,
+            "defecto_vertices": suma_dV,
+            "defecto_caras": suma_dF,
+            "suma": suma_dV + suma_dF,
+            "identidad": True,
+            "vertices": {
+                "interior": interior,
+                "borde": borde,
+                "pinzamiento": pinzamiento,
+                "otros": otros,
+                "delta": [[k, n] for k, n in sorted(cuenta.items())],
+            },
+            "caras": {
+                "perimetro": [[L, n] for L, n in sorted(perim_cuenta.items())],
+                "defecto": suma_dF,
+            },
+        },
+        "tensor": {
+            "fusiones": salida,
+            "dimension": [f["dimension"] for f in salida],
+            "indice_dynkin": [f["indice_dynkin"] for f in salida],
+            "casimir": [f["casimir"] for f in salida],
+            "identidades": True,
+        },
+    }
+
+
+def cirugia_pinzamiento_a2(polys_origen, polys_destino):
+    """Cirugia `H14 -> H14 \\ {57}`: quitar una cara y cerrar el pinzamiento.
+
+    Compara los dos complejos y exige el vector exacto
+    `(V,E,F)_origen - (V,E,F)_destino = (7,9,1)` con
+    `chi: 0 -> 1`.  Devuelve las magnitudes removidas y el vector con signo;
+    el signo de `chi` es `+1`, no `-1`: quitar una cara convierte el anillo
+    (`chi = 0`) en disco (`chi = 1`).
+    """
+    a = complejo(polys_origen)
+    b = complejo(polys_destino)
+    rem = [a["V"] - b["V"], a["E"] - b["E"], a["F"] - b["F"]]
+    chi_a, chi_b = a["chi"], b["chi"]
+    if rem != [7, 9, 1] or (chi_a, chi_b) != (0, 1):
+        raise ValueError(f"cirugia: vector inesperado {rem} chi {chi_a}->{chi_b}")
+    return {
+        "removidos": rem,
+        "delta": [-rem[0], -rem[1], -rem[2]],
+        "delta_chi": chi_b - chi_a,
+        "chi_antes": chi_a,
+        "chi_despues": chi_b,
+        "V": [a["V"], b["V"]],
+        "E": [a["E"], b["E"]],
+        "F": [a["F"], b["F"]],
+        "vector": [rem[0], rem[1], rem[2], chi_a - chi_b],
+    }
+
+
 def _cadena_ciclo(c, ciclo):
     """Ciclo de frontera como cadena orientada en `C1` (coeficientes +-1)."""
     vs, es = ciclo
@@ -3492,6 +3658,51 @@ def _self_test():
     assert totales30 == [2365, 2694, 331, 2, 1759, 935, 6, 4453], totales30
     assert totales30[0] - totales30[1] + totales30[2] == 2
     assert totales30[7] == 2 * 1759 + 935
+
+    # H31: Gauss-Bonnet combinatorio y fusion tensorial de Casimir-Dynkin.
+    # dV(v) = 2 - deg(v) + f(v), dF(f) = 2 - L(df); la suma es 2 chi.
+    # Censo: interiores (dV=2), borde simple (dV=1), pinzamientos (dV<=0).
+    # En estos cuatro layouts no hay pinzamientos; las caras tienen L=13 o 14.
+    h31 = {
+        "LAYOUT_H14_77_Z12.json": (526, 603, 77, 0, 885, -885,
+                                   359, 167, 0, 38, 39),
+        "LAYOUT_H15_77_Z12.json": (530, 606, 77, 1, 886, -884,
+                                   356, 174, 0, 37, 40),
+        "LAYOUT_LIMPIO_Z12.json": (519, 594, 76, 1, 875, -873,
+                                   356, 163, 0, 37, 39),
+        "LAYOUT_CORONA_Z12.json": (790, 891, 101, 0, 1149, -1149,
+                                   359, 431, 0, 38, 63),
+    }
+    totales31 = [0] * 11
+    for nombre, esperado in h31.items():
+        r = casimir_tensor_gauss_bonnet_a2(_cargar(os.path.join(ROOT, nombre)))
+        g = r["gauss_bonnet"]
+        assert (g["V"], g["E"], g["F"], g["chi"], g["defecto_vertices"],
+                g["defecto_caras"]) == esperado[:6], nombre
+        assert (g["vertices"]["interior"], g["vertices"]["borde"],
+                g["vertices"]["pinzamiento"]) == esperado[6:9], nombre
+        assert g["vertices"]["otros"] == 0, nombre
+        perim = dict(g["caras"]["perimetro"])
+        assert (perim[14], perim[13]) == esperado[9:11], nombre
+        assert g["suma"] == 2 * g["chi"], nombre
+        assert 2 * esperado[6] + esperado[7] + esperado[8] == esperado[4], nombre
+        assert r["tensor"]["dimension"] == [[9, 9], [9, 9], [24, 24], [64, 64]], nombre
+        assert r["tensor"]["indice_dynkin"] == [[6, 6], [6, 6], [26, 26], [96, 96]], nombre
+        assert r["tensor"]["casimir"] == [[72, 72], [72, 72], [312, 312], [1152, 1152]], nombre
+        for kk in range(11):
+            totales31[kk] += esperado[kk]
+    assert totales31 == [2365, 2694, 331, 2, 3795, -3791,
+                         1430, 935, 0, 150, 181], totales31
+    assert totales31[4] + totales31[5] == 2 * totales31[3] == 4
+    assert totales31[6] + totales31[7] + totales31[8] == totales31[0]
+    assert 2 * totales31[6] + totales31[7] + totales31[8] == totales31[4]
+    assert totales31[9] * 14 + totales31[10] * 13 == 4453
+    assert totales31[5] == -(12 * totales31[9] + 11 * totales31[10])
+    cir = cirugia_pinzamiento_a2(_cargar(os.path.join(ROOT, "LAYOUT_H14_77_Z12.json")),
+                                 _cargar(os.path.join(ROOT, "LAYOUT_LIMPIO_Z12.json")))
+    assert cir["removidos"] == [7, 9, 1], cir
+    assert cir["delta"] == [-7, -9, -1] and cir["delta_chi"] == 1, cir
+    assert cir["chi_antes"] == 0 and cir["chi_despues"] == 1, cir
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)
