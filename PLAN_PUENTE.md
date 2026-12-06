@@ -2253,3 +2253,137 @@ estos cuatro layouts; el censo sin pinzamientos es de estos parches, no de todo 
 integralidad de `I₂` sigue acotada a los 15 dominantes y a la caja `a+b ≤ 4`. Las fusiones son
 identidades numéricas de `dim`, `I₂` y Casimir, no reglas de Littlewood–Richardson generales. Nada
 decide fabricabilidad ni el valor físico de una representación.
+
+## 35. H32: norma ciclotómica de `Z[ζ₁₂]`, anomalía cúbica de `A2` y Hodge–Euler discreto (2026-12-06)
+
+H32 une tres piezas que hasta ahora vivían separadas: la **norma** del anillo ciclotómico
+`ℤ[ζ₁₂]`, la **anomalía cúbica** de las representaciones dominantes de `A2` y el **pegado
+discreto** de Euler–Hodge y Mayer–Vietoris. No introduce geometría nueva: conecta invariantes ya
+medidos y los cierra en Lean.
+
+### 35.1 `H32_1`: la norma y su forma cuadrática
+
+Con `x = ζ₁₂`, la presentación es `x⁴ = x² − 1`; un elemento se escribe
+`z = a₀ + a₁x + a₂x² + a₃x³`. Se definen
+
+```
+U = a₀² − a₂² + 2a₁a₃ + a₃²,        W = 2a₀a₂ + a₂² − a₁² − 2a₁a₃,
+N(z) = U² + UW + W².
+```
+
+La identidad
+
+```
+4N = (2U + W)² + 3W²
+```
+
+da `N ≥ 0` (`norma_no_negativa`, vía `Int.mul_nonneg` sobre los dos cuadrados) y
+`N(z) = 0 ↔ U = W = 0` (`norma_cero_iff`, usando que un cuadrado entero nulo obliga a la base a
+ser cero). `norma_suma` registra que `N` es un polinomio homogéneo de grado `4` en las coordenadas:
+`N(t·z) = t⁴·N(z)`. El cálculo se hace con `omega`/`ring` sobre `Int`; `cuadrado_no_negativo`
+prueba `0 ≤ x·x` sin depender de lemas que el core no trae.
+
+### 35.2 `H32_2`: multiplicatividad y puente con el Casimir
+
+El producto de `ℤ[ζ₁₂]` se escribe explícitamente (`mulZ12`) y se aplica el homomorfismo
+
+```
+φ(z) = (U, W) ∈ ℤ × ℤ,
+```
+
+que lleva el producto de `ℤ[ζ₁₂]` al producto de Eisenstein de `ℤ[ω]` (`ω² + ω + 1 = 0`):
+`mulOmega (x₁,w₁) (x₂,w₂) = (x₁x₂ − w₁w₂, x₁w₂ + w₁x₂ − w₁w₂)`. `phi_mul` prueba
+`φ(zw) = φ(z)·φ(w)` componente a componente (`ring`), `normaOmega_mul` prueba
+`N_ω(uv) = N_ω(u)N_ω(v)` y `norma_multiplicativa` concluye
+
+```
+N(z·w) = N(z)·N(w).
+```
+
+Los generadores canónicos dan:
+
+| `z` | `1` | `ζ₁₂` | `1 − ζ₁₂` | `1 + ζ₁₂²` |
+|---|---|---|---|---|
+| `N(z)` | 1 | 1 | 1 | 9 |
+| puente `A2` | `dim(1) = 1` | `dim(1) = 1` | `dim(1) = 1` | `3C₂(8) = 9` |
+
+`norma_puente_casimir` fija la coincidencia `N(1 + ζ₁₂²) = 9 = 3·C₂(1,1)`: la norma ciclotómica
+del generador `1 + ζ₁₂²` es el Casimir cuadrático del adjunto `8` de `A2`. No se afirma que esta
+coincidencia sea un isomorfismo de teorías; se certifica el valor entero.
+
+### 35.3 `H32_3`: anomalía cúbica de `A2`
+
+Para la representación dominante `(p,q)`,
+
+```
+A3(p,q) = (p−q)(p+2q+3)(2p+q+3)(p+1)(q+1)(p+q+2) / 120.
+```
+
+`anomalia_caja_entera` prueba la divisibilidad por `120` en la caja `p, q ≥ 0`, `p + q ≤ 4`
+(enumerada por `decide`, igual que `indice_dynkin_caja` en H30). `anomalia_autoconjugada` da
+`A3(p,p) = 0` y `anomalia_antisimetrica` da `A3(p,q) + A3(q,p) = 0` en la caja. La tabla en orden
+`(0,0),(1,0),(0,1),(2,0),(0,2),(1,1),(3,0),(0,3),(2,1),(1,2),(4,0),(0,4),(3,1),(1,3),(2,2)` es
+
+```
+0, 1, −1, 7, −7, 0, 27, −27, 14, −14, 77, −77, 64, −64, 0.
+```
+
+Las cinco fusiones se comprueban con `dim(W)·A3(U) + dim(U)·A3(W) = Σ_R A3(R)`:
+
+```
+3 ⊗ 3̄ = 8 ⊕ 1:            3·1 + 3·(−1) = 0   = 0 + 0,
+3 ⊗ 3  = 6 ⊕ 3̄:            3·1 + 3·1    = 6   = 7 + (−1),
+3 ⊗ 6  = 10 ⊕ 8:           6·1 + 3·7    = 27  = 27 + 0,
+3 ⊗ 8  = 15 ⊕ 6̄ ⊕ 3:       8·1 + 3·0    = 8   = 14 + (−7) + 1,
+8 ⊗ 8  = 27 ⊕ 10 ⊕ 10̄ ⊕ 8 ⊕ 8 ⊕ 1:
+                           8·0 + 8·0    = 0   = 0 + 27 − 27 + 0 + 0 + 0.
+```
+
+Cada igualdad es una identidad numérica de enteros (`anomalia_fusion_3_3b` … `anomalia_fusion_8_8`),
+no una regla de Littlewood–Richardson general.
+
+### 35.4 `H32_4`: Hodge–Euler y pegado Mayer–Vietoris
+
+Se define `eulerHodge b0 b1 b2 = b0 − b1 + b2`. `hodge_euler_rango` prueba la cancelación de
+rangos de Euler–Poincaré: si `b0 = c0 − r1`, `b1 = c1 − r1 − r2` y `b2 = c2 − r2`, entonces
+`b0 − b1 + b2 = c0 − c1 + c2` (`omega`). Los parches dan:
+
+| layout | `b = (b0,b1,b2)` | `χ` |
+|---|---|---|
+| H14 (anillo) | `(1,2,1)` | 0 |
+| H15 (disco) | `(1,0,0)` | 1 |
+| LIMPIO (disco) | `(1,0,0)` | 1 |
+| CORONA (anillo) | `(1,2,1)` | 0 |
+| total (esfera) | `(1,0,1)` | 2 |
+
+`hodge_suma_parches` prueba `0 + 1 + 1 + 0 = 2`; `euler_encolado` y `curvatura_encolado` prueban
+que `Σ(V−E+F)` y `Σ(δ_V+δ_F)` se reparten sin término cruzado. En números,
+`mayer_vietoris_euler` verifica a la vez las dos lecturas de la suma de `V−E+F` (parche a parche y
+total) y `mayer_vietoris_curvatura` hace lo mismo con los defectos: `3795 + (−3791) = 4`.
+`mayer_vietoris_total` cierra `4 = 2·χ(esfera) = 2·2`. Mayer–Vietoris se comprueba como suma de
+enteros, no como sucesión exacta general.
+
+### 35.5 `H32_5`: certificado Lean y paquete B2B
+
+`AnomaliaCubicaHodgeNormaZ12H32.lean` (338 líneas, 13 624 bytes, sin Mathlib) declara 11
+definiciones y prueba 34 teoremas; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0
+warnings. Los teoremas aritméticos no dependen de axioma alguno; los estructurales usan sólo
+`[propext, Quot.sound]`.
+
+`--anomalia-cubica-hodge-norma-z12` añade el bloque homónimo (`norma`, `anomalia`, `hodge`).
+Garantías: (1) sin el flag, salida byte a byte igual a `a82c830` en 4 layouts × 18 combinaciones de
+flags y los 6 recibos base (`bad=0`, 78 corridas); (2) el bloque se recalcula con
+`_anomalia_cubica_hodge_norma_z12_layout` (reutiliza `_topologia_layout` y `_celdas`, sin importar
+`homologia_z12`) y coincide clave por clave; (3) mutar un valor y re-sellar da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **37 módulos y 270 teoremas** con axiomas;
+`estado.py --verificar` RC 0; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La norma se certifica para la presentación `x⁴ = x² − 1` y sobre los
+generadores indicados; la multiplicatividad usa el homomorfismo explícito a `ℤ[ω]`, no teoría
+algebraica de números general. La anomalía es una identidad polinómica entera en la caja
+`p + q ≤ 4`; no se clasifican anomalías globales. Hodge–Euler es combinatorio en estos cuatro
+parches; Mayer–Vietoris es una suma de enteros, no una sucesión exacta general. Nada decide
+fabricabilidad ni el valor físico de una representación.

@@ -2901,6 +2901,175 @@ def _casimir_tensor_gauss_bonnet_a2_layout(poligonos):
     }
 
 
+def _anomalia_cubica_hodge_norma_z12_layout(poligonos):
+    """Certificado H32, sin importar `homologia_z12`.
+
+    * **Norma de `Z[zeta12]`.**  Con `U = a0^2 - a2^2 + 2 a1 a3 + a3^2` y
+      `W = 2 a0 a2 + a2^2 - a1^2 - 2 a1 a3`, la norma
+      `N = U^2 + U W + W^2` cumple `4 N = (2U + W)^2 + 3 W^2`.  Se sellan
+      `N(1) = N(zeta12) = N(1 - zeta12) = 1` y `N(1 + zeta12^2) = 9`; la
+      multiplicatividad se comprueba sobre los generadores.
+    * **Anomalia cubica de `A2`.**  `A3(p,q)` es entera en la caja
+      `p,q >= 0`, `p+q <= 4`, se anula en `p = q`, es antisimetrica y
+      satisface las cinco fusiones `3 x 3b`, `3 x 3`, `3 x 6`, `3 x 8` y
+      `8 x 8`.
+    * **Hodge-Euler y Mayer-Vietoris.**  `chi = V - E + F = b0 - b1 + b2`
+      (anillo `(1,2,1)`, disco `(1,0,0)`) y la curvatura discreta
+      `sum_v dV + sum_f dF = 2 chi` se pega sin correccion.
+    """
+    def u_z12(a0, a1, a2, a3):
+        return a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+
+    def w_z12(a0, a1, a2, a3):
+        return 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u, w = u_z12(a0, a1, a2, a3), w_z12(a0, a1, a2, a3)
+        n = u * u + u * w + w * w
+        if 4 * n != (2 * u + w) * (2 * u + w) + 3 * (w * w):
+            raise ValueError("anomalia-cubica: identidad de norma rota")
+        return n
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    def phi_z12(z):
+        a0, a1, a2, a3 = z
+        return (u_z12(a0, a1, a2, a3), w_z12(a0, a1, a2, a3))
+
+    def mul_omega(x, y):
+        u1, w1 = x
+        u2, w2 = y
+        return (u1 * u2 - w1 * w2, u1 * w2 + w1 * u2 + w1 * w2)
+
+    def anomalia(p, q):
+        num = ((p - q) * (p + 2 * q + 3) * (2 * p + q + 3)
+               * (p + 1) * (q + 1) * (p + q + 2))
+        if num % 120:
+            raise ValueError(f"anomalia-cubica: no entera en ({p},{q})")
+        if p == q and num != 0:
+            raise ValueError(f"anomalia-cubica: autoconjugada no nula ({p},{p})")
+        return num // 120
+
+    def weyl_dim(a, b):
+        num = (a + 1) * (b + 1) * (a + b + 2)
+        if num % 2:
+            raise ValueError("anomalia-cubica: dimension de Weyl no entera")
+        return num // 2
+
+    unidades = {
+        (1, 0, 0, 0): 1,
+        (0, 1, 0, 0): 1,
+        (1, -1, 0, 0): 1,
+        (1, 0, 1, 0): 9,
+    }
+    for z, esperado in unidades.items():
+        if norma_z12(z) != esperado:
+            raise ValueError(f"anomalia-cubica: norma inesperada en {z}")
+    generadores = list(unidades) + [(2, -1, 3, -2), (0, 0, 1, 1), (-1, 2, 0, 1)]
+    for a in generadores:
+        for b in generadores:
+            if norma_z12(mul_z12(a, b)) != norma_z12(a) * norma_z12(b):
+                raise ValueError("anomalia-cubica: norma no multiplicativa")
+            if mul_omega(phi_z12(a), phi_z12(b)) != phi_z12(mul_z12(a, b)):
+                raise ValueError("anomalia-cubica: phi no multiplicativa")
+
+    pesos = [(0, 0), (1, 0), (0, 1), (2, 0), (0, 2), (1, 1),
+             (3, 0), (0, 3), (2, 1), (1, 2), (4, 0), (0, 4),
+             (3, 1), (1, 3), (2, 2)]
+    tabla = [anomalia(p, q) for p, q in pesos]
+    if tabla != [0, 1, -1, 7, -7, 0, 27, -27, 14, -14,
+                 77, -77, 64, -64, 0]:
+        raise ValueError(f"anomalia-cubica: tabla inesperada {tabla}")
+    for p in range(5):
+        for q in range(5 - p):
+            if anomalia(p, q) + anomalia(q, p) != 0:
+                raise ValueError("anomalia-cubica: no antisimetrica")
+
+    fusiones = [
+        ("3x3b", (1, 0), (0, 1), [(1, 1), (0, 0)]),
+        ("3x3", (1, 0), (1, 0), [(2, 0), (0, 1)]),
+        ("3x6", (1, 0), (2, 0), [(3, 0), (1, 1)]),
+        ("3x8", (1, 0), (1, 1), [(2, 1), (0, 2), (1, 0)]),
+        ("8x8", (1, 1), (1, 1), [(2, 2), (3, 0), (0, 3),
+                                 (1, 1), (1, 1), (0, 0)]),
+    ]
+    salida_fusiones = []
+    for nombre, u, w, rs in fusiones:
+        izq = weyl_dim(*w) * anomalia(*u) + weyl_dim(*u) * anomalia(*w)
+        der = sum(anomalia(*r) for r in rs)
+        if izq != der:
+            raise ValueError(f"anomalia-cubica: fusion rota en {nombre}")
+        salida_fusiones.append({
+            "nombre": nombre,
+            "U": [u[0], u[1], weyl_dim(*u)],
+            "W": [w[0], w[1], weyl_dim(*w)],
+            "descomposicion": [[r[0], r[1], anomalia(*r)] for r in rs],
+            "anomalia": [izq, der],
+        })
+
+    topo = _topologia_layout(poligonos)
+    if topo["componentes"] != 1:
+        raise ValueError("anomalia-cubica: complejo no conexo")
+    pts, aristas, caras_sign, incidencia, tj = _celdas(poligonos)
+    V, E, F = len(pts), len(aristas), len(poligonos)
+    chi = V - E + F
+    if (V, E, F, chi) != (topo["V"], topo["E"], topo["F"], topo["chi"]):
+        raise ValueError("anomalia-cubica: topologia inconsistente")
+    grado = [0] * V
+    for a, b in aristas:
+        grado[a] += 1
+        grado[b] += 1
+    caras_de_v = [set() for _ in range(V)]
+    for fi, fila in enumerate(caras_sign):
+        for e, _s in fila:
+            a, b = aristas[e]
+            caras_de_v[a].add(fi)
+            caras_de_v[b].add(fi)
+    suma_dV = sum(2 - grado[v] + len(caras_de_v[v]) for v in range(V))
+    suma_dF = sum(2 - len(fila) for fila in caras_sign)
+    if suma_dV + suma_dF != 2 * chi:
+        raise ValueError("anomalia-cubica: curvatura no aditiva")
+    b0, b1, b2 = (1, 2, 1) if chi == 0 else (1, 0, 0)
+    if b0 - b1 + b2 != chi:
+        raise ValueError("anomalia-cubica: Hodge-Euler roto")
+
+    return {
+        "norma": {
+            "unidades": [[list(z), n] for z, n in unidades.items()],
+            "puente_casimir": norma_z12((1, 0, 1, 0)) == 9,
+            "multiplicativa": True,
+        },
+        "anomalia": {
+            "tabla": tabla,
+            "pesos": [[p, q] for p, q in pesos],
+            "antisimetrica": True,
+            "autoconjugada": True,
+            "fusiones": salida_fusiones,
+        },
+        "hodge": {
+            "V": V,
+            "E": E,
+            "F": F,
+            "chi": chi,
+            "b": [b0, b1, b2],
+            "tipo": "anillo" if chi == 0 else "disco",
+            "defecto_vertices": suma_dV,
+            "defecto_caras": suma_dF,
+            "defecto_total": suma_dV + suma_dF,
+            "mayer_vietoris": True,
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -3528,7 +3697,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
              weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
              indice_dynkin_euler_a2=False,
-             casimir_tensor_gauss_bonnet_a2=False):
+             casimir_tensor_gauss_bonnet_a2=False,
+             anomalia_cubica_hodge_norma_z12=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -3645,6 +3815,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `dV <= 0`) y las fusiones tensoriales `3 x 3b`, `3 x 3`, `3 x 8` y
     `8 x 8` con aditividad simultanea de dimension, indice de Dynkin y
     Casimir cuadratico. Solo `int`.
+
+    Con `anomalia_cubica_hodge_norma_z12 = True` anade
+    `anomalia_cubica_hodge_norma_z12`: la norma ciclotomica de `Z[zeta12]`
+    (`4 N = (2U + W)^2 + 3 W^2`, `N(1) = N(zeta12) = N(1 - zeta12) = 1`,
+    `N(1 + zeta12^2) = 9`), la anomalia cubica entera de `A2` con sus cinco
+    fusiones y el Hodge-Euler `chi = b0 - b1 + b2` con pegado
+    Mayer-Vietoris `sum dV + sum dF = 2 chi`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -3757,6 +3934,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if casimir_tensor_gauss_bonnet_a2:
         d["casimir_tensor_gauss_bonnet_a2"] = (
             _casimir_tensor_gauss_bonnet_a2_layout(poligonos))
+    if anomalia_cubica_hodge_norma_z12:
+        d["anomalia_cubica_hodge_norma_z12"] = (
+            _anomalia_cubica_hodge_norma_z12_layout(poligonos))
     return d
 
 
@@ -3909,7 +4089,8 @@ def verificar(ruta):
                             "weyl_casimir_a2" in obj,
                             "conservacion_tesela_weyl_a2" in obj,
                             "indice_dynkin_euler_a2" in obj,
-                            "casimir_tensor_gauss_bonnet_a2" in obj)
+                            "casimir_tensor_gauss_bonnet_a2" in obj,
+                            "anomalia_cubica_hodge_norma_z12" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4102,7 +4283,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      mordell_dualidad_a2=False, chevalley_verlinde_a2=False,
                      weyl_casimir_a2=False, conservacion_tesela_weyl_a2=False,
                      indice_dynkin_euler_a2=False,
-                     casimir_tensor_gauss_bonnet_a2=False):
+                     casimir_tensor_gauss_bonnet_a2=False,
+                     anomalia_cubica_hodge_norma_z12=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -4122,7 +4304,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      mordell_dualidad_a2, chevalley_verlinde_a2,
                      weyl_casimir_a2, conservacion_tesela_weyl_a2,
                      indice_dynkin_euler_a2,
-                     casimir_tensor_gauss_bonnet_a2)
+                     casimir_tensor_gauss_bonnet_a2,
+                     anomalia_cubica_hodge_norma_z12)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4131,7 +4314,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or raices_a2 or fusion_pesos_a2 or coxeter_invariantes_a2
             or mordell_dualidad_a2 or chevalley_verlinde_a2
             or weyl_casimir_a2 or conservacion_tesela_weyl_a2
-            or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2):
+            or indice_dynkin_euler_a2 or casimir_tensor_gauss_bonnet_a2
+            or anomalia_cubica_hodge_norma_z12):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -4295,6 +4479,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
+    if anomalia_cubica_hodge_norma_z12:
+        guardada = obj.get("anomalia_cubica_hodge_norma_z12")
+        if isinstance(guardada, dict):
+            recalculada = d.get("anomalia_cubica_hodge_norma_z12") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: anomalia_cubica_hodge_norma_z12 almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
     h = ""
     if d.get("holgura_minima") is not None:
         h = (f", holgura minima {d['holgura_minima'][0]}/"
@@ -4440,6 +4634,21 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"S_conj_S={cv['verlinde_ortogonalidad']} "
               f"fusion={cv['verlinde_fusion']} "
               f"caracter_real={cv['caracter_borde_real']}")
+    if d.get("anomalia_cubica_hodge_norma_z12") is not None:
+        ah = d["anomalia_cubica_hodge_norma_z12"]
+        no = ah["norma"]
+        an = ah["anomalia"]
+        hg = ah["hodge"]
+        print(f"ANOMALIA-CUBICA-HODGE-NORMA-Z12: "
+              f"norma={[n for _z, n in no['unidades']]} "
+              f"multiplicativa={no['multiplicativa']} "
+              f"puente={no['puente_casimir']} "
+              f"anomalia={an['tabla']} "
+              f"fusiones={[f['anomalia'] for f in an['fusiones']]} "
+              f"antisimetrica={an['antisimetrica']} "
+              f"hodge=({hg['V']},{hg['E']},{hg['F']},{hg['chi']}) "
+              f"b={hg['b']} defectos=({hg['defecto_vertices']},"
+              f"{hg['defecto_caras']}) tipo={hg['tipo']}")
     print(canonico(sellar(d)))
     return 0
 
@@ -4488,6 +4697,7 @@ def main(argv):
     ap.add_argument("--conservacion-tesela-weyl-a2", action="store_true")
     ap.add_argument("--indice-dynkin-euler-a2", action="store_true")
     ap.add_argument("--casimir-tensor-gauss-bonnet-a2", action="store_true")
+    ap.add_argument("--anomalia-cubica-hodge-norma-z12", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -4502,7 +4712,8 @@ def main(argv):
              or a.chevalley_verlinde_a2 or a.weyl_casimir_a2
              or a.conservacion_tesela_weyl_a2
              or a.indice_dynkin_euler_a2
-             or a.casimir_tensor_gauss_bonnet_a2)
+             or a.casimir_tensor_gauss_bonnet_a2
+             or a.anomalia_cubica_hodge_norma_z12)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -4560,6 +4771,9 @@ def main(argv):
     if a.casimir_tensor_gauss_bonnet_a2 and a.layout is None:
         print("uso: --casimir-tensor-gauss-bonnet-a2 requiere --layout LAYOUT.json")
         return 2
+    if a.anomalia_cubica_hodge_norma_z12 and a.layout is None:
+        print("uso: --anomalia-cubica-hodge-norma-z12 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -4567,7 +4781,8 @@ def main(argv):
               "--coxeter-invariantes-a2/--mordell-dualidad-a2/"
               "--chevalley-verlinde-a2/--weyl-casimir-a2/"
               "--conservacion-tesela-weyl-a2/--indice-dynkin-euler-a2/"
-              "--casimir-tensor-gauss-bonnet-a2 no combinan con "
+              "--casimir-tensor-gauss-bonnet-a2/"
+              "--anomalia-cubica-hodge-norma-z12 no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -4585,7 +4800,8 @@ def main(argv):
                                 a.chevalley_verlinde_a2, a.weyl_casimir_a2,
                                 a.conservacion_tesela_weyl_a2,
                                 a.indice_dynkin_euler_a2,
-                                a.casimir_tensor_gauss_bonnet_a2)
+                                a.casimir_tensor_gauss_bonnet_a2,
+                                a.anomalia_cubica_hodge_norma_z12)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

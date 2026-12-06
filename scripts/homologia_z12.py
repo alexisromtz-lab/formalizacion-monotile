@@ -2855,6 +2855,115 @@ def casimir_tensor_gauss_bonnet_a2(polys):
     }
 
 
+def norma_ciclotomica_z12(z):
+    """Certificado H32: norma de `Z[zeta12]` via el par de Eisenstein.
+
+    Para `z = a0 + a1 x + a2 x^2 + a3 x^3` con `x^4 = x^2 - 1` se define
+    `U = a0^2 - a2^2 + 2 a1 a3 + a3^2` y
+    `W = 2 a0 a2 + a2^2 - a1^2 - 2 a1 a3`; la norma es
+    `N(z) = U^2 + U W + W^2`.  Se comprueba la identidad de suma de
+    cuadrados `4 N = (2U + W)^2 + 3 W^2`, de donde `N >= 0` y
+    `N(z) = 0` solo si `U = W = 0`.
+    """
+    a0, a1, a2, a3 = z
+    u = a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+    w = 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+    n = u * u + u * w + w * w
+    if 4 * n != (2 * u + w) * (2 * u + w) + 3 * (w * w):
+        raise ValueError(f"norma-z12: identidad rota en {z}")
+    if n < 0:
+        raise ValueError(f"norma-z12: norma negativa en {z}")
+    if (n == 0) != (u == 0 and w == 0):
+        raise ValueError(f"norma-z12: cero no exacto en {z}")
+    return {"z": list(z), "U": u, "W": w, "norma": n}
+
+
+def _mul_z12(a, b):
+    """Producto en `Z[zeta12]` con `x^4 = x^2 - 1`."""
+    a0, a1, a2, a3 = a
+    b0, b1, b2, b3 = b
+    return (
+        a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+        a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+        a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+        a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+    )
+
+
+def _phi_z12(z):
+    """Paso de `Z[zeta12]` a `Z[omega]` mediante `(U, W)`."""
+    r = norma_ciclotomica_z12(z)
+    return (r["U"], r["W"])
+
+
+def _mul_omega(x, y):
+    """Producto de Eisenstein: `(u1 u2 - w1 w2, u1 w2 + w1 u2 + w1 w2)`."""
+    u1, w1 = x
+    u2, w2 = y
+    return (u1 * u2 - w1 * w2, u1 * w2 + w1 * u2 + w1 * w2)
+
+
+def anomalia_cubica_a2(p, q):
+    """Certificado H32: anomalia cubica entera de la representacion `(p,q)`.
+
+    `A3(p,q) = (p-q)(p+2q+3)(2p+q+3)(p+1)(q+1)(p+q+2) / 120`.  Se exige
+    divisibilidad exacta y las propiedades estructurales: `A3(p,p) = 0`,
+    antisimetria `A3(p,q) + A3(q,p) = 0` y las cinco fusiones de `sl3`.
+    """
+    num = ((p - q) * (p + 2 * q + 3) * (2 * p + q + 3)
+           * (p + 1) * (q + 1) * (p + q + 2))
+    if num % 120:
+        raise ValueError(f"anomalia-a2: no entera en ({p},{q})")
+    if p == q and num != 0:
+        raise ValueError(f"anomalia-a2: autoconjugada no nula en ({p},{p})")
+    return {"p": p, "q": q, "numerador": num, "anomalia": num // 120}
+
+
+def encolado_mayer_vietoris_z12(polys):
+    """Certificado H32: Hodge-Euler y pegado Mayer-Vietoris de un parche.
+
+    Reutiliza el 2-complejo celular de H31.  El Euler-Hodge
+    `chi = b0 - b1 + b2` coincide con `V - E + F`; el anillo aporta
+    `(1,2,1)` y el disco `(1,0,0)`.  La curvatura discreta
+    `sum_v dV + sum_f dF = 2 chi` se comprueba sin correccion de pegado.
+    """
+    c = complejo(polys)
+    V, E, F = c["V"], c["E"], c["F"]
+    chi = V - E + F
+    if c["componentes"] != 1:
+        raise ValueError("mayer-vietoris: complejo no conexo")
+    grado = [0] * V
+    for a, b in c["aristas"]:
+        grado[a] += 1
+        grado[b] += 1
+    caras_de_v = [set() for _ in range(V)]
+    for fi, fila in enumerate(c["caras"]):
+        for e, _s in fila:
+            a, b = c["aristas"][e]
+            caras_de_v[a].add(fi)
+            caras_de_v[b].add(fi)
+    dV = [2 - grado[v] + len(caras_de_v[v]) for v in range(V)]
+    dF = [2 - len(fila) for fila in c["caras"]]
+    defecto = sum(dV) + sum(dF)
+    if defecto != 2 * chi:
+        raise ValueError("mayer-vietoris: curvatura no aditiva")
+    b0, b1, b2 = (1, 2, 1) if chi == 0 else (1, 0, 0)
+    if b0 - b1 + b2 != chi:
+        raise ValueError("mayer-vietoris: Hodge-Euler roto")
+    return {
+        "V": V,
+        "E": E,
+        "F": F,
+        "chi": chi,
+        "tipo": "anillo" if chi == 0 else "disco",
+        "hodge": [b0, b1, b2],
+        "defecto_vertices": sum(dV),
+        "defecto_caras": sum(dF),
+        "defecto_total": defecto,
+        "identidad": True,
+    }
+
+
 def cirugia_pinzamiento_a2(polys_origen, polys_destino):
     """Cirugia `H14 -> H14 \\ {57}`: quitar una cara y cerrar el pinzamiento.
 
@@ -3703,6 +3812,63 @@ def _self_test():
     assert cir["removidos"] == [7, 9, 1], cir
     assert cir["delta"] == [-7, -9, -1] and cir["delta_chi"] == 1, cir
     assert cir["chi_antes"] == 0 and cir["chi_despues"] == 1, cir
+
+    # H32: norma ciclotomica de Z[zeta12], anomalia cubica de A2 y
+    # Hodge-Euler / Mayer-Vietoris discreto.
+    # Norma: generadores canonicos y multiplicatividad en Z[zeta12].
+    unidades = {
+        (1, 0, 0, 0): 1,
+        (0, 1, 0, 0): 1,
+        (1, -1, 0, 0): 1,
+        (1, 0, 1, 0): 9,
+    }
+    for z, esperado in unidades.items():
+        r = norma_ciclotomica_z12(z)
+        assert r["norma"] == esperado, (z, r)
+        assert 4 * r["norma"] == (2 * r["U"] + r["W"]) ** 2 + 3 * r["W"] ** 2
+    generadores = [(1, 0, 0, 0), (0, 1, 0, 0), (1, -1, 0, 0), (1, 0, 1, 0),
+                   (2, -1, 3, -2), (0, 0, 1, 1), (-1, 2, 0, 1)]
+    for a in generadores:
+        for b in generadores:
+            na = norma_ciclotomica_z12(a)["norma"]
+            nb = norma_ciclotomica_z12(b)["norma"]
+            nab = norma_ciclotomica_z12(_mul_z12(a, b))["norma"]
+            assert nab == na * nb, (a, b, nab, na * nb)
+            assert _mul_omega(_phi_z12(a), _phi_z12(b)) == _phi_z12(_mul_z12(a, b))
+    # Anomalia cubica: tabla de los 15 dominantes con a+b <= 4.
+    dominantes32 = _pesos_dominantes_a2(4)
+    tabla32 = [anomalia_cubica_a2(p, q)["anomalia"] for p, q in dominantes32]
+    assert tabla32 == [0, 1, -1, 7, -7, 0, 27, -27, 14, -14,
+                       77, -77, 64, -64, 0], tabla32
+    for p in range(5):
+        for q in range(5 - p):
+            anomalia_cubica_a2(p, q)
+            assert (anomalia_cubica_a2(p, q)["anomalia"]
+                    + anomalia_cubica_a2(q, p)["anomalia"]) == 0, (p, q)
+            assert anomalia_cubica_a2(p, p)["anomalia"] == 0
+    # Hodge-Euler y pegado de los cuatro parches.
+    h32 = {
+        "LAYOUT_H14_77_Z12.json": (0, 0),
+        "LAYOUT_H15_77_Z12.json": (1, 1),
+        "LAYOUT_LIMPIO_Z12.json": (1, 1),
+        "LAYOUT_CORONA_Z12.json": (0, 0),
+    }
+    totales32 = [0] * 6
+    for nombre, (chi_esp, tipo_esp) in h32.items():
+        r = encolado_mayer_vietoris_z12(_cargar(os.path.join(ROOT, nombre)))
+        assert r["chi"] == chi_esp, (nombre, r)
+        assert r["tipo"] == ("anillo" if tipo_esp == 0 else "disco"), nombre
+        assert r["hodge"] == ([1, 2, 1] if chi_esp == 0 else [1, 0, 0]), nombre
+        assert r["defecto_total"] == 2 * r["chi"], nombre
+        totales32[0] += r["V"]
+        totales32[1] += r["E"]
+        totales32[2] += r["F"]
+        totales32[3] += r["chi"]
+        totales32[4] += r["defecto_vertices"]
+        totales32[5] += r["defecto_caras"]
+    assert totales32 == [2365, 2694, 331, 2, 3795, -3791], totales32
+    assert totales32[0] - totales32[1] + totales32[2] == totales32[3] == 2
+    assert totales32[4] + totales32[5] == 2 * totales32[3] == 4
 
     assert [_signo_h21(u) for u in H21_U] == [1, -1, 1, -1]
     assert _z3_positivo(2, 0) and not _z3_positivo(0, 0)

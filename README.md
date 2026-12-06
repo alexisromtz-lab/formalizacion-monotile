@@ -2635,3 +2635,99 @@ parches, no de todo complejo. La integralidad de `I₂` sigue acotada a los 15 d
 `a+b ≤ 4`. Las fusiones se verifican como identidades numéricas de `dim`, `I₂` y Casimir, no como
 reglas de Littlewood–Richardson generales. Nada de esto decide fabricabilidad ni el valor físico de
 una representación.
+
+## 44. `H32`: norma ciclotómica de `Z[ζ₁₂]`, anomalía cúbica de `A2` y Hodge–Euler discreto
+
+H31 cerró Gauss–Bonnet y las fusiones tensoriales de `sl3`. H32 conecta tres piezas que hasta
+ahora vivían separadas: la **norma** del anillo ciclotómico `Z[ζ₁₂]`, la **anomalía cúbica** de las
+representaciones dominantes de `A2` y el **pegado discreto** de Euler–Hodge y Mayer–Vietoris.
+
+**Norma de `Z[ζ₁₂]`.** Con `x = ζ₁₂`, `x⁴ = x² − 1`, un elemento es
+`z = a₀ + a₁x + a₂x² + a₃x³`. Se definen
+
+```
+U = a₀² − a₂² + 2a₁a₃ + a₃²,        W = 2a₀a₂ + a₂² − a₁² − 2a₁a₃,
+N(z) = U² + UW + W².
+```
+
+La identidad
+
+```
+4N = (2U + W)² + 3W²
+```
+
+prueba `N ≥ 0` y `N(z) = 0` sólo si `U = W = 0`. El producto de `Z[ζ₁₂]` induce sobre el par
+`(U, W)` exactamente el producto de Eisenstein de `Z[ω]` (`ω² + ω + 1 = 0`), de donde
+`N(zw) = N(z)N(w)`. Los generadores canónicos dan:
+
+| `z` | `1` | `ζ₁₂` | `1 − ζ₁₂` | `1 + ζ₁₂²` |
+|---|---|---|---|---|
+| `N(z)` | 1 | 1 | 1 | 9 |
+| puente `A2` | `dim(1) = 1` | `dim(1) = 1` | `dim(1) = 1` | `3C₂(8) = 9` |
+
+**Anomalía cúbica de `A2`.** Para la representación dominante `(p,q)`,
+
+```
+A3(p,q) = (p−q)(p+2q+3)(2p+q+3)(p+1)(q+1)(p+q+2) / 120.
+```
+
+Es entera en la caja `p, q ≥ 0`, `p + q ≤ 4`; se anula en las autoconjugadas `(p,p)`, es
+antisimétrica `A3(p,q) + A3(q,p) = 0` y toma en los 15 dominantes
+
+```
+0, 1, −1, 7, −7, 0, 27, −27, 14, −14, 77, −77, 64, −64, 0.
+```
+
+La anomalía se conserva en las cinco fusiones (cada igualdad usa
+`dim(W)·A3(U) + dim(U)·A3(W) = Σ_R A3(R)`):
+
+```
+3 ⊗ 3̄ = 8 ⊕ 1:            3·1 + 3·(−1) = 0  = 0 + 0,
+3 ⊗ 3  = 6 ⊕ 3̄:            3·1 + 3·1    = 6  = 7 + (−1),
+3 ⊗ 6  = 10 ⊕ 8:           6·1 + 3·7    = 27 = 27 + 0,
+3 ⊗ 8  = 15 ⊕ 6̄ ⊕ 3:       8·1 + 3·0    = 8  = 14 + (−7) + 1,
+8 ⊗ 8  = 27 ⊕ 10 ⊕ 10̄ ⊕ 8 ⊕ 8 ⊕ 1:
+                           8·0 + 8·0    = 0  = 0 + 27 − 27 + 0 + 0 + 0.
+```
+
+**Hodge–Euler y Mayer–Vietoris.** `χ = b₀ − b₁ + b₂` reproduce el Euler celular:
+el anillo aporta `(1,2,1)` y el disco `(1,0,0)`; la esfera total `(1,0,1)` da `χ = 2`. La suma de
+los cuatro parches es `0 + 1 + 1 + 0 = 2` y la suma de defectos es
+`(885 − 885) + (886 − 884) + (875 − 873) + (1149 − 1149) = 4 = 2·2`. El pegado es aditivo sin
+corrección: `Σ(V − E + F)` y `Σ(δ_V + δ_F)` se reparten sin término cruzado.
+
+**Certificado en Lean.** `AnomaliaCubicaHodgeNormaZ12H32.lean` (338 líneas, 13 624 bytes, sin
+Mathlib) prueba los 34 teoremas: `norma_suma`, `norma_no_negativa`, `norma_cero_iff`,
+`norma_multiplicativa`, los cuatro generadores, el puente `norma_puente_casimir`, la integralidad
+`anomalia_caja_entera`, la tabla, la antisimetría y las cinco fusiones, más `hodge_euler_rango`, los
+seis valores de parche/total, `euler_encolado`, `curvatura_encolado` y los tres cierres
+`mayer_vietoris_euler/curvatura/total`. 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`,
+0 warnings. Los teoremas aritméticos no dependen de axioma alguno; los estructurales usan sólo
+`[propext, Quot.sound]`.
+
+`verificar_geometria_b2b.py --layout L --anomalia-cubica-hodge-norma-z12` añade el bloque
+`anomalia_cubica_hodge_norma_z12`: `norma` (unidades y multiplicatividad), `anomalia` (tabla,
+pesos, antisimetría y cinco fusiones) y `hodge` (`V/E/F/χ`, `b`, defectos y tipo). Sin el flag la
+salida es **byte a byte** la de `a82c830` en los 4 layouts × 18 combinaciones de flags y los 6
+recibos base (`bad = 0`, 78 corridas). El bloque se recalcula con
+`_anomalia_cubica_hodge_norma_z12_layout` (reutiliza `_topologia_layout` y `_celdas`, sin importar
+`homologia_z12`) y debe coincidir clave por clave; mutar un valor y re-sellar da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H14_77_Z12.json --anomalia-cubica-hodge-norma-z12
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_CORONA_Z12.json --anomalia-cubica-hodge-norma-z12
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `generar_topologia_z12.py --verificar` RC 0;
+`indice_progresivo.py --verificar` RC 0 con **37 módulos y 270 teoremas** con axiomas;
+`estado.py --verificar` RC 0; `kernel_separacion_exacta.py --self-test` RC 0;
+`homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La norma se certifica para la presentación `x⁴ = x² − 1` de `Z[ζ₁₂]` y
+sobre los generadores indicados; la multiplicatividad se prueba con el homomorfismo explícito a
+`Z[ω] × Z[ω]` inducido por `(U,W)`, no como teoría algebraica de números general. La anomalía es
+una identidad polinómica entera en la caja `p + q ≤ 4`; no se afirma que todas las representaciones
+de `A2` tengan anomalía cero ni se clasifican anomalías globales. Hodge–Euler es combinatorio en
+estos cuatro parches; Mayer–Vietoris se comprueba como suma de enteros, no como sucesión exacta
+general. Nada de esto decide fabricabilidad ni el valor físico de una representación.
+

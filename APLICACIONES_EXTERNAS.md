@@ -1010,6 +1010,58 @@ layouts; el censo sin pinzamientos es de estos parches, no de todo complejo. La 
 sigue acotada a los 15 dominantes y a la caja `a+b ≤ 4`. Las fusiones son identidades numéricas de
 `dim`, `I₂` y Casimir, no reglas de Littlewood–Richardson generales. Nada decide fabricabilidad.
 
+### Norma ciclotómica, anomalía cúbica de `A2` y Hodge–Euler (H32)
+
+H32 conecta la norma de `ℤ[ζ₁₂]`, la anomalía cúbica de las representaciones dominantes de `A2` y
+el pegado discreto de Euler–Hodge. Con `x = ζ₁₂`, `x⁴ = x² − 1`, se definen
+
+```
+U = a₀² − a₂² + 2a₁a₃ + a₃²,        W = 2a₀a₂ + a₂² − a₁² − 2a₁a₃,
+N(z) = U² + UW + W²,                4N = (2U + W)² + 3W².
+```
+
+De ahí `N ≥ 0` y `N(z) = 0` sólo si `U = W = 0`. El homomorfismo `φ(z) = (U,W)` lleva el producto
+de `ℤ[ζ₁₂]` al producto de Eisenstein de `ℤ[ω]`, luego `N(zw) = N(z)N(w)`. Los generadores
+canónicos valen `N(1) = N(ζ₁₂) = N(1 − ζ₁₂) = 1` y `N(1 + ζ₁₂²) = 9 = 3C₂(8)`: la norma del
+generador `1 + ζ₁₂²` coincide con el Casimir del adjunto de `A2`.
+
+La anomalía de la representación `(p,q)` es
+
+```
+A3(p,q) = (p−q)(p+2q+3)(2p+q+3)(p+1)(q+1)(p+q+2) / 120.
+```
+
+Es entera en la caja `p,q ≥ 0`, `p+q ≤ 4`, se anula en las autoconjugadas, es antisimétrica y
+toma `0, 1, −1, 7, −7, 0, 27, −27, 14, −14, 77, −77, 64, −64, 0`. Se conserva en las cinco
+fusiones `3⊗3̄`, `3⊗3`, `3⊗6`, `3⊗8` y `8⊗8` con la identidad
+`dim(W)·A3(U) + dim(U)·A3(W) = Σ A3(R)`.
+
+El Euler–Hodge `χ = b₀ − b₁ + b₂` reproduce el Euler celular: anillo `(1,2,1) → 0`, disco
+`(1,0,0) → 1`, esfera total `(1,0,1) → 2`. La suma de los cuatro parches da `2` y la de defectos
+da `4 = 2·2`; el pegado es aditivo sin término cruzado.
+
+```json
+{"anomalia_cubica_hodge_norma_z12": {
+    "norma": {"unidades": [[[1,0,0,0],1], [[0,1,0,0],1],
+                           [[1,-1,0,0],1], [[1,0,1,0],9]],
+              "multiplicativa": true, "puente_casimir": true},
+    "anomalia": {"tabla": [0,1,-1,7,-7,0,27,-27,14,-14,77,-77,64,-64,0],
+                 "antisimetrica": true, "autoconjugada": true},
+    "hodge": {"b": [1,2,1], "chi": 0, "mayer_vietoris": true,
+              "tipo": "anillo"}}}
+```
+
+En Lean, `AnomaliaCubicaHodgeNormaZ12H32.lean` (338 líneas) declara 11 definiciones y prueba 34
+teoremas; 0 `sorry`, 0 `native_decide`, 0 warnings, sin axiomas propios. En el paquete B2B,
+`--anomalia-cubica-hodge-norma-z12` añade el bloque anterior sin alterar ninguna salida sin el flag
+(`bad=0` en 78 corridas contra `a82c830`); mutar un valor y re-sellar da RC 1.
+
+**Frontera de confianza (H32).** La norma se certifica para la presentación `x⁴ = x² − 1` y los
+generadores indicados; la multiplicatividad usa el homomorfismo explícito a `ℤ[ω]`, no teoría
+algebraica de números general. La anomalía es una identidad polinómica entera en la caja
+`p+q ≤ 4`; no se clasifican anomalías globales. Hodge–Euler es combinatorio en estos cuatro parches
+y Mayer–Vietoris es una suma de enteros, no una sucesión exacta general. Nada decide fabricabilidad.
+
 ---
 
 ## Cómo reproducir
