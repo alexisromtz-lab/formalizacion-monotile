@@ -3716,6 +3716,255 @@ def _inflacion_spectre_z12_euler_layout(poligonos):
     }
 
 
+def _pell3_cartan_killing_spectre_layout(poligonos):
+    """Certificado H36, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con aritmetica entera y sin `float`:
+
+    * `u = 1 + zeta12` con `u^2 = zeta12 mu` y `N(u) = N(zeta12) = 1`;
+    * la identidad de Pell-3 `N(a + b sqrt 3) = (a^2 - 3 b^2)^2` como
+      **identidad exacta de coeficientes en `Z[a,b]`**, y las primeras `8`
+      soluciones `a_n^2 - 3 b_n^2 = 1` generadas por `mu = 2 + sqrt 3`;
+    * `C_{A2}`, su adjunta `3 C^{-1}`, `C adj = 3 I`, `m^T adj m = 2 Q`,
+      `B_Killing = 6 C` y la invariancia bajo `r1, r2` (raices) y `s1, s2`
+      (pesos), comparando **coeficientes exactos en `Z[X,Y]`**;
+    * la sustitucion unimodular `det(M_Spec^n) = 1` para `n = 0..8`;
+    * Euler-Poincare por rangos de borde en `4` y `5` terminos.
+    """
+    # --- polinomios exactos en Z[X,Y] ---
+    def p_const(c):
+        return {} if c == 0 else {(0, 0): c}
+
+    def p_var(i, j):
+        return {(i, j): 1}
+
+    def p_limpio(a):
+        return {k: v for k, v in a.items() if v != 0}
+
+    def p_add(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = out.get(k, 0) + v
+        return p_limpio(out)
+
+    def p_esc(c, a):
+        return p_limpio({k: c * v for k, v in a.items()})
+
+    def p_sub(a, b):
+        return p_add(a, p_esc(-1, b))
+
+    def p_mul(a, b):
+        out = {}
+        for (i, j), uu in a.items():
+            for (k, l), vv in b.items():
+                out[(i + k, j + l)] = out.get((i + k, j + l), 0) + uu * vv
+        return p_limpio(out)
+
+    def p_sust(a, fx, fy):
+        def pot(base, n):
+            out = p_const(1)
+            for _ in range(n):
+                out = p_mul(out, base)
+            return out
+        out = {}
+        for (i, j), v in a.items():
+            out = p_add(out, p_esc(v, p_mul(pot(fx, i), pot(fy, j))))
+        return out
+
+    X, Y = p_var(1, 0), p_var(0, 1)
+    Q = p_add(p_add(p_mul(X, X), p_mul(X, Y)), p_mul(Y, Y))
+
+    def forma2(A):
+        """`m^T A m` para `m = (X, Y)` como polinomio en `Z[X,Y]`."""
+        return p_add(p_add(p_esc(A[0][0], p_mul(X, X)),
+                           p_esc(A[0][1], p_mul(X, Y))),
+                     p_add(p_esc(A[1][0], p_mul(Y, X)),
+                           p_esc(A[1][1], p_mul(Y, Y))))
+
+    cartan = ((2, -1), (-1, 2))
+    adjunta = ((2, 1), (1, 2))
+    killing = tuple(tuple(6 * x for x in fila) for fila in cartan)
+
+    if forma2(adjunta) != p_esc(2, Q):
+        raise ValueError("h36: m^T adj(C) m != 2Q (simbolico)")
+    if forma2(killing) != p_esc(6, forma2(cartan)):
+        raise ValueError("h36: Killing != 6 Cartan (simbolico)")
+
+    fc = forma2(cartan)
+    fk = forma2(killing)
+    fa = forma2(adjunta)
+    sust = {
+        "r1": (p_sub(Y, X), Y), "r2": (X, p_sub(X, Y)),
+        "s1": (p_esc(-1, X), p_add(X, Y)),
+        "s2": (p_add(X, Y), p_esc(-1, Y)),
+    }
+    for nombre in ("r1", "r2"):
+        fx, fy = sust[nombre]
+        if p_sust(fc, fx, fy) != fc or p_sust(fk, fx, fy) != fk:
+            raise ValueError(f"h36: {nombre} no conserva Cartan/Killing")
+    for nombre in ("s1", "s2"):
+        fx, fy = sust[nombre]
+        if p_sust(fa, fx, fy) != fa:
+            raise ValueError(f"h36: {nombre} no conserva la adjunta")
+
+    if cartan[0][0] * cartan[1][1] - cartan[0][1] * cartan[1][0] != 3:
+        raise ValueError("h36: det C_{A2} != 3")
+    if adjunta[0][0] * adjunta[1][1] - adjunta[0][1] * adjunta[1][0] != 3:
+        raise ValueError("h36: det adj(C) != 3")
+    prod = tuple(tuple(sum(cartan[i][k] * adjunta[k][j] for k in range(2))
+                       for j in range(2)) for i in range(2))
+    if prod != ((3, 0), (0, 3)):
+        raise ValueError("h36: C adj(C) != 3 I")
+
+    # --- Z[zeta12] ---
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0*b0 - a1*b3 - a3*b1 - a2*b2 - a3*b3,
+            a0*b1 + a1*b0 - a2*b3 - a3*b2,
+            a0*b2 + a1*b1 + a2*b0 + a1*b3 + a3*b1 + a2*b2,
+            a0*b3 + a1*b2 + a2*b1 + a3*b0 + a2*b3 + a3*b2,
+        )
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        uu = a0*a0 - a2*a2 + 2*a1*a3 + a3*a3
+        ww = 2*a0*a2 + a2*a2 - a1*a1 - 2*a1*a3
+        return uu*uu + uu*ww + ww*ww
+
+    zeta12, u, mu = (0, 1, 0, 0), (1, 1, 0, 0), (2, 2, 0, -1)
+    if mul_z12(u, u) != mul_z12(zeta12, mu):
+        raise ValueError("h36: (1 + zeta12)^2 != zeta12 mu")
+    if norma_z12(u) != 1 or norma_z12(zeta12) != 1:
+        raise ValueError("h36: N(1 + zeta12) != 1")
+
+    # `N(a + b sqrt 3) = (a^2 - 3 b^2)^2` como identidad en Z[a,b].
+    def rq_var(i, j):
+        return {(i, j): 1}
+
+    def rq_add(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = out.get(k, 0) + v
+        return p_limpio(out)
+
+    def rq_esc(c, a):
+        return p_limpio({k: c * v for k, v in a.items()})
+
+    def rq_mul(a, b):
+        out = {}
+        for (i, j), uu in a.items():
+            for (k, l), vv in b.items():
+                out[(i + k, j + l)] = out.get((i + k, j + l), 0) + uu * vv
+        return p_limpio(out)
+
+    A, B = rq_var(1, 0), rq_var(0, 1)
+    a0, a1, a2, a3 = A, rq_esc(2, B), p_const(0), rq_esc(-1, B)
+    U = rq_add(rq_add(rq_mul(a0, a0), rq_esc(-1, rq_mul(a2, a2))),
+               rq_add(rq_esc(2, rq_mul(a1, a3)), rq_mul(a3, a3)))
+    W = rq_add(rq_add(rq_mul(rq_esc(2, a0), a2), rq_mul(a2, a2)),
+               rq_add(rq_esc(-1, rq_mul(a1, a1)),
+                      rq_esc(-2, rq_mul(a1, a3))))
+    pell = rq_add(rq_mul(A, A), rq_esc(-3, rq_mul(B, B)))
+    if U != pell:
+        raise ValueError("h36: U(a,b) != a^2 - 3 b^2 (simbolico)")
+    if W != {}:
+        raise ValueError("h36: W(a + b sqrt3) != 0 (simbolico)")
+
+    potencias, a, b = [], 1, 0
+    for n in range(8):
+        pot = (1, 0, 0, 0)
+        for _ in range(n):
+            pot = mul_z12(pot, mu)
+        if pot != (a, 2 * b, 0, -b) or a * a - 3 * b * b != 1:
+            raise ValueError(f"h36: Pell-3 roto en n={n}")
+        if norma_z12(pot) != 1:
+            raise ValueError(f"h36: N(mu^{n}) != 1")
+        potencias.append([a, b])
+        a, b = 2 * a + 3 * b, a + 2 * b
+
+    # --- sustitucion unimodular ---
+    def det2(M):
+        return M[0][0] * M[1][1] - M[0][1] * M[1][0]
+
+    def mul2(M, N):
+        return tuple(tuple(sum(M[i][k] * N[k][j] for k in range(2))
+                           for j in range(2)) for i in range(2))
+
+    mat_spec = ((3, 2), (1, 1))
+    if det2(mat_spec) != 1:
+        raise ValueError("h36: det M_Spec != 1")
+    cons = []
+    P = ((1, 0), (0, 1))
+    for n in range(9):
+        if det2(P) != 1:
+            raise ValueError(f"h36: det(M_Spec^{n}) != 1")
+        cons.append([list(f) for f in P])
+        P = mul2(P, mat_spec)
+
+    # --- Euler-Poincare por rangos ---
+    hm = _homologia_layout(poligonos)
+    C0, C1, C2b = hm["V"], hm["E"], hm["F"]
+    s1, s2 = hm["rango_d1"], hm["rango_d2"]
+    b0, b1, b2 = C0 - s1, (C1 - s1) - s2, C2b - s2
+    if [b0, b1, b2] != hm["betti"]:
+        raise ValueError("h36: Betti del complejo actual no cuadran")
+    if b0 - b1 + b2 != C0 - C1 + C2b:
+        raise ValueError("h36: Euler-Poincare roto en el complejo actual")
+
+    def euler_4(C, r):
+        beta = [C[0] - r[0], C[1] - r[0] - r[1],
+                C[2] - r[1] - r[2], C[3] - r[2]]
+        chi = C[0] - C[1] + C[2] - C[3]
+        if beta[0] - beta[1] + beta[2] - beta[3] != chi:
+            raise ValueError("h36: Euler-Poincare roto en 4 terminos")
+        return {"C": list(C), "rango": list(r), "betti": beta, "chi": chi}
+
+    def euler_5(C, r):
+        beta = [C[0] - r[0], C[1] - r[0] - r[1], C[2] - r[1] - r[2],
+                C[3] - r[2] - r[3], C[4] - r[3]]
+        chi = C[0] - C[1] + C[2] - C[3] + C[4]
+        if beta[0] - beta[1] + beta[2] - beta[3] + beta[4] != chi:
+            raise ValueError("h36: Euler-Poincare roto en 5 terminos")
+        return {"C": list(C), "rango": list(r), "betti": beta, "chi": chi}
+
+    return {
+        "raiz_ciclotomica": {
+            "u": [1, 1, 0, 0], "cuadrado": list(mul_z12(u, u)),
+            "zeta12_por_mu": list(mul_z12(zeta12, mu)),
+            "norma_u": 1, "norma_zeta12": 1,
+        },
+        "pell3": {
+            "identidad_simbolica": True, "eisenstein": True,
+            "primeras": potencias, "invariante": True, "norma_uno": True,
+        },
+        "cartan": {
+            "matriz": [list(f) for f in cartan], "det": 3,
+            "adjunta": [list(f) for f in adjunta], "det_adjunta": 3,
+            "c_por_adj": [list(f) for f in prod],
+            "killing": [list(f) for f in killing],
+            "killing_es_seis_cartan": True,
+            "cartan_eisenstein": True,
+            "simbolico": True,
+            "invariantes": {"r1": True, "r2": True,
+                            "s1": True, "s2": True},
+        },
+        "unimodular": {
+            "matSpec": [list(f) for f in mat_spec], "det": 1,
+            "generaciones": 9, "potencias": cons, "unimodular": True,
+        },
+        "euler_poincare": {
+            "general": True,
+            "actual": {"C": [C0, C1, C2b], "rango": [s1, s2],
+                       "betti": [b0, b1, b2], "chi": C0 - C1 + C2b,
+                       "identidad": True},
+            "terminos_4": euler_4((10, 14, 8, 1), (9, 5, 1)),
+            "terminos_5": euler_5((12, 20, 15, 6, 1), (11, 8, 5, 1)),
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # Layout: decodificacion Z[zeta12] -> Q(sqrt3)^2 y dictamen.
 # ---------------------------------------------------------------------------
@@ -4347,7 +4596,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              anomalia_cubica_hodge_norma_z12=False,
              weyl_a2_dihedro_d12_poincare=False,
              spectre_contorno_weyl_lefschetz=False,
-             inflacion_spectre_z12_euler=False):
+             inflacion_spectre_z12_euler=False,
+             pell3_cartan_killing_spectre=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -4495,6 +4745,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `sqrt 3` y el factor de inflacion `mu = 2 + sqrt 3` dentro de
     `Z[zeta12]`, las primeras `8` generaciones del contorno del Spectre y
     Euler-Poincare por rangos de borde en los cinco complejos. Solo `int`.
+
+    Con `pell3_cartan_killing_spectre = True` anade
+    `pell3_cartan_killing_spectre`: la raiz ciclotomica `(1 + zeta12)^2 =
+    zeta12 mu`, el colapso de Pell-3 `N(a + b sqrt3) = (a^2 - 3b^2)^2`, la
+    matriz de Cartan `C_{A2}`, su adjunta `3 C^{-1}`, `B_Killing = 6 C` con
+    invariancia exacta bajo las reflexiones de raices y de pesos, la
+    sustitucion unimodular `det(M_Spec^n) = 1` y Euler-Poincare en `4` y `5`
+    terminos. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -4619,6 +4877,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if inflacion_spectre_z12_euler:
         d["inflacion_spectre_z12_euler"] = (
             _inflacion_spectre_z12_euler_layout(poligonos))
+    if pell3_cartan_killing_spectre:
+        d["pell3_cartan_killing_spectre"] = (
+            _pell3_cartan_killing_spectre_layout(poligonos))
     return d
 
 
@@ -4775,7 +5036,8 @@ def verificar(ruta):
                             "anomalia_cubica_hodge_norma_z12" in obj,
                             "weyl_a2_dihedro_d12_poincare" in obj,
                             "spectre_contorno_weyl_lefschetz" in obj,
-                            "inflacion_spectre_z12_euler" in obj)
+                            "inflacion_spectre_z12_euler" in obj,
+                            "pell3_cartan_killing_spectre" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -4972,7 +5234,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      anomalia_cubica_hodge_norma_z12=False,
                      weyl_a2_dihedro_d12_poincare=False,
                      spectre_contorno_weyl_lefschetz=False,
-                     inflacion_spectre_z12_euler=False):
+                     inflacion_spectre_z12_euler=False,
+                     pell3_cartan_killing_spectre=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -4996,7 +5259,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      anomalia_cubica_hodge_norma_z12,
                      weyl_a2_dihedro_d12_poincare,
                      spectre_contorno_weyl_lefschetz,
-                     inflacion_spectre_z12_euler)
+                     inflacion_spectre_z12_euler,
+                     pell3_cartan_killing_spectre)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -5009,7 +5273,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or anomalia_cubica_hodge_norma_z12
             or weyl_a2_dihedro_d12_poincare
             or spectre_contorno_weyl_lefschetz
-            or inflacion_spectre_z12_euler):
+            or inflacion_spectre_z12_euler
+            or pell3_cartan_killing_spectre):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -5201,6 +5466,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: inflacion_spectre_z12_euler almacenada "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if pell3_cartan_killing_spectre:
+        guardada = obj.get("pell3_cartan_killing_spectre")
+        if isinstance(guardada, dict):
+            recalculada = d.get("pell3_cartan_killing_spectre") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: pell3_cartan_killing_spectre almacenada "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -5409,6 +5684,20 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"inflacion={hf['inflacion']['cierra']} "
               f"euler=({ac['C']},{ac['rango']},{ac['betti']},"
               f"{ac['chi']},{ac['identidad']})")
+    if d.get("pell3_cartan_killing_spectre") is not None:
+        hf = d["pell3_cartan_killing_spectre"]
+        co = hf["cartan"]
+        ep = hf["euler_poincare"]
+        print(f"PELL3-CARTAN-KILLING-SPECTRE: "
+              f"u=(norma={hf['raiz_ciclotomica']['norma_u']},"
+              f"rotada={hf['raiz_ciclotomica']['cuadrado'] == hf['raiz_ciclotomica']['zeta12_por_mu']}) "
+              f"pell3=({len(hf['pell3']['primeras'])},"
+              f"{hf['pell3']['invariante']}) "
+              f"cartan=(det={co['det']},killing={co['killing_es_seis_cartan']},"
+              f"eisenstein={co['cartan_eisenstein']}) "
+              f"unimodular={hf['unimodular']['det']} "
+              f"euler4=({ep['terminos_4']['betti']},{ep['terminos_4']['chi']}) "
+              f"euler5=({ep['terminos_5']['betti']},{ep['terminos_5']['chi']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -5461,6 +5750,7 @@ def main(argv):
     ap.add_argument("--weyl-a2-dihedro-d12-poincare", action="store_true")
     ap.add_argument("--spectre-contorno-weyl-lefschetz", action="store_true")
     ap.add_argument("--inflacion-spectre-z12-euler", action="store_true")
+    ap.add_argument("--pell3-cartan-killing-spectre", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -5479,7 +5769,8 @@ def main(argv):
              or a.anomalia_cubica_hodge_norma_z12
              or a.weyl_a2_dihedro_d12_poincare
              or a.spectre_contorno_weyl_lefschetz
-             or a.inflacion_spectre_z12_euler)
+             or a.inflacion_spectre_z12_euler
+             or a.pell3_cartan_killing_spectre)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -5548,6 +5839,9 @@ def main(argv):
     if a.inflacion_spectre_z12_euler and a.layout is None:
         print("uso: --inflacion-spectre-z12-euler requiere --layout LAYOUT.json")
         return 2
+    if a.pell3_cartan_killing_spectre and a.layout is None:
+        print("uso: --pell3-cartan-killing-spectre requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -5559,7 +5853,8 @@ def main(argv):
               "--anomalia-cubica-hodge-norma-z12/"
               "--weyl-a2-dihedro-d12-poincare/"
               "--spectre-contorno-weyl-lefschetz/"
-              "--inflacion-spectre-z12-euler no combinan con "
+              "--inflacion-spectre-z12-euler/"
+              "--pell3-cartan-killing-spectre no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -5581,7 +5876,8 @@ def main(argv):
                                 a.anomalia_cubica_hodge_norma_z12,
                                 a.weyl_a2_dihedro_d12_poincare,
                                 a.spectre_contorno_weyl_lefschetz,
-                                a.inflacion_spectre_z12_euler)
+                                a.inflacion_spectre_z12_euler,
+                                a.pell3_cartan_killing_spectre)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

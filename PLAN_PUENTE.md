@@ -2623,3 +2623,76 @@ generación del mosaico infinito ni aperiodicidad. `M_Spec` se identifica por su
 característico y su conjugación entera con `M_μ`, no por una teoría de sustituciones. Euler–
 Poincaré es aritmética de rangos de cadenas libres. El «total» es una unión disjunta. Nada decide
 fabricabilidad ni valor físico.
+
+## 39. H36: Pell-3, Cartan `C_{A₂}` y Euler–Poincaré en 4 y 5 términos (2026-12-06)
+
+H35 unificó `√3`, `μ` y el contorno inflado en `Z[ζ₁₂]`, pero dejó separadas la sucesión de Pell
+del Spectre y la estructura de `sl3`. H36 las enlaza con aritmética entera y fija la base correcta
+de cada forma.
+
+### 39.1 `H36_1`: raíz ciclotómica del factor de inflación
+
+```
+u = 1 + ζ₁₂ = (1,1,0,0),   u² = ζ₁₂ · μ = (1,2,1,0),   N(u) = N(ζ₁₂) = 1.
+```
+
+`u` es la raíz algebraica exacta de `μ` salvo el giro elemental `ζ₁₂` de `30°`.
+
+### 39.2 `H36_2`: colapso de Pell-3
+
+Para `a, b ∈ ℤ`, `a + b√3 = (a, 2b, 0, −b)` tiene `U = a² − 3b²`, `W = 0`, luego
+`N(a + b√3) = (a² − 3b²)²`. Las potencias `μⁿ = aₙ + bₙ√3` dan las soluciones
+`aₙ² − 3bₙ² = 1`: `(1,0)`, `(2,1)`, `(7,4)`, `(26,15)`, `(97,56)`, `(362,209)`,
+`(1351,780)`, `(5042,2911)`.
+
+### 39.3 `H36_3`: Cartan, Killing y las dos bases
+
+`C = [[2,−1],[−1,2]]`, `det C = 3`; `A = adj(C) = 3C⁻¹ = [[2,1],[1,2]]`, `C·A = 3I`.
+En la base de pesos `mᵀ A m = 3 mᵀ C⁻¹ m = 2Q(m)` con `Q = m₁² + m₁m₂ + m₂²`, y la forma de
+Killing es `B = 2h^∨C = 6C`.
+
+Corrección registrada: `mᵀ C m` **no** es `2Q`; la identidad con `2Q` es la de `adj(C)`. `C` y `B`
+se prueban invariantes bajo `r₁(m) = (m₂−m₁, m₂)` y `r₂(m) = (m₁, m₁−m₂)` en la base de raíces
+simples (contragredientes de `s₂, s₁` de H33); la forma adjunta, bajo `s₁, s₂` en pesos. Cada
+invariancia se certifica en su propia base.
+
+### 39.4 `H36_4`: sustitución unimodular y Euler–Poincaré en 4 y 5 términos
+
+`M_Spec = [[3,2],[1,1]]` cumple `det(M_Specⁿ) = 1` para todo `n` (unimodularidad, no conteo de
+teselas). La alternancia de rangos de borde se extiende:
+
+```
+β₀ − β₁ + β₂ − β₃ = C₀ − C₁ + C₂ − C₃,
+β₀ − β₁ + β₂ − β₃ + β₄ = C₀ − C₁ + C₂ − C₃ + C₄.
+```
+
+| términos | `C` | rangos | Betti | `χ` |
+|---|---|---|---|---:|
+| 4 | `(10,14,8,1)` | `(9,5,1)` | `(1,0,2,0)` | 3 |
+| 5 | `(12,20,15,6,1)` | `(11,8,5,1)` | `(1,1,2,0,0)` | 2 |
+
+### 39.5 `H36_5`: certificado Lean
+
+`Pell3CartanKillingSpectreH36.lean` (437 líneas, 16 858 bytes): 24 definiciones y 33 teoremas;
+11 sin axioma alguno y 22 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`,
+0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+### 39.6 `H36_6`: extensión B2B y cierre
+
+`--pell3-cartan-killing-spectre` añade el bloque homónimo recalculado con
+`_pell3_cartan_killing_spectre_layout` (sin importar `homologia_z12`): la identidad de Pell-3 como
+identidad exacta de coeficientes en `ℤ[a,b]`, las invariancias de Cartan/Killing/adjunta por
+coeficientes exactos en `ℤ[X,Y]`, las potencias de `M_Spec` y Euler–Poincaré. En
+`homologia_z12.py`, `pell3_cartan_killing_spectre()` repite las identidades con aritmética entera.
+`LAYOUT_H36_Z12.json` (13 601 bytes) guarda el payload re-sellado. Garantías: (1) sin el flag, la
+salida es byte a byte la de `9dbf15e`; (2) el bloque se recalcula y coincide clave por clave;
+(3) mutar un byte sin re-sellar o un número con re-sello da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**41 módulos,
+402 teoremas**); `estado.py --verificar` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** Pell-3 es la sucesión del Spectre, no una clasificación de todas las
+soluciones. `det = 1` es unimodularidad, no aperiodicidad ni conteo de metateselas. Cartan y
+Killing son formas cuadráticas enteras en sus bases, no teoría de representaciones. Euler–Poincaré
+es aritmética de rangos de cadenas libres. El «actual» es el complejo del layout. Nada decide
+fabricabilidad ni valor físico.

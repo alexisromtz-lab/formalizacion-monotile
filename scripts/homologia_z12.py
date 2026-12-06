@@ -3907,6 +3907,201 @@ def inflacion_spectre_z12_y_euler():
     }
 
 
+# Matrices de `2 x 2` de H36 (fila `(a,b;c,d)`).
+CARTAN_A2 = ((2, -1), (-1, 2))
+ADJUNTA_A2 = ((2, 1), (1, 2))
+KILLING_A2 = tuple(tuple(6 * x for x in fila) for fila in CARTAN_A2)
+MAT_SPEC = ((3, 2), (1, 1))
+
+
+def _det2(A):
+    """Determinante de una matriz `2 x 2` entera."""
+    return A[0][0] * A[1][1] - A[0][1] * A[1][0]
+
+
+def _mul2(A, B):
+    """Producto de matrices `2 x 2` enteras."""
+    return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(2))
+                       for j in range(2)) for i in range(2))
+
+
+def _potencia2(A, n):
+    """`A^n` para una matriz `2 x 2` entera, con `A^0 = I`."""
+    out = ((1, 0), (0, 1))
+    for _ in range(n):
+        out = _mul2(out, A)
+    return out
+
+
+def _forma2(A, m):
+    """Forma cuadratica `m^T A m` de una matriz `2 x 2` entera."""
+    m1, m2 = m
+    return A[0][0] * m1 * m1 + A[0][1] * m1 * m2 + \
+        A[1][0] * m2 * m1 + A[1][1] * m2 * m2
+
+
+def pell3_cartan_killing_spectre():
+    """Certificado H36: raiz ciclotomica, Pell-3, Cartan y Euler-Poincare.
+
+    * `u = 1 + zeta12 = (1,1,0,0)` cumple `u^2 = zeta12 * mu` con
+      `mu = 2 + sqrt 3`, y `N(u) = N(zeta12) = 1`.
+    * `realZ3(a,b) = (a, 2b, 0, -b)` tiene `U = a^2 - 3b^2`, `W = 0` y
+      `N(a + b sqrt 3) = (a^2 - 3b^2)^2`, de modo que las potencias de `mu`
+      recorren las soluciones de `a^2 - 3b^2 = 1`.
+    * `C_{A2} = [[2,-1],[-1,2]]`, `adj(C) = [[2,1],[1,2]]`, `C adj = 3 I`,
+      `m^T adj(C) m = 2Q(m)` y `B_Killing = 6 C`; las formas de Cartan y
+      Killing son invariantes bajo `r1, r2` y la adjunta bajo `s1, s2`.
+    * `M_Spec = [[3,2],[1,1]]` es unimodular: `det(M_Spec^n) = 1`.
+    * Euler-Poincare por rangos de borde en `4` y `5` terminos.
+    """
+    zeta12 = (0, 1, 0, 0)
+    u = (1, 1, 0, 0)
+    mu = (2, 2, 0, -1)
+
+    if _mul_z12(u, u) != _mul_z12(zeta12, mu):
+        raise ValueError("h36: (1 + zeta12)^2 != zeta12 * mu")
+    if norma_ciclotomica_z12(u)["norma"] != 1:
+        raise ValueError("h36: N(1 + zeta12) != 1")
+    if norma_ciclotomica_z12(zeta12)["norma"] != 1:
+        raise ValueError("h36: N(zeta12) != 1")
+
+    def real_z3(a, b):
+        return (a, 2 * b, 0, -b)
+
+    def eisenstein(z):
+        """`(U, W)` de la proyeccion de Eisenstein de `z`."""
+        a0, a1, a2, a3 = z
+        return (a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3,
+                2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3)
+
+    for a, b in [(0, 0), (1, 0), (2, 1), (-3, 2), (7, 4), (11, -6)]:
+        z = real_z3(a, b)
+        U, W = eisenstein(z)
+        if (U, W) != (a * a - 3 * b * b, 0):
+            raise ValueError(f"h36: Eisenstein roto en ({a},{b})")
+        if norma_ciclotomica_z12(z)["norma"] != (a * a - 3 * b * b) ** 2:
+            raise ValueError(f"h36: N(a + b sqrt3) rota en ({a},{b})")
+
+    primeras = []
+    for n in range(8):
+        a, b = _par_mu_h35(n)
+        if a * a - 3 * b * b != 1:
+            raise ValueError(f"h36: Pell-3 roto en n={n}")
+        if _potencia_z12(mu, n) != real_z3(a, b):
+            raise ValueError(f"h36: mu^{n} no es a_n + b_n sqrt3")
+        if norma_ciclotomica_z12(_potencia_z12(mu, n))["norma"] != 1:
+            raise ValueError(f"h36: N(mu^{n}) != 1")
+        primeras.append([a, b])
+
+    if _det2(CARTAN_A2) != 3:
+        raise ValueError("h36: det C_{A2} != 3")
+    if _det2(ADJUNTA_A2) != 3:
+        raise ValueError("h36: det adj(C) != 3")
+    if _mul2(CARTAN_A2, ADJUNTA_A2) != ((3, 0), (0, 3)):
+        raise ValueError("h36: C adj(C) != 3 I")
+
+    def qform(m):
+        return m[0] * m[0] + m[0] * m[1] + m[1] * m[1]
+
+    def r1(m):
+        return (m[1] - m[0], m[1])
+
+    def r2(m):
+        return (m[0], m[0] - m[1])
+
+    def s1(m):
+        return (-m[0], m[0] + m[1])
+
+    def s2(m):
+        return (m[0] + m[1], -m[1])
+
+    puntos = [(a, b) for a in range(-5, 6) for b in range(-5, 6)]
+    for m in puntos:
+        if _forma2(ADJUNTA_A2, m) != 2 * qform(m):
+            raise ValueError(f"h36: m^T adj(C) m != 2Q en {m}")
+        if _forma2(KILLING_A2, m) != 6 * _forma2(CARTAN_A2, m):
+            raise ValueError(f"h36: Killing != 6 Cartan en {m}")
+        if _forma2(CARTAN_A2, r1(m)) != _forma2(CARTAN_A2, m):
+            raise ValueError(f"h36: r1 no conserva Cartan en {m}")
+        if _forma2(CARTAN_A2, r2(m)) != _forma2(CARTAN_A2, m):
+            raise ValueError(f"h36: r2 no conserva Cartan en {m}")
+        if _forma2(KILLING_A2, r1(m)) != _forma2(KILLING_A2, m):
+            raise ValueError(f"h36: r1 no conserva Killing en {m}")
+        if _forma2(KILLING_A2, r2(m)) != _forma2(KILLING_A2, m):
+            raise ValueError(f"h36: r2 no conserva Killing en {m}")
+        if _forma2(ADJUNTA_A2, s1(m)) != _forma2(ADJUNTA_A2, m):
+            raise ValueError(f"h36: s1 no conserva la adjunta en {m}")
+        if _forma2(ADJUNTA_A2, s2(m)) != _forma2(ADJUNTA_A2, m):
+            raise ValueError(f"h36: s2 no conserva la adjunta en {m}")
+
+    if _det2(MAT_SPEC) != 1:
+        raise ValueError("h36: det M_Spec != 1")
+    generaciones = []
+    for n in range(9):
+        P = _potencia2(MAT_SPEC, n)
+        if _det2(P) != 1:
+            raise ValueError(f"h36: det(M_Spec^{n}) != 1")
+        generaciones.append([list(fila) for fila in P])
+
+    def euler_4(C, r):
+        beta = [C[0] - r[0], C[1] - r[0] - r[1],
+                C[2] - r[1] - r[2], C[3] - r[2]]
+        chi = C[0] - C[1] + C[2] - C[3]
+        alterna = beta[0] - beta[1] + beta[2] - beta[3]
+        if alterna != chi:
+            raise ValueError("h36: Euler-Poincare roto en 4 terminos")
+        return {"C": list(C), "rango": list(r), "betti": beta, "chi": chi}
+
+    def euler_5(C, r):
+        beta = [C[0] - r[0], C[1] - r[0] - r[1], C[2] - r[1] - r[2],
+                C[3] - r[2] - r[3], C[4] - r[3]]
+        chi = C[0] - C[1] + C[2] - C[3] + C[4]
+        alterna = beta[0] - beta[1] + beta[2] - beta[3] + beta[4]
+        if alterna != chi:
+            raise ValueError("h36: Euler-Poincare roto en 5 terminos")
+        return {"C": list(C), "rango": list(r), "betti": beta, "chi": chi}
+
+    e4 = euler_4((10, 14, 8, 1), (9, 5, 1))
+    if e4["betti"] != [1, 0, 2, 0] or e4["chi"] != 3:
+        raise ValueError("h36: ejemplo de 4 terminos no cuadra")
+    e5 = euler_5((12, 20, 15, 6, 1), (11, 8, 5, 1))
+    if e5["betti"] != [1, 1, 2, 0, 0] or e5["chi"] != 2:
+        raise ValueError("h36: ejemplo de 5 terminos no cuadra")
+
+    return {
+        "raiz_ciclotomica": {
+            "u": list(u), "cuadrado": list(_mul_z12(u, u)),
+            "zeta12_por_mu": list(_mul_z12(zeta12, mu)),
+            "norma_u": 1, "norma_zeta12": 1,
+        },
+        "pell3": {
+            "realZ3": {"a": 7, "b": 4, "coordenadas": list(real_z3(7, 4)),
+                       "eisenstein": list(eisenstein(real_z3(7, 4))),
+                       "norma": norma_ciclotomica_z12(real_z3(7, 4))["norma"]},
+            "primeras": primeras,
+            "invariante": True, "norma_uno": True,
+        },
+        "cartan": {
+            "matriz": [list(f) for f in CARTAN_A2], "det": 3,
+            "adjunta": [list(f) for f in ADJUNTA_A2], "det_adjunta": 3,
+            "c_por_adj": [list(f) for f in _mul2(CARTAN_A2, ADJUNTA_A2)],
+            "killing": [list(f) for f in KILLING_A2],
+            "killing_es_seis_cartan": True,
+            "cartan_eisenstein": True,
+            "invariantes": {"r1": True, "r2": True,
+                            "s1": True, "s2": True},
+        },
+        "unimodular": {
+            "matSpec": [list(f) for f in MAT_SPEC], "det": 1,
+            "generaciones": 9, "potencias": generaciones,
+            "unimodular": True,
+        },
+        "euler_poincare": {"general": True, "terminos_4": e4,
+                           "terminos_5": e5},
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -4655,6 +4850,33 @@ def _self_test():
         assert (fila["betti"][0] - fila["betti"][1] + fila["betti"][2]
                 == fila["chi"]), (nombre, fila)
     assert ep35["complejos"]["total"]["betti"] == [4, 2, 0], ep35
+
+    # H36: raiz ciclotomica (1+zeta12)^2 = zeta12 mu, colapso de Pell-3,
+    # Cartan/Killing de A2 en sus dos bases y sustitucion unimodular.
+    h36 = pell3_cartan_killing_spectre()
+    rc36 = h36["raiz_ciclotomica"]
+    assert rc36["u"] == [1, 1, 0, 0], h36
+    assert rc36["cuadrado"] == rc36["zeta12_por_mu"], h36
+    assert rc36["norma_u"] == 1 and rc36["norma_zeta12"] == 1, h36
+    p36 = h36["pell3"]
+    assert p36["primeras"][:3] == [[1, 0], [2, 1], [7, 4]], h36
+    assert p36["realZ3"]["eisenstein"] == [49 - 48, 0], h36
+    assert p36["realZ3"]["norma"] == 1, h36
+    assert p36["invariante"] and p36["norma_uno"], h36
+    c36 = h36["cartan"]
+    assert c36["matriz"] == [[2, -1], [-1, 2]] and c36["det"] == 3, h36
+    assert c36["adjunta"] == [[2, 1], [1, 2]], h36
+    assert c36["c_por_adj"] == [[3, 0], [0, 3]], h36
+    assert c36["killing_es_seis_cartan"] and c36["cartan_eisenstein"], h36
+    assert all(c36["invariantes"].values()), h36
+    u36 = h36["unimodular"]
+    assert u36["matSpec"] == [[3, 2], [1, 1]] and u36["det"] == 1, h36
+    assert u36["unimodular"] and len(u36["potencias"]) == 9, h36
+    ep36 = h36["euler_poincare"]
+    assert ep36["terminos_4"]["betti"] == [1, 0, 2, 0], h36
+    assert ep36["terminos_4"]["chi"] == 3, h36
+    assert ep36["terminos_5"]["betti"] == [1, 1, 2, 0, 0], h36
+    assert ep36["terminos_5"]["chi"] == 2, h36
 
     print("RC 0")
     return 0

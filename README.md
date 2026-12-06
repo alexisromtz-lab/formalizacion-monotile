@@ -3068,3 +3068,112 @@ identifica por su polinomio característico y su conjugación entera con `M_μ`,
 sustituciones de teselas. Euler–Poincaré es aritmética de rangos de cadenas libres, no el teorema
 para complejos con torsión arbitraria. El «total» es una unión disjunta, no un espacio conexo.
 Nada de esto decide fabricabilidad ni el valor físico de una representación.
+
+## 48. `H36`: Pell-3, Cartan `C_{A₂}` y Euler–Poincaré en 4 y 5 términos
+
+H35 metió `√3` y el factor de inflación `μ = 2 + √3` en `Z[ζ₁₂]`, pero dejó dos aritméticas
+separadas: la sucesión de Pell del Spectre y la estructura de `sl3` (matriz de Cartan, forma de
+Killing, reflexiones de Weyl). H36 las une con aritmética exacta y separa explícitamente las dos
+bases que una propuesta previa confundía.
+
+**Raíz ciclotómica del Spectre.** La unidad fundamental
+
+```
+u = 1 + ζ₁₂ = (1,1,0,0)      cumple u² = ζ₁₂ · μ,   N(u) = N(ζ₁₂) = 1.
+```
+
+Es la raíz algebraica exacta del factor de inflación salvo un giro elemental de `30°` (`ζ₁₂`):
+`u² = (1,2,1,0) = ζ₁₂ · μ`.
+
+**Colapso de Pell-3.** Para `a, b ∈ ℤ`, el entero cuadrático real
+`a + b√3 = (a, 2b, 0, −b)` tiene proyección de Eisenstein `U = a² − 3b²`, `W = 0`, luego
+
+```
+N(a + b√3) = (a² − 3b²)².
+```
+
+Las potencias `μⁿ = aₙ + bₙ√3` recorren las soluciones de `aₙ² − 3bₙ² = 1`:
+`(1,0)`, `(2,1)`, `(7,4)`, `(26,15)`, `(97,56)`, `(362,209)`, `(1351,780)`, `(5042,2911)`.
+
+**Cartan `C_{A₂}` y Killing de `sl3`.** La matriz de Cartan
+`C = [[2,−1],[−1,2]]` tiene `det C = 3 = (√3)²`; su adjunta `A = 3C⁻¹ = [[2,1],[1,2]]` cumple
+`C·A = 3I`. En la **base de pesos**, `mᵀ A m = 3 mᵀ C⁻¹ m = 2Q(m)`, con
+`Q(m) = m₁² + m₁m₂ + m₂²`. La forma de Killing es `B = 2h^∨C = 6C`.
+
+La diferencia de bases es la corrección registrada: `mᵀ C m` no es `2Q`; lo es `mᵀ adj(C) m`.
+`C` y `B` viven en la base de raíces simples, donde son invariantes bajo las reflexiones
+`r₁(m) = (m₂ − m₁, m₂)` y `r₂(m) = (m₁, m₁ − m₂)` (contragredientes de `s₂, s₁` de H33); la forma
+adjunta lo es bajo `s₁, s₂` en la base de pesos. Ambas invariancias se certifican, cada una en su
+base, sin mezclarlas.
+
+**Sustitución unimodular.** `M_Spec = [[3,2],[1,1]]` cumple `det(M_Specⁿ) = 1` para todo `n`, de
+modo que el área de la celda fundamental se conserva en todas las generaciones. Es
+unimodularidad exacta, no un conteo de teselas.
+
+**Euler–Poincaré en 4 y 5 términos.** La cancelación alternante de rangos de borde se extiende a
+complejos exactos de `4` y `5` términos sobre `ℤ`:
+
+```
+β₀ − β₁ + β₂ − β₃ = C₀ − C₁ + C₂ − C₃,
+β₀ − β₁ + β₂ − β₃ + β₄ = C₀ − C₁ + C₂ − C₃ + C₄.
+```
+
+| términos | `C` | rangos | Betti | `χ` |
+|---|---|---|---|---:|
+| 4 | `(10,14,8,1)` | `(9,5,1)` | `(1,0,2,0)` | 3 |
+| 5 | `(12,20,15,6,1)` | `(11,8,5,1)` | `(1,1,2,0,0)` | 2 |
+
+El corpus de H35 también pasa por la forma de `4` términos truncando `C₃ = r₃ = 0`.
+
+**Certificado en Lean.** `Pell3CartanKillingSpectreH36.lean` (437 líneas, 16 858 bytes) declara
+24 definiciones y prueba 33 teoremas: 11 sin axioma alguno y 22 con los estándar
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings.
+
+**Verificador B2B.** `--pell3-cartan-killing-spectre` añade el bloque homónimo, recalculado desde
+cero con `_pell3_cartan_killing_spectre_layout` (sin importar `homologia_z12`): la identidad de
+Pell-3 como **identidad exacta de coeficientes en `ℤ[a,b]`**, las invariancias de Cartan, Killing y
+la adjunta por **coeficientes exactos en `ℤ[X,Y]`**, y las potencias de `M_Spec`.
+
+```json
+{"pell3_cartan_killing_spectre": {
+    "raiz_ciclotomica": {"u": [1,1,0,0], "cuadrado": [1,2,1,0],
+                         "zeta12_por_mu": [1,2,1,0], "norma_u": 1, "norma_zeta12": 1},
+    "pell3": {"primeras": [[1,0],[2,1],[7,4],[26,15],[97,56],[362,209],[1351,780],[5042,2911]],
+              "identidad_simbolica": true, "eisenstein": true, "invariante": true,
+              "norma_uno": true},
+    "cartan": {"matriz": [[2,-1],[-1,2]], "det": 3, "adjunta": [[2,1],[1,2]],
+               "det_adjunta": 3, "c_por_adj": [[3,0],[0,3]],
+               "killing": [[12,-6],[-6,12]], "killing_es_seis_cartan": true,
+               "cartan_eisenstein": true, "simbolico": true,
+               "invariantes": {"r1": true, "r2": true, "s1": true, "s2": true}},
+    "unimodular": {"matSpec": [[3,2],[1,1]], "det": 1, "generaciones": 9,
+                   "unimodular": true},
+    "euler_poincare": {"general": true,
+                       "actual": {"C": [526,603,77], "rango": [525,77],
+                                  "betti": [1,1,0], "chi": 0, "identidad": true},
+                       "terminos_4": {"C": [10,14,8,1], "rango": [9,5,1],
+                                      "betti": [1,0,2,0], "chi": 3},
+                       "terminos_5": {"C": [12,20,15,6,1], "rango": [11,8,5,1],
+                                      "betti": [1,1,2,0,0], "chi": 2}}}}
+```
+
+`LAYOUT_H36_Z12.json` (13 601 bytes) almacena el payload re-sellado. Sin el flag la salida es
+**byte a byte** la de `9dbf15e`; mutar un byte sin re-sellar o un número con re-sello da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H36_Z12.json --pell3-cartan-killing-spectre
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 con **41
+módulos y 402 teoremas** con axiomas; `estado.py --verificar` RC 0. `pell3_cartan_killing_spectre()`
+repite las mismas identidades en `homologia_z12.py` con aritmética entera.
+
+**Lo que no se afirma.** La identidad de Pell-3 es la de la sucesión del Spectre, no una
+clasificación de todas las soluciones de Pell. `det(M_Specⁿ) = 1` es unimodularidad, no un conteo
+de metateselas ni una prueba de aperiodicidad. Cartan y Killing se identifican como formas
+cuadráticas enteras en sus bases, no mediante teoría de representaciones de `sl3`. Euler–Poincaré
+es aritmética de rangos de cadenas libres, no el teorema para complejos con torsión. El «actual»
+es el complejo del layout, no un espacio topológico abstracto. Nada decide fabricabilidad ni el
+valor físico de una representación.

@@ -1226,6 +1226,68 @@ de una representación.
 
 ---
 
+### Pell-3, Cartan `C_{A₂}` y Euler–Poincaré en 4 y 5 términos (H36)
+
+H36 une la sucesión de Pell del Spectre con la estructura de `sl3`. En `Z[ζ₁₂]`,
+
+```
+u = 1 + ζ₁₂ = (1,1,0,0),   u² = ζ₁₂ · μ,   N(u) = N(ζ₁₂) = 1,
+```
+
+de modo que `u` es la raíz algebraica de `μ = 2 + √3` salvo un giro de `30°`. Para `a, b ∈ ℤ`,
+`a + b√3 = (a, 2b, 0, −b)` tiene proyección de Eisenstein `U = a² − 3b²`, `W = 0`, luego
+`N(a + b√3) = (a² − 3b²)²`; las potencias `μⁿ` dan las soluciones `aₙ² − 3bₙ² = 1`:
+`(1,0)`, `(2,1)`, `(7,4)`, `(26,15)`, `(97,56)`, `(362,209)`, `(1351,780)`, `(5042,2911)`.
+
+**Cartan y Killing, cada uno en su base.** `C = [[2,−1],[−1,2]]`, `det C = 3 = (√3)²`, y
+`A = adj(C) = 3C⁻¹ = [[2,1],[1,2]]` con `C·A = 3I`. En la base de pesos,
+`mᵀ A m = 3 mᵀ C⁻¹ m = 2Q(m)` con `Q = m₁² + m₁m₂ + m₂²`; la forma de Killing es `B = 6C`. La
+propuesta previa confundía las bases: `mᵀ C m` no es `2Q`. `C` y `B` son invariantes bajo las
+reflexiones `r₁, r₂` de raíces simples (contragredientes de `s₂, s₁` de H33) y la adjunta bajo
+`s₁, s₂` de pesos. `M_Spec = [[3,2],[1,1]]` es unimodular: `det(M_Specⁿ) = 1` para todo `n`.
+
+**Euler–Poincaré en 4 y 5 términos.** `β₀ − β₁ + β₂ − β₃ = C₀ − C₁ + C₂ − C₃` y
+`β₀ − β₁ + β₂ − β₃ + β₄ = C₀ − C₁ + C₂ − C₃ + C₄`; instancias `(10,14,8,1)`/`(9,5,1)` →
+Betti `(1,0,2,0)`, `χ = 3` y `(12,20,15,6,1)`/`(11,8,5,1)` → Betti `(1,1,2,0,0)`, `χ = 2`.
+
+```json
+{"pell3_cartan_killing_spectre": {
+    "raiz_ciclotomica": {"u": [1,1,0,0], "cuadrado": [1,2,1,0],
+                         "zeta12_por_mu": [1,2,1,0], "norma_u": 1, "norma_zeta12": 1},
+    "pell3": {"primeras": [[1,0],[2,1],[7,4],[26,15],[97,56],[362,209],[1351,780],[5042,2911]],
+              "identidad_simbolica": true, "eisenstein": true, "invariante": true,
+              "norma_uno": true},
+    "cartan": {"matriz": [[2,-1],[-1,2]], "det": 3, "adjunta": [[2,1],[1,2]],
+               "det_adjunta": 3, "c_por_adj": [[3,0],[0,3]],
+               "killing": [[12,-6],[-6,12]], "killing_es_seis_cartan": true,
+               "cartan_eisenstein": true, "simbolico": true,
+               "invariantes": {"r1": true, "r2": true, "s1": true, "s2": true}},
+    "unimodular": {"matSpec": [[3,2],[1,1]], "det": 1, "generaciones": 9,
+                   "unimodular": true},
+    "euler_poincare": {"general": true, "actual": {"C": [526,603,77], "rango": [525,77],
+                       "betti": [1,1,0], "chi": 0, "identidad": true},
+                       "terminos_4": {"C": [10,14,8,1], "rango": [9,5,1],
+                                      "betti": [1,0,2,0], "chi": 3},
+                       "terminos_5": {"C": [12,20,15,6,1], "rango": [11,8,5,1],
+                                      "betti": [1,1,2,0,0], "chi": 2}}}}
+```
+
+En Lean, `Pell3CartanKillingSpectreH36.lean` (437 líneas) declara 24 definiciones y prueba 33
+teoremas: 11 sin axioma alguno y 22 con los estándar `[propext, Classical.choice, Quot.sound]`;
+0 `sorry`, 0 `native_decide`, 0 `axiom` propio, 0 warnings. En el B2B,
+`--pell3-cartan-killing-spectre` recalcula el bloque con `_pell3_cartan_killing_spectre_layout`,
+comparando la identidad de Pell-3 y las invariancias por coeficientes exactos (en `ℤ[a,b]` y
+`ℤ[X,Y]`, sin ventana). `LAYOUT_H36_Z12.json` guarda el payload re-sellado; sin el flag la salida
+es byte a byte la de `9dbf15e`, y las mutaciones dan RC 1.
+
+**Frontera de confianza (H36).** Pell-3 es la sucesión del Spectre, no una clasificación de todas
+las soluciones. `det(M_Specⁿ) = 1` es unimodularidad, no conteo de metateselas ni aperiodicidad.
+Cartan y Killing son formas cuadráticas enteras en sus bases, no teoría de representaciones de
+`sl3`. Euler–Poincaré es aritmética de rangos de cadenas libres; el «actual» es el complejo del
+layout. Nada decide fabricabilidad ni el valor físico de una representación.
+
+---
+
 ## Cómo reproducir
 
 ```bash
