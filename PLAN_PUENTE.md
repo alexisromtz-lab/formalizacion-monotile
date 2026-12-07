@@ -2840,3 +2840,83 @@ crecimiento de teselas. La dualidad de la anomalía es una identidad polinomial 
 teorema de índices completo de `sl₃`. El cono es la relación de Euler característica de complejos
 de cadenas libres, no el teorema para complejos con torsión. Nada decide fabricabilidad, física ni
 periodicidad.
+
+## 42. H39: retículo hermítico `G_H ≅ A₂ ⊕ A₂`, acoplamiento por `√3` y cono diferencial (2026-12-06)
+
+H38 dejó la forma hermítica y el cono como relación de Euler. H39 cierra la matriz de Gram de `H`
+y su isometría a dos copias de `A2`, el acoplamiento por `√3`, la conjugación de la deflación
+inversa y el diferencial del cono con la ley universal de adjunción celular.
+
+### 42.1 `H39_1`: retículo hermítico y Gram
+
+En la base `(1, x, x², x³)`,
+
+```
+G_H = [[2,0,1,0],[0,2,0,1],[1,0,2,0],[0,1,0,2]],   det G_H = 9 = 3²,
+G_K = [[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]],   det G_K = 1,
+```
+
+con `vᵀG_H v = 2H(v)` y `vᵀG_K v = 2K(v)`. La matriz unimodular
+`S = [[1,0,0,0],[0,0,1,0],[0,−1,0,0],[0,0,0,−1]]` (`det S = −1`) cumple
+`SᵀG_H S = C_{A2} ⊕ C_{A2}`, `C_{A2} = [[2,−1],[−1,2]]`: el retículo hermítico es isométrico a
+`A₂ ⊕ A₂` (`det = 9`).
+
+### 42.2 `H39_2`: acoplamiento por `√3`
+
+La multiplicación por `√3 = (0,2,0,−1)` es
+`M_s = [[0,1,0,−1],[2,0,1,0],[0,1,0,2],[−1,0,1,0]]`, con
+
+```
+M_s² = 3I,   M_sᵀG_H = 3G_K,   M_sᵀG_K = G_H,
+M_sᵀG_H M_s = 3G_H,   M_sᵀG_H = G_H M_s.
+```
+
+### 42.3 `H39_3`: conjugación de la deflación inversa
+
+Con `M_Spec = [[3,2],[1,1]]`, `M_μ = [[2,3],[1,2]]` y `P = [[3,5],[1,2]]`:
+
+```
+M_Spec⁻¹ = [[1,−2],[−1,3]],   M_μ̄ = [[2,−3],[−1,2]],
+M_Spec⁻¹P = P M_μ̄ = [[1,1],[0,1]],
+```
+
+identidad dual de `M_Spec P = P M_μ`, con ambas matrices inversas exactas sobre `ℤ`.
+
+### 42.4 `H39_4`: cono diferencial y adjunción
+
+El diferencial del cono `d₁^Cono(y,x) = d₁y+f₀x`,
+`d₂^Cono(z,x) = (d₂z+f₁x, −c₁x)`, `d₃^Cono(w) = (f₂w, −c₂w)` cumple
+`d₁^Cono∘d₂^Cono = 0` y `d₂^Cono∘d₃^Cono = 0` bajo `d₁d₂ = 0`, `c₁c₂ = 0`, `d₁f₁ = f₀c₁`,
+`d₂f₂ = f₁c₂`; el ejemplo `d₁=0, c₁=1, c₂=0, f₀=f₁=f₂=1` se decide. La ley universal de
+adjunción `χ(C+Δ) = χ(C) + d₀ − d₁ + d₂` se instancia en `h14 → h15` (`Δ=(4,3,0)`, `χ: 0→1`),
+`limpio → total` (`Δ=(1846,2100,255)`, `χ: 1→2`) y `corona → total` (`Δ=(1575,1803,230)`,
+`χ: 0→2`), sobre `15 625` complejos.
+
+### 42.5 `H39_5`: certificado Lean
+
+`ReticuloHermiticoConoDiferencialH39.lean` (425 líneas, 15 911 bytes): 19 definiciones/estructuras
+y 29 teoremas; 22 sin axioma alguno, 6 con `[propext, Classical.choice, Quot.sound]` y 1 con
+`[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+### 42.6 `H39_6`: extensión B2B y cierre
+
+`--reticulo-hermitico-cono-diferencial` añade el bloque homónimo recalculado con
+`_reticulo_hermitico_cono_diferencial_layout` (sin importar `homologia_z12`): Gram, determinantes e
+isometría exactos, `2 401` puntos de forma cuadrática, acoplamiento por `√3`, conjugaciones
+inversas, doble anulación del cono y `15 625` celdas de adjunción. En `homologia_z12.py`,
+`reticulo_hermitico_y_cono_diferencial()` repite las identidades con aritmética entera.
+`LAYOUT_H39_Z12.json` (13 876 bytes, sha256 `9a651115…5784bc4`) guarda el payload re-sellado.
+Garantías: (1) sin el flag, la salida es byte a byte la de `5b2e385` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones —un byte sin re-sellar y valores
+numéricos con re-sello— dan RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**44 módulos,
+501 teoremas**); `estado.py --verificar` RC 0 (79 artefactos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `G_H ≅ A₂ ⊕ A₂` es una isometría entera explícita, no una clasificación
+de formas hermíticas indefinidas. El acoplamiento por `√3` es álgebra exacta sobre `ℤ`. La
+identidad `M_Spec⁻¹P = P M_μ̄` es matricial, no una teoría completa de la dinámica de Spectre. El
+cono es la anulación de diferenciales de complejos de cadenas libres escalares, no el teorema
+general sobre módulos o torsión. La ley de adjunción es la aditividad de Euler bajo pegado de
+celdas, no una construcción topológica de espacios. Nada decide fabricabilidad, física ni
+periodicidad.

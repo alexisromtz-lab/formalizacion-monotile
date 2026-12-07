@@ -3397,3 +3397,119 @@ Pell, no una ley de crecimiento de teselas. La dualidad de la anomalía es una i
 en `ℤ[p,q]`, no el teorema de índices completo de `sl₃`. El cono es la relación de Euler
 característica de complejos de cadenas libres, no el teorema para complejos con torsión. Nada
 decide fabricabilidad, física ni periodicidad.
+
+## 51. `H39`: retículo hermítico `G_H ≅ A₂ ⊕ A₂`, acoplamiento por `√3` y cono diferencial
+
+H38 dejó la forma hermítica `H + K√3` y el cono como relación de Euler. H39 cierra cuatro piezas
+que estaban implícitas: la **matriz de Gram** de `H` y su isometría a **dos copias de `A2`**, el
+**acoplamiento por `√3`** entre las dos formas, la **conjugación de la deflación inversa**
+`M_Spec⁻¹P = P M_μ̄` (dual de la de H35) y el **diferencial del cono** `∂^Cono ∘ ∂^Cono = 0` con
+la **ley universal de adjunción celular**.
+
+**Retículo hermítico.** En la base `(1, x, x², x³)` de `Z[ζ₁₂]`, `H` y `K` son las formas
+cuadráticas de
+
+```
+G_H = [[2,0,1,0],[0,2,0,1],[1,0,2,0],[0,1,0,2]],   det G_H = 9 = 3²,
+G_K = [[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]],   det G_K = 1,
+```
+
+es decir `vᵀG_H v = 2H(v)` y `vᵀG_K v = 2K(v)` para todo `v ∈ ℤ⁴`. La matriz **unimodular**
+
+```
+S = [[1,0,0,0],[0,0,1,0],[0,−1,0,0],[0,0,0,−1]],   det S = −1,
+```
+
+cumple `SᵀG_H S = C_{A2} ⊕ C_{A2}` con `C_{A2} = [[2,−1],[−1,2]]`; por tanto el retículo
+hermítico de `Z[ζ₁₂]` es **isométrico a `A₂ ⊕ A₂`** (`det = 3·3 = 9`).
+
+**Acoplamiento por `√3`.** La matriz de multiplicación por `√3 = (0,2,0,−1)` es
+
+```
+M_s = [[0,1,0,−1],[2,0,1,0],[0,1,0,2],[−1,0,1,0]],
+```
+
+y satisface `M_s² = 3I`, `M_sᵀG_H = 3G_K`, `M_sᵀG_K = G_H`, `M_sᵀG_H M_s = 3G_H` y
+`M_sᵀG_H = G_H M_s`: las dos formas son la **misma red escalada** por la unidad cuadrática.
+
+**Conjugación de la deflación inversa.** Con `M_Spec = [[3,2],[1,1]]`, `M_μ = [[2,3],[1,2]]` y
+`P = [[3,5],[1,2]]`,
+
+```
+invMatSpec = M_Spec⁻¹ = [[1,−2],[−1,3]],   matMuBar = M_μ̄ = [[2,−3],[−1,2]],
+M_Spec⁻¹P = P M_μ̄ = [[1,1],[0,1]],
+```
+
+identidad **dual** de `M_Spec P = P M_μ`; ambas matrices son inversas exactas sobre `ℤ`.
+
+**Cono de una aplicación de cadena.** Para diferenciales escalares `d₁,d₂` (complejo `D`),
+`c₁,c₂` (complejo `C`) y una aplicación de cadena `f₀,f₁,f₂`, el diferencial del cono
+
+```
+d₁^Cono(y,x) = d₁y + f₀x,
+d₂^Cono(z,x) = (d₂z + f₁x, −c₁x),
+d₃^Cono(w)   = (f₂w, −c₂w)
+```
+
+cumple `d₁^Cono∘d₂^Cono = 0` (usa `d₁d₂ = 0` y `d₁f₁ = f₀c₁`) y
+`d₂^Cono∘d₃^Cono = 0` (usa `c₁c₂ = 0` y `d₂f₂ = f₁c₂`). El ejemplo no trivial
+`d₁=0, c₁=1, c₂=0, f₀=f₁=f₂=1` se decide concretamente.
+
+**Ley universal de adjunción celular.** Pegar `d₀` vértices, `d₁` aristas y `d₂` caras cambia la
+característica en `d₀ − d₁ + d₂`:
+
+```
+χ(C + Δ) = χ(C) + d₀ − d₁ + d₂,
+```
+
+instanciada en `h14 → h15` con `Δ = (4,3,0)` y `χ` de `0` a `1`, en `limpio → total` con
+`Δ = (1846,2100,255)` y `χ` de `1` a `2`, y en `corona → total` con `Δ = (1575,1803,230)` y `χ`
+de `0` a `2`.
+
+**Certificado en Lean.** `ReticuloHermiticoConoDiferencialH39.lean` (425 líneas, 15 911 bytes)
+declara 19 definiciones/estructuras y prueba 29 teoremas: 22 sin axioma alguno, 6 con
+`[propext, Classical.choice, Quot.sound]` y 1 (`ley_universal_adjuncion_celular`) con
+`[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+**Verificador B2B.** `--reticulo-hermitico-cono-diferencial` añade el bloque homónimo, recalculado
+desde cero con `_reticulo_hermitico_cono_diferencial_layout` (sin importar `homologia_z12`): Gram,
+determinantes e isometría como enteros exactos, `2 401` puntos de la forma cuadrática, el
+acoplamiento por `√3`, las conjugaciones inversas y la doble anulación del cono, más la ley de
+adjunción sobre `15 625` complejos de `3` términos con celdas en `[−2,2]`.
+
+```json
+{"reticulo_hermitico_cono_diferencial": {
+    "reticulo": {"det_GH": 9, "det_GK": 1, "det_S": -1, "det_bloque": 9,
+                 "isometria": true, "comprobaciones": 2401, "simbolico": "v^T G v = 2H(v), 2K(v)"},
+    "acoplamiento": {"Ms_cuadrado": true, "Ms_GH": true, "Ms_GK": true,
+                     "Ms_escala": true, "conmuta": true},
+    "deflacion_inversa": {"inversa_spec": true, "inversa_mu": true,
+                          "conjugacion": true, "conjugacion_inflacion": true,
+                          "producto": [[1,1],[0,1]]},
+    "cono": {"general": true, "comprobaciones": 1645},
+    "adjuncion": {"general": true, "comprobaciones": 15625, "chi_actual": 0,
+                  "casos": {"h14_h15": {"delta": [4,3,0], "incremento": 1},
+                            "limpio_total": {"delta": [1846,2100,255], "incremento": 1},
+                            "corona_total": {"delta": [1575,1803,230], "incremento": 2}}}}}
+```
+
+`LAYOUT_H39_Z12.json` (13 876 bytes, sha256 `9a651115…5784bc4`) almacena el payload re-sellado.
+Sin el flag la salida es **byte a byte** la de `5b2e385` (comparaciones layout × flags, `bad=0`);
+mutar un byte sin re-sellar o un número con re-sello da **RC 1**.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H39_Z12.json --reticulo-hermitico-cono-diferencial
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 con **44
+módulos y 501 teoremas** con axiomas; `estado.py --verificar` RC 0 con los artefactos frescos.
+`reticulo_hermitico_y_cono_diferencial()` repite las mismas identidades en `homologia_z12.py`.
+
+**Lo que no se afirma.** `G_H ≅ A₂ ⊕ A₂` es una isometría entera explícita, no una clasificación
+de formas hermíticas indefinidas. El acoplamiento por `√3` es álgebra exacta sobre `ℤ`, no teoría
+de representación de `μ`. `M_Spec⁻¹P = P M_μ̄` es la identidad matricial dual, no una teoría
+completa de la dinámica de Spectre. El cono es la anulación de diferenciales de complejos de
+cadenas **libres** escalares, no el teorema general sobre módulos o torsión. La ley de adjunción es
+la aditividad de Euler bajo pegado de celdas, no una construcción topológica de espacios. Nada
+decide fabricabilidad, física ni periodicidad.

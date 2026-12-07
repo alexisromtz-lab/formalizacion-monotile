@@ -4600,6 +4600,258 @@ def hermitica_z12_deflacion_spectre_cono():
     }
 
 
+def reticulo_hermitico_y_cono_diferencial():
+    """Certificado H39: reticulo hermitico de Z[zeta12] y cono diferencial.
+
+    * La forma hermitica `H = a0^2+a1^2+a2^2+a3^2+a0a2+a1a3` es la forma
+      cuadratica de `G_H = [[2,0,1,0],[0,2,0,1],[1,0,2,0],[0,1,0,2]]`, y
+      `K = a0a1+a1a2+a2a3` la de
+      `G_K = [[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]]`; `det G_H = 9` y
+      `det G_K = 1`.
+    * `S = [[1,0,0,0],[0,0,1,0],[0,-1,0,0],[0,0,0,-1]]` es unimodular y
+      `S^T G_H S = C_A2 + C_A2`: el reticulo hermitico de `Z[zeta12]` es
+      isometrico a **dos copias de la red de raices de `A2`**.
+    * La multiplicacion por `sqrt3 = (0,2,0,-1)` tiene matriz `M_s` con
+      `M_s^2 = 3I`, `M_s^T G_H = 3 G_K`, `M_s^T G_K = G_H` y
+      `M_s^T G_H M_s = 3 G_H`.
+    * Con `M_Spec = [[3,2],[1,1]]`, `M_Spec^-1 = [[1,-2],[-1,3]]`,
+      `M_mu = [[2,3],[1,2]]`, `M_muBar = [[2,-3],[-1,2]]` y
+      `P = [[3,5],[1,2]]`, se cumple la conjugacion dual
+      `M_Spec^-1 P = P M_muBar`, inversa de `M_Spec P = P M_mu`.
+    * El diferencial del cono de una aplicacion de cadena escalar
+      `d1^Cono(y,x) = d1 y + f0 x`,
+      `d2^Cono(z,x) = (d2 z + f1 x, -c1 x)`,
+      `d3^Cono(w) = (f2 w, -c2 w)` cuadra a cero en los dos grados.
+    * `chi3(C0,C1,C2) = C0-C1+C2` obedece la ley universal de adjuncion
+      celular `chi(C+Delta) = chi(C) + d0-d1+d2`, instanciada en los encajes
+      `h14 -> h15`, `limpio -> total` y `corona -> total`.
+
+    Todo se recalcula con `int` puro, sin `float` y sin importar el
+    verificador B2B.
+    """
+    def mul(A, B):
+        filas, k, cols = len(A), len(B), len(B[0])
+        return [[sum(A[i][t] * B[t][j] for t in range(k))
+                 for j in range(cols)] for i in range(filas)]
+
+    def traspuesta(A):
+        return [list(fila) for fila in zip(*A)]
+
+    def escala(c, A):
+        return [[c * x for x in fila] for fila in A]
+
+    identidad4 = [[1, 0, 0, 0], [0, 1, 0, 0],
+                  [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    def det3(a, b, c, d, e, f, g, h, i):
+        return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+    def det4(A):
+        return (
+            A[0][0] * det3(A[1][1], A[1][2], A[1][3],
+                           A[2][1], A[2][2], A[2][3],
+                           A[3][1], A[3][2], A[3][3])
+            - A[0][1] * det3(A[1][0], A[1][2], A[1][3],
+                             A[2][0], A[2][2], A[2][3],
+                             A[3][0], A[3][2], A[3][3])
+            + A[0][2] * det3(A[1][0], A[1][1], A[1][3],
+                             A[2][0], A[2][1], A[2][3],
+                             A[3][0], A[3][1], A[3][3])
+            - A[0][3] * det3(A[1][0], A[1][1], A[1][2],
+                             A[2][0], A[2][1], A[2][2],
+                             A[3][0], A[3][1], A[3][2]))
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    # --- reticulo hermitico ---
+    GH = [[2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0], [0, 1, 0, 2]]
+    GK = [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]
+    S = [[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, -1]]
+    bloque = [[2, -1, 0, 0], [-1, 2, 0, 0], [0, 0, 2, -1], [0, 0, -1, 2]]
+    if traspuesta(GH) != GH or traspuesta(GK) != GK:
+        raise ValueError("h39: Gram no simetrica")
+    if det4(GH) != 9:
+        raise ValueError("h39: det G_H != 9")
+    if det4(GK) != 1:
+        raise ValueError("h39: det G_K != 1")
+    if det4(S) != -1 or det4(bloque) != 9:
+        raise ValueError("h39: det S o det A2+A2 inesperado")
+    if mul(mul(traspuesta(S), GH), S) != bloque:
+        raise ValueError("h39: S^T G_H S != C_A2 + C_A2")
+
+    gram_comprobaciones = 0
+    for a0 in range(-3, 4):
+        for a1 in range(-3, 4):
+            for a2 in range(-3, 4):
+                for a3 in range(-3, 4):
+                    v = [a0, a1, a2, a3]
+                    H = (a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3
+                         + a0 * a2 + a1 * a3)
+                    K = a0 * a1 + a1 * a2 + a2 * a3
+                    if forma4(GH, v) != 2 * H:
+                        raise ValueError(f"h39: G_H no es 2H en {v}")
+                    if forma4(GK, v) != 2 * K:
+                        raise ValueError(f"h39: G_K no es 2K en {v}")
+                    gram_comprobaciones += 1
+
+    # --- acoplamiento por sqrt3 ---
+    Ms = [[0, 1, 0, -1], [2, 0, 1, 0], [0, 1, 0, 2], [-1, 0, 1, 0]]
+    if mul(Ms, Ms) != escala(3, identidad4):
+        raise ValueError("h39: M_s^2 != 3I")
+    if mul(traspuesta(Ms), GH) != escala(3, GK):
+        raise ValueError("h39: M_s^T G_H != 3G_K")
+    if mul(traspuesta(Ms), GK) != GH:
+        raise ValueError("h39: M_s^T G_K != G_H")
+    if mul(mul(traspuesta(Ms), GH), Ms) != escala(3, GH):
+        raise ValueError("h39: M_s no escala G_H por 3")
+    if mul(traspuesta(Ms), GH) != mul(GH, Ms):
+        raise ValueError("h39: M_s^T G_H != G_H M_s")
+
+    # --- conjugacion de la deflacion inversa ---
+    matSpec = [[3, 2], [1, 1]]
+    matMu = [[2, 3], [1, 2]]
+    P = [[3, 5], [1, 2]]
+    invMatSpec = [[1, -2], [-1, 3]]
+    matMuBar = [[2, -3], [-1, 2]]
+    identidad2 = [[1, 0], [0, 1]]
+    if mul(matSpec, invMatSpec) != identidad2:
+        raise ValueError("h39: M_Spec^-1 no es inversa de M_Spec")
+    if mul(invMatSpec, matSpec) != identidad2:
+        raise ValueError("h39: M_Spec^-1 no es inversa izquierda")
+    if mul(matMu, matMuBar) != identidad2:
+        raise ValueError("h39: M_muBar no es inversa de M_mu")
+    if mul(matMuBar, matMu) != identidad2:
+        raise ValueError("h39: M_muBar no es inversa izquierda")
+    if mul(invMatSpec, P) != [[1, 1], [0, 1]]:
+        raise ValueError("h39: M_Spec^-1 P inesperado")
+    if mul(invMatSpec, P) != mul(P, matMuBar):
+        raise ValueError("h39: M_Spec^-1 P != P M_muBar")
+    if mul(matSpec, P) != mul(P, matMu):
+        raise ValueError("h39: M_Spec P != P M_mu")
+
+    # --- diferencial del cono ---
+    def d1_cono(d1, f0, y, x):
+        return d1 * y + f0 * x
+
+    def d2_cono(d2, f1, c1, p):
+        return (d2 * p[0] + f1 * p[1], -(c1 * p[1]))
+
+    def d3_cono(f2, c2, w):
+        return (f2 * w, -(c2 * w))
+
+    cono_comprobaciones = 0
+    for d1 in range(-2, 3):
+        for d2 in range(-2, 3):
+            for c1 in range(-2, 3):
+                for c2 in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * d2 != 0 or c1 * c2 != 0:
+                                    continue
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                for z, x in ((3, -5), (-1, 2), (0, 0)):
+                                    p = d2_cono(d2, f1, c1, (z, x))
+                                    if d1_cono(d1, f0, p[0], p[1]) != 0:
+                                        raise ValueError(
+                                            f"h39: d1 o d2 != 0 en {(d1, d2, f0, f1, c1)}")
+                                for w in (7, -3, 0):
+                                    if d2_cono(d2, f1, c1,
+                                               d3_cono(f2, c2, w)) != (0, 0):
+                                        raise ValueError(
+                                            f"h39: d2 o d3 != 0 en {(d2, c1, c2, f1, f2)}")
+                                cono_comprobaciones += 1
+    if cono_comprobaciones == 0:
+        raise ValueError("h39: no se comprobo ningun cono")
+
+    # --- ley universal de adjuncion celular ---
+    def chi3(C0, C1, C2):
+        return C0 - C1 + C2
+
+    adjuncion_comprobaciones = 0
+    for C0 in range(-2, 3):
+        for C1 in range(-2, 3):
+            for C2 in range(-2, 3):
+                for d0 in range(-2, 3):
+                    for d1 in range(-2, 3):
+                        for d2 in range(-2, 3):
+                            if chi3(C0 + d0, C1 + d1, C2 + d2) != (
+                                    chi3(C0, C1, C2) + (d0 - d1 + d2)):
+                                raise ValueError("h39: ley de adjuncion rota")
+                            adjuncion_comprobaciones += 1
+
+    h14 = (526, 603, 77)
+    h15 = (530, 606, 77)
+    limpio = (519, 594, 76)
+    total = (2365, 2694, 331)
+    corona = (790, 891, 101)
+    deltas = {
+        "h14_h15": (tuple(b - a for a, b in zip(h14, h15)), h14, h15),
+        "limpio_total": (tuple(b - a for a, b in zip(limpio, total)),
+                         limpio, total),
+        "corona_total": (tuple(b - a for a, b in zip(corona, total)),
+                         corona, total),
+    }
+    casos = {}
+    for nombre, (delta, C, D) in deltas.items():
+        if any(x < 0 for x in delta):
+            raise ValueError(f"h39: encaje no monomono {nombre}")
+        if chi3(*D) != chi3(*C) + (delta[0] - delta[1] + delta[2]):
+            raise ValueError(f"h39: adjuncion rota en {nombre}")
+        casos[nombre] = {
+            "C": list(C), "D": list(D), "delta": list(delta),
+            "chi_C": chi3(*C), "chi_D": chi3(*D),
+            "incremento": chi3(*D) - chi3(*C),
+        }
+    if casos["h14_h15"]["delta"] != [4, 3, 0]:
+        raise ValueError("h39: delta h14 -> h15 inesperado")
+    if casos["limpio_total"]["delta"] != [1846, 2100, 255]:
+        raise ValueError("h39: delta limpio -> total inesperado")
+    if casos["corona_total"]["delta"] != [1575, 1803, 230]:
+        raise ValueError("h39: delta corona -> total inesperado")
+    if (casos["h14_h15"]["incremento"],
+            casos["limpio_total"]["incremento"],
+            casos["corona_total"]["incremento"]) != (1, 1, 2):
+        raise ValueError("h39: incrementos de Euler inesperados")
+
+    return {
+        "reticulo": {
+            "GH": GH, "GK": GK,
+            "det_GH": det4(GH), "det_GK": det4(GK),
+            "S": S, "det_S": det4(S),
+            "bloque": bloque, "det_bloque": det4(bloque),
+            "isometria": True, "gram_H": True, "gram_K": True,
+            "comprobaciones": gram_comprobaciones,
+            "simbolico": "v^T G v = 2H(v), 2K(v)",
+        },
+        "acoplamiento": {
+            "Ms": Ms, "Ms_cuadrado": True, "Ms_GH": True,
+            "Ms_GK": True, "Ms_escala": True, "conmuta": True,
+        },
+        "deflacion_inversa": {
+            "matSpec": matSpec, "invMatSpec": invMatSpec,
+            "matMu": matMu, "matMuBar": matMuBar, "P": P,
+            "inversa_spec": True, "inversa_mu": True,
+            "conjugacion": True, "conjugacion_inflacion": True,
+            "producto": [[1, 1], [0, 1]],
+        },
+        "cono": {
+            "general": True, "comprobaciones": cono_comprobaciones,
+            "d1_d2": "d1^Cono o d2^Cono = 0",
+            "d2_d3": "d2^Cono o d3^Cono = 0",
+        },
+        "adjuncion": {
+            "general": True, "comprobaciones": adjuncion_comprobaciones,
+            "ley": "chi(C+Delta) = chi(C) + d0-d1+d2",
+            "casos": casos,
+        },
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -5443,6 +5695,42 @@ def _self_test():
     assert co38["cono_h14_h15"] == 1, h38
     assert co38["cono_limpio_total"] == 1, h38
     assert h38["simbolico"], h38
+
+    # H39: reticulo hermitico de Z[zeta12] isometrico a A2 + A2,
+    # acoplamiento por sqrt3, conjugacion de la deflacion inversa, cono de
+    # una aplicacion de cadena y ley universal de adjuncion celular.
+    h39 = reticulo_hermitico_y_cono_diferencial()
+    re39 = h39["reticulo"]
+    assert re39["GH"] == [[2, 0, 1, 0], [0, 2, 0, 1],
+                          [1, 0, 2, 0], [0, 1, 0, 2]], h39
+    assert re39["GK"] == [[0, 1, 0, 0], [1, 0, 1, 0],
+                          [0, 1, 0, 1], [0, 0, 1, 0]], h39
+    assert (re39["det_GH"], re39["det_GK"]) == (9, 1), h39
+    assert re39["det_S"] == -1 and re39["det_bloque"] == 9, h39
+    assert re39["isometria"] and re39["gram_H"] and re39["gram_K"], h39
+    assert re39["comprobaciones"] == 2401, h39
+    ac39 = h39["acoplamiento"]
+    assert ac39["Ms"] == [[0, 1, 0, -1], [2, 0, 1, 0],
+                          [0, 1, 0, 2], [-1, 0, 1, 0]], h39
+    assert ac39["Ms_cuadrado"] and ac39["Ms_GH"] and ac39["Ms_GK"], h39
+    assert ac39["Ms_escala"] and ac39["conmuta"], h39
+    di39 = h39["deflacion_inversa"]
+    assert di39["invMatSpec"] == [[1, -2], [-1, 3]], h39
+    assert di39["matMuBar"] == [[2, -3], [-1, 2]], h39
+    assert di39["inversa_spec"] and di39["inversa_mu"], h39
+    assert di39["conjugacion"] and di39["conjugacion_inflacion"], h39
+    assert di39["producto"] == [[1, 1], [0, 1]], h39
+    co39 = h39["cono"]
+    assert co39["general"] and co39["comprobaciones"] == 1645, h39
+    ad39 = h39["adjuncion"]
+    assert ad39["general"] and ad39["comprobaciones"] == 15625, h39
+    assert ad39["casos"]["h14_h15"]["delta"] == [4, 3, 0], h39
+    assert ad39["casos"]["limpio_total"]["delta"] == [1846, 2100, 255], h39
+    assert ad39["casos"]["corona_total"]["delta"] == [1575, 1803, 230], h39
+    assert [ad39["casos"][k]["incremento"]
+            for k in ("h14_h15", "limpio_total", "corona_total")] == [
+                1, 1, 2], h39
+    assert h39["simbolico"], h39
 
     print("RC 0")
     return 0

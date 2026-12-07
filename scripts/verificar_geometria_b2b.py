@@ -4527,6 +4527,247 @@ def _hermitica_z12_deflacion_spectre_cono_layout(poligonos):
     }
 
 
+def _reticulo_hermitico_cono_diferencial_layout(poligonos):
+    """Certificado H39, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con `int` puro:
+
+    * las matrices de Gram `G_H` y `G_K` de las formas hermiticas
+      `H = a0^2+a1^2+a2^2+a3^2+a0a2+a1a3` y `K = a0a1+a1a2+a2a3` en la
+      base `(1, x, x^2, x^3)`, con `det G_H = 9`, `det G_K = 1`, y la
+      isometria unimodular `S^T G_H S = C_A2 + C_A2`;
+    * el acoplamiento por `sqrt3 = (0,2,0,-1)`: `M_s^2 = 3I`,
+      `M_s^T G_H = 3 G_K`, `M_s^T G_K = G_H` y `M_s^T G_H M_s = 3 G_H`;
+    * la conjugacion de la deflacion inversa `M_Spec^-1 P = P M_muBar`,
+      dual de `M_Spec P = P M_mu`;
+    * el diferencial del cono de una aplicacion de cadena escalar cuadra a
+      cero en los dos grados, y la ley universal de adjuncion celular
+      `chi(C + Delta) = chi(C) + d0 - d1 + d2` sobre todos los complejos de
+      `3` terminos con celdas en `[-2, 2]`, instanciada en el complejo
+      actual, `h14 -> h15`, `limpio -> total` y `corona -> total`.
+    """
+    def mul(A, B):
+        filas, k, cols = len(A), len(B), len(B[0])
+        return [[sum(A[i][t] * B[t][j] for t in range(k))
+                 for j in range(cols)] for i in range(filas)]
+
+    def traspuesta(A):
+        return [list(fila) for fila in zip(*A)]
+
+    def escala(c, A):
+        return [[c * x for x in fila] for fila in A]
+
+    identidad4 = [[1, 0, 0, 0], [0, 1, 0, 0],
+                  [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    def det3(a, b, c, d, e, f, g, h, i):
+        return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+    def det4(A):
+        return (
+            A[0][0] * det3(A[1][1], A[1][2], A[1][3],
+                           A[2][1], A[2][2], A[2][3],
+                           A[3][1], A[3][2], A[3][3])
+            - A[0][1] * det3(A[1][0], A[1][2], A[1][3],
+                             A[2][0], A[2][2], A[2][3],
+                             A[3][0], A[3][2], A[3][3])
+            + A[0][2] * det3(A[1][0], A[1][1], A[1][3],
+                             A[2][0], A[2][1], A[2][3],
+                             A[3][0], A[3][1], A[3][3])
+            - A[0][3] * det3(A[1][0], A[1][1], A[1][2],
+                             A[2][0], A[2][1], A[2][2],
+                             A[3][0], A[3][1], A[3][2]))
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    # --- reticulo hermitico ---
+    GH = [[2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0], [0, 1, 0, 2]]
+    GK = [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]
+    S = [[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, -1]]
+    bloque = [[2, -1, 0, 0], [-1, 2, 0, 0], [0, 0, 2, -1], [0, 0, -1, 2]]
+    if traspuesta(GH) != GH or traspuesta(GK) != GK:
+        raise ValueError("h39: Gram no simetrica")
+    if det4(GH) != 9 or det4(GK) != 1:
+        raise ValueError("h39: determinantes de Gram inesperados")
+    if det4(S) != -1 or det4(bloque) != 9:
+        raise ValueError("h39: det S o det A2+A2 inesperado")
+    if mul(mul(traspuesta(S), GH), S) != bloque:
+        raise ValueError("h39: S^T G_H S != C_A2 + C_A2")
+
+    gram_comprobaciones = 0
+    for a0 in range(-3, 4):
+        for a1 in range(-3, 4):
+            for a2 in range(-3, 4):
+                for a3 in range(-3, 4):
+                    v = [a0, a1, a2, a3]
+                    H = (a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3
+                         + a0 * a2 + a1 * a3)
+                    K = a0 * a1 + a1 * a2 + a2 * a3
+                    if forma4(GH, v) != 2 * H:
+                        raise ValueError(f"h39: G_H no es 2H en {v}")
+                    if forma4(GK, v) != 2 * K:
+                        raise ValueError(f"h39: G_K no es 2K en {v}")
+                    gram_comprobaciones += 1
+
+    # --- acoplamiento por sqrt3 ---
+    Ms = [[0, 1, 0, -1], [2, 0, 1, 0], [0, 1, 0, 2], [-1, 0, 1, 0]]
+    if mul(Ms, Ms) != escala(3, identidad4):
+        raise ValueError("h39: M_s^2 != 3I")
+    if mul(traspuesta(Ms), GH) != escala(3, GK):
+        raise ValueError("h39: M_s^T G_H != 3G_K")
+    if mul(traspuesta(Ms), GK) != GH:
+        raise ValueError("h39: M_s^T G_K != G_H")
+    if mul(mul(traspuesta(Ms), GH), Ms) != escala(3, GH):
+        raise ValueError("h39: M_s no escala G_H por 3")
+    if mul(traspuesta(Ms), GH) != mul(GH, Ms):
+        raise ValueError("h39: M_s^T G_H != G_H M_s")
+
+    # --- conjugacion de la deflacion inversa ---
+    matSpec = [[3, 2], [1, 1]]
+    matMu = [[2, 3], [1, 2]]
+    P = [[3, 5], [1, 2]]
+    invMatSpec = [[1, -2], [-1, 3]]
+    matMuBar = [[2, -3], [-1, 2]]
+    identidad2 = [[1, 0], [0, 1]]
+    if mul(matSpec, invMatSpec) != identidad2:
+        raise ValueError("h39: M_Spec^-1 no es inversa de M_Spec")
+    if mul(invMatSpec, matSpec) != identidad2:
+        raise ValueError("h39: M_Spec^-1 no es inversa izquierda")
+    if mul(matMu, matMuBar) != identidad2:
+        raise ValueError("h39: M_muBar no es inversa de M_mu")
+    if mul(matMuBar, matMu) != identidad2:
+        raise ValueError("h39: M_muBar no es inversa izquierda")
+    if mul(invMatSpec, P) != [[1, 1], [0, 1]]:
+        raise ValueError("h39: M_Spec^-1 P inesperado")
+    if mul(invMatSpec, P) != mul(P, matMuBar):
+        raise ValueError("h39: M_Spec^-1 P != P M_muBar")
+    if mul(matSpec, P) != mul(P, matMu):
+        raise ValueError("h39: M_Spec P != P M_mu")
+
+    # --- diferencial del cono ---
+    def d1_cono(d1, f0, y, x):
+        return d1 * y + f0 * x
+
+    def d2_cono(d2, f1, c1, p):
+        return (d2 * p[0] + f1 * p[1], -(c1 * p[1]))
+
+    def d3_cono(f2, c2, w):
+        return (f2 * w, -(c2 * w))
+
+    cono_comprobaciones = 0
+    for d1 in range(-2, 3):
+        for d2 in range(-2, 3):
+            for c1 in range(-2, 3):
+                for c2 in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * d2 != 0 or c1 * c2 != 0:
+                                    continue
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                for z, x in ((3, -5), (-1, 2), (0, 0)):
+                                    p = d2_cono(d2, f1, c1, (z, x))
+                                    if d1_cono(d1, f0, p[0], p[1]) != 0:
+                                        raise ValueError(
+                                            f"h39: d1 o d2 != 0 en "
+                                            f"{(d1, d2, f0, f1, c1)}")
+                                for w in (7, -3, 0):
+                                    if d2_cono(d2, f1, c1,
+                                               d3_cono(f2, c2, w)) != (0, 0):
+                                        raise ValueError(
+                                            f"h39: d2 o d3 != 0 en "
+                                            f"{(d2, c1, c2, f1, f2)}")
+                                cono_comprobaciones += 1
+    if cono_comprobaciones == 0:
+        raise ValueError("h39: no se comprobo ningun cono")
+
+    # --- ley universal de adjuncion celular ---
+    def chi3(C0, C1, C2):
+        return C0 - C1 + C2
+
+    adjuncion_comprobaciones = 0
+    for C0 in range(-2, 3):
+        for C1 in range(-2, 3):
+            for C2 in range(-2, 3):
+                for d0 in range(-2, 3):
+                    for d1 in range(-2, 3):
+                        for d2 in range(-2, 3):
+                            if chi3(C0 + d0, C1 + d1, C2 + d2) != (
+                                    chi3(C0, C1, C2) + (d0 - d1 + d2)):
+                                raise ValueError("h39: ley de adjuncion rota")
+                            adjuncion_comprobaciones += 1
+
+    hm = _homologia_layout(poligonos)
+    C0, C1, C2b = hm["V"], hm["E"], hm["F"]
+    s1, s2 = hm["rango_d1"], hm["rango_d2"]
+    b0, b1, b2 = C0 - s1, (C1 - s1) - s2, C2b - s2
+    if [b0, b1, b2] != hm["betti"]:
+        raise ValueError("h39: Betti del complejo actual no cuadran")
+    if b0 - b1 + b2 != chi3(C0, C1, C2b):
+        raise ValueError("h39: Euler-Poincare roto en el complejo actual")
+
+    h14 = (526, 603, 77)
+    h15 = (530, 606, 77)
+    limpio = (519, 594, 76)
+    total = (2365, 2694, 331)
+    corona = (790, 891, 101)
+    deltas = {
+        "h14_h15": (h14, h15),
+        "limpio_total": (limpio, total),
+        "corona_total": (corona, total),
+    }
+    casos = {}
+    for nombre, (C, D) in deltas.items():
+        delta = tuple(b - a for a, b in zip(C, D))
+        if any(x < 0 for x in delta):
+            raise ValueError(f"h39: encaje no monomono {nombre}")
+        if chi3(*D) != chi3(*C) + (delta[0] - delta[1] + delta[2]):
+            raise ValueError(f"h39: adjuncion rota en {nombre}")
+        casos[nombre] = {
+            "C": list(C), "D": list(D), "delta": list(delta),
+            "chi_C": chi3(*C), "chi_D": chi3(*D),
+            "incremento": chi3(*D) - chi3(*C),
+        }
+
+    return {
+        "reticulo": {
+            "GH": GH, "GK": GK,
+            "det_GH": det4(GH), "det_GK": det4(GK),
+            "S": S, "det_S": det4(S),
+            "bloque": bloque, "det_bloque": det4(bloque),
+            "isometria": True, "gram_H": True, "gram_K": True,
+            "comprobaciones": gram_comprobaciones,
+            "simbolico": "v^T G v = 2H(v), 2K(v)",
+        },
+        "acoplamiento": {
+            "Ms": Ms, "Ms_cuadrado": True, "Ms_GH": True,
+            "Ms_GK": True, "Ms_escala": True, "conmuta": True,
+        },
+        "deflacion_inversa": {
+            "matSpec": matSpec, "invMatSpec": invMatSpec,
+            "matMu": matMu, "matMuBar": matMuBar, "P": P,
+            "inversa_spec": True, "inversa_mu": True,
+            "conjugacion": True, "conjugacion_inflacion": True,
+            "producto": [[1, 1], [0, 1]],
+        },
+        "cono": {
+            "general": True, "comprobaciones": cono_comprobaciones,
+            "d1_d2": "d1^Cono o d2^Cono = 0",
+            "d2_d3": "d2^Cono o d3^Cono = 0",
+        },
+        "adjuncion": {
+            "general": True, "comprobaciones": adjuncion_comprobaciones,
+            "ley": "chi(C+Delta) = chi(C) + d0-d1+d2",
+            "actual": [C0, C1, C2b], "chi_actual": chi3(C0, C1, C2b),
+            "casos": casos,
+        },
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -5176,7 +5417,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              inflacion_spectre_z12_euler=False,
              pell3_cartan_killing_spectre=False,
              entrelazamiento_a2_area_spectre=False,
-             hermitica_z12_deflacion_spectre_cono=False):
+             hermitica_z12_deflacion_spectre_cono=False,
+             reticulo_hermitico_cono_diferencial=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -5349,6 +5591,15 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     invariancia por `zeta12`), la deflacion bilateral `mu^(-n) = muBar^n`
     con Chebyshev, la dualidad `A3(q,p) = -A3(p,q)` y el cono
     `chi(Cono) = chi(D) - chi(C)`. Solo `int`.
+
+    Con `reticulo_hermitico_cono_diferencial = True` anade
+    `reticulo_hermitico_cono_diferencial`: las matrices de Gram `G_H` y
+    `G_K` de las formas hermiticas con `det G_H = 9`, `det G_K = 1`, la
+    isometria unimodular `S^T G_H S = C_A2 + C_A2`, el acoplamiento por
+    `sqrt3` (`M_s^2 = 3I`, `M_s^T G_H = 3 G_K`, `M_s^T G_K = G_H`), la
+    conjugacion de la deflacion inversa `M_Spec^-1 P = P M_muBar`, el cono
+    de una aplicacion de cadena con diferencial nulo al cuadrado y la ley
+    universal de adjuncion celular. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -5482,6 +5733,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if hermitica_z12_deflacion_spectre_cono:
         d["hermitica_z12_deflacion_spectre_cono"] = (
             _hermitica_z12_deflacion_spectre_cono_layout(poligonos))
+    if reticulo_hermitico_cono_diferencial:
+        d["reticulo_hermitico_cono_diferencial"] = (
+            _reticulo_hermitico_cono_diferencial_layout(poligonos))
     return d
 
 
@@ -5641,7 +5895,8 @@ def verificar(ruta):
                             "inflacion_spectre_z12_euler" in obj,
                             "pell3_cartan_killing_spectre" in obj,
                             "entrelazamiento_a2_area_spectre" in obj,
-                            "hermitica_z12_deflacion_spectre_cono" in obj)
+                            "hermitica_z12_deflacion_spectre_cono" in obj,
+                            "reticulo_hermitico_cono_diferencial" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -5841,7 +6096,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      inflacion_spectre_z12_euler=False,
                      pell3_cartan_killing_spectre=False,
                      entrelazamiento_a2_area_spectre=False,
-                     hermitica_z12_deflacion_spectre_cono=False):
+                     hermitica_z12_deflacion_spectre_cono=False,
+                     reticulo_hermitico_cono_diferencial=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -5868,7 +6124,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      inflacion_spectre_z12_euler,
                      pell3_cartan_killing_spectre,
                      entrelazamiento_a2_area_spectre,
-                     hermitica_z12_deflacion_spectre_cono)
+                     hermitica_z12_deflacion_spectre_cono,
+                     reticulo_hermitico_cono_diferencial)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -5884,7 +6141,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or inflacion_spectre_z12_euler
             or pell3_cartan_killing_spectre
             or entrelazamiento_a2_area_spectre
-            or hermitica_z12_deflacion_spectre_cono):
+            or hermitica_z12_deflacion_spectre_cono
+            or reticulo_hermitico_cono_diferencial):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -6107,6 +6365,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: hermitica_z12_deflacion_spectre_cono "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if reticulo_hermitico_cono_diferencial:
+        guardada = obj.get("reticulo_hermitico_cono_diferencial")
+        if isinstance(guardada, dict):
+            recalculada = d.get("reticulo_hermitico_cono_diferencial") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: reticulo_hermitico_cono_diferencial "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -6356,6 +6624,22 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"dual={an['antisimetrica']}({an['comprobaciones']}) "
               f"cono=({co['chi_actual']},{co['cono_h14_h15']},"
               f"{co['cono_limpio_total']},{co['comprobaciones']})")
+    if d.get("reticulo_hermitico_cono_diferencial") is not None:
+        hf = d["reticulo_hermitico_cono_diferencial"]
+        re, ac = hf["reticulo"], hf["acoplamiento"]
+        di, co = hf["deflacion_inversa"], hf["cono"]
+        ad = hf["adjuncion"]
+        print(f"RETICULO-HERMITICO-CONO-DIFERENCIAL: "
+              f"simbolico={re['simbolico']} "
+              f"gram=({re['det_GH']},{re['det_GK']},"
+              f"{re['isometria']},{re['comprobaciones']}) "
+              f"sqrt3=({ac['Ms_cuadrado']},{ac['Ms_GH']},"
+              f"{ac['Ms_GK']},{ac['Ms_escala']}) "
+              f"defl=({di['conjugacion']},{di['conjugacion_inflacion']}) "
+              f"cono=({co['comprobaciones']},{co['general']}) "
+              f"adj=({ad['comprobaciones']},{ad['chi_actual']},"
+              f"{ad['casos']['h14_h15']['incremento']},"
+              f"{ad['casos']['limpio_total']['incremento']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -6412,6 +6696,8 @@ def main(argv):
     ap.add_argument("--entrelazamiento-a2-area-spectre", action="store_true")
     ap.add_argument("--hermitica-z12-deflacion-spectre-cono",
                     action="store_true")
+    ap.add_argument("--reticulo-hermitico-cono-diferencial",
+                    action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -6433,7 +6719,8 @@ def main(argv):
              or a.inflacion_spectre_z12_euler
              or a.pell3_cartan_killing_spectre
              or a.entrelazamiento_a2_area_spectre
-             or a.hermitica_z12_deflacion_spectre_cono)
+             or a.hermitica_z12_deflacion_spectre_cono
+             or a.reticulo_hermitico_cono_diferencial)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -6513,6 +6800,10 @@ def main(argv):
         print("uso: --hermitica-z12-deflacion-spectre-cono requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.reticulo_hermitico_cono_diferencial and a.layout is None:
+        print("uso: --reticulo-hermitico-cono-diferencial requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -6527,7 +6818,8 @@ def main(argv):
               "--inflacion-spectre-z12-euler/"
               "--pell3-cartan-killing-spectre/"
               "--entrelazamiento-a2-area-spectre/"
-              "--hermitica-z12-deflacion-spectre-cono no combinan con "
+              "--hermitica-z12-deflacion-spectre-cono/"
+              "--reticulo-hermitico-cono-diferencial no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -6552,7 +6844,8 @@ def main(argv):
                                 a.inflacion_spectre_z12_euler,
                                 a.pell3_cartan_killing_spectre,
                                 a.entrelazamiento_a2_area_spectre,
-                                a.hermitica_z12_deflacion_spectre_cono)
+                                a.hermitica_z12_deflacion_spectre_cono,
+                                a.reticulo_hermitico_cono_diferencial)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

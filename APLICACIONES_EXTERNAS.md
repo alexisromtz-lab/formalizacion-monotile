@@ -1379,6 +1379,59 @@ teorema de índices completo de `sl₃`. El cono es la relación de Euler caract
 de cadenas libres, no el teorema para complejos con torsión. Nada decide fabricabilidad, física ni
 periodicidad.
 
+### Retículo hermítico `G_H ≅ A₂ ⊕ A₂`, acoplamiento por `√3` y cono diferencial (H39)
+
+H39 cierra la matriz de Gram de la forma hermítica y su isometría a dos copias de `A2`, el
+acoplamiento por `√3`, la conjugación de la deflación inversa y el diferencial del cono con la ley
+universal de adjunción celular.
+
+**Retículo hermítico.** En la base `(1, x, x², x³)`,
+
+```
+G_H = [[2,0,1,0],[0,2,0,1],[1,0,2,0],[0,1,0,2]],   det G_H = 9 = 3²,
+G_K = [[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]],   det G_K = 1,
+```
+
+con `vᵀG_H v = 2H(v)` y `vᵀG_K v = 2K(v)`. La matriz unimodular
+`S = [[1,0,0,0],[0,0,1,0],[0,−1,0,0],[0,0,0,−1]]` (`det S = −1`) cumple
+`SᵀG_H S = C_{A2} ⊕ C_{A2}`, `C_{A2} = [[2,−1],[−1,2]]`: el retículo hermítico es **isométrico a
+`A₂ ⊕ A₂`** (`det = 9`).
+
+**Acoplamiento por `√3`.** La multiplicación por `√3 = (0,2,0,−1)` es
+`M_s = [[0,1,0,−1],[2,0,1,0],[0,1,0,2],[−1,0,1,0]]`, con `M_s² = 3I`, `M_sᵀG_H = 3G_K`,
+`M_sᵀG_K = G_H`, `M_sᵀG_H M_s = 3G_H` y `M_sᵀG_H = G_H M_s`: las dos formas son la misma red
+escalada por la unidad cuadrática.
+
+**Deflación inversa.** Con `M_Spec = [[3,2],[1,1]]`, `M_μ = [[2,3],[1,2]]` y `P = [[3,5],[1,2]]`,
+`M_Spec⁻¹ = [[1,−2],[−1,3]]`, `M_μ̄ = [[2,−3],[−1,2]]` y `M_Spec⁻¹P = P M_μ̄ = [[1,1],[0,1]]`,
+identidad dual de `M_Spec P = P M_μ`, con ambas matrices inversas exactas sobre `ℤ`.
+
+**Cono y adjunción.** El diferencial del cono `d₁^Cono(y,x)=d₁y+f₀x`,
+`d₂^Cono(z,x)=(d₂z+f₁x,−c₁x)`, `d₃^Cono(w)=(f₂w,−c₂w)` cumple `d₁^Cono∘d₂^Cono=0` y
+`d₂^Cono∘d₃^Cono=0` (bajo `d₁d₂=0`, `c₁c₂=0`, `d₁f₁=f₀c₁`, `d₂f₂=f₁c₂`). Pegar `d₀,d₁,d₂` celdas
+cambia la característica en `d₀−d₁+d₂`; instancias `h14 → h15` (`Δ=(4,3,0)`, `χ: 0→1`),
+`limpio → total` (`Δ=(1846,2100,255)`, `χ: 1→2`) y `corona → total` (`Δ=(1575,1803,230)`,
+`χ: 0→2`).
+
+En Lean, `ReticuloHermiticoConoDiferencialH39.lean` (425 líneas, 15 911 bytes) declara 19
+definiciones/estructuras y prueba 29 teoremas: 22 sin axioma alguno, 6 con
+`[propext, Classical.choice, Quot.sound]` y 1 con `[propext, Quot.sound]`; 0 `sorry`, 0
+`native_decide`, 0 `axiom` propio, 0 warnings. En el B2B,
+`--reticulo-hermitico-cono-diferencial` recalcula el bloque con
+`_reticulo_hermitico_cono_diferencial_layout` por enteros exactos: Gram, determinantes e isometría,
+`2 401` puntos de forma cuadrática, acoplamiento, conjugaciones, doble anulación del cono y
+`15 625` celdas de adjunción. `LAYOUT_H39_Z12.json` (13 876 bytes, sha256 `9a651115…5784bc4`)
+guarda el payload re-sellado; sin el flag la salida es byte a byte la de `5b2e385` (`bad=0`), y
+las mutaciones dan RC 1.
+
+**Frontera de confianza (H39).** `G_H ≅ A₂ ⊕ A₂` es una isometría entera explícita, no una
+clasificación de formas hermíticas indefinidas. El acoplamiento por `√3` es álgebra exacta sobre
+`ℤ`, no teoría de representación de `μ`. `M_Spec⁻¹P = P M_μ̄` es una identidad matricial, no una
+teoría completa de la dinámica de Spectre. El cono es la anulación de diferenciales de complejos de
+cadenas libres escalares, no el teorema general sobre módulos o torsión. La ley de adjunción es la
+aditividad de Euler bajo pegado de celdas, no una construcción topológica de espacios. Nada decide
+fabricabilidad, física ni periodicidad.
+
 ---
 
 ## Cómo reproducir
@@ -1466,10 +1519,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --conservacion-tesela-weyl-a2
 
-# H30-H38: Dynkin, Gauss-Bonnet A2, norma ciclotomica, D12, Weyl universal,
-# inflacion, Pell-3, entrelazamiento A2 y metrica hermitica/deflacion/cono
+# H30-H39: Dynkin, Gauss-Bonnet A2, norma ciclotomica, D12, Weyl universal,
+# inflacion, Pell-3, entrelazamiento A2, metrica hermitica/deflacion/cono
+# y reticulo hermitico/cono diferencial
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
-    --layout LAYOUT_H38_Z12.json --hermitica-z12-deflacion-spectre-cono
+    --layout LAYOUT_H39_Z12.json --reticulo-hermitico-cono-diferencial
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"
