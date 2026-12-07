@@ -4852,6 +4852,144 @@ def reticulo_hermitico_y_cono_diferencial():
     }
 
 
+def unificacion_maestra_h40():
+    """Certificado H40: identidad maestra, Cassini bilateral y cono de id.
+
+    * Identidad maestra de norma: para todo `v` en `Z[zeta12]`,
+      `4 N(v) = (v^T G_H v)^2 - 3 (v^T G_K v)^2`, con `N = H^2 - 3K^2` y
+      `G_H`, `G_K` las matrices de Gram de `2H` y `2K`.
+    * Cassini bilateral: `a_{n+2} a_n - a_{n+1}^2 = 3` y
+      `b_{n+2} b_n - b_{n+1}^2 = -1`, con `mu^n = a_n + b_n sqrt3`.
+    * Unidad bilateral: `mu^n * mu^(-n) = 1` y `N(mu^(-n)) = 1`.
+    * Cono de la identidad: `d1^Cono d2^Cono = 0`,
+      `d2^Cono d3^Cono = 0` y exactitud constructiva en grados `1`, `2`, `3`
+      con las preimagenes explicitas `(0,y)`, `z` y `w = 0`.
+
+    Todo se recalcula con `int` puro, sin `float` y sin importar el
+    verificador B2B.
+    """
+    GH = [[2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0], [0, 1, 0, 2]]
+    GK = [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def H(z):
+        a0, a1, a2, a3 = z
+        return a0*a0 + a1*a1 + a2*a2 + a3*a3 + a0*a2 + a1*a3
+
+    def K(z):
+        a0, a1, a2, a3 = z
+        return a0*a1 + a1*a2 + a2*a3
+
+    # --- identidad maestra de norma ---
+    norma_comprobaciones = 0
+    for a0 in range(-2, 3):
+        for a1 in range(-2, 3):
+            for a2 in range(-2, 3):
+                for a3 in range(-2, 3):
+                    v = (a0, a1, a2, a3)
+                    n = norma_ciclotomica_z12(v)["norma"]
+                    h, k = H(v), K(v)
+                    if forma4(GH, v) != 2 * h or forma4(GK, v) != 2 * k:
+                        raise ValueError(f"h40: Gram no es 2H/2K en {v}")
+                    if n != h * h - 3 * k * k:
+                        raise ValueError(f"h40: N != H^2 - 3K^2 en {v}")
+                    if 4 * n != (forma4(GH, v) ** 2
+                                 - 3 * forma4(GK, v) ** 2):
+                        raise ValueError(f"h40: identidad maestra rota en {v}")
+                    norma_comprobaciones += 1
+
+    # --- Cassini bilateral ---
+    sucesion = [_par_mu_h35(n) for n in range(9)]
+    cassini_comprobaciones = 0
+    for n in range(len(sucesion) - 2):
+        a0, b0 = sucesion[n]
+        a1, b1 = sucesion[n + 1]
+        a2, b2 = sucesion[n + 2]
+        if a2 * a0 - a1 * a1 != 3:
+            raise ValueError(f"h40: Cassini a roto en {n}")
+        if b2 * b0 - b1 * b1 != -1:
+            raise ValueError(f"h40: Cassini b roto en {n}")
+        cassini_comprobaciones += 1
+
+    # --- unidad bilateral por la deflacion ---
+    mu = (2, 2, 0, -1)
+    bilateral_comprobaciones = 0
+    for n, (p, q) in enumerate(sucesion):
+        if _potencia_z12(mu, n) != (p, 2 * q, 0, -q):
+            raise ValueError(f"h40: mu^{n} no es realZ3({p},{q})")
+        d = (p, -2 * q, 0, q)
+        if _mul_z12(_potencia_z12(mu, n), d) != (1, 0, 0, 0):
+            raise ValueError(f"h40: mu^{n} mu^(-{n}) != 1")
+        if norma_ciclotomica_z12(d)["norma"] != 1:
+            raise ValueError(f"h40: N(mu^(-{n})) != 1")
+        bilateral_comprobaciones += 1
+
+    # --- cono de la identidad con d1(x) = a x, d2(x) = b x, a b = 0 ---
+    def d1_cono(a, p):
+        return a * p[0] + p[1]
+
+    def d2_cono(b, a, p):
+        return (b * p[0] + p[1], -(a * p[1]))
+
+    def d3_cono(b, x):
+        return (x, -(b * x))
+
+    cono_comprobaciones = 0
+    for a in range(-2, 3):
+        for b in range(-2, 3):
+            if a * b != 0:
+                continue
+            for z in range(-2, 3):
+                for x in range(-2, 3):
+                    p = (z, x)
+                    if d1_cono(a, d2_cono(b, a, p)) != 0:
+                        raise ValueError(f"h40: d1 o d2 != 0 en {(a, b, p)}")
+                    if d1_cono(a, p) == 0 and d2_cono(b, a, (0, z)) != p:
+                        raise ValueError(f"h40: grado 1 sin preimagen {(a, b, p)}")
+                    if d2_cono(b, a, p) == (0, 0) and d3_cono(b, z) != p:
+                        raise ValueError(f"h40: grado 2 sin preimagen {(a, b, p)}")
+                    for w in range(-2, 3):
+                        if d2_cono(b, a, d3_cono(b, w)) != (0, 0):
+                            raise ValueError(
+                                f"h40: d2 o d3 != 0 en {(a, b, w)}")
+                        if d3_cono(b, w) == (0, 0) and w != 0:
+                            raise ValueError(
+                                f"h40: grado 3 no inyectivo en {(a, b, w)}")
+                    cono_comprobaciones += 1
+
+    return {
+        "norma": {
+            "GH": GH, "GK": GK, "determinantes": [9, 1],
+            "maestra": True, "pell": True, "gram_H": True, "gram_K": True,
+            "comprobaciones": norma_comprobaciones,
+            "simbolico": "4N = (v^T G_H v)^2 - 3 (v^T G_K v)^2",
+        },
+        "cassini": {
+            "a": True, "b": True, "n": len(sucesion),
+            "constantes": [3, -1],
+            "sucesion_a": [p for p, _ in sucesion],
+            "sucesion_b": [q for _, q in sucesion],
+            "comprobaciones": cassini_comprobaciones,
+        },
+        "bilateral": {
+            "mu": list(mu), "muBar": [2, -2, 0, 1],
+            "producto": True, "norma": True, "n": len(sucesion),
+            "comprobaciones": bilateral_comprobaciones,
+        },
+        "cono": {
+            "general": True, "grados": [1, 2, 3],
+            "grado1": True, "grado2": True, "grado3": True,
+            "comprobaciones": cono_comprobaciones,
+            "preimagenes": ["(0,y)", "z", "0"],
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -5731,6 +5869,36 @@ def _self_test():
             for k in ("h14_h15", "limpio_total", "corona_total")] == [
                 1, 1, 2], h39
     assert h39["simbolico"], h39
+
+    # H40: identidad maestra de norma, Cassini bilateral y aciclicidad
+    # exacta del cono de la identidad en grados positivos.
+    h40 = unificacion_maestra_h40()
+    no40 = h40["norma"]
+    assert no40["GH"] == [[2, 0, 1, 0], [0, 2, 0, 1],
+                          [1, 0, 2, 0], [0, 1, 0, 2]], h40
+    assert no40["GK"] == [[0, 1, 0, 0], [1, 0, 1, 0],
+                          [0, 1, 0, 1], [0, 0, 1, 0]], h40
+    assert no40["determinantes"] == [9, 1], h40
+    assert (no40["maestra"] and no40["pell"] and no40["gram_H"]
+            and no40["gram_K"]), h40
+    assert no40["comprobaciones"] == 625, h40
+    ca40 = h40["cassini"]
+    assert ca40["a"] and ca40["b"] and ca40["constantes"] == [3, -1], h40
+    assert ca40["n"] == 9 and ca40["comprobaciones"] == 7, h40
+    assert ca40["sucesion_a"] == [1, 2, 7, 26, 97, 362, 1351, 5042,
+                                  18817], h40
+    assert ca40["sucesion_b"] == [0, 1, 4, 15, 56, 209, 780, 2911,
+                                  10864], h40
+    bi40 = h40["bilateral"]
+    assert bi40["mu"] == [2, 2, 0, -1] and bi40["muBar"] == [2, -2, 0, 1], h40
+    assert bi40["producto"] and bi40["norma"] and bi40["n"] == 9, h40
+    assert bi40["comprobaciones"] == 9, h40
+    co40 = h40["cono"]
+    assert co40["general"] and co40["grados"] == [1, 2, 3], h40
+    assert co40["grado1"] and co40["grado2"] and co40["grado3"], h40
+    assert co40["comprobaciones"] == 225, h40
+    assert co40["preimagenes"] == ["(0,y)", "z", "0"], h40
+    assert h40["cierre"] and h40["simbolico"], h40
 
     print("RC 0")
     return 0

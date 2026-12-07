@@ -1432,6 +1432,59 @@ cadenas libres escalares, no el teorema general sobre módulos o torsión. La le
 aditividad de Euler bajo pegado de celdas, no una construcción topológica de espacios. Nada decide
 fabricabilidad, física ni periodicidad.
 
+### Norma maestra, Cassini bilateral y cono de la identidad (H40)
+
+H40 une las cuatro capas de H30–H39 en una sola identidad y una sola maquinaria constructiva:
+norma ciclotómica, retículo hermítico `G_H ≅ A₂ ⊕ A₂`, flujo de Pell-3 con inflación/deflación y
+cono de una aplicación de cadena.
+
+**Norma maestra.** Con `G_H`, `G_K` las Gram de `2H`, `2K` (`det G_H = 9`, `det G_K = 1`), para
+todo `v ∈ ℤ⁴`:
+
+```
+4·N(v) = (vᵀG_H v)² − 3·(vᵀG_K v)²,     N = H² − 3K².
+```
+
+Como `vᵀG_H v = 2H(v)` y `vᵀG_K v = 2K(v)`, es el colapso ciclotómico de H38 leído en las dos
+formas hermitianas de H39: **norma, retículo y Pell son tres coordenadas del mismo objeto**. Sobre
+`μⁿ` la identidad vale `4`.
+
+**Cassini bilateral.** Con `μⁿ = aₙ + bₙ√3`,
+
+```
+a_{n+2}·a_n − a_{n+1}² = 3,     b_{n+2}·b_n − b_{n+1}² = −1,
+```
+
+y `μⁿ·μ⁻ⁿ = 1`, `N(μ⁻ⁿ) = 1`: los dos signos de la unidad de Pell-3.
+
+**Cono de la identidad.** Para `d₁,d₂ : ℤ → ℤ` aditivas con `d₁d₂ = 0`, los diferenciales
+`∂₁(y,x)=d₁y+x`, `∂₂(z,x)=(d₂z+x,−d₁x)`, `∂₃(w)=(w,−d₂w)` cumplen `∂₁∂₂=0`, `∂₂∂₃=0`, y en
+grados `1`, `2`, `3` el núcleo es exactamente la imagen con preimágenes `(0,y)`, `z` y `w = 0`.
+El grado `0` queda como `C₀/im ∂₁` y no se declara acíclico.
+
+En Lean, `UnificacionMaestraH40.lean` (386 líneas, 15 365 bytes) declara 4
+definiciones/estructuras y prueba 26 teoremas: 3 sin axioma alguno, 12 con
+`[propext, Classical.choice, Quot.sound]` y 11 con `[propext, Quot.sound]`; 0 `sorry`, 0
+`native_decide`, 0 `axiom` propio, 0 warnings. En el B2B, `--unificacion-maestra-h40` recalcula el
+bloque con `_unificacion_maestra_h40_layout` por enteros exactos: identidad maestra en `625`
+puntos, Cassini en `9` términos, unidad bilateral en `9` potencias y cono en `225` ternas.
+`LAYOUT_H40_Z12.json` (13 190 bytes, sha256 `278bd9fc…d643a1c`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H40.json` (`esquema = "publicacion-h40-v1"`) sella con
+`sha256` el hito, los conteos (45 módulos, 527 teoremas, 80 artefactos), el conjunto de axiomas
+`[propext, Classical.choice, Quot.sound]`, el payload H40 completo y los hashes de 12 archivos.
+`--emitir-publicacion` lo regenera deterministamente y `--auditar-publicacion` lo verifica entero;
+sin el flag la salida sigue siendo byte a byte la de `5ff7a53` (`bad=0`), y las mutaciones dan
+RC 1.
+
+**Frontera de confianza (H40).** La identidad maestra es álgebra exacta sobre `ℤ`, no una
+clasificación de formas hermíticas indefinidas ni teoría de representación de `μ`. Cassini es una
+identidad de recurrencia, no curvatura física del Spectre. El cono es la aciclicidad de complejos
+de cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión. El
+manifiesto sella bytes y conteos, no semántica externa: certifica que los archivos y sus hashes
+coinciden, no que exista una aplicación industrial. Nada decide fabricabilidad, física ni
+periodicidad.
+
 ---
 
 ## Cómo reproducir
@@ -1519,11 +1572,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --conservacion-tesela-weyl-a2
 
-# H30-H39: Dynkin, Gauss-Bonnet A2, norma ciclotomica, D12, Weyl universal,
-# inflacion, Pell-3, entrelazamiento A2, metrica hermitica/deflacion/cono
-# y reticulo hermitico/cono diferencial
+# H30-H40: Dynkin, Gauss-Bonnet A2, norma ciclotomica, D12, Weyl universal,
+# inflacion, Pell-3, entrelazamiento A2, metrica hermitica/deflacion/cono,
+# reticulo hermitico/cono diferencial y norma maestra/Cassini/cono de id
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
-    --layout LAYOUT_H39_Z12.json --reticulo-hermitico-cono-diferencial
+    --layout LAYOUT_H40_Z12.json --unificacion-maestra-h40
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --auditar-publicacion
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"

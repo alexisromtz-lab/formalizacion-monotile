@@ -3513,3 +3513,102 @@ completa de la dinámica de Spectre. El cono es la anulación de diferenciales d
 cadenas **libres** escalares, no el teorema general sobre módulos o torsión. La ley de adjunción es
 la aditividad de Euler bajo pegado de celdas, no una construcción topológica de espacios. Nada
 decide fabricabilidad, física ni periodicidad.
+
+## 52. `H40`: norma maestra, Cassini bilateral y cono de la identidad
+
+H30–H39 construyeron, por separado, el retículo hermítico, la norma ciclotómica, el flujo de
+Pell-3 y el cono de una aplicación de cadena. H40 los **une** en una sola identidad y una sola
+maquinaria constructiva, y con ello **cierra el ciclo H30–H40**.
+
+**Identidad maestra de norma.** Con
+
+```
+G_H = [[2,0,1,0],[0,2,0,1],[1,0,2,0],[0,1,0,2]],   det G_H = 9 = 3²,
+G_K = [[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]],   det G_K = 1,
+```
+
+las Gram de `2H` y `2K`, para todo `v ∈ ℤ⁴ = Z[ζ₁₂]`:
+
+```
+4·N(v) = (vᵀG_H v)² − 3·(vᵀG_K v)²,     N = H² − 3K².
+```
+
+Como `vᵀG_H v = 2H(v)` y `vᵀG_K v = 2K(v)`, la identidad es el colapso ciclotómico de H38 leído
+en las dos formas hermitianas de H39: **norma, retículo y Pell son tres coordenadas del mismo
+objeto**. Sobre las potencias del Spectre la identidad vale `4`: en `μⁿ` las dos formas son
+enteras y la diferencia ponderada de cuadrados es exactamente `4`.
+
+**Cassini bilateral.** Con `μ = 2 + √3` y `μⁿ = aₙ + bₙ√3` (`a: 1,2,7,26,97,362,…`,
+`b: 0,1,4,15,56,209,…`),
+
+```
+a_{n+2}·a_n − a_{n+1}² = 3,     b_{n+2}·b_n − b_{n+1}² = −1.
+```
+
+Las constantes `3` y `−1` son los dos signos de la unidad de Pell-3: `3 = (√3)²` es el área del
+hexágono `A2` y `−1` el determinante de la inflación. La deflación `μ⁻ⁿ = μ̄ⁿ` es la unidad
+bilateral: `μⁿ·μ⁻ⁿ = 1` y `N(μ⁻ⁿ) = 1`, con `μ̄ = 2 − √3 = (2,−2,0,1)`.
+
+**Cono de la identidad.** Sobre un complejo `d₁,d₂ : ℤ → ℤ` con aditividad y `d₁d₂ = 0`, el cono
+de `id` tiene diferenciales
+
+```
+∂₁(y,x) = d₁y + x,     ∂₂(z,x) = (d₂z + x, −d₁x),     ∂₃(w) = (w, −d₂w).
+```
+
+Se prueba `∂₁∘∂₂ = 0` y `∂₂∘∂₃ = 0`, y la **exactitud constructiva en grados positivos**:
+`ker ∂₁ = im ∂₂` con preimagen explícita `(0,y)`, `ker ∂₂ = im ∂₃` con preimagen `z`, y
+`ker ∂₃ = 0`. El grado `0` se deja como `C₀/im ∂₁`: el cono de la identidad no es el cono de un
+cuasi-isomorfismo genérico y no se le atribuye aciclicidad.
+
+**Certificado en Lean.** `UnificacionMaestraH40.lean` (386 líneas, 15 365 bytes) declara 4
+definiciones/estructuras y prueba 26 teoremas: 3 sin axioma alguno (`norma_maestra_ejemplos`,
+`cassini_primeros`, `cono_exacto_grado3`), 12 con `[propext, Classical.choice, Quot.sound]` y 11
+con `[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0
+warnings. `cierre_h40` instancia juntas la norma maestra, Cassini, la unidad bilateral y la
+exactitud positiva del cono.
+
+**Verificador B2B.** `--unificacion-maestra-h40` añade el bloque homónimo recalculado con
+`_unificacion_maestra_h40_layout` (sin importar `homologia_z12`): la identidad maestra en `625`
+puntos de `[−2,2]⁴`, las dos identidades de Cassini en `9` términos, la unidad bilateral en `9`
+potencias y la aciclicidad exacta del cono en `225` ternas de diferenciales/cadenas. En
+`homologia_z12.py`, `unificacion_maestra_h40()` repite las mismas cuentas.
+
+```json
+{"unificacion_maestra_h40": {
+    "norma": {"determinantes": [9,1], "maestra": true, "pell": true,
+              "comprobaciones": 625,
+              "simbolico": "4N = (v^T G_H v)^2 - 3 (v^T G_K v)^2"},
+    "cassini": {"a": true, "b": true, "n": 9, "constantes": [3,-1],
+                "comprobaciones": 7},
+    "bilateral": {"mu": [2,2,0,-1], "muBar": [2,-2,0,1], "producto": true,
+                  "norma": true, "n": 9, "comprobaciones": 9},
+    "cono": {"grados": [1,2,3], "grado1": true, "grado2": true,
+             "grado3": true, "comprobaciones": 225}}}
+```
+
+`LAYOUT_H40_Z12.json` (13 190 bytes, sha256 `278bd9fc…d643a1c`) almacena el payload re-sellado.
+
+**Manifiesto de publicación.** `PUBLICACION_H40.json` (`esquema = "publicacion-h40-v1"`) sella con
+`sha256` el hito, los conteos (módulos, teoremas, artefactos), el conjunto de axiomas, el payload
+H40 completo y los hashes de los 12 archivos que lo sostienen. `--emitir-publicacion` lo regenera
+de forma determinista y `--auditar-publicacion` lo verifica de punta a punta (sello, conteos,
+payload y cada archivo).
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H40_Z12.json --unificacion-maestra-h40
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H30–H40.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar`
+RC 0 con **45 módulos y 527 teoremas** con axiomas; `estado.py --verificar` RC 0 con **80
+artefactos** frescos. Sin el flag la salida sigue siendo byte a byte la de `5ff7a53`
+(`bad=0`); mutar un byte sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** La identidad maestra es álgebra exacta sobre `ℤ`, no una clasificación de
+formas hermíticas indefinidas ni teoría de representación de `μ`. Cassini es una identidad de
+recurrencia, no una afirmación sobre curvatura física del Spectre. El cono es la aciclicidad de
+complejos de cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión.
+El manifiesto sella bytes y conteos, no valida semántica externa ni fabricabilidad; la frontera de
+confianza es la del árbol: aritmética exacta, ausencia de `sorry`, y nada más.

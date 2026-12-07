@@ -2920,3 +2920,76 @@ cono es la anulación de diferenciales de complejos de cadenas libres escalares,
 general sobre módulos o torsión. La ley de adjunción es la aditividad de Euler bajo pegado de
 celdas, no una construcción topológica de espacios. Nada decide fabricabilidad, física ni
 periodicidad.
+
+## 43. H40: norma maestra, Cassini bilateral y cono de la identidad (2026-12-06)
+
+H30–H39 dejaron cuatro capas separadas: norma ciclotómica, retículo hermítico `G_H ≅ A₂ ⊕ A₂`,
+flujo de Pell-3 con inflación/deflación y cono de una aplicación de cadena. H40 las une en una
+identidad maestra y una maquinaria constructiva, y cierra el ciclo H30–H40.
+
+### 43.1 `H40_1`: identidad maestra de norma
+
+Con `G_H` y `G_K` las Gram de `2H` y `2K` (las de H39, `det G_H = 9`, `det G_K = 1`), para todo
+`v ∈ ℤ⁴`:
+
+```
+4·N(v) = (vᵀG_H v)² − 3·(vᵀG_K v)²,     N = H² − 3K².
+```
+
+La prueba usa `gram_H_cuadratica`/`gram_K_cuadratica` y `norma_eq_pell` de H38. Sobre las
+potencias `μⁿ` la identidad vale `4` (`norma_maestra_unidad`), y el giro `ζ₁₂` preserva la norma
+(`norma_giro_zeta12`).
+
+### 43.2 `H40_2`: Cassini bilateral
+
+Con `μ = 2 + √3`, `μⁿ = aₙ + bₙ√3` y las recurrencias `a_{n+2} = 4a_{n+1} − aₙ`,
+`b_{n+2} = 4b_{n+1} − bₙ`:
+
+```
+a_{n+2}·a_n − a_{n+1}² = 3,     b_{n+2}·b_n − b_{n+1}² = −1.
+```
+
+La inducción reduce `C_{n+1} = a_{n+3}a_{n+1} − a_{n+2}²` a `C_n` con
+`chebyshev_p`/`chebyshev_q`, y `decide` fija la base. La unidad bilateral
+`μⁿ·μ⁻ⁿ = 1` con `N(μ⁻ⁿ) = 1` se hereda de `producto_bilateral` y `norma_deflacion` de H38.
+
+### 43.3 `H40_3`: cono de la identidad y aciclicidad exacta
+
+Sobre `Complejo3Int` (`d₁,d₂ : ℤ → ℤ`, aditivas, `d₁d₂ = 0`), el cono de `id` tiene
+
+```
+∂₁(y,x) = d₁y + x,   ∂₂(z,x) = (d₂z + x, −d₁x),   ∂₃(w) = (w, −d₂w).
+```
+
+Se prueba `∂₁∂₂ = 0`, `∂₂∂₃ = 0` y la exactitud constructiva en grados `1`, `2`, `3` con
+preimágenes explícitas `(0,y)`, `z` y `w = 0`. El grado `0` queda como `C₀/im ∂₁` y no se declara
+acíclico.
+
+### 43.4 `H40_4`: certificado Lean
+
+`UnificacionMaestraH40.lean` (386 líneas, 15 365 bytes): 4 definiciones/estructuras y 26 teoremas;
+3 sin axioma alguno, 12 con `[propext, Classical.choice, Quot.sound]` y 11 con
+`[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+`cierre_h40` junta norma maestra, Cassini, unidad bilateral y exactitud positiva del cono.
+
+### 43.5 `H40_5`: extensión B2B, manifiesto y cierre
+
+`--unificacion-maestra-h40` añade el bloque homónimo recalculado con
+`_unificacion_maestra_h40_layout`: identidad maestra en `625` puntos, Cassini en `9` términos,
+unidad bilateral en `9` potencias y cono en `225` ternas. `LAYOUT_H40_Z12.json` (13 190 bytes,
+sha256 `278bd9fc…d643a1c`) guarda el payload re-sellado. `PUBLICACION_H40.json`
+(`esquema = "publicacion-h40-v1"`) sella hito, conteos, axiomas, payload y los hashes de 12
+archivos; `--emitir-publicacion` lo regenera y `--auditar-publicacion` lo verifica.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `5ff7a53` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones —un byte sin re-sellar y valores
+numéricos con re-sello— dan RC 1; (4) el manifiesto se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**45 módulos,
+527 teoremas**); `estado.py --verificar` RC 0 (80 artefactos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La identidad maestra es álgebra exacta sobre `ℤ`, no una clasificación de
+formas hermíticas indefinidas. Cassini es una recurrencia, no curvatura física. El cono es la
+anulación y exactitud de complejos de cadenas libres escalares sobre `ℤ`, no el teorema general
+sobre módulos o torsión. El manifiesto sella bytes, no semántica externa. Nada decide
+fabricabilidad, física ni periodicidad.

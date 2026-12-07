@@ -4768,6 +4768,167 @@ def _reticulo_hermitico_cono_diferencial_layout(poligonos):
     }
 
 
+def _unificacion_maestra_h40_layout(poligonos):
+    """Certificado H40, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con `int` puro:
+
+    * la identidad maestra de norma `4N(v) = (v^T G_H v)^2 - 3 (v^T G_K v)^2`
+      con `N = H^2 - 3K^2`, y `G_H`, `G_K` las Gram de `2H` y `2K`;
+    * las identidades de Cassini `a_{n+2}a_n - a_{n+1}^2 = 3` y
+      `b_{n+2}b_n - b_{n+1}^2 = -1` para `mu^n = a_n + b_n sqrt3`;
+    * la unidad bilateral `mu^n mu^(-n) = 1` con `N(mu^(-n)) = 1`;
+    * la aciclicidad exacta del cono de la identidad en grados `1`, `2`, `3`
+      con preimagenes explicitas `(0,y)`, `z` y `w = 0`.
+    """
+    GH = [[2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0], [0, 1, 0, 2]]
+    GK = [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def H(z):
+        a0, a1, a2, a3 = z
+        return a0*a0 + a1*a1 + a2*a2 + a3*a3 + a0*a2 + a1*a3
+
+    def K(z):
+        a0, a1, a2, a3 = z
+        return a0*a1 + a1*a2 + a2*a3
+
+    def norma(z):
+        a0, a1, a2, a3 = z
+        u = a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+        w = 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+        return u * u + u * w + w * w
+
+    norma_comprobaciones = 0
+    for a0 in range(-2, 3):
+        for a1 in range(-2, 3):
+            for a2 in range(-2, 3):
+                for a3 in range(-2, 3):
+                    v = (a0, a1, a2, a3)
+                    n = norma(v)
+                    h, k = H(v), K(v)
+                    if forma4(GH, v) != 2 * h or forma4(GK, v) != 2 * k:
+                        raise ValueError(f"h40: Gram no es 2H/2K en {v}")
+                    if n != h * h - 3 * k * k:
+                        raise ValueError(f"h40: N != H^2 - 3K^2 en {v}")
+                    if 4 * n != (forma4(GH, v) ** 2
+                                 - 3 * forma4(GK, v) ** 2):
+                        raise ValueError(f"h40: identidad maestra rota en {v}")
+                    norma_comprobaciones += 1
+
+    def par_mu(n):
+        p, q = 1, 0
+        for _ in range(n):
+            p, q = 2 * p + 3 * q, p + 2 * q
+        return (p, q)
+
+    sucesion = [par_mu(n) for n in range(9)]
+    cassini_comprobaciones = 0
+    for n in range(len(sucesion) - 2):
+        a0, b0 = sucesion[n]
+        a1, b1 = sucesion[n + 1]
+        a2, b2 = sucesion[n + 2]
+        if a2 * a0 - a1 * a1 != 3:
+            raise ValueError(f"h40: Cassini a roto en {n}")
+        if b2 * b0 - b1 * b1 != -1:
+            raise ValueError(f"h40: Cassini b roto en {n}")
+        cassini_comprobaciones += 1
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    def potencia(z, n):
+        out = (1, 0, 0, 0)
+        for _ in range(n):
+            out = mul_z12(out, z)
+        return out
+
+    mu = (2, 2, 0, -1)
+    bilateral_comprobaciones = 0
+    for n, (p, q) in enumerate(sucesion):
+        if potencia(mu, n) != (p, 2 * q, 0, -q):
+            raise ValueError(f"h40: mu^{n} no es realZ3({p},{q})")
+        d = (p, -2 * q, 0, q)
+        if mul_z12(potencia(mu, n), d) != (1, 0, 0, 0):
+            raise ValueError(f"h40: mu^{n} mu^(-{n}) != 1")
+        if norma(d) != 1:
+            raise ValueError(f"h40: N(mu^(-{n})) != 1")
+        bilateral_comprobaciones += 1
+
+    def d1_cono(a, p):
+        return a * p[0] + p[1]
+
+    def d2_cono(b, a, p):
+        return (b * p[0] + p[1], -(a * p[1]))
+
+    def d3_cono(b, x):
+        return (x, -(b * x))
+
+    cono_comprobaciones = 0
+    for a in range(-2, 3):
+        for b in range(-2, 3):
+            if a * b != 0:
+                continue
+            for z in range(-2, 3):
+                for x in range(-2, 3):
+                    p = (z, x)
+                    if d1_cono(a, d2_cono(b, a, p)) != 0:
+                        raise ValueError(f"h40: d1 o d2 != 0 en {(a, b, p)}")
+                    if d1_cono(a, p) == 0 and d2_cono(b, a, (0, z)) != p:
+                        raise ValueError(
+                            f"h40: grado 1 sin preimagen {(a, b, p)}")
+                    if d2_cono(b, a, p) == (0, 0) and d3_cono(b, z) != p:
+                        raise ValueError(
+                            f"h40: grado 2 sin preimagen {(a, b, p)}")
+                    for w in range(-2, 3):
+                        if d2_cono(b, a, d3_cono(b, w)) != (0, 0):
+                            raise ValueError(
+                                f"h40: d2 o d3 != 0 en {(a, b, w)}")
+                        if d3_cono(b, w) == (0, 0) and w != 0:
+                            raise ValueError(
+                                f"h40: grado 3 no inyectivo en {(a, b, w)}")
+                    cono_comprobaciones += 1
+
+    return {
+        "norma": {
+            "GH": GH, "GK": GK, "determinantes": [9, 1],
+            "maestra": True, "pell": True, "gram_H": True, "gram_K": True,
+            "comprobaciones": norma_comprobaciones,
+            "simbolico": "4N = (v^T G_H v)^2 - 3 (v^T G_K v)^2",
+        },
+        "cassini": {
+            "a": True, "b": True, "n": len(sucesion),
+            "constantes": [3, -1],
+            "sucesion_a": [p for p, _ in sucesion],
+            "sucesion_b": [q for _, q in sucesion],
+            "comprobaciones": cassini_comprobaciones,
+        },
+        "bilateral": {
+            "mu": list(mu), "muBar": [2, -2, 0, 1],
+            "producto": True, "norma": True, "n": len(sucesion),
+            "comprobaciones": bilateral_comprobaciones,
+        },
+        "cono": {
+            "general": True, "grados": [1, 2, 3],
+            "grado1": True, "grado2": True, "grado3": True,
+            "comprobaciones": cono_comprobaciones,
+            "preimagenes": ["(0,y)", "z", "0"],
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -5418,7 +5579,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              pell3_cartan_killing_spectre=False,
              entrelazamiento_a2_area_spectre=False,
              hermitica_z12_deflacion_spectre_cono=False,
-             reticulo_hermitico_cono_diferencial=False):
+             reticulo_hermitico_cono_diferencial=False,
+             unificacion_maestra_h40=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -5600,6 +5762,13 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     conjugacion de la deflacion inversa `M_Spec^-1 P = P M_muBar`, el cono
     de una aplicacion de cadena con diferencial nulo al cuadrado y la ley
     universal de adjuncion celular. Solo `int`.
+
+    Con `unificacion_maestra_h40 = True` anade `unificacion_maestra_h40`:
+    la identidad maestra `4N(v) = (v^T G_H v)^2 - 3 (v^T G_K v)^2`, las dos
+    identidades de Cassini `a_{n+2}a_n - a_{n+1}^2 = 3` y
+    `b_{n+2}b_n - b_{n+1}^2 = -1`, la unidad bilateral `mu^n mu^(-n) = 1` y
+    la aciclicidad exacta del cono de la identidad en grados `1`, `2`, `3`
+    con preimagenes explicitas `(0,y)`, `z` y `w = 0`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -5736,6 +5905,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if reticulo_hermitico_cono_diferencial:
         d["reticulo_hermitico_cono_diferencial"] = (
             _reticulo_hermitico_cono_diferencial_layout(poligonos))
+    if unificacion_maestra_h40:
+        d["unificacion_maestra_h40"] = (
+            _unificacion_maestra_h40_layout(poligonos))
     return d
 
 
@@ -5896,7 +6068,8 @@ def verificar(ruta):
                             "pell3_cartan_killing_spectre" in obj,
                             "entrelazamiento_a2_area_spectre" in obj,
                             "hermitica_z12_deflacion_spectre_cono" in obj,
-                            "reticulo_hermitico_cono_diferencial" in obj)
+                            "reticulo_hermitico_cono_diferencial" in obj,
+                            "unificacion_maestra_h40" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6097,7 +6270,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      pell3_cartan_killing_spectre=False,
                      entrelazamiento_a2_area_spectre=False,
                      hermitica_z12_deflacion_spectre_cono=False,
-                     reticulo_hermitico_cono_diferencial=False):
+                     reticulo_hermitico_cono_diferencial=False,
+                     unificacion_maestra_h40=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -6125,7 +6299,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      pell3_cartan_killing_spectre,
                      entrelazamiento_a2_area_spectre,
                      hermitica_z12_deflacion_spectre_cono,
-                     reticulo_hermitico_cono_diferencial)
+                     reticulo_hermitico_cono_diferencial,
+                     unificacion_maestra_h40)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6142,7 +6317,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or pell3_cartan_killing_spectre
             or entrelazamiento_a2_area_spectre
             or hermitica_z12_deflacion_spectre_cono
-            or reticulo_hermitico_cono_diferencial):
+            or reticulo_hermitico_cono_diferencial
+            or unificacion_maestra_h40):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -6375,6 +6551,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: reticulo_hermitico_cono_diferencial "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if unificacion_maestra_h40:
+        guardada = obj.get("unificacion_maestra_h40")
+        if isinstance(guardada, dict):
+            recalculada = d.get("unificacion_maestra_h40") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: unificacion_maestra_h40 "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -6640,6 +6826,19 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"adj=({ad['comprobaciones']},{ad['chi_actual']},"
               f"{ad['casos']['h14_h15']['incremento']},"
               f"{ad['casos']['limpio_total']['incremento']})")
+    if d.get("unificacion_maestra_h40") is not None:
+        uf = d["unificacion_maestra_h40"]
+        no, ca = uf["norma"], uf["cassini"]
+        bi, co = uf["bilateral"], uf["cono"]
+        print(f"UNIFICACION-MAESTRA-H40: "
+              f"simbolico={no['simbolico']} "
+              f"gram=({no['determinantes']},{no['maestra']},"
+              f"{no['comprobaciones']}) "
+              f"cassini=({ca['a']},{ca['b']},{ca['constantes']},"
+              f"{ca['n']},{ca['comprobaciones']}) "
+              f"bilateral=({bi['producto']},{bi['norma']},{bi['n']},"
+              f"{bi['comprobaciones']}) "
+              f"cono=({co['grados']},{co['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -6661,6 +6860,134 @@ def comparar_layouts(ruta_nueva, ruta_base, holgura_minima=None):
         print(f"  holgura minima {holgura_minima[0]}/{holgura_minima[1]}: "
               f"{d['base']['holgura2']} -> {d['nuevo']['holgura2']}")
     print(canonico(sellar(d)))
+    return 0
+
+
+def _dir_de(ruta):
+    return ruta.rsplit("/", 1)[0] if "/" in ruta else "."
+
+
+_RAIZ_PUBLICACION = _dir_de(_dir_de(__file__))
+
+ARCHIVOS_PUBLICACION_H40 = (
+    "FormalizacionMonotile/Topologia/UnificacionMaestraH40.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H40_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
+
+def _ruta_publicacion(rel):
+    return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
+
+
+def _hash_publicacion(ruta):
+    h = hashlib.sha256()
+    with open(ruta, "rb") as fh:
+        for bloque in iter(lambda: fh.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def _conteos_publicacion():
+    with open(_ruta_publicacion("INDICE_PROGRESIVO.json"),
+              encoding="utf-8") as fh:
+        indice = json.load(fh)
+    with open(_ruta_publicacion("EVIDENCIA_ESTADO.json"),
+              encoding="utf-8") as fh:
+        evidencia = json.load(fh)
+    return {
+        "modulos": len(indice["modulos"]),
+        "teoremas": sum(len(m["axiomas"]) for m in indice["modulos"].values()),
+        "artefactos": len(evidencia["artefactos"]),
+    }
+
+
+def emitir_publicacion_h40():
+    """Emite `PUBLICACION_H40.json`, el manifiesto reproducible del hito."""
+    conteos = _conteos_publicacion()
+    archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
+                for rel in ARCHIVOS_PUBLICACION_H40}
+    obj = {
+        "esquema": "publicacion-h40-v1",
+        "hito": "H40",
+        "modulos": conteos["modulos"],
+        "teoremas": conteos["teoremas"],
+        "artefactos": conteos["artefactos"],
+        "axiomas": ["propext", "Classical.choice", "Quot.sound"],
+        "unificacion_maestra_h40": _unificacion_maestra_h40_layout(None),
+        "archivos": archivos,
+    }
+    obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
+    ruta = _ruta_publicacion("PUBLICACION_H40.json")
+    with open(ruta, "w", encoding="utf-8") as fh:
+        fh.write(canonico(obj) + "\n")
+    print(f"PUBLICACION-H40: emitida ({conteos['modulos']} modulos, "
+          f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
+          f"artefactos, {len(archivos)} archivos sellados)")
+    return 0
+
+
+def auditar_publicacion():
+    """Audita `PUBLICACION_H40.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H40.json")
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            obj = json.load(fh)
+    except OSError:
+        print("RECHAZADO: falta PUBLICACION_H40.json")
+        return 1
+    if not isinstance(obj, dict):
+        print("RECHAZADO: el manifiesto debe ser un objeto JSON")
+        return 1
+    if obj.get("esquema") != "publicacion-h40-v1":
+        print("RECHAZADO: esquema de publicacion invalido")
+        return 1
+    sha = obj.pop("sha256", None)
+    if sha is None or sha != hashlib.sha256(
+            canonico(obj).encode("utf-8")).hexdigest():
+        print("RECHAZADO: sha256 del manifiesto no coincide")
+        return 1
+    if obj.get("hito") != "H40":
+        print("RECHAZADO: hito distinto de H40")
+        return 1
+    esperado = _unificacion_maestra_h40_layout(None)
+    if obj.get("unificacion_maestra_h40") != esperado:
+        print("RECHAZADO: payload H40 del manifiesto no coincide")
+        return 1
+    conteos = _conteos_publicacion()
+    for clave in ("modulos", "teoremas", "artefactos"):
+        if obj.get(clave) != conteos[clave]:
+            print(f"RECHAZADO: {clave}: {obj.get(clave)!r} != "
+                  f"{conteos[clave]!r}")
+            return 1
+    if obj.get("axiomas") != ["propext", "Classical.choice", "Quot.sound"]:
+        print("RECHAZADO: conjunto de axiomas inesperado")
+        return 1
+    archivos = obj.get("archivos")
+    if not isinstance(archivos, dict) or not archivos:
+        print("RECHAZADO: falta la tabla de archivos")
+        return 1
+    for rel, esperado_hash in sorted(archivos.items()):
+        try:
+            actual = _hash_publicacion(_ruta_publicacion(rel))
+        except OSError:
+            print(f"RECHAZADO: falta {rel}")
+            return 1
+        if actual != esperado_hash:
+            print(f"RECHAZADO: hash distinto en {rel}")
+            return 1
+    print(f"PUBLICACION-H40: OK ({conteos['modulos']} modulos, "
+          f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
+          f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
@@ -6698,6 +7025,9 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--reticulo-hermitico-cono-diferencial",
                     action="store_true")
+    ap.add_argument("--unificacion-maestra-h40", action="store_true")
+    ap.add_argument("--auditar-publicacion", action="store_true")
+    ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -6720,7 +7050,21 @@ def main(argv):
              or a.pell3_cartan_killing_spectre
              or a.entrelazamiento_a2_area_spectre
              or a.hermitica_z12_deflacion_spectre_cono
-             or a.reticulo_hermitico_cono_diferencial)
+             or a.reticulo_hermitico_cono_diferencial
+             or a.unificacion_maestra_h40)
+    if a.auditar_publicacion or a.emitir_publicacion:
+        if (a.recibo is not None or a.layout is not None
+                or a.comparar_contra is not None
+                or a.holgura_minima is not None or flags):
+            print("uso: --auditar-publicacion y --emitir-publicacion van "
+                  "solos (sin recibo, layout ni banderas de geometria)")
+            return 2
+        if a.auditar_publicacion and a.emitir_publicacion:
+            print("uso: elige --auditar-publicacion o --emitir-publicacion")
+            return 2
+        if a.emitir_publicacion:
+            return emitir_publicacion_h40()
+        return auditar_publicacion()
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -6804,6 +7148,9 @@ def main(argv):
         print("uso: --reticulo-hermitico-cono-diferencial requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.unificacion_maestra_h40 and a.layout is None:
+        print("uso: --unificacion-maestra-h40 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -6819,7 +7166,8 @@ def main(argv):
               "--pell3-cartan-killing-spectre/"
               "--entrelazamiento-a2-area-spectre/"
               "--hermitica-z12-deflacion-spectre-cono/"
-              "--reticulo-hermitico-cono-diferencial no combinan con "
+              "--reticulo-hermitico-cono-diferencial/"
+              "--unificacion-maestra-h40 no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -6845,7 +7193,8 @@ def main(argv):
                                 a.pell3_cartan_killing_spectre,
                                 a.entrelazamiento_a2_area_spectre,
                                 a.hermitica_z12_deflacion_spectre_cono,
-                                a.reticulo_hermitico_cono_diferencial)
+                                a.reticulo_hermitico_cono_diferencial,
+                                a.unificacion_maestra_h40)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 
