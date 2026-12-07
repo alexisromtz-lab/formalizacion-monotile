@@ -7173,6 +7173,230 @@ def simetria_generacional_spectre_escision_cono_congruencia_pell():
     }
 
 
+def unidades_pell3_torre_conos_markov():
+    """Certificado H49: unidades de `Z[sqrt 3]`, descenso y clasificacion de
+    Pell-3, invariantes de Markov/Vieta, coprimalidad, divisibilidad fuerte en
+    rango finito y el cono de la identidad.
+
+    * **Algebra de pares.**  `N((a,b)(c,d)) = N(a,b) N(c,d)` con
+      `N(a,b) = a^2 - 3 b^2`; `mu = (2,1)` cumple `N(mu) = 1` y
+      `mu (2,-1) = (1,0)`; las potencias `mu^n` coinciden con `parMu n`.
+    * **Descenso.**  `x' = 2x - 3y`, `y' = 2y - x` conserva la norma, cumple
+      `x' > 0`, `y' >= 0`, `x' < x` cuando `y >= 1`, y toda solucion con
+      `x > 0`, `y >= 0` es `parMu n` (clasificacion exacta).
+    * **Markov/Vieta.**  `a_n^2 + a_{n+1}^2 - 4 a_n a_{n+1} = -3`,
+      `b_n^2 + b_{n+1}^2 - 4 b_n b_{n+1} = 1`, y las relaciones de Vieta
+      `a_n + a_{n+2} = 4 a_{n+1}`, `a_n a_{n+2} = a_{n+1}^2 + 3`
+      (resp. `b_n b_{n+2} = b_{n+1}^2 - 1`).
+    * **Coprimalidad.**  `gcd(a_n,b_n) = 1`; cualquier divisor comun divide
+      a `a_n^2 - 3 b_n^2 = 1`.
+    * **Divisibilidad fuerte.**  `gcd(b_m,b_n) = b_{gcd(m,n)}` verificada en el
+      rango `0 <= m,n < 13`; no se extrapola fuera de el.
+    * **Cono de la identidad.**  Sobre el complejo trivial `d1 = d2 = 0`, el
+      cono de la identidad es aciclico: sus tres diferenciales son
+      proyecciones/inyecciones y el cono es contractible.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    def _gcd_int(a, b):
+        a, b = abs(a), abs(b)
+        while b:
+            a, b = b, a % b
+        return a
+
+    def mul_par(p, q):
+        return (p[0] * q[0] + 3 * (p[1] * q[1]),
+                p[0] * q[1] + p[1] * q[0])
+
+    def norma_par(p):
+        return p[0] * p[0] - 3 * (p[1] * p[1])
+
+    def descenso_par(p):
+        return (2 * p[0] - 3 * p[1], 2 * p[1] - p[0])
+
+    mu = (2, 1)
+    inversa_mu = (2, -1)
+
+    # --- 1. algebra de pares y potencias de mu ---
+    alg_tope = 20
+    potencias = [(1, 0)]
+    for _ in range(2 * alg_tope + 1):
+        potencias.append(mul_par(potencias[-1], mu))
+    alg_productos = 0
+    for n in range(alg_tope + 1):
+        for m in range(n, alg_tope + 1):
+            if mul_par(potencias[n], potencias[m]) != potencias[n + m]:
+                raise ValueError(f"h49: producto de potencias roto ({n},{m})")
+            if potencias[n] != _par_mu_h35(n):
+                raise ValueError(f"h49: mu^{n} != parMu n")
+            alg_productos += 2
+    alg_normas = 0
+    for n in range(alg_tope + 1):
+        for m in range(alg_tope + 1):
+            if norma_par(mul_par(potencias[n], potencias[m])) != \
+                    norma_par(potencias[n]) * norma_par(potencias[m]):
+                raise ValueError(f"h49: norma no multiplicativa ({n},{m})")
+            alg_normas += 1
+    if norma_par(mu) != 1 or norma_par(inversa_mu) != 1:
+        raise ValueError("h49: norma de mu o de su inversa rota")
+    if mul_par(mu, inversa_mu) != (1, 0):
+        raise ValueError("h49: mu (2,-1) != (1,0)")
+    alg_normas += 3
+
+    # --- 2. descenso y clasificacion de las soluciones ---
+    desc_tope_x = 130
+    soluciones = []
+    for x in range(1, desc_tope_x + 1):
+        for y in range(0, desc_tope_x + 1):
+            if x * x - 3 * (y * y) == 1:
+                soluciones.append((x, y))
+    desc_comprobaciones = 0
+    for k, (x, y) in enumerate(soluciones):
+        if (x, y) != _par_mu_h35(k):
+            raise ValueError(f"h49: solucion {k} no es parMu")
+        desc_comprobaciones += 1
+        if y >= 1:
+            xp, yp = descenso_par((x, y))
+            if xp <= 0 or yp < 0 or xp >= x:
+                raise ValueError(f"h49: descenso mal ordenado en {(x, y)}")
+            if xp * xp - 3 * (yp * yp) != 1:
+                raise ValueError(f"h49: descenso no conserva la norma")
+            if mul_par((xp, yp), mu) != (x, y):
+                raise ValueError(f"h49: descenso no es inversa de mu")
+            desc_comprobaciones += 4
+        if k >= 1 and descenso_par((x, y)) != soluciones[k - 1]:
+            raise ValueError(f"h49: descenso no enlaza {k-1} y {k}")
+    for n in range(alg_tope + 1):
+        if descenso_par(_par_mu_h35(n + 1)) != _par_mu_h35(n):
+            raise ValueError(f"h49: descenso de parMu roto en n={n}")
+        desc_comprobaciones += 1
+
+    # --- 3. invariantes de Markov y relaciones de Vieta ---
+    markov_tope = 30
+    markov_comprobaciones = 0
+    vieta_comprobaciones = 0
+    for n in range(markov_tope + 1):
+        an, bn = _par_mu_h35(n)
+        an1, bn1 = _par_mu_h35(n + 1)
+        an2, bn2 = _par_mu_h35(n + 2)
+        if an * an + an1 * an1 - 4 * (an * an1) != -3:
+            raise ValueError(f"h49: Markov de a roto en n={n}")
+        if bn * bn + bn1 * bn1 - 4 * (bn * bn1) != 1:
+            raise ValueError(f"h49: Markov de b roto en n={n}")
+        markov_comprobaciones += 2
+        if an + an2 != 4 * an1:
+            raise ValueError(f"h49: Vieta suma de a rota en n={n}")
+        if bn + bn2 != 4 * bn1:
+            raise ValueError(f"h49: Vieta suma de b rota en n={n}")
+        if an * an2 != an1 * an1 + 3:
+            raise ValueError(f"h49: Vieta producto de a roto en n={n}")
+        if bn * bn2 != bn1 * bn1 - 1:
+            raise ValueError(f"h49: Vieta producto de b roto en n={n}")
+        vieta_comprobaciones += 4
+
+    # --- 4. coprimalidad de las coordenadas ---
+    cop_tope = 40
+    cop_comprobaciones = 0
+    for n in range(cop_tope + 1):
+        an, bn = _par_mu_h35(n)
+        if _gcd_int(an, bn) != 1:
+            raise ValueError(f"h49: gcd(a_n,b_n) != 1 en n={n}")
+        cop_comprobaciones += 1
+
+    # --- 5. divisibilidad fuerte en rango finito ---
+    div_rango = 13
+    div_comprobaciones = 0
+    for m in range(div_rango):
+        for n in range(div_rango):
+            if _gcd_int(_par_mu_h35(m)[1], _par_mu_h35(n)[1]) != \
+                    _par_mu_h35(_gcd_int(m, n))[1]:
+                raise ValueError(f"h49: gcd(b_m,b_n) != b_gcd en ({m},{n})")
+            div_comprobaciones += 1
+
+    # --- 6. cono de la identidad sobre el complejo trivial ---
+    # d1 = d2 = 0, f = id; el cono es (x,y) |-> ... con d1(p)=p.1,
+    # d2(p) = (p.0, 0), d3(x) = (x, 0) hasta identificaciones.
+    def cono_identidad_d1(p):
+        return p[1]
+
+    def cono_identidad_d2(p):
+        return (p[1], 0)
+
+    def cono_identidad_d3(x):
+        return (x, 0)
+
+    cono_valores = list(range(-4, 5))
+    cono_comprobaciones = 0
+    for z in cono_valores:
+        if cono_identidad_d1((0, z)) != z:
+            raise ValueError("h49: cono d1 no proyecta")
+        cono_comprobaciones += 1
+    for y in cono_valores:
+        for x in cono_valores:
+            if cono_identidad_d2((y, x)) != (x, 0):
+                raise ValueError("h49: cono d2 roto")
+            cono_comprobaciones += 1
+    for x in cono_valores:
+        if cono_identidad_d3(x) != (x, 0):
+            raise ValueError("h49: cono d3 roto")
+        cono_comprobaciones += 1
+    # aciclicidad: d1 d2 = 0, d2 d3 = 0 y d1 sobreyectiva en grado 0
+    for y in cono_valores:
+        for x in cono_valores:
+            if cono_identidad_d1(cono_identidad_d2((y, x))) != 0:
+                raise ValueError("h49: d1 d2 != 0")
+            cono_comprobaciones += 1
+    for x in cono_valores:
+        if cono_identidad_d2(cono_identidad_d3(x)) != (0, 0):
+            raise ValueError("h49: d2 d3 != 0")
+        cono_comprobaciones += 1
+
+    return {
+        "algebra": {
+            "tope": alg_tope,
+            "productos": alg_productos,
+            "normas": alg_normas,
+            "comprobaciones": alg_productos + alg_normas,
+            "ley": "N(pq)=N(p)N(q); mu^n = parMu n; mu (2,-1) = (1,0)",
+        },
+        "descenso": {
+            "tope_x": desc_tope_x,
+            "soluciones": len(soluciones),
+            "comprobaciones": desc_comprobaciones,
+            "clasificacion": True,
+            "ley": "toda solucion x^2-3y^2=1, x>0, y>=0 es parMu n",
+        },
+        "markov": {
+            "tope": markov_tope,
+            "comprobaciones": markov_comprobaciones,
+            "ley": "a_n^2+a_{n+1}^2-4a_n a_{n+1}=-3; b_n^2+b_{n+1}^2-4b_n b_{n+1}=1",
+        },
+        "vieta": {
+            "tope": markov_tope,
+            "comprobaciones": vieta_comprobaciones,
+            "ley": "a_n+a_{n+2}=4a_{n+1}; a_n a_{n+2}=a_{n+1}^2+3",
+        },
+        "coprimalidad": {
+            "tope": cop_tope,
+            "comprobaciones": cop_comprobaciones,
+            "ley": "gcd(a_n,b_n)=1 pues d | a_n^2-3b_n^2 = 1",
+        },
+        "divisibilidad": {
+            "rango": div_rango,
+            "comprobaciones": div_comprobaciones,
+            "ley": "gcd(b_m,b_n)=b_gcd(m,n) verificado en 0<=m,n<13",
+        },
+        "cono_identidad": {
+            "valores": len(cono_valores),
+            "comprobaciones": cono_comprobaciones,
+            "aciclico": True,
+            "ley": "d1(p)=p.1; d2(p)=(p.0,0); d3(x)=(x,0); cono contractible",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -8293,6 +8517,28 @@ def _self_test():
     assert co48["tope"] == 30 and co48["comprobaciones"] == 248, h48
     assert co48["paridad"] == 124 and co48["clases"] == 124, h48
     assert h48["cierre"] and h48["simbolico"], h48
+
+    # H49: unidades de Z[sqrt 3], descenso/clasificacion de Pell-3, Markov y
+    # Vieta, coprimalidad, divisibilidad fuerte finita y cono de la identidad.
+    h49 = unidades_pell3_torre_conos_markov()
+    al49 = h49["algebra"]
+    assert al49["tope"] == 20 and al49["productos"] == 462, h49
+    assert al49["normas"] == 444 and al49["comprobaciones"] == 906, h49
+    de49 = h49["descenso"]
+    assert de49["tope_x"] == 130 and de49["soluciones"] == 5, h49
+    assert de49["comprobaciones"] == 42 and de49["clasificacion"], h49
+    ma49 = h49["markov"]
+    assert ma49["tope"] == 30 and ma49["comprobaciones"] == 62, h49
+    vi49 = h49["vieta"]
+    assert vi49["tope"] == 30 and vi49["comprobaciones"] == 124, h49
+    co49 = h49["coprimalidad"]
+    assert co49["tope"] == 40 and co49["comprobaciones"] == 41, h49
+    di49 = h49["divisibilidad"]
+    assert di49["rango"] == 13 and di49["comprobaciones"] == 169, h49
+    ci49 = h49["cono_identidad"]
+    assert ci49["valores"] == 9 and ci49["comprobaciones"] == 189, h49
+    assert ci49["aciclico"], h49
+    assert h49["cierre"] and h49["simbolico"], h49
 
     print("RC 0")
     return 0

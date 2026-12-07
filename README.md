@@ -4490,3 +4490,111 @@ sin re-sellar o un número con re-sello da RC 1.
 cadena escalares libres sobre `ℤ` en grados `0..3` con el modelo explícito de H42, no en una categoría
 derivada general ni con módulos con torsión. Las congruencias son aritmética de Pell-3. El manifiesto
 sella bytes y conteos, no semántica externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 61. `H49`: unidades de `ℤ[√3]`, descenso de Pell-3, Markov–Vieta y cono de la identidad
+
+H48 dejó cerrada la simetría generacional `M_Spec^{±n}`. H49 vuelve a la estructura multiplicativa
+del anillo `ℤ[√3]` y completa la teoría de sus unidades: álgebra de pares, descenso que clasifica
+todas las soluciones positivas de `x² − 3y² = 1`, invariantes de Markov y Vieta, coprimalidad de
+las coordenadas, divisibilidad fuerte en rango finito y el cono de la identidad como eslabón base
+de la torre.
+
+**Álgebra de pares.** El producto y la norma
+
+```
+(a,b)·(c,d) = (ac + 3bd, ad + bc),        N(a,b) = a² − 3b²
+```
+
+son conmutativos, asociativos, con `(1,0)` neutro y `(0,0)` absorbente, y la norma es
+multiplicativa: `N(p·q) = N(p)·N(q)`. La unidad `μ = (2,1)` tiene `N(μ) = 1` e inversa
+`μ⁻¹ = (2,−1)`, con `μ·μ⁻¹ = μ⁻¹·μ = (1,0)`. La ley de adición de H41 se relee como
+`parMu m · parMu n = parMu (m+n)`, de donde `potPar μ n = parMu n` y la norma de `parMu` es
+multiplicativa en el índice.
+
+**Descenso y clasificación.** El descenso
+
+```
+(x, y) ↦ (2x − 3y, 2y − x) = (x, y)·μ⁻¹
+```
+
+conserva `x² − 3y² = 1`. Si `x > 0`, `y ≥ 1`, entonces `2x − 3y > 0`, `2y − x ≥ 0` y
+`2x − 3y < x`; el paso estricto usa `(3y − x)(3y + x) = 6y² − 1 > 0`. Por inducción fuerte en
+`x.toNat`, toda solución con `x > 0`, `y ≥ 0` es `parMu n` para un único `n`: el caso `y = 0`
+fuerza `x = 1` y el caso `y ≥ 1` reconstruye `(x,y) = (2x−3y, 2y−x)·μ`. El teorema
+`clasificacion_pell3` no extrapola a `y < 0`; esas unidades se obtienen por el automorfismo de
+signo y no se declaran aquí.
+
+**Markov y Vieta.** Las parejas consecutivas satisfacen
+
+```
+a_n² + a_{n+1}² − 4 a_n a_{n+1} = −3,     b_n² + b_{n+1}² − 4 b_n b_{n+1} = 1,
+```
+
+y las relaciones de Vieta
+
+```
+a_n + a_{n+2} = 4a_{n+1},   a_n a_{n+2} = a_{n+1}² + 3,
+b_n + b_{n+2} = 4b_{n+1},   b_n b_{n+2} = b_{n+1}² − 1.
+```
+
+El coeficiente `4` es la traza del paso de Pell-3 y `−3` / `1` son las constantes de Markov
+correspondientes a las dos coordenadas; no son la ecuación `x²+y²−4xy+1=0`, que no se cumple.
+
+**Coprimalidad y divisibilidad.** Cualquier divisor común de `a_n` y `b_n` divide a
+`a_n² − 3b_n² = 1`, luego `gcd(a_n, b_n) = 1` para todo `n`. La divisibilidad fuerte
+`gcd(b_m, b_n) = b_{gcd(m,n)}` se certifica por `decide` sobre `0 ≤ m, n < 13` (169 pares) y se
+expone como `gcd_escalas_pell3_rango`; **no** se afirma fuera de ese rango ni se usa como lema
+general.
+
+**Cono de la identidad.** Sobre el complejo trivial (`d₁ = d₂ = 0`) y la aplicación identidad,
+`conoD1 p = p.2`, `conoD2 p = (p.2, 0)` y `conoD3 x = (x, 0)`. Las cuatro condiciones de
+`ConoAciclico` se prueban explícitamente y, por la equivalencia de H42, el cono de la identidad es
+un cuasi-isomorfismo: `torre_conos_estable` empaqueta ambas propiedades y fija el eslabón base de
+la torre de conos.
+
+**Certificado en Lean.** `UnidadesPell3TorreConosMarkovH49.lean` (482 líneas, 17 160 bytes,
+namespace `UnidadesPell3TorreConosMarkovH49`) prueba 43 teoremas: 7 sin axioma alguno, 10 con
+`[propext]`, 3 con `[propext, Quot.sound]` y 23 con `[propext, Classical.choice, Quot.sound]`;
+0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings. `cierre_h49` reúne las
+afirmaciones del hito en un solo enunciado.
+
+**Verificador y manifiesto.** `--unidades-pell3-torre-conos-markov` recalcula el bloque con
+`_unidades_pell3_torre_conos_markov_layout` (sin importar `homologia_z12`) por enteros exactos:
+
+```
+{"algebra": {"tope": 20, "productos": 462, "normas": 444, "comprobaciones": 906},
+ "descenso": {"tope_x": 130, "soluciones": 5, "comprobaciones": 42},
+ "markov": {"tope": 30, "comprobaciones": 62},
+ "vieta": {"tope": 30, "comprobaciones": 124},
+ "coprimalidad": {"tope": 40, "comprobaciones": 41},
+ "divisibilidad": {"rango": 13, "comprobaciones": 169},
+ "cono_identidad": {"valores": 9, "comprobaciones": 189, "aciclico": true}}
+```
+
+`LAYOUT_H49_Z12.json` (13 364 bytes, sha256 `d2d80483…5f496f57`) almacena el payload re-sellado
+sobre los mismos 77 polígonos y 1 001 vértices. `PUBLICACION_H49.json`
+(`esquema = "publicacion-h49-v1"`) sustituye a `PUBLICACION_H48.json` como manifiesto vivo y sella
+con `sha256` el hito, los conteos, el conjunto de axiomas
+`[propext, Classical.choice, Quot.sound]`, el payload H49 completo y los hashes de los 12 archivos
+que lo sostienen. `--emitir-publicacion` lo regenera de forma determinista y
+`--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H49_Z12.json --unidades-pell3-torre-conos-markov
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H49.** `lake build` RC 0 (110 jobs) y 0 warnings; `indice_progresivo.py --verificar`
+RC 0 con **54 módulos y 841 teoremas** con axiomas; `estado.py --verificar` RC 0 con 89 artefactos
+frescos; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. Sin
+el flag la salida sigue siendo byte a byte la de `36b1eda` (`bad=0`, 91 comparaciones: 23 layouts
+por defecto y 34 flags históricos sobre `LAYOUT_H12_77_Z12.json` y `LAYOUT_H48_Z12.json`); mutar un byte
+sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** El álgebra de pares es aritmética exacta sobre `ℤ`, no análisis real ni
+dinámica física. La clasificación cubre `x > 0`, `y ≥ 0`; no se enumeran las unidades con `y < 0`.
+La divisibilidad fuerte se limita al rango certificado `0 ≤ m, n < 13` y no se extrapola. El cono
+de la identidad se prueba sobre el complejo trivial explícito, no en una categoría derivada
+general. El manifiesto sella bytes y conteos, no semántica externa; nada decide fabricabilidad,
+física ni periodicidad.

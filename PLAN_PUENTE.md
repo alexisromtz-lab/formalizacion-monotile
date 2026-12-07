@@ -3526,3 +3526,65 @@ los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
 cadena escalares libres sobre `ℤ` en grados `0..3` con el modelo explícito de H42, no en una
 categoría derivada general ni con torsión. Las congruencias son aritmética de Pell-3. El manifiesto
 sella bytes y conteos, no semántica externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 52. H49: unidades de `ℤ[√3]`, descenso de Pell-3, Markov–Vieta y cono de la identidad (2026-12-07)
+
+**Objetivo.** Cerrar la estructura multiplicativa de `ℤ[√3]`: producto y norma de pares, descenso
+que clasifica las soluciones positivas de `x² − 3y² = 1`, invariantes de Markov y Vieta,
+coprimalidad de `a_n` y `b_n`, divisibilidad fuerte en rango finito y el cono de la identidad como
+eslabón base de la torre.
+
+**Álgebra de pares.** `mulPar p q = (p.1q.1 + 3p.2q.2, p.1q.2 + p.2q.1)` y
+`normaPar p = p.1² − 3p.2²` son conmutativos, asociativos, con neutro `(1,0)`; `normaPar_mul` da
+`N(pq) = N(p)N(q)`. `muPar = (2,1)` cumple `normaPar_mu`, `normaPar_inversa`,
+`mulPar_mu_inversa` y `mulPar_inversa_mu` con `inversaMuPar = (2,−1)`.
+`parMu_mulPar : parMu m · parMu n = parMu (m+n)`, `potPar_mu : potPar muPar n = parMu n` y
+`parMu_norma_multiplicativa : N(parMu(m+n)) = N(parMu m)N(parMu n)`.
+
+**Descenso y clasificación.** `descensoPar (x,y) = (2x−3y, 2y−x) = (x,y)·μ⁻¹`.
+`descenso_norma` conserva `x²−3y² = 1`; con `x > 0`, `y ≥ 1`, `descenso_fst_pos`,
+`descenso_snd_nonneg` y `descenso_fst_lt` dan `0 < 2x−3y`, `0 ≤ 2y−x` y `2x−3y < x`.
+`descenso_parMu : descensoPar (parMu(n+1)) = parMu n`. Por inducción fuerte en `x.toNat`,
+`clasificacion_pell3 : ∀ x y, 0 < x → 0 ≤ y → x²−3y² = 1 → ∃ n, parMu n = (x,y)`; el caso `y = 0`
+usa `Int.eq_one_of_mul_eq_one_right`. No se afirma nada para `y < 0`.
+
+**Markov y Vieta.** `markov_a : a_n² + a_{n+1}² − 4a_na_{n+1} = −3` y
+`markov_b : b_n² + b_{n+1}² − 4b_nb_{n+1} = 1`. `vieta_suma_a/b : u_n + u_{n+2} = 4u_{n+1}` y
+`vieta_producto_a : a_na_{n+2} = a_{n+1}² + 3`, `vieta_producto_b : b_nb_{n+2} = b_{n+1}² − 1`.
+
+**Coprimalidad y divisibilidad.** `gcd_pell3 : Int.gcd a_n b_n = 1`, porque el divisor común divide
+a `a_n² − 3b_n² = 1`. `gcd_escalas_pell3_finito` certifica por `decide` los 169 pares
+`0 ≤ m,n < 13`; `gcd_escalas_pell3_rango` lo expone como
+`gcd(b_m,b_n) = b_{gcd(m,n)}` bajo esas cotas. **No** se postula la divisibilidad fuerte general.
+
+**Cono de la identidad.** Sobre `complejoTrivial` (`d₁ = d₂ = 0`) y `identidadCadena`,
+`cono_identidad_d1/d2/d3` calculan `p ↦ p.2`, `p ↦ (p.2,0)` y `x ↦ (x,0)`;
+`cono_identidad_aciclico` prueba las cuatro condiciones de `ConoAciclico` e
+`identidad_es_cuasi_iso` aplica la equivalencia de H42. `torre_conos_estable` empaqueta ambas.
+
+**Verificador y manifiesto.** `--unidades-pell3-torre-conos-markov` recalcula el bloque con
+`_unidades_pell3_torre_conos_markov_layout` (sin importar `homologia_z12`): `906` comprobaciones de
+álgebra hasta `n=20` (462 productos, 444 normas), `42` de descenso (`x` hasta `130`, 5 soluciones),
+`62` de Markov y `124` de Vieta hasta `n=30`, `41` de coprimalidad hasta `n=40`, `169` de
+divisibilidad en rango `13` y `189` del cono de la identidad. `LAYOUT_H49_Z12.json` (13 364 bytes,
+sha256 `d2d80483…5f496f57`) guarda el payload re-sellado. `PUBLICACION_H49.json`
+(`esquema = "publicacion-h49-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `unidades_pell3_torre_conos_markov()` repite las cuentas en `--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `36b1eda` (`bad=0`, 91 comparaciones: 23
+layouts por defecto y 34 flags históricos sobre `LAYOUT_H12_77_Z12.json` y
+`LAYOUT_H48_Z12.json`);
+(2) el bloque se recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el
+manifiesto se audita entero.
+
+**Cierre.** `lake build` RC 0 (110 jobs) y 0 warnings; `indice_progresivo.py --verificar` RC 0
+(**54 módulos, 841 teoremas**); `estado.py --verificar` RC 0 (89 artefactos);
+`kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. El certificado
+Lean reparte 43 teoremas en 7 sin axioma, 10 con `[propext]`, 3 con `[propext, Quot.sound]` y 23 con
+los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** El álgebra de pares es aritmética exacta sobre `ℤ`, no análisis real. La
+clasificación cubre `x > 0`, `y ≥ 0` y no enumera las unidades con `y < 0`. La divisibilidad fuerte
+se limita al rango certificado `0 ≤ m,n < 13`. El cono de la identidad se prueba sobre el complejo
+trivial explícito, no en una categoría derivada general. El manifiesto sella bytes y conteos, no
+semántica externa; nada decide fabricabilidad, física ni periodicidad.

@@ -1933,6 +1933,59 @@ Pell-3. El manifiesto sella bytes y conteos, no semántica externa ni fabricabil
 
 ---
 
+## M. `H49`: unidades de `ℤ[√3]`, descenso de Pell-3, Markov–Vieta y cono de la identidad
+
+H49 abandona por un momento la simetría generacional de H48 y cierra la estructura multiplicativa
+del anillo `ℤ[√3]`. El producto de pares `(a,b)(c,d) = (ac+3bd, ad+bc)` y la norma
+`N(a,b) = a² − 3b²` son conmutativos, asociativos, con neutro `(1,0)`, y `N(pq) = N(p)N(q)`. La
+unidad `μ = (2,1)` tiene norma uno e inversa `(2,−1)`, y `μ^n = (a_n,b_n) = parMu n`; la ley de
+adición de H41 se relee como `parMu m · parMu n = parMu (m+n)`.
+
+**Descenso y clasificación.** El descenso `(x,y) ↦ (2x−3y, 2y−x) = (x,y)·μ⁻¹` conserva
+`x²−3y² = 1`; con `x > 0`, `y ≥ 1` mantiene `2x−3y > 0`, `2y−x ≥ 0` y decrece `2x−3y < x`. Por
+inducción fuerte en `x`, toda solución con `x > 0`, `y ≥ 0` es `parMu n` para algún `n`: el caso
+`y = 0` fuerza `x = 1`. La clasificación no incluye `y < 0`; esas unidades no se enumeran.
+
+**Markov y Vieta.** Las parejas consecutivas cumplen
+`a_n² + a_{n+1}² − 4a_na_{n+1} = −3` y `b_n² + b_{n+1}² − 4b_nb_{n+1} = 1` (no la ecuación
+`x²+y²−4xy+1=0`, que no se satisface), y las relaciones de Vieta
+`a_n + a_{n+2} = 4a_{n+1}`, `a_na_{n+2} = a_{n+1}² + 3`, `b_n + b_{n+2} = 4b_{n+1}`,
+`b_nb_{n+2} = b_{n+1}² − 1`.
+
+**Coprimalidad y divisibilidad.** `gcd(a_n,b_n) = 1` porque todo divisor común divide a
+`a_n² − 3b_n² = 1`. La divisibilidad fuerte `gcd(b_m,b_n) = b_{gcd(m,n)}` se certifica por `decide`
+sobre `0 ≤ m,n < 13` (169 pares); no se extrapola fuera de ese rango.
+
+**Cono de la identidad.** Sobre el complejo trivial (`d₁ = d₂ = 0`), el cono de la identidad tiene
+`conoD1 p = p.2`, `conoD2 p = (p.2,0)` y `conoD3 x = (x,0)`; las cuatro condiciones de
+`ConoAciclico` se prueban y, por la equivalencia de H42, el cono es un cuasi-isomorfismo. Ese es el
+eslabón base de la torre de conos.
+
+En Lean, `UnidadesPell3TorreConosMarkovH49.lean` (482 líneas, 17 160 bytes) prueba 43 teoremas: 7
+sin axioma, 10 con `[propext]`, 3 con `[propext, Quot.sound]` y 23 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--unidades-pell3-torre-conos-markov` recalcula el bloque:
+`906` comprobaciones de álgebra hasta `n=20` (462 productos, 444 normas), `42` de descenso (`x`
+hasta `130`, 5 soluciones), `62` de Markov y `124` de Vieta hasta `n=30`, `41` de coprimalidad hasta
+`n=40`, `169` de divisibilidad en rango `13` y `189` del cono de la identidad. En `homologia_z12.py`,
+`unidades_pell3_torre_conos_markov()` repite las cuentas en `--self-test`.
+`LAYOUT_H49_Z12.json` (13 364 bytes, sha256 `d2d80483…5f496f57`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H49.json` (`esquema = "publicacion-h49-v1"`) sustituye a
+H48 como manifiesto vivo y sella con `sha256` el hito, los conteos (54 módulos, 841 teoremas, 89
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H49
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `36b1eda`
+(`bad=0`, 91 comparaciones: 23 layouts por defecto y 34 flags históricos), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H49).** El álgebra de pares es aritmética exacta sobre `ℤ`, no análisis
+real ni dinámica física. La clasificación cubre `x > 0`, `y ≥ 0` y no enumera las unidades con
+`y < 0`. La divisibilidad fuerte se limita al rango certificado `0 ≤ m,n < 13`. El cono de la
+identidad se prueba sobre el complejo trivial explícito, no en una categoría derivada general. El
+manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -2036,6 +2089,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H47_Z12.json --generador-hiperbolico-spectre-exacta
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H48_Z12.json --simetria-generacional-spectre-escision
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H49_Z12.json --unidades-pell3-torre-conos-markov
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
@@ -2079,6 +2136,8 @@ misma corrida.
 | **A''''''''''''''. Chevalley–Weyl y Verlinde `ℤ/3`** | auditoría algebraica: ¿qué polinomio contiene la carta y cómo se diagonaliza la fusión? | `P(t)=t³−Qt+J₃=(t−a)(t−c)(t+a+c)`, discriminante `I₃²`, `S·conj(S)=3I`, `N_c S=S·diag(ω^{−ck})`, `Φ` real | `Φ=59/60/58/179`, total `356`; `331` caras reales; 176 líneas, 0 `sorry`, 0 `native_decide` |
 | **A'''''''''''''''. Ley por tesela y Kostant–Weyl** | auditoría algebraica: ¿qué leyes cumple cada cara y qué carácter tiene cada peso? | `a+2b=8`, `E_Q+2L=54`, `E_Q+2Φ=36`, `L+b=14`, `Φ+b=5`; doble conteo; `K=min(p,q)+1`; `χ(diag)` y `χ(ωI)` | `331/331` caras; `2648=8·331`; `17874=54·331`; adjunto `6·1+2=8`; 230 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''''''. Generador hiperbólico `J` y potencias bilaterales** | auditoría algebraica: ¿cómo se invierte y se compone el Spectre en ambos sentidos? | `J=M−2I`, `J²=3I`, `M^{±n}=a_nI±b_nJ`, `Cono(f)` acíclico ⇔ cuasi-iso, Catalan y divisibilidad | 35 teoremas, `1 645` cadenas y `1 233 750` chequeos B2B; 0 `sorry`, 0 `native_decide` |
+| **A'''''''''''''''''. Simetría generacional y escisión** | auditoría algebraica: ¿cómo se reparten las potencias positivas y negativas? | `Q_H^{(±n)}=a_{2n}G_H±3b_{2n}G_K`, `Q_K^{(±n)}=±b_{2n}G_H+a_{2n}G_K`, recurrencia `14`, escisión del cono | 43 teoremas, `88` chequeos bilaterales y `66 040` de escisión; 0 `sorry`, 0 `native_decide` |
+| **A''''''''''''''''''. Unidades de `ℤ[√3]` y descenso** | auditoría aritmética: ¿son éstas todas las unidades positivas de Pell-3? | producto y norma de pares, descenso `(2x−3y, 2y−x)`, clasificación `parMu n`, Markov–Vieta, `gcd(a_n,b_n)=1` | 43 teoremas, `1 533` chequeos B2B; 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el
