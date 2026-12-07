@@ -3333,3 +3333,85 @@ no estabilidad numérica ni espectro físico. La categoría de conos es la de lo
 escalares sobre `ℤ` de H41, no una categoría derivada general ni módulos con torsión. El lema de
 los cinco se prueba con inversas explícitas. Cassini y la suma de índices son aritmética de Pell-3.
 El manifiesto sella bytes, no semántica externa; nada decide fabricabilidad, periodicidad ni física.
+
+## 49. H46: ecuación cuadrática universal de `M_Spec^n`, polinomio característico, polarización, rotación de Puppe y álgebra de Pell-3 (2026-12-07)
+
+H45 dejó la potencia `specM^n` escrita con dos coeficientes consecutivos y probó que la acción
+conserva la norma ciclotómica y bicuadrática. H46 cierra la descripción algebraica de `specM^n` con
+cuatro piezas nuevas: la ecuación cuadrática universal `X² − 2a_n X + I = 0`, el polinomio
+característico `(t² − 2a_n t + 1)²` con su traza doble, la polarización del par de Gram
+`(G_H, G_K)` y la rotación de Puppe `Cono(j) ≃ C[1]`; además completa el álgebra de Pell-3 con
+multiplicación, diferencia y triple escala. El módulo nuevo es
+`FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean` (581 líneas, 22 937
+bytes, namespace `MinimoPotenciaSpectrePuppeConoPellH46`).
+
+**Ecuación cuadrática universal.** De `specM² = 4specM − I` y la forma normal de H43 se deduce
+`X² − 2a_n X + I = 0` para `X = specM^n`, junto con
+`specM^n = (a_n − 2b_n)·I + b_n·specM`:
+
+```
+cuadratica_potencia_spectre n,
+combinacionM4_suma / _escala / _uno / _cero / _mul.
+```
+
+**Polinomio característico.** `polinomioPotencia a_n t` se define como el desarrollo
+`t⁴ − 4a_n t³ + (4a_n² + 2)t² − 4a_n t + 1`; `polinomio_potencia_expansion` prueba que coincide con
+`(t² − 2a_n t + 1)²`, `traza_potencia_doble` prueba `tr(specM^{2n}) = 8a_n² − 4 = 4a_{2n}` y
+`caracteristico_potencia_spectre` reúne ambas lecturas.
+
+**Polarización.** `formaCuadratica4_suma`, `_escala` y `_act_gram` preparan la linealidad de la
+forma; `polarizacion_formas_potencia_spectre` prueba, para todo `n` y todo `v ∈ ℤ⁴`,
+
+```
+Q_H(specM^n v) = a_{2n} Q_H(v) + 3 b_{2n} Q_K(v),
+Q_K(specM^n v) = b_{2n} Q_H(v) + a_{2n} Q_K(v).
+```
+
+**Rotación de Puppe.** Para la inclusión `j : D → Cono(f)` se define `Cono(j)` en grados `0..4`:
+
+```
+cjD1 ((y,x),w) = d₁^D y + f₀ x + w,
+cjD2 ((y,x),w) = ((d₂^D y + f₁ x + w, −d₁^C x), −d₁^D w),
+cjD3 (z,w)     = ((f₂ z + w, −d₂^C z), −d₂^D w),
+cjD4 : PEmpty → ℤ × ℤ.
+```
+
+La proyección `π : Cono(j) → C[1]` es `puppePi0…puppePi3`, con `puppePi0 = 0`, `puppePi1 p = p.1.2`,
+`puppePi2 p = p.1.2` y `puppePi3 p = p.1`. `cono_inclusion_cuadra` prueba que los diferenciales
+cuadran; `pi_cono_inclusion_morfismo` que `π` conmuta con signo; `puppe_H0_trivial` que `H₀ = 0`;
+`puppe_ciclo{1,2,3}_lift` y `puppe_borde{1,2,3}_lift` construyen los liftings e inversos explícitos
+en grados `1, 2, 3`. `PuppeCuasi` empaqueta las cuatro condiciones y `puppe_cuasi_isomorfismo`
+concluye `Cono(j) ≃ C[1]`. La definición se separó del teorema porque anidar cuatro conjunciones en
+un campo desbordaba la elaboración.
+
+**Álgebra de Pell-3.** `multiplicacion_pell3` prueba la adición de índices
+(`a_{m+n} = a_m a_n + 3b_m b_n`, `b_{m+n} = a_m b_n + b_m a_n`), `diferencia_pell3` la resta para
+`m ≤ n`, `triple_escala_pell3` las leyes `a_{3n} = 4a_n³ − 3a_n` y `b_{3n} = 12b_n³ + 3b_n`, y
+`triple_escala_pell3_valores` fija `(26,15)` y `(1351,780)`.
+
+**Verificador y manifiesto.** `--minimo-potencia-spectre-puppe` recalcula el bloque con
+`_minimo_potencia_spectre_puppe_layout` (sin importar `homologia_z12`): `39` comprobaciones de la
+ecuación cuadrática hasta `n=12`, `117` del polinomio y la traza, `1 458` de polarización sobre `81`
+vectores hasta `n=8`, `219` cadenas y `27 717` comprobaciones de la rotación de Puppe, `200` de
+multiplicación, `110` de diferencia y `20` de triple escala. `LAYOUT_H46_Z12.json` (13 329 bytes,
+sha256 `4417755f…501630bf`) guarda el payload re-sellado. `PUBLICACION_H46.json`
+(`esquema = "publicacion-h46-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `minimo_potencia_spectre_puppe_cono_pell()` repite las cuentas en
+`--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `a39d251` (`bad=0`, 137 comparaciones);
+(2) el bloque se recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto
+se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**51 módulos,
+720 teoremas**); `estado.py --verificar` RC 0 (86 artefactos); `homologia_z12.py --self-test` RC 0.
+El certificado Lean reparte 28 teoremas en 4 sin axioma, 0 con `[propext]`, 3 con
+`[propext, Quot.sound]` y 21 con los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`.
+
+**Lo que no se afirma.** La ecuación cuadrática, el polinomio característico y la polarización son
+álgebra exacta sobre `ℤ`, no estabilidad numérica ni espectro físico. La rotación de Puppe se prueba
+para complejos de cadenas libres escalares sobre `ℤ` de grados `0..3` con el modelo explícito
+`cjD1…cjD4`, no en una categoría derivada general ni con módulos con torsión. La multiplicación,
+diferencia y triple escala son aritmética de Pell-3. El manifiesto sella bytes y conteos, no
+semántica externa; nada decide fabricabilidad, física ni periodicidad.

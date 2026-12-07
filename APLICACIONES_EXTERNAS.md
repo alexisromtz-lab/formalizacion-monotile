@@ -1781,6 +1781,64 @@ escalares sobre `ℤ` de H41, no una categoría derivada general ni módulos con
 cinco se prueba con inversas explícitas. Cassini y la suma de índices son aritmética de Pell-3. El
 manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
 
+## J. `H46`: ecuación cuadrática universal de `M_Spec^n`, polinomio característico, polarización, rotación de Puppe y álgebra de Pell-3
+
+H46 cierra la descripción algebraica de `specM^n`: la ecuación cuadrática universal
+`X² − 2a_nX + I = 0`, el polinomio característico `(t² − 2a_nt + 1)²` con su traza doble, la
+polarización del par de Gram `(G_H, G_K)`, la rotación de Puppe `Cono(j) ≃ C[1]` y el álgebra
+completa de Pell-3 con multiplicación, diferencia y triple escala.
+
+**Ecuación cuadrática universal.** Toda potencia `X = specM^n` satisface `X² − 2a_nX + I = 0`, y se
+reduce a la combinación entera `X = (a_n − 2b_n)·I + b_n·specM` de H43; el álgebra de esa
+combinación se prueba con `combinacionM4_suma`, `_escala`, `_uno`, `_cero` y `_mul`.
+
+**Polinomio y traza.** `(t² − 2a_nt + 1)²` se desarrolla como
+`t⁴ − 4a_nt³ + (4a_n² + 2)t² − 4a_nt + 1` y la traza de la potencia doble vale
+`tr(specM^{2n}) = 8a_n² − 4 = 4a_{2n}`.
+
+**Polarización.** El par de formas se transforma por la unidad `μ^{2n} = a_{2n} + b_{2n}√3`:
+
+```
+Q_H(specM^n v) = a_{2n}Q_H(v) + 3b_{2n}Q_K(v),
+Q_K(specM^n v) = b_{2n}Q_H(v) + a_{2n}Q_K(v),
+```
+
+para todo `n` y todo `v ∈ ℤ⁴`.
+
+**Rotación de Puppe.** Para `j : D → Cono(f)`, `Cono(j)` se construye en grados `0..4` con
+`cjD1…cjD4` (grado `4` con dominio `PEmpty`). La proyección `π : Cono(j) → C[1]` es un morfismo de
+complejos (`π₁∘d₂ = −d₁^C∘π₂`, `π₂∘d₃ = −d₂^C∘π₃`), `H₀ = 0` y los liftings e inversos explícitos
+en grados `1, 2, 3` dan `Cono(j) ≃ C[1]`. Es el Puppe de complejos libres escalares sobre `ℤ` de
+grados `0..3`, con modelo explícito, no un teorema de categorías derivadas.
+
+**Pell-3 completo.** `a_{m+n} = a_ma_n + 3b_mb_n`, `b_{m+n} = a_mb_n + b_ma_n`; para `m ≤ n` la
+diferencia análoga; y la triple escala `a_{3n} = 4a_n³ − 3a_n`, `b_{3n} = 12b_n³ + 3b_n`, con
+`(a₃,b₃) = (26,15)` y `(a₆,b₆) = (1351,780)`.
+
+En Lean, `MinimoPotenciaSpectrePuppeConoPellH46.lean` (581 líneas, 22 937 bytes) prueba 28 teoremas:
+4 sin axioma alguno, 0 con `[propext]`, 3 con `[propext, Quot.sound]` y 21 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--minimo-potencia-spectre-puppe` recalcula el bloque por
+enteros exactos: `39` comprobaciones de la ecuación cuadrática hasta `n=12`, `117` del polinomio y
+la traza, `1 458` de polarización sobre `81` vectores hasta `n=8`, `219` cadenas y `27 717` de la
+rotación de Puppe, `200` de multiplicación, `110` de diferencia y `20` de triple escala. En
+`homologia_z12.py`, `minimo_potencia_spectre_puppe_cono_pell()` repite las cuentas en `--self-test`.
+`LAYOUT_H46_Z12.json` (13 329 bytes, sha256 `4417755f…501630bf`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H46.json` (`esquema = "publicacion-h46-v1"`) sustituye a
+H45 como manifiesto vivo y sella con `sha256` el hito, los conteos (51 módulos, 720 teoremas, 86
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H46
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `a39d251`
+(`bad=0`, 137 comparaciones), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H46).** La ecuación cuadrática, el polinomio característico y la
+polarización son álgebra exacta sobre `ℤ`, no estabilidad numérica ni espectro físico. La rotación
+de Puppe se prueba para complejos libres escalares sobre `ℤ` de grados `0..3` con el modelo
+explícito `cjD1…cjD4`, no en una categoría derivada general ni con módulos con torsión. La
+multiplicación, diferencia y triple escala son aritmética de Pell-3. El manifiesto sella bytes y
+conteos, no semántica externa ni fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -1881,6 +1939,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H44_Z12.json --deflacion-spectre-homotopia-cono
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H45_Z12.json --invariancia-norma-spectre-cinco
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H46_Z12.json --minimo-potencia-spectre-puppe
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 

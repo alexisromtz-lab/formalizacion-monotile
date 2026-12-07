@@ -6318,6 +6318,319 @@ def invariancia_norma_spectre_cinco_cono_cassini_pell():
     }
 
 
+
+def minimo_potencia_spectre_puppe_cono_pell():
+    """Certificado H46: ecuacion cuadratica universal de `specM^n`, polinomio
+    caracteristico `(t^2 - 2 a_n t + 1)^2`, polarizacion de `(G_H, G_K)`,
+    rotacion de Puppe `Cono(j) ~ C[1]` y algebra de Pell-3.
+
+    * **Ecuacion cuadratica.**  `specM^n = (a_n - 2 b_n) I + b_n specM`
+      (reduccion de H45) y la identidad de Pell-3 `a_n^2 - 3 b_n^2 = 1`
+      implican `(specM^n)^2 - 2 a_n specM^n + I = 0`.
+    * **Polinomio caracteristico.**  `(t^2 - 2 a_n t + 1)^2 =
+      t^4 - 4 a_n t^3 + (4 a_n^2 + 2) t^2 - 4 a_n t + 1`, y la traza de la
+      potencia doble vale `tr(specM^{2n}) = 4 a_{2n} = 8 a_n^2 - 4`.
+    * **Polarizacion.**  `Q_H(specM^n v) = a_{2n} Q_H(v) + 3 b_{2n} Q_K(v)` y
+      `Q_K(specM^n v) = b_{2n} Q_H(v) + a_{2n} Q_K(v)`.
+    * **Rotacion de Puppe.**  `Cono(j)` en grados `0..4` con
+      `cjD1((y,x),w) = d1 y + f0 x + w`,
+      `cjD2((y,x),w) = ((d2 y + f1 x + w, -c1 x), -d1 w)`,
+      `cjD3((z,w)) = ((f2 z + w, -c2 z), -d2 w)`; cuadra, la proyeccion a
+      `C[1]` conmuta con signo, `H_0 = 0`, y los liftings de ciclos y bordes
+      en grados `1`, `2` y `3` son explicitos.
+    * **Algebra de Pell-3.**  Multiplicacion, diferencia (`n >= m`) y triple
+      escala `a_{3n} = 4 a_n^3 - 3 a_n`, `b_{3n} = 12 b_n^3 + 3 b_n`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma4(ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def potencia(M, k):
+        P = I4
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def traza(M):
+        return sum(M[i][i] for i in range(4))
+
+    # --- 1. ecuacion cuadratica universal de specM^n ---
+    cuad_tope = 12
+    cuad_comprobaciones = 0
+    for n in range(0, cuad_tope + 1):
+        an, bn = _par_mu_h35(n)
+        Pn = potencia(specM, n)
+        recomb = suma4([esc(an - 2 * bn, I4), esc(bn, specM)])
+        if Pn != recomb:
+            raise ValueError(f"h46: potencia no combina en n={n}")
+        cuad = suma4([mul(Pn, Pn), esc(-2 * an, Pn), I4])
+        if cuad != tuple(tuple(0 for _ in range(4)) for _ in range(4)):
+            raise ValueError(f"h46: cuadratica rota en n={n}")
+        if an * an - 3 * bn * bn != 1:
+            raise ValueError(f"h46: Pell-3 rota en n={n}")
+        cuad_comprobaciones += 3
+
+    # --- 2. polinomio caracteristico y traza doble ---
+    car_tope = 12
+    car_comprobaciones = 0
+    for n in range(0, car_tope + 1):
+        an, _ = _par_mu_h35(n)
+        a2n, _ = _par_mu_h35(2 * n)
+        P2 = potencia(specM, 2 * n)
+        if traza(P2) != 8 * (an * an) - 4:
+            raise ValueError(f"h46: traza doble rota en n={n}")
+        if traza(P2) != 4 * a2n:
+            raise ValueError(f"h46: traza 4a2n rota en n={n}")
+        car_comprobaciones += 2
+        for t in (-3, -2, -1, 0, 1, 2, 3):
+            poli = (t * t * t * t - 4 * an * (t * t * t) +
+                    (4 * (an * an) + 2) * (t * t) - 4 * an * t + 1)
+            cuadrado = (t * t - 2 * an * t + 1) ** 2
+            if poli != cuadrado:
+                raise ValueError(f"h46: caracteristico roto en {(n, t)}")
+            car_comprobaciones += 1
+
+    # --- 3. polarizacion de las formas G_H y G_K ---
+    pol_tope = 8
+    vectores = [(x0, x1, x2, x3)
+                for x0 in (-1, 0, 1) for x1 in (-1, 0, 1)
+                for x2 in (-1, 0, 1) for x3 in (-1, 0, 1)]
+    pol_comprobaciones = 0
+    for n in range(0, pol_tope + 1):
+        a2n, b2n = _par_mu_h35(2 * n)
+        Pn = potencia(specM, n)
+        for v in vectores:
+            w = tuple(sum(Pn[i][j] * v[j] for j in range(4))
+                      for i in range(4))
+            if forma4(GH, w) != a2n * forma4(GH, v) + 3 * b2n * forma4(GK, v):
+                raise ValueError(f"h46: polarizacion H rota en {(n, v)}")
+            if forma4(GK, w) != b2n * forma4(GH, v) + a2n * forma4(GK, v):
+                raise ValueError(f"h46: polarizacion K rota en {(n, v)}")
+            pol_comprobaciones += 2
+
+    # --- 4. rotacion de Puppe Cono(j) ~ C[1] ---
+    def cj_d1(d1, f0, p):
+        return d1 * p[0][0] + f0 * p[0][1] + p[1]
+
+    def cj_d2(d2, f1, c1, d1, p):
+        return ((d2 * p[0][0] + f1 * p[0][1] + p[1], -(c1 * p[0][1])),
+                -(d1 * p[1]))
+
+    def cj_d3(f2, c2, d2, p):
+        return ((f2 * p[0] + p[1], -(c2 * p[0])), -(d2 * p[1]))
+
+    def pi0(_p):
+        return 0
+
+    def pi1(p):
+        return p[0][1]
+
+    def pi2(p):
+        return p[0][1]
+
+    def pi3(p):
+        return p[0]
+
+    vv = (-1, 0, 1)
+    p1_muestras = [((y, x), w) for y in vv for x in vv for w in vv]
+    p2_muestras = [(z, w) for z in vv for w in vv]
+    pup_cadenas = 0
+    pup_comprobaciones = 0
+    for c1 in vv:
+        for c2 in vv:
+            if c1 * c2 != 0:
+                continue
+            for d1 in vv:
+                for d2 in vv:
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in vv:
+                        for f1 in vv:
+                            for f2 in vv:
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                pup_cadenas += 1
+                                # cuadra de diferenciales
+                                for p in p1_muestras:
+                                    if cj_d1(d1, f0, cj_d2(d2, f1, c1, d1, p)) != 0:
+                                        raise ValueError("h46: d1 d2 != 0")
+                                    if pi1(cj_d2(d2, f1, c1, d1, p)) != -c1 * pi2(p):
+                                        raise ValueError("h46: pi no conmuta d2")
+                                    if pi0(cj_d1(d1, f0, p)) != 0:
+                                        raise ValueError("h46: pi0 d1 != 0")
+                                    pup_comprobaciones += 3
+                                for p in p2_muestras:
+                                    if cj_d2(d2, f1, c1, d1, cj_d3(f2, c2, d2, p)) != ((0, 0), 0):
+                                        raise ValueError("h46: d2 d3 != 0")
+                                    if pi2(cj_d3(f2, c2, d2, p)) != -c2 * pi3(p):
+                                        raise ValueError("h46: pi no conmuta d3")
+                                    pup_comprobaciones += 2
+                                if cj_d3(f2, c2, d2, ((0, 0))) != ((0, 0), 0):
+                                    raise ValueError("h46: d3 d4 != 0")
+                                pup_comprobaciones += 1
+                                # H_0 = 0
+                                for z in vv:
+                                    p = ((0, 0), z)
+                                    if cj_d1(d1, f0, p) != z:
+                                        raise ValueError("h46: H0 no trivial")
+                                    pup_comprobaciones += 1
+                                # ciclos y liftings grado 1
+                                for x in vv:
+                                    p = ((0, x), -(f0 * x))
+                                    if cj_d1(d1, f0, p) != 0 or pi1(p) != x:
+                                        raise ValueError("h46: ciclo1 roto")
+                                    pup_comprobaciones += 2
+                                for p in p1_muestras:
+                                    if cj_d1(d1, f0, p) != 0:
+                                        continue
+                                    for u in vv:
+                                        if pi1(p) != c1 * u:
+                                            continue
+                                        q = ((0, -u), p[0][0] + f1 * u)
+                                        if cj_d2(d2, f1, c1, d1, q) != p:
+                                            raise ValueError("h46: borde1 no levanta")
+                                        pup_comprobaciones += 1
+                                # ciclos y liftings grado 2
+                                for x in vv:
+                                    if c1 * x != 0:
+                                        continue
+                                    p = ((0, x), -(f1 * x))
+                                    if cj_d2(d2, f1, c1, d1, p) != ((0, 0), 0) or pi2(p) != x:
+                                        raise ValueError("h46: ciclo2 roto")
+                                    pup_comprobaciones += 2
+                                for p in p1_muestras:
+                                    if cj_d2(d2, f1, c1, d1, p) != ((0, 0), 0):
+                                        continue
+                                    for u in vv:
+                                        if pi2(p) != c2 * u:
+                                            continue
+                                        q = (-u, p[0][0] + f2 * u)
+                                        if cj_d3(f2, c2, d2, q) != p:
+                                            raise ValueError("h46: borde2 no levanta")
+                                        pup_comprobaciones += 1
+                                # ciclos y liftings grado 3
+                                for x in vv:
+                                    if c2 * x != 0:
+                                        continue
+                                    p = (x, -(f2 * x))
+                                    if cj_d3(f2, c2, d2, p) != ((0, 0), 0) or pi3(p) != x:
+                                        raise ValueError("h46: ciclo3 roto")
+                                    pup_comprobaciones += 2
+                                for p in p2_muestras:
+                                    if cj_d3(f2, c2, d2, p) != ((0, 0), 0):
+                                        continue
+                                    if pi3(p) != 0:
+                                        continue
+                                    if p != (0, 0):
+                                        raise ValueError("h46: borde3 no nulo")
+                                    pup_comprobaciones += 1
+
+    # --- 5. algebra de Pell-3 ---
+    pel_tope = 9
+    pel_comprobaciones = 0
+    for m in range(0, pel_tope + 1):
+        am, bm = _par_mu_h35(m)
+        for n in range(0, pel_tope + 1):
+            an, bn = _par_mu_h35(n)
+            amn, bmn = _par_mu_h35(m + n)
+            if amn != am * an + 3 * (bm * bn):
+                raise ValueError(f"h46: multiplicacion a rota en {(m, n)}")
+            if bmn != am * bn + bm * an:
+                raise ValueError(f"h46: multiplicacion b rota en {(m, n)}")
+            pel_comprobaciones += 2
+
+    dif_comprobaciones = 0
+    for n in range(0, pel_tope + 1):
+        an, bn = _par_mu_h35(n)
+        for m in range(0, n + 1):
+            am, bm = _par_mu_h35(m)
+            anm, bnm = _par_mu_h35(n - m)
+            if anm != an * am - 3 * (bn * bm):
+                raise ValueError(f"h46: diferencia a rota en {(n, m)}")
+            if bnm != am * bn - an * bm:
+                raise ValueError(f"h46: diferencia b rota en {(n, m)}")
+            dif_comprobaciones += 2
+
+    tri_comprobaciones = 0
+    for n in range(0, pel_tope + 1):
+        an, bn = _par_mu_h35(n)
+        a3n, b3n = _par_mu_h35(3 * n)
+        if a3n != 4 * (an * an * an) - 3 * an:
+            raise ValueError(f"h46: triple a rota en n={n}")
+        if b3n != 12 * (bn * bn * bn) + 3 * bn:
+            raise ValueError(f"h46: triple b rota en n={n}")
+        tri_comprobaciones += 2
+    if _par_mu_h35(3) != (26, 15) or _par_mu_h35(6) != (1351, 780):
+        raise ValueError("h46: triple escala valores rotos")
+
+    return {
+        "cuadratica": {
+            "tope": cuad_tope,
+            "comprobaciones": cuad_comprobaciones,
+            "forma": "(specM^n)^2 - 2 a_n specM^n + I = 0",
+            "base": "specM^n = (a_n-2b_n) I + b_n specM",
+        },
+        "caracteristico": {
+            "tope": car_tope,
+            "comprobaciones": car_comprobaciones,
+            "polinomio": "(t^2 - 2 a_n t + 1)^2",
+            "traza": "tr(specM^{2n}) = 4 a_{2n} = 8 a_n^2 - 4",
+        },
+        "polarizacion": {
+            "tope": pol_tope,
+            "vectores": len(vectores),
+            "comprobaciones": pol_comprobaciones,
+            "ley": "Q_H(P^n v)=a_{2n}Q_H(v)+3b_{2n}Q_K(v), "
+                   "Q_K(P^n v)=b_{2n}Q_H(v)+a_{2n}Q_K(v)",
+        },
+        "puppe": {
+            "cadenas": pup_cadenas,
+            "comprobaciones": pup_comprobaciones,
+            "H0": 0,
+            "rotacion": True,
+            "ley": "Cono(j) ~ C[1] con pi conmutando d1,d2,d3 y lifts explicitos",
+        },
+        "pell3_multiplicacion": {
+            "tope": pel_tope,
+            "comprobaciones": pel_comprobaciones,
+        },
+        "pell3_diferencia": {
+            "tope": pel_tope,
+            "comprobaciones": dif_comprobaciones,
+        },
+        "pell3_triple": {
+            "tope": pel_tope,
+            "comprobaciones": tri_comprobaciones,
+            "valores": [26, 15, 1351, 780],
+            "ley": "a_{3n}=4a_n^3-3a_n, b_{3n}=12b_n^3+3b_n",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -7373,6 +7686,29 @@ def _self_test():
     su45 = h45["sumas"]
     assert su45["tope"] == 7 and su45["comprobaciones"] == 192, h45
     assert h45["cierre"] and h45["simbolico"], h45
+
+    # H46: ecuacion cuadratica universal, caracteristico (t^2-2a_n t+1)^2,
+    # polarizacion de (G_H, G_K), rotacion de Puppe y algebra de Pell-3.
+    h46 = minimo_potencia_spectre_puppe_cono_pell()
+    cu46 = h46["cuadratica"]
+    assert cu46["tope"] == 12 and cu46["comprobaciones"] == 39, h46
+    ca46 = h46["caracteristico"]
+    assert ca46["tope"] == 12 and ca46["comprobaciones"] == 117, h46
+    po46 = h46["polarizacion"]
+    assert po46["tope"] == 8 and po46["vectores"] == 81, h46
+    assert po46["comprobaciones"] == 1458, h46
+    pu46 = h46["puppe"]
+    assert pu46["cadenas"] == 219, h46
+    assert pu46["comprobaciones"] == 29940, h46
+    assert pu46["H0"] == 0 and pu46["rotacion"], h46
+    mu46 = h46["pell3_multiplicacion"]
+    assert mu46["tope"] == 9 and mu46["comprobaciones"] == 200, h46
+    di46 = h46["pell3_diferencia"]
+    assert di46["tope"] == 9 and di46["comprobaciones"] == 110, h46
+    tr46 = h46["pell3_triple"]
+    assert tr46["tope"] == 9 and tr46["comprobaciones"] == 20, h46
+    assert tr46["valores"] == [26, 15, 1351, 780], h46
+    assert h46["cierre"] and h46["simbolico"], h46
 
     print("RC 0")
     return 0

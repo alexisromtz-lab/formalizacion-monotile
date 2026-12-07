@@ -4184,3 +4184,99 @@ sobre `ℤ` de H41, no una categoría derivada general ni módulos con torsión;
 prueba con inversas explícitas, no como un teorema de categorías abelianas. Cassini y la suma de
 índices son aritmética de Pell-3. El manifiesto sella bytes y conteos, no semántica externa. Nada
 decide fabricabilidad, física ni periodicidad.
+
+## 58. `H46`: ecuación cuadrática universal de `M_Spec^n`, polinomio característico, polarización, rotación de Puppe y álgebra de Pell-3
+
+H45 redujo toda potencia del Spectre a dos coeficientes consecutivos y probó que la acción conserva
+la norma. H46 cierra la descripción algebraica de `specM^n`: la **ecuación cuadrática universal**
+`X² − 2a_n X + I = 0`, el **polinomio característico** `(t² − 2a_n t + 1)²` con su traza doble, la
+**polarización** del par de Gram `(G_H, G_K)`, la **rotación de Puppe** `Cono(j) ≃ C[1]` y el
+álgebra completa de Pell-3 (multiplicación, diferencia y triple escala).
+
+**Ecuación cuadrática universal.** Como `specM` tiene polinomio mínimo `t² − 4t + 1`, toda potencia
+`X = specM^n` satisface `X² − 2a_n X + I = 0`, y la base de H43 se reescribe como
+`specM^n = (a_n − 2b_n)·I + b_n·specM`:
+
+```
+cuadratica_potencia_spectre n:
+  specM^{2n} − 2 a_n specM^n + I = 0,
+  specM^n = combinacionM4 (a_n − 2 b_n) b_n.
+combinacionM4_suma / _escala / _uno / _cero / _mul: el álgebra de la combinación.
+```
+
+**Polinomio característico y traza doble.** `polinomio_potencia_expansion` desarrolla
+`(t² − 2a_n t + 1)² = t⁴ − 4a_n t³ + (4a_n² + 2)t² − 4a_n t + 1`; `traza_potencia_doble` prueba
+`tr(specM^{2n}) = 8a_n² − 4 = 4a_{2n}`; `caracteristico_potencia_spectre` reúne el polinomio y la
+traza.
+
+**Polarización de `G_H` y `G_K`.** La unidad `μ^{2n} = a_{2n} + b_{2n}√3` transporta el par de
+formas de Gram:
+
+```
+Q_H(specM^n v) = a_{2n} Q_H(v) + 3 b_{2n} Q_K(v),
+Q_K(specM^n v) = b_{2n} Q_H(v) + a_{2n} Q_K(v).
+```
+
+`formaCuadratica4_suma`, `_escala` y `_act_gram` preparan la linealidad; `polarizacion_formas_potencia_spectre`
+da las dos leyes para todo `n` y todo `v ∈ ℤ⁴`.
+
+**Rotación de Puppe.** Para la inclusión `j : D → Cono(f)` se construye `Cono(j)` en grados `0..4`
+con `cjD1…cjD4` (el grado `4` tiene dominio `PEmpty`), y la proyección `π : Cono(j) → C[1]` con
+`puppePi0…puppePi3`. `cono_inclusion_cuadra` prueba `d₁d₂ = 0` y `d₂d₃ = 0`;
+`pi_cono_inclusion_morfismo` prueba que `π` conmuta con signo (`π₁∘d₂ = −d₁^C∘π₂`,
+`π₂∘d₃ = −d₂^C∘π₃`); `puppe_H0_trivial` da `H₀ = 0` y `puppe_ciclo{1,2,3}_lift` /
+`puppe_borde{1,2,3}_lift` construyen los liftings e inversos explícitos en grados `1, 2, 3`.
+`PuppeCuasi` empaqueta las cuatro condiciones y `puppe_cuasi_isomorfismo` concluye que `π` induce
+isomorfismos en homología: `Cono(j) ≃ C[1]`.
+
+**Álgebra de Pell-3.** `multiplicacion_pell3` prueba
+`a_{m+n} = a_m a_n + 3b_m b_n`, `b_{m+n} = a_m b_n + b_m a_n`; `diferencia_pell3` (con `m ≤ n`) da
+la resta análoga; `triple_escala_pell3` prueba `a_{3n} = 4a_n³ − 3a_n`,
+`b_{3n} = 12b_n³ + 3b_n`, y `triple_escala_pell3_valores` fija `(a₃,b₃) = (26,15)` y
+`(a₆,b₆) = (1351,780)`.
+
+**Certificado en Lean.** `MinimoPotenciaSpectrePuppeConoPellH46.lean` (581 líneas, 22 937 bytes,
+namespace `MinimoPotenciaSpectrePuppeConoPellH46`) prueba 28 teoremas: 4 sin axioma alguno, 0 con
+`[propext]`, 3 con `[propext, Quot.sound]` y 21 con `[propext, Classical.choice, Quot.sound]`; 0
+`sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings. El `cierre_h46` reúne las diez
+afirmaciones del hito en un solo enunciado.
+
+**Verificador y manifiesto.** `--minimo-potencia-spectre-puppe` recalcula el bloque con
+`_minimo_potencia_spectre_puppe_layout` (sin importar `homologia_z12`) por enteros exactos:
+
+```
+{"cuadratica": {"tope": 12, "comprobaciones": 39},
+ "caracteristico": {"tope": 12, "comprobaciones": 117},
+ "polarizacion": {"tope": 8, "vectores": 81, "comprobaciones": 1458},
+ "puppe": {"cadenas": 219, "H0": 0, "rotacion": true, "comprobaciones": 27717},
+ "pell3_multiplicacion": {"tope": 9, "comprobaciones": 200},
+ "pell3_diferencia": {"tope": 9, "comprobaciones": 110},
+ "pell3_triple": {"tope": 9, "comprobaciones": 20,
+                  "valores": [26, 15, 1351, 780]}}
+```
+
+`LAYOUT_H46_Z12.json` (13 329 bytes, sha256 `4417755f…501630bf`) almacena el payload re-sellado
+sobre los mismos 77 polígonos y 1 001 vértices. `PUBLICACION_H46.json`
+(`esquema = "publicacion-h46-v1"`) sustituye a `PUBLICACION_H45.json` como manifiesto vivo y sella
+con `sha256` el hito, los conteos, el conjunto de axiomas
+`[propext, Classical.choice, Quot.sound]`, el payload H46 completo y los hashes de los 12 archivos
+que lo sostienen. `--emitir-publicacion` lo regenera de forma determinista y
+`--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H46_Z12.json --minimo-potencia-spectre-puppe
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H46.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **51 módulos y 720 teoremas** con axiomas; `estado.py --verificar` RC 0 con 86 artefactos
+frescos. Sin el flag la salida sigue siendo byte a byte la de `a39d251` (`bad=0`, 137
+comparaciones); mutar un byte sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** La ecuación cuadrática, el polinomio característico y la polarización son
+álgebra exacta sobre `ℤ`, no estabilidad numérica ni espectro físico. La rotación de Puppe se prueba
+para complejos de cadenas **libres** escalares sobre `ℤ` de grados `0..3` con el modelo explícito
+`cjD1…cjD4`, no en una categoría derivada general ni con módulos con torsión. La multiplicación,
+diferencia y triple escala son aritmética de Pell-3. El manifiesto sella bytes y conteos, no
+semántica externa. Nada decide fabricabilidad, física ni periodicidad.

@@ -6386,6 +6386,302 @@ def _invariancia_norma_spectre_cinco_layout(poligonos):
     }
 
 
+
+def _minimo_potencia_spectre_puppe_layout(poligonos):
+    """Certificado H46, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * la ecuacion cuadratica universal `(specM^n)^2 - 2 a_n specM^n + I = 0`
+      y la reduccion `specM^n = (a_n - 2 b_n) I + b_n specM`;
+    * el polinomio caracteristico `(t^2 - 2 a_n t + 1)^2` y la traza doble
+      `tr(specM^{2n}) = 4 a_{2n} = 8 a_n^2 - 4`;
+    * la polarizacion `Q_H(P^n v) = a_{2n} Q_H(v) + 3 b_{2n} Q_K(v)` y
+      `Q_K(P^n v) = b_{2n} Q_H(v) + a_{2n} Q_K(v)`;
+    * la rotacion de Puppe: `Cono(j)` en grados `0..4` cuadra, la proyeccion
+      a `C[1]` conmuta con signo y los liftings de ciclos y bordes;
+    * el algebra de Pell-3: multiplicacion, diferencia y triple escala.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    mu = (2, 2, 0, -1)
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    columnas = [mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma4(ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def potencia(M, k):
+        P = I4
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    # --- 1. ecuacion cuadratica universal ---
+    cuad_tope = 12
+    cuad_comprobaciones = 0
+    for n in range(0, cuad_tope + 1):
+        an, bn = par_mu(n)
+        Pn = potencia(specM, n)
+        if Pn != suma4([esc(an - 2 * bn, I4), esc(bn, specM)]):
+            raise ValueError(f"h46: potencia no combina en n={n}")
+        if suma4([mul(Pn, Pn), esc(-2 * an, Pn), I4]) != suma4(
+                [esc(0, I4)]):
+            raise ValueError(f"h46: cuadratica rota en n={n}")
+        if an * an - 3 * bn * bn != 1:
+            raise ValueError(f"h46: Pell-3 rota en n={n}")
+        cuad_comprobaciones += 3
+
+    # --- 2. polinomio caracteristico y traza doble ---
+    car_tope = 12
+    car_comprobaciones = 0
+    for n in range(0, car_tope + 1):
+        an, _ = par_mu(n)
+        a2n, _ = par_mu(2 * n)
+        P2 = potencia(specM, 2 * n)
+        tr = sum(P2[i][i] for i in range(4))
+        if tr != 8 * (an * an) - 4 or tr != 4 * a2n:
+            raise ValueError(f"h46: traza doble rota en n={n}")
+        car_comprobaciones += 2
+        for t in (-3, -2, -1, 0, 1, 2, 3):
+            poli = (t * t * t * t - 4 * an * (t * t * t) +
+                    (4 * (an * an) + 2) * (t * t) - 4 * an * t + 1)
+            if poli != (t * t - 2 * an * t + 1) ** 2:
+                raise ValueError(f"h46: caracteristico roto en {(n, t)}")
+            car_comprobaciones += 1
+
+    # --- 3. polarizacion de G_H y G_K ---
+    pol_tope = 8
+    vectores = [(x0, x1, x2, x3)
+                for x0 in (-1, 0, 1) for x1 in (-1, 0, 1)
+                for x2 in (-1, 0, 1) for x3 in (-1, 0, 1)]
+    pol_comprobaciones = 0
+    for n in range(0, pol_tope + 1):
+        a2n, b2n = par_mu(2 * n)
+        Pn = potencia(specM, n)
+        for v in vectores:
+            w = tuple(sum(Pn[i][j] * v[j] for j in range(4))
+                      for i in range(4))
+            if forma4(GH, w) != a2n * forma4(GH, v) + 3 * b2n * forma4(GK, v):
+                raise ValueError(f"h46: polarizacion H rota en {(n, v)}")
+            if forma4(GK, w) != b2n * forma4(GH, v) + a2n * forma4(GK, v):
+                raise ValueError(f"h46: polarizacion K rota en {(n, v)}")
+            pol_comprobaciones += 2
+
+    # --- 4. rotacion de Puppe ---
+    def cj_d1(d1, f0, p):
+        return d1 * p[0][0] + f0 * p[0][1] + p[1]
+
+    def cj_d2(d2, f1, c1, d1, p):
+        return ((d2 * p[0][0] + f1 * p[0][1] + p[1], -(c1 * p[0][1])),
+                -(d1 * p[1]))
+
+    def cj_d3(f2, c2, d2, p):
+        return ((f2 * p[0] + p[1], -(c2 * p[0])), -(d2 * p[1]))
+
+    def pi1(p):
+        return p[0][1]
+
+    def pi2(p):
+        return p[0][1]
+
+    def pi3(p):
+        return p[0]
+
+    vv = (-1, 0, 1)
+    p1_muestras = [((y, x), w) for y in vv for x in vv for w in vv]
+    p2_muestras = [(z, w) for z in vv for w in vv]
+    pup_cadenas = 0
+    pup_comprobaciones = 0
+    for c1 in vv:
+        for c2 in vv:
+            if c1 * c2 != 0:
+                continue
+            for d1 in vv:
+                for d2 in vv:
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in vv:
+                        for f1 in vv:
+                            for f2 in vv:
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                pup_cadenas += 1
+                                for p in p1_muestras:
+                                    if cj_d1(d1, f0, cj_d2(d2, f1, c1, d1, p)) != 0:
+                                        raise ValueError("h46: d1 d2 != 0")
+                                    if pi1(cj_d2(d2, f1, c1, d1, p)) != -c1 * pi2(p):
+                                        raise ValueError("h46: pi no conmuta d2")
+                                    if cj_d1(d1, f0, p) != 0:
+                                        pass
+                                    else:
+                                        for u in vv:
+                                            if pi1(p) != c1 * u:
+                                                continue
+                                            q = ((0, -u), p[0][0] + f1 * u)
+                                            if cj_d2(d2, f1, c1, d1, q) != p:
+                                                raise ValueError("h46: borde1 no levanta")
+                                            pup_comprobaciones += 1
+                                    pup_comprobaciones += 3
+                                for p in p2_muestras:
+                                    if cj_d2(d2, f1, c1, d1, cj_d3(f2, c2, d2, p)) != ((0, 0), 0):
+                                        raise ValueError("h46: d2 d3 != 0")
+                                    if pi2(cj_d3(f2, c2, d2, p)) != -c2 * pi3(p):
+                                        raise ValueError("h46: pi no conmuta d3")
+                                    pup_comprobaciones += 2
+                                for z in vv:
+                                    if cj_d1(d1, f0, ((0, 0), z)) != z:
+                                        raise ValueError("h46: H0 no trivial")
+                                    pup_comprobaciones += 1
+                                for x in vv:
+                                    p = ((0, x), -(f0 * x))
+                                    if cj_d1(d1, f0, p) != 0 or pi1(p) != x:
+                                        raise ValueError("h46: ciclo1 roto")
+                                    pup_comprobaciones += 2
+                                    p2c = ((0, x), -(f1 * x))
+                                    if c1 * x == 0 and (
+                                            cj_d2(d2, f1, c1, d1, p2c) != ((0, 0), 0)
+                                            or pi2(p2c) != x):
+                                        raise ValueError("h46: ciclo2 roto")
+                                    p3c = (x, -(f2 * x))
+                                    if c2 * x == 0 and (
+                                            cj_d3(f2, c2, d2, p3c) != ((0, 0), 0)
+                                            or pi3(p3c) != x):
+                                        raise ValueError("h46: ciclo3 roto")
+                                for p in p1_muestras:
+                                    if cj_d2(d2, f1, c1, d1, p) != ((0, 0), 0):
+                                        continue
+                                    for u in vv:
+                                        if pi2(p) != c2 * u:
+                                            continue
+                                        q = (-u, p[0][0] + f2 * u)
+                                        if cj_d3(f2, c2, d2, q) != p:
+                                            raise ValueError("h46: borde2 no levanta")
+                                        pup_comprobaciones += 1
+                                for p in p2_muestras:
+                                    if cj_d3(f2, c2, d2, p) != ((0, 0), 0):
+                                        continue
+                                    if pi3(p) != 0:
+                                        continue
+                                    if p != (0, 0):
+                                        raise ValueError("h46: borde3 no nulo")
+                                    pup_comprobaciones += 1
+
+    # --- 5. algebra de Pell-3 ---
+    pel_tope = 9
+    pel_comprobaciones = 0
+    for m in range(0, pel_tope + 1):
+        am, bm = par_mu(m)
+        for n in range(0, pel_tope + 1):
+            an, bn = par_mu(n)
+            amn, bmn = par_mu(m + n)
+            if amn != am * an + 3 * (bm * bn):
+                raise ValueError(f"h46: multiplicacion a rota en {(m, n)}")
+            if bmn != am * bn + bm * an:
+                raise ValueError(f"h46: multiplicacion b rota en {(m, n)}")
+            pel_comprobaciones += 2
+
+    dif_comprobaciones = 0
+    for n in range(0, pel_tope + 1):
+        an, bn = par_mu(n)
+        for m in range(0, n + 1):
+            am, bm = par_mu(m)
+            anm, bnm = par_mu(n - m)
+            if anm != an * am - 3 * (bn * bm):
+                raise ValueError(f"h46: diferencia a rota en {(n, m)}")
+            if bnm != am * bn - an * bm:
+                raise ValueError(f"h46: diferencia b rota en {(n, m)}")
+            dif_comprobaciones += 2
+
+    tri_comprobaciones = 0
+    for n in range(0, pel_tope + 1):
+        an, bn = par_mu(n)
+        a3n, b3n = par_mu(3 * n)
+        if a3n != 4 * (an * an * an) - 3 * an:
+            raise ValueError(f"h46: triple a rota en n={n}")
+        if b3n != 12 * (bn * bn * bn) + 3 * bn:
+            raise ValueError(f"h46: triple b rota en n={n}")
+        tri_comprobaciones += 2
+    if par_mu(3) != (26, 15) or par_mu(6) != (1351, 780):
+        raise ValueError("h46: triple escala valores rotos")
+
+    return {
+        "cuadratica": {
+            "tope": cuad_tope,
+            "comprobaciones": cuad_comprobaciones,
+            "forma": "(specM^n)^2 - 2 a_n specM^n + I = 0",
+            "base": "specM^n = (a_n-2b_n) I + b_n specM",
+        },
+        "caracteristico": {
+            "tope": car_tope,
+            "comprobaciones": car_comprobaciones,
+            "polinomio": "(t^2 - 2 a_n t + 1)^2",
+            "traza": "tr(specM^{2n}) = 4 a_{2n} = 8 a_n^2 - 4",
+        },
+        "polarizacion": {
+            "tope": pol_tope,
+            "vectores": len(vectores),
+            "comprobaciones": pol_comprobaciones,
+            "ley": "Q_H(P^n v)=a_{2n}Q_H(v)+3b_{2n}Q_K(v), "
+                   "Q_K(P^n v)=b_{2n}Q_H(v)+a_{2n}Q_K(v)",
+        },
+        "puppe": {
+            "cadenas": pup_cadenas,
+            "comprobaciones": pup_comprobaciones,
+            "H0": 0,
+            "rotacion": True,
+            "ley": "Cono(j) ~ C[1] con pi conmutando d1,d2,d3 y lifts explicitos",
+        },
+        "pell3_multiplicacion": {
+            "tope": pel_tope,
+            "comprobaciones": pel_comprobaciones,
+        },
+        "pell3_diferencia": {
+            "tope": pel_tope,
+            "comprobaciones": dif_comprobaciones,
+        },
+        "pell3_triple": {
+            "tope": pel_tope,
+            "comprobaciones": tri_comprobaciones,
+            "valores": [26, 15, 1351, 780],
+            "ley": "a_{3n}=4a_n^3-3a_n, b_{3n}=12b_n^3+3b_n",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -7042,7 +7338,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              centralizador_spectre_sucesion_cono=False,
              cayley_hamilton_spectre_naturalidad=False,
              deflacion_spectre_homotopia_cono=False,
-             invariancia_norma_spectre_cinco=False):
+             invariancia_norma_spectre_cinco=False,
+             minimo_potencia_spectre_puppe=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -7417,6 +7714,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if invariancia_norma_spectre_cinco:
         d["invariancia_norma_spectre_cinco"] = (
             _invariancia_norma_spectre_cinco_layout(poligonos))
+    if minimo_potencia_spectre_puppe:
+        d["minimo_potencia_spectre_puppe"] = (
+            _minimo_potencia_spectre_puppe_layout(poligonos))
     return d
 
 
@@ -7583,7 +7883,8 @@ def verificar(ruta):
                             "centralizador_spectre_sucesion_cono" in obj,
                             "cayley_hamilton_spectre_naturalidad" in obj,
                             "deflacion_spectre_homotopia_cono" in obj,
-                            "invariancia_norma_spectre_cinco" in obj)
+                            "invariancia_norma_spectre_cinco" in obj,
+                            "minimo_potencia_spectre_puppe" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -7790,7 +8091,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      centralizador_spectre_sucesion_cono=False,
                      cayley_hamilton_spectre_naturalidad=False,
                      deflacion_spectre_homotopia_cono=False,
-                     invariancia_norma_spectre_cinco=False):
+                     invariancia_norma_spectre_cinco=False,
+                     minimo_potencia_spectre_puppe=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -7824,7 +8126,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      centralizador_spectre_sucesion_cono,
                      cayley_hamilton_spectre_naturalidad,
                      deflacion_spectre_homotopia_cono,
-                     invariancia_norma_spectre_cinco)
+                     invariancia_norma_spectre_cinco,
+                     minimo_potencia_spectre_puppe)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -7847,7 +8150,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or centralizador_spectre_sucesion_cono
             or cayley_hamilton_spectre_naturalidad
             or deflacion_spectre_homotopia_cono
-            or invariancia_norma_spectre_cinco):
+            or invariancia_norma_spectre_cinco
+            or minimo_potencia_spectre_puppe):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -8140,6 +8444,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: invariancia_norma_spectre_cinco "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if minimo_potencia_spectre_puppe:
+        guardada = obj.get("minimo_potencia_spectre_puppe")
+        if isinstance(guardada, dict):
+            recalculada = d.get("minimo_potencia_spectre_puppe") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: minimo_potencia_spectre_puppe "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -8497,6 +8811,21 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"{ci['comprobaciones']}) "
               f"cassini=({ca['n']},{ca['comprobaciones']}) "
               f"sumas=({su['tope']},{su['comprobaciones']})")
+    if d.get("minimo_potencia_spectre_puppe") is not None:
+        h46 = d["minimo_potencia_spectre_puppe"]
+        cu, ca = h46["cuadratica"], h46["caracteristico"]
+        po, pu = h46["polarizacion"], h46["puppe"]
+        mu, di = h46["pell3_multiplicacion"], h46["pell3_diferencia"]
+        tr = h46["pell3_triple"]
+        print(f"MINIMO-POTENCIA-SPECTRE-PUPPE-CONO-PELL-H46: "
+              f"cuadratica=({cu['tope']},{cu['comprobaciones']}) "
+              f"caracteristico=({ca['tope']},{ca['comprobaciones']}) "
+              f"polarizacion=({po['tope']},{po['vectores']},"
+              f"{po['comprobaciones']}) "
+              f"puppe=({pu['cadenas']},{pu['H0']},{pu['rotacion']},"
+              f"{pu['comprobaciones']}) "
+              f"pell3=({mu['tope']},{mu['comprobaciones']},"
+              f"{di['comprobaciones']},{tr['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -8559,6 +8888,22 @@ ARCHIVOS_PUBLICACION_H45 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H46 = (
+    "FormalizacionMonotile/Topologia/"
+    "MinimoPotenciaSpectrePuppeConoPellH46.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H46_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 
 def _ruta_publicacion(rel):
     return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
@@ -8587,44 +8932,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H45.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H46.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H45}
+                for rel in ARCHIVOS_PUBLICACION_H46}
     obj = {
-        "esquema": "publicacion-h45-v1",
-        "hito": "H45",
+        "esquema": "publicacion-h46-v1",
+        "hito": "H46",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "invariancia_norma_spectre_cinco":
-            _invariancia_norma_spectre_cinco_layout(None),
+        "minimo_potencia_spectre_puppe":
+            _minimo_potencia_spectre_puppe_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H45.json")
+    ruta = _ruta_publicacion("PUBLICACION_H46.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H45: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H46: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H45.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H45.json")
+    """Audita `PUBLICACION_H46.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H46.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H45.json")
+        print("RECHAZADO: falta PUBLICACION_H46.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h45-v1":
+    if obj.get("esquema") != "publicacion-h46-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -8632,12 +8977,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H45":
-        print("RECHAZADO: hito distinto de H45")
+    if obj.get("hito") != "H46":
+        print("RECHAZADO: hito distinto de H46")
         return 1
-    esperado = _invariancia_norma_spectre_cinco_layout(None)
-    if obj.get("invariancia_norma_spectre_cinco") != esperado:
-        print("RECHAZADO: payload H45 del manifiesto no coincide")
+    esperado = _minimo_potencia_spectre_puppe_layout(None)
+    if obj.get("minimo_potencia_spectre_puppe") != esperado:
+        print("RECHAZADO: payload H46 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -8661,10 +9006,11 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H45: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H46: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
+
 
 
 def main(argv):
@@ -8711,6 +9057,8 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--invariancia-norma-spectre-cinco",
                     action="store_true")
+    ap.add_argument("--minimo-potencia-spectre-puppe",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -8741,7 +9089,8 @@ def main(argv):
              or a.centralizador_spectre_sucesion_cono
              or a.cayley_hamilton_spectre_naturalidad
              or a.deflacion_spectre_homotopia_cono
-             or a.invariancia_norma_spectre_cinco)
+             or a.invariancia_norma_spectre_cinco
+             or a.minimo_potencia_spectre_puppe)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -8861,6 +9210,10 @@ def main(argv):
         print("uso: --invariancia-norma-spectre-cinco requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.minimo_potencia_spectre_puppe and a.layout is None:
+        print("uso: --minimo-potencia-spectre-puppe requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -8882,7 +9235,8 @@ def main(argv):
               "--centralizador-spectre-sucesion-cono/"
               "--cayley-hamilton-spectre-naturalidad/"
               "--deflacion-spectre-homotopia-cono/"
-              "--invariancia-norma-spectre-cinco no combinan con "
+              "--invariancia-norma-spectre-cinco/"
+              "--minimo-potencia-spectre-puppe no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -8914,7 +9268,8 @@ def main(argv):
                                 a.centralizador_spectre_sucesion_cono,
                                 a.cayley_hamilton_spectre_naturalidad,
                                 a.deflacion_spectre_homotopia_cono,
-                                a.invariancia_norma_spectre_cinco)
+                                a.invariancia_norma_spectre_cinco,
+                                a.minimo_potencia_spectre_puppe)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

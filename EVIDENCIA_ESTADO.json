@@ -185,6 +185,11 @@
    "lineas": 554,
    "sha256": "f70e1ada2b16c5a5aff015db55eb83008f6d27ef86234034ad5533e0ddb55977"
   },
+  "FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean": {
+   "bytes": 22937,
+   "lineas": 581,
+   "sha256": "486abbf66f0d11010488d34f533ae3c72db5951d35217b854aebd52e2e6d56b1"
+  },
   "FormalizacionMonotile/Topologia/MordellDualidadA2H26.lean": {
    "bytes": 4906,
    "lineas": 131,
@@ -246,9 +251,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 210612,
+   "bytes": 216268,
    "lineas": 1,
-   "sha256": "d67f4c69a2218dc2557c2e003df01135fbd7c2e82812fcf11efbfcc04aea4470"
+   "sha256": "0ec964b73785b032f7b640cb94756aff1111c7f04c4ce245a8cfe320ca539f01"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -326,14 +331,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 308670,
-   "lineas": 7382,
-   "sha256": "3767fec8b826b8043e5c7fa2e7dea08e74d614c3fc6b53e723c97ad285ed9821"
+   "bytes": 323515,
+   "lineas": 7718,
+   "sha256": "090326a28b6d7caa2852f5ac4ffe8a92aac6532280435151c06f3c0bb6d18242"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 56924,
-   "lineas": 1155,
-   "sha256": "48520fb45d840eec587b1993fa15d3ff8857fd45aa52cd41fbc7bde691bd0870"
+   "bytes": 58996,
+   "lineas": 1185,
+   "sha256": "841de341ca6bb0ed4773c95e87d722f69b8c80eb50606276adf77fedc8e0ad35"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -416,9 +421,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 369293,
-   "lineas": 8922,
-   "sha256": "d8f9135e025c286192dfd5eb9401e53930443e3c9bf6cb5917e70171fb61b5aa"
+   "bytes": 384473,
+   "lineas": 9277,
+   "sha256": "3766bfc5865243317c3bc33d218b63298ed6a8bc16a623c02838d193e6b0f463"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,
