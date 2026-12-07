@@ -3278,3 +3278,122 @@ aperiodicidad ni clasifica teselas. El entrelazamiento es identidad de coeficien
 Mayer–Vietoris son aritmética de rangos de cadenas libres, no el teorema para complejos con
 torsión. El «actual» es el complejo del layout, no un espacio topológico abstracto. Nada decide
 fabricabilidad ni el valor físico de una representación.
+
+## 50. `H38`: métrica hermítica de `Z[ζ₁₂]`, deflación bilateral y cono de cadenas
+
+H37 dejó el Spectre en `Z[ζ₁₂]` con su factor de área `μ²`. H38 cierra tres piezas que estaban
+separadas: la **forma hermítica exacta** que produce la norma, la **deflación bilateral**
+`μ^{-n} = μ̄ⁿ` y la **dualidad de la anomalía cúbica** junto con el **cono** de una aplicación de
+cadena para Euler–Poincaré.
+
+**Conjugación y forma hermítica.** La conjugación de `Z[ζ₁₂]` en la base `(1, x, x², x³)` es
+
+```
+conj(a₀,a₁,a₂,a₃) = (a₀+a₂, a₁, −a₂, −(a₁+a₃)),
+```
+
+que coincide con `x ↦ x⁻¹ = x − x³` sobre las unidades de norma `1` y se extiende linealmente. Es
+**involutiva** y **automorfismo de anillo**, y el producto por el conjugado es real:
+
+```
+z · conj z = H(z) + K(z)√3,
+H = a₀²+a₁²+a₂²+a₃²+a₀a₂+a₁a₃,   K = a₀a₁+a₁a₂+a₂a₃,
+N(z) = H(z)² − 3 K(z)².
+```
+
+**`H` es definida positiva** por la identidad de suma de cuadrados
+
+```
+4H = (2a₀+a₂)² + 3a₂² + (2a₁+a₃)² + 3a₃²,
+```
+
+de donde `H(z) ≥ 0` y `H(z) = 0` sólo en el origen. Además `H` es invariante bajo la
+multiplicación por `ζ₁₂` (giro de `30°`).
+
+**El elemento de Spectre y su inverso.** `u = 1 + ζ₁₂ = (1,1,0,0)` cumple
+
+```
+u · ū = μ = 2 + √3 = (2,2,0,−1),   H(u) = 2,  K(u) = 1,  N(u) = 1,
+μ̄ = 2 − √3 = (2,−2,0,1),           μ · μ̄ = 1.
+```
+
+**Deflación bilateral.** Con `deflacion n = μ̄ⁿ` en coordenadas `pₙ − qₙ√3`, las recurrencias de
+Chebyshev son
+
+```
+p_{n+1} = 2pₙ + 3qₙ,   q_{n+1} = pₙ + 2qₙ,
+p_{n+2} = 4p_{n+1} − pₙ,   q_{n+2} = 4q_{n+1} − qₙ,
+```
+
+y se prueba `deflacion n = μ̄ⁿ`, `μⁿ · μ̄ⁿ = 1` y `N(μ̄ⁿ) = 1` para todo `n`. Primeras
+deflaciones: `(1,0,0,0)`, `(2,−2,0,1)`, `(7,−8,0,4)`, `(26,−30,0,15)`, `(97,−112,0,56)`,
+`(362,−418,0,209)`.
+
+**Dualidad de la anomalía cúbica.** `weylDim p q = weylDim q p` y
+
+```
+A3(p,q) + A3(q,p) = 0        (p, q ∈ ℤ, sin caja),
+```
+
+es decir `A3(q,p) = −A3(p,q)`: la anomalía cúbica de `sl₃` es antisimétrica bajo la dualidad de
+pesos. La verificación simbólica cubre `289` pares.
+
+**Cono de una aplicación de cadena.** El cono de una aplicación entre complejos de `3` términos
+tiene `4` términos `(D₀, D₁+C₀, D₂+C₁, C₂)`, de donde
+
+```
+χ(Cono) = χ(D) − χ(C).
+```
+
+Instancias selladas: `h14 → h15` con `χ` de `0` a `1` y `limpio → total` con `χ` de `1` a `2`;
+en ambos casos el cono vale `1`. La verificación simbólica cubre `15 625` séxtuplos.
+
+**Certificado en Lean.** `HermiticaZ12DeflacionSpectreConoH38.lean` (430 líneas, 15 786 bytes)
+declara 7 definiciones y prueba 34 teoremas: 11 sin axioma alguno, 21 con
+`[propext, Classical.choice, Quot.sound]` y 2 (`chi_cono`, `chi_cono_exacto`) con
+`[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+**Verificador B2B.** `--hermitica-z12-deflacion-spectre-cono` añade el bloque homónimo,
+recalculado desde cero con `_hermitica_z12_deflacion_spectre_cono_layout` (sin importar
+`homologia_z12`): conjugación e identidad hermítica como **coeficientes exactos en
+`ℤ[a₀,a₁,a₂,a₃]`**, positividad y giro, `u·ū = μ`, potencias deflactadas, dualidad de la anomalía
+y el cono con sus dos encajes.
+
+```json
+{"hermitica_z12_deflacion_spectre_cono": {
+    "hermitica": {"involutiva": true, "automorfismo": true, "mul_conj_real": true,
+                  "definida_positiva": true, "invariante_zeta12": true,
+                  "norma_eq_pell": true, "simbolico": "coeficientes Z[a0,a1,a2,a3]"},
+    "spectre": {"u": [1,1,0,0], "H_u": 2, "K_u": 1, "mu": [2,2,0,-1],
+                "mu_conjugado": [2,-2,0,1], "mu_por_mu_conjugado": [1,0,0,0]},
+    "deflacion": {"potencias": [[1,0,0,0],[2,-2,0,1],[7,-8,0,4],[26,-30,0,15],"..."],
+                  "n": 9, "producto_bilateral": true, "norma_uno": true},
+    "anomalia": {"dim_simetrica": true, "antisimetrica": true,
+                 "dual": "A3(q,p) = -A3(p,q)", "comprobaciones": 289},
+    "cono": {"chi": "chi(Cono) = chi(D) - chi(C)", "general": true,
+             "comprobaciones": 15625, "chi_h14": 0, "chi_h15": 1,
+             "chi_limpio": 1, "chi_total": 2, "cono_h14_h15": 1,
+             "cono_limpio_total": 1}}}
+```
+
+`LAYOUT_H38_Z12.json` (13 778 bytes, sha256 `d078d600…a9c007079`) almacena el payload re-sellado.
+Sin el flag la salida es **byte a byte** la de `e6406aa` (66 comparaciones layout × flags,
+`bad=0`); mutar un byte sin re-sellar o un número con re-sello da **RC 1** (6 mutaciones
+probadas).
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H38_Z12.json --hermitica-z12-deflacion-spectre-cono
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 con **43
+módulos y 472 teoremas** con axiomas; `estado.py --verificar` RC 0 con 78 artefactos frescos.
+`hermitica_z12_deflacion_spectre_cono()` repite las mismas identidades en `homologia_z12.py`.
+
+**Lo que no se afirma.** La conjugación es el automorfismo de `Z[ζ₁₂]` descrito, no toda la
+teoría de Galois del cuerpo. `H` definida positiva es álgebra exacta sobre `ℤ`, no una métrica
+riemanniana ni un producto interno real completo. `μ̄ⁿ` es la deflación aritmética de la unidad de
+Pell, no una ley de crecimiento de teselas. La dualidad de la anomalía es una identidad polinomial
+en `ℤ[p,q]`, no el teorema de índices completo de `sl₃`. El cono es la relación de Euler
+característica de complejos de cadenas libres, no el teorema para complejos con torsión. Nada
+decide fabricabilidad, física ni periodicidad.

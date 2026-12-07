@@ -4299,6 +4299,307 @@ def entrelazamiento_a2_area_spectre_euler6():
     }
 
 
+def hermitica_z12_deflacion_spectre_cono():
+    """Certificado H38: metrica hermitica, deflacion bilateral y cono.
+
+    * La conjugacion `conj(a0,a1,a2,a3) = (a0+a2, a1, -a2, -(a1+a3))` es
+      involutiva y multiplicativa; el producto `z * conj z` es el entero
+      cuadratico real `H(z) + K(z) sqrt3`, con
+      `H = a0^2+a1^2+a2^2+a3^2+a0a2+a1a3` y
+      `K = a0a1+a1a2+a2a3`, y la norma ciclotomica colapsa a
+      `N(z) = H(z)^2 - 3 K(z)^2`.
+    * `H` es definida positiva (`4H` es suma de dos cuadrados y dos
+      cuadrados por `3`) y es invariante bajo el giro `zeta12`.
+    * `u = 1 + zeta12` cumple `u * conj u = mu = 2 + sqrt3`; la deflacion
+      `mu^(-n) = muBar^n` se escribe en coordenadas de Chebyshev
+      `p_(n+1) = 2p_n + 3q_n`, `q_(n+1) = p_n + 2q_n`, con
+      `p_(n+2) = 4p_(n+1) - p_n`, `q_(n+2) = 4q_(n+1) - q_n`;
+      `mu^n * mu^(-n) = 1` y `N(mu^(-n)) = 1`.
+    * `dim(p,q) = dim(q,p)` y `A3(p,q) + A3(q,p) = 0` para todo `p, q`
+      entero; el cono de una aplicacion de cadena de complejos de `3`
+      terminos tiene `4` terminos y `chi(Cono) = chi(D) - chi(C)`,
+      instanciado en `h14 -> h15` y `limpio -> total`.
+
+    Todas las identidades de la parte hermitica se comprueban **como
+    polinomios exactos en `Z[a0,a1,a2,a3]`** (diccionarios de coeficientes),
+    no por muestreo.
+    """
+    # --- polinomios exactos en Z[a0,a1,a2,a3] ---
+    def p_const(c):
+        return {} if c == 0 else {(0, 0, 0, 0): c}
+
+    def p_var(i):
+        e = tuple(1 if j == i else 0 for j in range(4))
+        return {e: 1}
+
+    def p_limpio(a):
+        return {k: v for k, v in a.items() if v != 0}
+
+    def p_add(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = out.get(k, 0) + v
+        return p_limpio(out)
+
+    def p_sub(a, b):
+        return p_add(a, p_esc(-1, b))
+
+    def p_esc(c, a):
+        return p_limpio({k: c * v for k, v in a.items()})
+
+    def p_mul(a, b):
+        out = {}
+        for ka, ca in a.items():
+            for kb, cb in b.items():
+                k = tuple(x + y for x, y in zip(ka, kb))
+                out[k] = out.get(k, 0) + ca * cb
+        return p_limpio(out)
+
+    A0, A1, A2, A3 = (p_var(i) for i in range(4))
+
+    def conj_p(z):
+        return (p_add(z[0], z[2]), z[1], p_esc(-1, z[2]),
+                p_esc(-1, p_add(z[1], z[3])))
+
+    def mul_p(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            p_sub(p_sub(p_sub(p_sub(p_mul(a0, b0),
+                                     p_mul(a1, b3)),
+                               p_mul(a3, b1)),
+                         p_mul(a2, b2)),
+                   p_mul(a3, b3)),
+            p_sub(p_add(p_mul(a0, b1), p_mul(a1, b0)),
+                  p_add(p_mul(a2, b3), p_mul(a3, b2))),
+            p_add(p_add(p_add(p_mul(a0, b2), p_mul(a1, b1)),
+                        p_mul(a2, b0)),
+                  p_add(p_mul(a1, b3),
+                        p_add(p_mul(a3, b1), p_mul(a2, b2)))),
+            p_add(p_add(p_add(p_mul(a0, b3), p_mul(a1, b2)),
+                        p_mul(a2, b1)),
+                  p_add(p_mul(a3, b0),
+                        p_add(p_mul(a2, b3), p_mul(a3, b2)))),
+        )
+
+    def H_p(z):
+        return p_add(p_add(p_add(p_add(p_mul(z[0], z[0]),
+                                       p_mul(z[1], z[1])),
+                                 p_mul(z[2], z[2])),
+                           p_mul(z[3], z[3])),
+                     p_add(p_mul(z[0], z[2]), p_mul(z[1], z[3])))
+
+    def K_p(z):
+        return p_add(p_add(p_mul(z[0], z[1]), p_mul(z[1], z[2])),
+                     p_mul(z[2], z[3]))
+
+    Z = (A0, A1, A2, A3)
+    if conj_p(conj_p(Z)) != Z:
+        raise ValueError("h38: conj no es involutiva (simbolico)")
+    # conj(z w) = conj z conj w, con w generico B0..B3.
+    B0, B1, B2, B3 = (p_var(i) for i in range(4))
+    W = (B0, B1, B2, B3)
+    if conj_p(mul_p(Z, W)) != mul_p(conj_p(Z), conj_p(W)):
+        raise ValueError("h38: conj no es automorfismo (simbolico)")
+    productos = mul_p(Z, conj_p(Z))
+    magnitud = (H_p(Z), K_p(Z))
+    if productos[1] != p_esc(2, magnitud[1]) or productos[2] != {} \
+            or productos[3] != p_esc(-1, magnitud[1]):
+        raise ValueError("h38: z*conj z no es H + K sqrt3 (simbolico)")
+    # OJO: realZ3 a b = (a, 2b, 0, -b), de modo que comparamos las cuatro
+    # componentes directamente.
+    esperado = (magnitud[0], p_esc(2, magnitud[1]), p_const(0),
+                p_esc(-1, magnitud[1]))
+    if productos != esperado:
+        raise ValueError("h38: z*conj z != realZ3 H K (simbolico)")
+    U_p = p_sub(p_add(p_add(p_mul(Z[0], Z[0]),
+                            p_esc(2, p_mul(Z[1], Z[3]))),
+                      p_mul(Z[3], Z[3])),
+                p_mul(Z[2], Z[2]))
+    W_p = p_sub(p_sub(p_add(p_mul(p_esc(2, Z[0]), Z[2]),
+                            p_mul(Z[2], Z[2])),
+                      p_mul(Z[1], Z[1])),
+                p_esc(2, p_mul(Z[1], Z[3])))
+    norma_p = p_add(p_add(p_mul(U_p, U_p), p_mul(U_p, W_p)),
+                    p_mul(W_p, W_p))
+    pell_p = p_sub(p_mul(H_p(Z), H_p(Z)),
+                   p_esc(3, p_mul(K_p(Z), K_p(Z))))
+    if norma_p != pell_p:
+        raise ValueError("h38: N(z) != H^2 - 3 K^2 (simbolico)")
+    cuatroH = p_esc(4, H_p(Z))
+    suma_cuadrados = p_add(
+        p_add(p_add(p_mul(p_add(p_esc(2, Z[0]), Z[2]),
+                          p_add(p_esc(2, Z[0]), Z[2])),
+                    p_esc(3, p_mul(Z[2], Z[2]))),
+              p_mul(p_add(p_esc(2, Z[1]), Z[3]),
+                    p_add(p_esc(2, Z[1]), Z[3]))),
+        p_esc(3, p_mul(Z[3], Z[3])))
+    if cuatroH != suma_cuadrados:
+        raise ValueError("h38: 4H no es suma de cuadrados (simbolico)")
+    # zeta12 = x; multiplicacion por x en la base (1, x, x^2, x^3).
+    giro = mul_p((p_const(0), p_const(1), p_const(0), p_const(0)), Z)
+    if H_p(giro) != H_p(Z):
+        raise ValueError("h38: H no es invariante por zeta12 (simbolico)")
+
+    # --- valores concretos del Spectre ---
+    def conj(z):
+        a0, a1, a2, a3 = z
+        return (a0 + a2, a1, -a2, -(a1 + a3))
+
+    def H(z):
+        a0, a1, a2, a3 = z
+        return a0*a0 + a1*a1 + a2*a2 + a3*a3 + a0*a2 + a1*a3
+
+    def K(z):
+        a0, a1, a2, a3 = z
+        return a0*a1 + a1*a2 + a2*a3
+
+    def realz3(a, b):
+        return (a, 2*b, 0, -b)
+
+    u = (1, 1, 0, 0)
+    mu = (2, 2, 0, -1)
+    mu_bar = (2, -2, 0, 1)
+    if conj(u) != (1, 1, 0, -1):
+        raise ValueError("h38: conj(u) inesperado")
+    if _mul_z12(u, conj(u)) != mu:
+        raise ValueError("h38: u conj u != mu")
+    if (H(u), K(u)) != (2, 1):
+        raise ValueError("h38: (H,K)(u) != (2,1)")
+    if H(mu) != 7 or K(mu) != 4:
+        raise ValueError("h38: (H,K)(mu) != (7,4)")
+    if realz3(2, -1) != mu_bar:
+        raise ValueError("h38: muBar != realZ3(2,-1)")
+    if _mul_z12(mu, mu_bar) != (1, 0, 0, 0):
+        raise ValueError("h38: mu muBar != 1")
+
+    # --- deflacion mu^(-n) = muBar^n ---
+    def par_mu(n):
+        p, q = 1, 0
+        for _ in range(n):
+            p, q = 2*p + 3*q, p + 2*q
+        return (p, q)
+
+    potencias = []
+    for n in range(9):
+        p, q = par_mu(n)
+        d = realz3(p, -q)
+        if d != _potencia_z12(mu_bar, n):
+            raise ValueError(f"h38: mu^(-{n}) != muBar^{n}")
+        if _mul_z12(_potencia_z12(mu, n), d) != (1, 0, 0, 0):
+            raise ValueError(f"h38: mu^{n} mu^(-{n}) != 1")
+        if norma_ciclotomica_z12(d)["norma"] != 1:
+            raise ValueError(f"h38: N(mu^(-{n})) != 1")
+        if n >= 2:
+            p0 = par_mu(n - 2)[0]
+            q0 = par_mu(n - 2)[1]
+            if p != 4 * par_mu(n - 1)[0] - p0:
+                raise ValueError(f"h38: Chebyshev p roto en {n}")
+            if q != 4 * par_mu(n - 1)[1] - q0:
+                raise ValueError(f"h38: Chebyshev q roto en {n}")
+        potencias.append(list(d))
+    if potencias[:3] != [[1, 0, 0, 0], [2, -2, 0, 1], [7, -8, 0, 4]]:
+        raise ValueError("h38: primeras deflaciones inesperadas")
+
+    # --- dualidad de anomalia y dimension de Weyl ---
+    def num(p, q):
+        return ((p - q) * (p + 2*q + 3) * (2*p + q + 3)
+                * (p + 1) * (q + 1) * (p + q + 2))
+
+    def a3(p, q):
+        return num(p, q) // 120
+
+    def dim(p, q):
+        return ((p + 1) * (q + 1) * (p + q + 2)) // 2
+
+    comprobaciones = 0
+    for p in range(-8, 9):
+        for q in range(-8, 9):
+            if num(p, q) % 120 != 0:
+                raise ValueError(f"h38: 120 no divide el numerador ({p},{q})")
+            if dim(p, q) != dim(q, p):
+                raise ValueError(f"h38: dim no simetrica ({p},{q})")
+            if a3(p, q) + a3(q, p) != 0:
+                raise ValueError(f"h38: anomalia no antisimetrica ({p},{q})")
+            if a3(p, p) != 0:
+                raise ValueError(f"h38: anomalia autoconjugada no nula ({p})")
+            comprobaciones += 1
+
+    # --- cono de aplicacion de cadena ---
+    def chi3(C0, C1, C2):
+        return C0 - C1 + C2
+
+    def chi_cono(D0, D1, D2, C0, C1, C2):
+        return D0 - (D1 + C0) + (D2 + C1) - C2
+
+    cono_comprobaciones = 0
+    for D0 in range(-2, 3):
+        for D1 in range(-2, 3):
+            for D2 in range(-2, 3):
+                for C0 in range(-2, 3):
+                    for C1 in range(-2, 3):
+                        for C2 in range(-2, 3):
+                            if chi_cono(D0, D1, D2, C0, C1, C2) != (
+                                    chi3(D0, D1, D2) - chi3(C0, C1, C2)):
+                                raise ValueError("h38: chi(Cono) roto")
+                            cono_comprobaciones += 1
+
+    h14 = (526, 603, 77)
+    h15 = (530, 606, 77)
+    limpio = (519, 594, 76)
+    total = (2365, 2694, 331)
+    for (C, D) in ((h14, h15), (limpio, total)):
+        if not all(d >= c for c, d in zip(C, D)):
+            raise ValueError("h38: encaje no monomono")
+        if chi3(*D) - chi3(*C) != 1:
+            raise ValueError("h38: el cono del encaje no vale 1")
+    if chi_cono(*(h15 + h14)) != 1 or chi_cono(*(total + limpio)) != 1:
+        raise ValueError("h38: chi(cono) de encajes != 1")
+
+    return {
+        "hermitica": {
+            "conjugacion": "conj(a0,a1,a2,a3) = (a0+a2,a1,-a2,-(a1+a3))",
+            "involutiva": True, "automorfismo": True,
+            "H": "a0^2+a1^2+a2^2+a3^2+a0*a2+a1*a3",
+            "K": "a0*a1+a1*a2+a2*a3",
+            "mul_conj_real": True, "definida_positiva": True,
+            "invariante_zeta12": True, "norma_eq_pell": True,
+            "simbolico": "coeficientes Z[a0,a1,a2,a3]",
+        },
+        "spectre": {
+            "u": list(u), "u_conj": list(conj(u)),
+            "H_u": H(u), "K_u": K(u), "norma_u": 1,
+            "mu": list(mu), "mu_conjugado": list(mu_bar),
+            "mu_por_mu_conjugado": [1, 0, 0, 0],
+            "mu_norma": 1,
+        },
+        "deflacion": {
+            "potencias": potencias, "n": len(potencias),
+            "producto_bilateral": True, "norma_uno": True,
+            "chebyshev_orden_1": "p_(n+1)=2p_n+3q_n; q_(n+1)=p_n+2q_n",
+            "chebyshev_orden_2": "p_(n+2)=4p_(n+1)-p_n; q_(n+2)=4q_(n+1)-q_n",
+            "simbolico": True,
+        },
+        "anomalia": {
+            "dim_simetrica": True, "antisimetrica": True,
+            "autoconjugada_nula": True,
+            "dual": "A3(q,p) = -A3(p,q)",
+            "comprobaciones": comprobaciones,
+        },
+        "cono": {
+            "chi": "chi(Cono) = chi(D) - chi(C)",
+            "general": True, "comprobaciones": cono_comprobaciones,
+            "h14": list(h14), "h15": list(h15),
+            "limpio": list(limpio), "total": list(total),
+            "chi_h14": chi3(*h14), "chi_h15": chi3(*h15),
+            "chi_limpio": chi3(*limpio), "chi_total": chi3(*total),
+            "cono_h14_h15": chi3(*h15) - chi3(*h14),
+            "cono_limpio_total": chi3(*total) - chi3(*limpio),
+        },
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -5106,6 +5407,42 @@ def _self_test():
     assert (mv37["h14"], mv37["h15"], mv37["limpio"], mv37["corona"]) == (
         0, 1, 1, 0), h37
     assert mv37["union"] == 0 and mv37["aditividad"], h37
+
+    # H38: metrica hermitica exacta de Z[zeta12], deflacion bilateral
+    # mu^(-n) = muBar^n, dualidad de la anomalia cubica y cono de una
+    # aplicacion de cadena.
+    h38 = hermitica_z12_deflacion_spectre_cono()
+    he38 = h38["hermitica"]
+    assert he38["involutiva"] and he38["automorfismo"], h38
+    assert he38["mul_conj_real"] and he38["norma_eq_pell"], h38
+    assert he38["definida_positiva"] and he38["invariante_zeta12"], h38
+    assert he38["simbolico"] == "coeficientes Z[a0,a1,a2,a3]", h38
+    sp38 = h38["spectre"]
+    assert sp38["u"] == [1, 1, 0, 0], h38
+    assert sp38["u_conj"] == [1, 1, 0, -1], h38
+    assert (sp38["H_u"], sp38["K_u"], sp38["norma_u"]) == (2, 1, 1), h38
+    assert sp38["mu"] == [2, 2, 0, -1], h38
+    assert sp38["mu_conjugado"] == [2, -2, 0, 1], h38
+    assert sp38["mu_por_mu_conjugado"] == [1, 0, 0, 0], h38
+    assert sp38["mu_norma"] == 1, h38
+    d38 = h38["deflacion"]
+    assert d38["potencias"][:4] == [[1, 0, 0, 0], [2, -2, 0, 1],
+                                    [7, -8, 0, 4], [26, -30, 0, 15]], h38
+    assert d38["n"] == 9, h38
+    assert d38["producto_bilateral"] and d38["norma_uno"], h38
+    assert d38["simbolico"], h38
+    an38 = h38["anomalia"]
+    assert an38["dim_simetrica"] and an38["antisimetrica"], h38
+    assert an38["autoconjugada_nula"], h38
+    assert an38["comprobaciones"] == 289, h38
+    co38 = h38["cono"]
+    assert co38["general"], h38
+    assert co38["comprobaciones"] == 15625, h38
+    assert (co38["chi_h14"], co38["chi_h15"]) == (0, 1), h38
+    assert (co38["chi_limpio"], co38["chi_total"]) == (1, 2), h38
+    assert co38["cono_h14_h15"] == 1, h38
+    assert co38["cono_limpio_total"] == 1, h38
+    assert h38["simbolico"], h38
 
     print("RC 0")
     return 0

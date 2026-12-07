@@ -2765,3 +2765,78 @@ clasificación de teselas. El entrelazamiento es identidad de coeficientes en `�
 de representaciones de `sl3`. Euler–Poincaré en `6` términos y Mayer–Vietoris son aritmética de
 rangos de cadenas libres, no el teorema para complejos con torsión. El «actual» es el complejo del
 layout. Nada decide fabricabilidad ni valor físico.
+
+## 41. H38: métrica hermítica de `Z[ζ₁₂]`, deflación bilateral y cono de cadenas (2026-12-06)
+
+H37 dejó el Spectre con su factor de área. H38 une la forma hermítica que produce la norma, la
+deflación bilateral `μ^{-n} = μ̄ⁿ`, la dualidad de la anomalía cúbica y el cono de una aplicación
+de cadena.
+
+### 41.1 `H38_1`: conjugación y forma hermítica
+
+`conj(a₀,a₁,a₂,a₃) = (a₀+a₂, a₁, −a₂, −(a₁+a₃))` es involutiva y automorfismo de anillo, y
+coincide con `x ↦ x⁻¹ = x − x³` sobre las unidades de norma `1`. El producto por el conjugado es
+real:
+
+```
+z · conj z = H(z) + K(z)√3,
+H = a₀²+a₁²+a₂²+a₃²+a₀a₂+a₁a₃,   K = a₀a₁+a₁a₂+a₂a₃,
+N(z) = H(z)² − 3 K(z)².
+```
+
+`H` es definida positiva por `4H = (2a₀+a₂)² + 3a₂² + (2a₁+a₃)² + 3a₃²`, y es invariante bajo el
+giro `ζ₁₂`.
+
+### 41.2 `H38_2`: deflación bilateral
+
+`u = 1+ζ₁₂ = (1,1,0,0)` cumple `u·ū = μ = 2+√3 = (2,2,0,−1)` con `H(u) = 2`, `K(u) = 1`,
+`N(u) = 1`; `μ̄ = 2−√3 = (2,−2,0,1)` y `μ·μ̄ = 1`. Con `deflacion n = μ̄ⁿ = realZ3 pₙ (−qₙ)`:
+
+```
+p_{n+1} = 2pₙ + 3qₙ,  q_{n+1} = pₙ + 2qₙ,  p_{n+2} = 4p_{n+1} − pₙ,  q_{n+2} = 4q_{n+1} − qₙ,
+μⁿ · μ̄ⁿ = 1,   N(μ̄ⁿ) = 1.
+```
+
+Primeras deflaciones: `(1,0,0,0)`, `(2,−2,0,1)`, `(7,−8,0,4)`, `(26,−30,0,15)`, `(97,−112,0,56)`,
+`(362,−418,0,209)`.
+
+### 41.3 `H38_3`: dualidad de la anomalía y cono
+
+`weylDim p q = weylDim q p` y `A3(p,q) + A3(q,p) = 0` para todo `p, q ∈ ℤ` (sin caja), con `289`
+pares comprobados simbólicamente. El cono de una aplicación entre complejos de `3` términos tiene
+`4` términos `(D₀, D₁+C₀, D₂+C₁, C₂)` y
+
+```
+χ(Cono) = χ(D) − χ(C).
+```
+
+Instancias: `h14 → h15` (`χ` de `0` a `1`) y `limpio → total` (`χ` de `1` a `2`); cono `1` en
+ambos casos, sobre `15 625` séxtuplos.
+
+### 41.4 `H38_4`: certificado Lean
+
+`HermiticaZ12DeflacionSpectreConoH38.lean` (430 líneas, 15 786 bytes): 7 definiciones y 34
+teoremas; 11 sin axioma alguno, 21 con `[propext, Classical.choice, Quot.sound]` y 2 con
+`[propext, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+### 41.5 `H38_5`: extensión B2B y cierre
+
+`--hermitica-z12-deflacion-spectre-cono` añade el bloque homónimo recalculado con
+`_hermitica_z12_deflacion_spectre_cono_layout` (sin importar `homologia_z12`): coeficientes
+exactos en `ℤ[a₀,a₁,a₂,a₃]`, positividad y giro, `u·ū = μ`, potencias deflactadas, dualidad y
+cono. En `homologia_z12.py`, `hermitica_z12_deflacion_spectre_cono()` repite las identidades con
+aritmética entera. `LAYOUT_H38_Z12.json` (13 778 bytes, sha256 `d078d600…a9c007079`) guarda el
+payload re-sellado. Garantías: (1) sin el flag, la salida es byte a byte la de `e6406aa` (66
+comparaciones, `bad=0`); (2) el bloque se recalcula y coincide clave por clave; (3) 6 mutaciones
+—un byte sin re-sellar y valores numéricos con re-sello— dan RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**43 módulos,
+472 teoremas**); `estado.py --verificar` RC 0 (78 artefactos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** La conjugación es el automorfismo de `Z[ζ₁₂]` descrito, no toda la
+teoría de Galois del cuerpo. `H` definida positiva es álgebra exacta sobre `ℤ`, no una métrica
+riemanniana completa. `μ̄ⁿ` es la deflación aritmética de la unidad de Pell, no una ley de
+crecimiento de teselas. La dualidad de la anomalía es una identidad polinomial en `ℤ[p,q]`, no el
+teorema de índices completo de `sl₃`. El cono es la relación de Euler característica de complejos
+de cadenas libres, no el teorema para complejos con torsión. Nada decide fabricabilidad, física ni
+periodicidad.

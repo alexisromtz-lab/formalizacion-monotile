@@ -1332,6 +1332,53 @@ de representaciones de `sl3`. Euler–Poincaré en `6` términos y Mayer–Vieto
 rangos de cadenas libres; el «actual» es el complejo del layout. Nada decide fabricabilidad ni el
 valor físico de una representación.
 
+### Métrica hermítica de `Z[ζ₁₂]`, deflación bilateral y cono de cadenas (H38)
+
+H38 une la forma hermítica que produce la norma, la deflación `μ^{-n} = μ̄ⁿ`, la dualidad de la
+anomalía cúbica y el cono de una aplicación de cadena.
+
+**Forma hermítica.** `conj(a₀,a₁,a₂,a₃) = (a₀+a₂, a₁, −a₂, −(a₁+a₃))` es involutiva y
+automorfismo de anillo, y coincide con `x ↦ x⁻¹ = x − x³` sobre las unidades de norma `1`. Con
+
+```
+z · conj z = H(z) + K(z)√3,
+H = a₀²+a₁²+a₂²+a₃²+a₀a₂+a₁a₃,   K = a₀a₁+a₁a₂+a₂a₃,
+N(z) = H(z)² − 3 K(z)²,
+```
+
+`H` es definida positiva por `4H = (2a₀+a₂)² + 3a₂² + (2a₁+a₃)² + 3a₃²` y es invariante bajo el
+giro `ζ₁₂`.
+
+**Deflación bilateral.** `u = 1+ζ₁₂ = (1,1,0,0)` da `u·ū = μ = 2+√3 = (2,2,0,−1)` (`H = 2`,
+`K = 1`, `N = 1`); `μ̄ = 2−√3 = (2,−2,0,1)` y `μ·μ̄ = 1`. Con `deflacion n = μ̄ⁿ`,
+`p_{n+1} = 2pₙ + 3qₙ`, `q_{n+1} = pₙ + 2qₙ` y recurrencias de segundo orden
+`p_{n+2} = 4p_{n+1} − pₙ`, `q_{n+2} = 4q_{n+1} − qₙ`; `μⁿ · μ̄ⁿ = 1` y `N(μ̄ⁿ) = 1`. Primeras
+deflaciones: `(1,0,0,0)`, `(2,−2,0,1)`, `(7,−8,0,4)`, `(26,−30,0,15)`, `(97,−112,0,56)`,
+`(362,−418,0,209)`.
+
+**Dualidad y cono.** `weylDim p q = weylDim q p` y `A3(p,q) + A3(q,p) = 0` para todo `p, q ∈ ℤ`
+(`289` pares), esto es `A3(q,p) = −A3(p,q)`. El cono de una aplicación entre complejos de `3`
+términos tiene `4` términos `(D₀, D₁+C₀, D₂+C₁, C₂)` y `χ(Cono) = χ(D) − χ(C)`; `h14 → h15`
+sube `χ` de `0` a `1` y `limpio → total` de `1` a `2`, con cono `1` en ambos (`15 625`
+séxtuplos).
+
+En Lean, `HermiticaZ12DeflacionSpectreConoH38.lean` (430 líneas, 15 786 bytes) declara 7
+definiciones y prueba 34 teoremas: 11 sin axioma alguno, 21 con
+`[propext, Classical.choice, Quot.sound]` y 2 con `[propext, Quot.sound]`; 0 `sorry`, 0
+`native_decide`, 0 `axiom` propio, 0 warnings. En el B2B, `--hermitica-z12-deflacion-spectre-cono`
+recalcula el bloque con `_hermitica_z12_deflacion_spectre_cono_layout` por coeficientes exactos en
+`ℤ[a₀,a₁,a₂,a₃]`, sin ventanas. `LAYOUT_H38_Z12.json` (13 778 bytes, sha256
+`d078d600…a9c007079`) guarda el payload re-sellado; sin el flag la salida es byte a byte la de
+`e6406aa` (66 comparaciones, `bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H38).** La conjugación es el automorfismo de `Z[ζ₁₂]` descrito, no toda
+la teoría de Galois del cuerpo. `H` definida positiva es álgebra exacta sobre `ℤ`, no una métrica
+riemanniana completa. `μ̄ⁿ` es la deflación aritmética de la unidad de Pell, no una ley de
+crecimiento de teselas. La dualidad de la anomalía es una identidad polinomial en `ℤ[p,q]`, no el
+teorema de índices completo de `sl₃`. El cono es la relación de Euler característica de complejos
+de cadenas libres, no el teorema para complejos con torsión. Nada decide fabricabilidad, física ni
+periodicidad.
+
 ---
 
 ## Cómo reproducir
@@ -1418,6 +1465,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 # H23-H29: raices y pesos de A2, Coxeter, Mordell, Chevalley-Weyl, Casimir y tesela
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H14_77_Z12.json --conservacion-tesela-weyl-a2
+
+# H30-H38: Dynkin, Gauss-Bonnet A2, norma ciclotomica, D12, Weyl universal,
+# inflacion, Pell-3, entrelazamiento A2 y metrica hermitica/deflacion/cono
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H38_Z12.json --hermitica-z12-deflacion-spectre-cono
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
 export PATH="$HOME/.elan/bin:$PATH"

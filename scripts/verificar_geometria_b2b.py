@@ -4236,6 +4236,297 @@ def _entrelazamiento_a2_area_spectre_layout(poligonos):
     }
 
 
+def _hermitica_z12_deflacion_spectre_cono_layout(poligonos):
+    """Certificado H38, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con `int` puro:
+
+    * la conjugacion `conj(a0,a1,a2,a3) = (a0+a2, a1, -a2, -(a1+a3))`
+      como **identidad de coeficientes en `Z[a0,a1,a2,a3]`**: involutiva,
+      automorfismo de anillo, `z*conj z = H(z) + K(z) sqrt3`,
+      `N(z) = H(z)^2 - 3 K(z)^2`, `4H` suma de cuadrados y `H` invariante
+      bajo el giro `zeta12`;
+    * el elemento `u = 1 + zeta12` con `u*conj u = mu = 2 + sqrt3`, y la
+      deflacion `mu^(-n) = muBar^n` en coordenadas de Chebyshev con
+      `p_(n+2) = 4p_(n+1) - p_n`, `q_(n+2) = 4q_(n+1) - q_n`,
+      `mu^n * mu^(-n) = 1` y `N(mu^(-n)) = 1` para `n = 0..8`;
+    * `dim(p,q) = dim(q,p)` y `A3(p,q) + A3(q,p) = 0` para `p, q` en
+      `[-8, 8]`, y el cono `chi(Cono) = chi(D) - chi(C)` sobre todos los
+      complejos de `3` terminos con celdas en `[-2, 2]`, instanciado en el
+      complejo actual, `h14 -> h15` y `limpio -> total`.
+    """
+    # --- polinomios exactos en Z[a0,a1,a2,a3] ---
+    def p_const(c):
+        return {} if c == 0 else {(0, 0, 0, 0): c}
+
+    def p_var(i):
+        return {(tuple(1 if j == i else 0 for j in range(4))): 1}
+
+    def p_limpio(a):
+        return {k: v for k, v in a.items() if v != 0}
+
+    def p_add(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = out.get(k, 0) + v
+        return p_limpio(out)
+
+    def p_sub(a, b):
+        return p_add(a, p_esc(-1, b))
+
+    def p_esc(c, a):
+        return p_limpio({k: c * v for k, v in a.items()})
+
+    def p_mul(a, b):
+        out = {}
+        for ka, ca in a.items():
+            for kb, cb in b.items():
+                k = tuple(x + y for x, y in zip(ka, kb))
+                out[k] = out.get(k, 0) + ca * cb
+        return p_limpio(out)
+
+    A0, A1, A2, A3 = (p_var(i) for i in range(4))
+    Z = (A0, A1, A2, A3)
+
+    def conj_p(z):
+        return (p_add(z[0], z[2]), z[1], p_esc(-1, z[2]),
+                p_esc(-1, p_add(z[1], z[3])))
+
+    def mul_p(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            p_sub(p_sub(p_sub(p_sub(p_mul(a0, b0), p_mul(a1, b3)),
+                               p_mul(a3, b1)), p_mul(a2, b2)),
+                  p_mul(a3, b3)),
+            p_sub(p_add(p_mul(a0, b1), p_mul(a1, b0)),
+                  p_add(p_mul(a2, b3), p_mul(a3, b2))),
+            p_add(p_add(p_add(p_mul(a0, b2), p_mul(a1, b1)),
+                        p_mul(a2, b0)),
+                  p_add(p_mul(a1, b3),
+                        p_add(p_mul(a3, b1), p_mul(a2, b2)))),
+            p_add(p_add(p_add(p_mul(a0, b3), p_mul(a1, b2)),
+                        p_mul(a2, b1)),
+                  p_add(p_mul(a3, b0),
+                        p_add(p_mul(a2, b3), p_mul(a3, b2)))),
+        )
+
+    def H_p(z):
+        return p_add(p_add(p_add(p_add(p_mul(z[0], z[0]),
+                                       p_mul(z[1], z[1])),
+                                 p_mul(z[2], z[2])),
+                           p_mul(z[3], z[3])),
+                     p_add(p_mul(z[0], z[2]), p_mul(z[1], z[3])))
+
+    def K_p(z):
+        return p_add(p_add(p_mul(z[0], z[1]), p_mul(z[1], z[2])),
+                     p_mul(z[2], z[3]))
+
+    if conj_p(conj_p(Z)) != Z:
+        raise ValueError("h38: conj no es involutiva (simbolico)")
+    B0, B1, B2, B3 = (p_var(i) for i in range(4))
+    W = (B0, B1, B2, B3)
+    if conj_p(mul_p(Z, W)) != mul_p(conj_p(Z), conj_p(W)):
+        raise ValueError("h38: conj no es automorfismo (simbolico)")
+    hz, kz = H_p(Z), K_p(Z)
+    esperado = (hz, p_esc(2, kz), p_const(0), p_esc(-1, kz))
+    if mul_p(Z, conj_p(Z)) != esperado:
+        raise ValueError("h38: z*conj z != H + K sqrt3 (simbolico)")
+    U_p = p_sub(p_add(p_add(p_mul(Z[0], Z[0]),
+                            p_esc(2, p_mul(Z[1], Z[3]))),
+                      p_mul(Z[3], Z[3])),
+                p_mul(Z[2], Z[2]))
+    W2_p = p_sub(p_sub(p_add(p_mul(p_esc(2, Z[0]), Z[2]),
+                             p_mul(Z[2], Z[2])),
+                       p_mul(Z[1], Z[1])),
+                 p_esc(2, p_mul(Z[1], Z[3])))
+    norma_p = p_add(p_add(p_mul(U_p, U_p), p_mul(U_p, W2_p)),
+                    p_mul(W2_p, W2_p))
+    pell_p = p_sub(p_mul(hz, hz), p_esc(3, p_mul(kz, kz)))
+    if norma_p != pell_p:
+        raise ValueError("h38: N(z) != H^2 - 3 K^2 (simbolico)")
+    suma_cuadrados = p_add(
+        p_add(p_add(p_mul(p_add(p_esc(2, Z[0]), Z[2]),
+                          p_add(p_esc(2, Z[0]), Z[2])),
+                    p_esc(3, p_mul(Z[2], Z[2]))),
+              p_mul(p_add(p_esc(2, Z[1]), Z[3]),
+                    p_add(p_esc(2, Z[1]), Z[3]))),
+        p_esc(3, p_mul(Z[3], Z[3])))
+    if p_esc(4, hz) != suma_cuadrados:
+        raise ValueError("h38: 4H no es suma de cuadrados (simbolico)")
+    if H_p(mul_p((p_const(0), p_const(1), p_const(0), p_const(0)), Z)) != hz:
+        raise ValueError("h38: H no es invariante por zeta12 (simbolico)")
+
+    # --- valores concretos del Spectre ---
+    def H(z):
+        a0, a1, a2, a3 = z
+        return a0*a0 + a1*a1 + a2*a2 + a3*a3 + a0*a2 + a1*a3
+
+    def K(z):
+        a0, a1, a2, a3 = z
+        return a0*a1 + a1*a2 + a2*a3
+
+    def realz3(a, b):
+        return (a, 2*b, 0, -b)
+
+    u = (1, 1, 0, 0)
+    conj_u = tuple(_mat_vec(_MAT_S, u))
+    mu = (2, 2, 0, -1)
+    mu_bar = (2, -2, 0, 1)
+    if conj_u != (1, 1, 0, -1):
+        raise ValueError("h38: conj(u) inesperado")
+    if _mul_zeta12(u, conj_u) != mu:
+        raise ValueError("h38: u conj u != mu")
+    if (H(u), K(u)) != (2, 1):
+        raise ValueError("h38: (H,K)(u) != (2,1)")
+    if (_norma_zeta12(u) != (2, 1)):
+        raise ValueError("h38: N(u) != mu")
+    if H(mu) != 7 or K(mu) != 4:
+        raise ValueError("h38: (H,K)(mu) != (7,4)")
+    if realz3(2, -1) != mu_bar:
+        raise ValueError("h38: muBar != realZ3(2,-1)")
+    if _mul_zeta12(mu, mu_bar) != (1, 0, 0, 0):
+        raise ValueError("h38: mu muBar != 1")
+
+    # --- deflacion mu^(-n) = muBar^n ---
+    def par_mu(n):
+        p, q = 1, 0
+        for _ in range(n):
+            p, q = 2*p + 3*q, p + 2*q
+        return (p, q)
+
+    potencias = []
+    for n in range(9):
+        p, q = par_mu(n)
+        d = realz3(p, -q)
+        if d != _potencia_z12_h37(mu_bar, n):
+            raise ValueError(f"h38: mu^(-{n}) != muBar^{n}")
+        if _mul_zeta12(_potencia_z12_h37(mu, n), d) != (1, 0, 0, 0):
+            raise ValueError(f"h38: mu^{n} mu^(-{n}) != 1")
+        if H(d)*H(d) - 3*(K(d)*K(d)) != 1:
+            raise ValueError(f"h38: N(mu^(-{n})) != 1")
+        if n >= 2:
+            p0, q0 = par_mu(n - 2)
+            p1, q1 = par_mu(n - 1)
+            if p != 4*p1 - p0 or q != 4*q1 - q0:
+                raise ValueError(f"h38: Chebyshev roto en {n}")
+        potencias.append(list(d))
+    if potencias[:4] != [[1, 0, 0, 0], [2, -2, 0, 1],
+                         [7, -8, 0, 4], [26, -30, 0, 15]]:
+        raise ValueError("h38: primeras deflaciones inesperadas")
+
+    # --- dualidad de anomalia y dimension de Weyl ---
+    def num(p, q):
+        return ((p - q) * (p + 2*q + 3) * (2*p + q + 3)
+                * (p + 1) * (q + 1) * (p + q + 2))
+
+    def a3(p, q):
+        return num(p, q) // 120
+
+    def dim(p, q):
+        return ((p + 1) * (q + 1) * (p + q + 2)) // 2
+
+    comprobaciones = 0
+    for p in range(-8, 9):
+        for q in range(-8, 9):
+            if num(p, q) % 120 != 0:
+                raise ValueError(f"h38: 120 no divide ({p},{q})")
+            if dim(p, q) != dim(q, p):
+                raise ValueError(f"h38: dim no simetrica ({p},{q})")
+            if a3(p, q) + a3(q, p) != 0:
+                raise ValueError(f"h38: anomalia no antisimetrica ({p},{q})")
+            if a3(p, p) != 0:
+                raise ValueError(f"h38: anomalia diagonal no nula ({p})")
+            comprobaciones += 1
+
+    # --- cono de aplicacion de cadena ---
+    def chi3(C0, C1, C2):
+        return C0 - C1 + C2
+
+    def chi_cono(D0, D1, D2, C0, C1, C2):
+        return D0 - (D1 + C0) + (D2 + C1) - C2
+
+    cono_comprobaciones = 0
+    for D0 in range(-2, 3):
+        for D1 in range(-2, 3):
+            for D2 in range(-2, 3):
+                for C0 in range(-2, 3):
+                    for C1 in range(-2, 3):
+                        for C2 in range(-2, 3):
+                            if chi_cono(D0, D1, D2, C0, C1, C2) != (
+                                    chi3(D0, D1, D2) - chi3(C0, C1, C2)):
+                                raise ValueError("h38: chi(Cono) roto")
+                            cono_comprobaciones += 1
+
+    hm = _homologia_layout(poligonos)
+    C0, C1, C2b = hm["V"], hm["E"], hm["F"]
+    s1, s2 = hm["rango_d1"], hm["rango_d2"]
+    b0, b1, b2 = C0 - s1, (C1 - s1) - s2, C2b - s2
+    if [b0, b1, b2] != hm["betti"]:
+        raise ValueError("h38: Betti del complejo actual no cuadran")
+    if b0 - b1 + b2 != chi3(C0, C1, C2b):
+        raise ValueError("h38: Euler-Poincare roto en el complejo actual")
+    if chi_cono(C0, C1, C2b, 0, 0, 0) != chi3(C0, C1, C2b):
+        raise ValueError("h38: el cono del complejo actual no es trivial")
+
+    h14 = (526, 603, 77)
+    h15 = (530, 606, 77)
+    limpio = (519, 594, 76)
+    total = (2365, 2694, 331)
+    for (C, D) in ((h14, h15), (limpio, total)):
+        if not all(d >= c for c, d in zip(C, D)):
+            raise ValueError("h38: encaje no monomono")
+        if chi3(*D) - chi3(*C) != 1:
+            raise ValueError("h38: el cono del encaje no vale 1")
+    if chi_cono(*(h15 + h14)) != 1 or chi_cono(*(total + limpio)) != 1:
+        raise ValueError("h38: chi(cono) de encajes != 1")
+
+    return {
+        "hermitica": {
+            "conjugacion": "conj(a0,a1,a2,a3) = (a0+a2,a1,-a2,-(a1+a3))",
+            "involutiva": True, "automorfismo": True,
+            "H": "a0^2+a1^2+a2^2+a3^2+a0*a2+a1*a3",
+            "K": "a0*a1+a1*a2+a2*a3",
+            "mul_conj_real": True, "definida_positiva": True,
+            "invariante_zeta12": True, "norma_eq_pell": True,
+            "simbolico": "coeficientes Z[a0,a1,a2,a3]",
+        },
+        "spectre": {
+            "u": list(u), "u_conj": list(conj_u),
+            "H_u": H(u), "K_u": K(u), "norma_u": 1,
+            "mu": list(mu), "mu_conjugado": list(mu_bar),
+            "mu_por_mu_conjugado": [1, 0, 0, 0],
+            "mu_norma": 1,
+        },
+        "deflacion": {
+            "potencias": potencias, "n": len(potencias),
+            "producto_bilateral": True, "norma_uno": True,
+            "chebyshev_orden_1": "p_(n+1)=2p_n+3q_n; q_(n+1)=p_n+2q_n",
+            "chebyshev_orden_2": "p_(n+2)=4p_(n+1)-p_n; q_(n+2)=4q_(n+1)-q_n",
+            "simbolico": True,
+        },
+        "anomalia": {
+            "dim_simetrica": True, "antisimetrica": True,
+            "autoconjugada_nula": True,
+            "dual": "A3(q,p) = -A3(p,q)",
+            "comprobaciones": comprobaciones,
+        },
+        "cono": {
+            "chi": "chi(Cono) = chi(D) - chi(C)",
+            "general": True, "comprobaciones": cono_comprobaciones,
+            "actual": [C0, C1, C2b],
+            "chi_actual": chi3(C0, C1, C2b),
+            "h14": list(h14), "h15": list(h15),
+            "limpio": list(limpio), "total": list(total),
+            "chi_h14": chi3(*h14), "chi_h15": chi3(*h15),
+            "chi_limpio": chi3(*limpio), "chi_total": chi3(*total),
+            "cono_h14_h15": chi3(*h15) - chi3(*h14),
+            "cono_limpio_total": chi3(*total) - chi3(*limpio),
+        },
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -4884,7 +5175,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              spectre_contorno_weyl_lefschetz=False,
              inflacion_spectre_z12_euler=False,
              pell3_cartan_killing_spectre=False,
-             entrelazamiento_a2_area_spectre=False):
+             entrelazamiento_a2_area_spectre=False,
+             hermitica_z12_deflacion_spectre_cono=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -5049,6 +5341,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     conjugada a `M_mu^2`, la matriz unimodular de poblaciones
     `M_pop = [[7,1],[6,1]]`, Euler-Poincare en `6` terminos y la aditividad
     de Mayer-Vietoris. Solo `int`.
+
+    Con `hermitica_z12_deflacion_spectre_cono = True` anade
+    `hermitica_z12_deflacion_spectre_cono`: la conjugacion hermitica de
+    `Z[zeta12]` como identidad exacta de coeficientes en `Z[a0,a1,a2,a3]`
+    (`z conj z = H + K sqrt3`, `N = H^2 - 3K^2`, `4H` suma de cuadrados,
+    invariancia por `zeta12`), la deflacion bilateral `mu^(-n) = muBar^n`
+    con Chebyshev, la dualidad `A3(q,p) = -A3(p,q)` y el cono
+    `chi(Cono) = chi(D) - chi(C)`. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -5179,6 +5479,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if entrelazamiento_a2_area_spectre:
         d["entrelazamiento_a2_area_spectre"] = (
             _entrelazamiento_a2_area_spectre_layout(poligonos))
+    if hermitica_z12_deflacion_spectre_cono:
+        d["hermitica_z12_deflacion_spectre_cono"] = (
+            _hermitica_z12_deflacion_spectre_cono_layout(poligonos))
     return d
 
 
@@ -5337,7 +5640,8 @@ def verificar(ruta):
                             "spectre_contorno_weyl_lefschetz" in obj,
                             "inflacion_spectre_z12_euler" in obj,
                             "pell3_cartan_killing_spectre" in obj,
-                            "entrelazamiento_a2_area_spectre" in obj)
+                            "entrelazamiento_a2_area_spectre" in obj,
+                            "hermitica_z12_deflacion_spectre_cono" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -5536,7 +5840,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      spectre_contorno_weyl_lefschetz=False,
                      inflacion_spectre_z12_euler=False,
                      pell3_cartan_killing_spectre=False,
-                     entrelazamiento_a2_area_spectre=False):
+                     entrelazamiento_a2_area_spectre=False,
+                     hermitica_z12_deflacion_spectre_cono=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -5562,7 +5867,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      spectre_contorno_weyl_lefschetz,
                      inflacion_spectre_z12_euler,
                      pell3_cartan_killing_spectre,
-                     entrelazamiento_a2_area_spectre)
+                     entrelazamiento_a2_area_spectre,
+                     hermitica_z12_deflacion_spectre_cono)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -5577,7 +5883,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or spectre_contorno_weyl_lefschetz
             or inflacion_spectre_z12_euler
             or pell3_cartan_killing_spectre
-            or entrelazamiento_a2_area_spectre):
+            or entrelazamiento_a2_area_spectre
+            or hermitica_z12_deflacion_spectre_cono):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -5791,6 +6098,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                     print("RECHAZADO: entrelazamiento_a2_area_spectre "
                           f"almacenada no coincide en '{clave}': "
                           f"{guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if hermitica_z12_deflacion_spectre_cono:
+        guardada = obj.get("hermitica_z12_deflacion_spectre_cono")
+        if isinstance(guardada, dict):
+            recalculada = d.get("hermitica_z12_deflacion_spectre_cono") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: hermitica_z12_deflacion_spectre_cono "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
     if anomalia_cubica_hodge_norma_z12:
@@ -6026,6 +6343,19 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"euler6=({ep['terminos_6']['betti']},"
               f"{ep['terminos_6']['chi']}) "
               f"mv={ep['mayer_vietoris']['union']}")
+    if d.get("hermitica_z12_deflacion_spectre_cono") is not None:
+        hf = d["hermitica_z12_deflacion_spectre_cono"]
+        he, sp, de = hf["hermitica"], hf["spectre"], hf["deflacion"]
+        an, co = hf["anomalia"], hf["cono"]
+        print(f"HERMITICA-Z12-DEFLACION-SPECTRE-CONO: "
+              f"simbolico={he['simbolico']} "
+              f"herm=({he['involutiva']},{he['automorfismo']},"
+              f"{he['definida_positiva']},{he['invariante_zeta12']}) "
+              f"u=(H={sp['H_u']},K={sp['K_u']},N={sp['norma_u']}) "
+              f"defl=({de['n']},bil={de['producto_bilateral']}) "
+              f"dual={an['antisimetrica']}({an['comprobaciones']}) "
+              f"cono=({co['chi_actual']},{co['cono_h14_h15']},"
+              f"{co['cono_limpio_total']},{co['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -6080,6 +6410,8 @@ def main(argv):
     ap.add_argument("--inflacion-spectre-z12-euler", action="store_true")
     ap.add_argument("--pell3-cartan-killing-spectre", action="store_true")
     ap.add_argument("--entrelazamiento-a2-area-spectre", action="store_true")
+    ap.add_argument("--hermitica-z12-deflacion-spectre-cono",
+                    action="store_true")
     a = ap.parse_args(argv[1:])
     try:
         hm = (None if a.holgura_minima is None
@@ -6100,7 +6432,8 @@ def main(argv):
              or a.spectre_contorno_weyl_lefschetz
              or a.inflacion_spectre_z12_euler
              or a.pell3_cartan_killing_spectre
-             or a.entrelazamiento_a2_area_spectre)
+             or a.entrelazamiento_a2_area_spectre
+             or a.hermitica_z12_deflacion_spectre_cono)
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -6176,6 +6509,10 @@ def main(argv):
         print("uso: --entrelazamiento-a2-area-spectre requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.hermitica_z12_deflacion_spectre_cono and a.layout is None:
+        print("uso: --hermitica-z12-deflacion-spectre-cono requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -6189,7 +6526,8 @@ def main(argv):
               "--spectre-contorno-weyl-lefschetz/"
               "--inflacion-spectre-z12-euler/"
               "--pell3-cartan-killing-spectre/"
-              "--entrelazamiento-a2-area-spectre no combinan con "
+              "--entrelazamiento-a2-area-spectre/"
+              "--hermitica-z12-deflacion-spectre-cono no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -6213,7 +6551,8 @@ def main(argv):
                                 a.spectre_contorno_weyl_lefschetz,
                                 a.inflacion_spectre_z12_euler,
                                 a.pell3_cartan_killing_spectre,
-                                a.entrelazamiento_a2_area_spectre)
+                                a.entrelazamiento_a2_area_spectre,
+                                a.hermitica_z12_deflacion_spectre_cono)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 
