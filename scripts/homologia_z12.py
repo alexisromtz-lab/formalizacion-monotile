@@ -6890,6 +6890,289 @@ def generador_hiperbolico_spectre_exacta_cono_catalan_pell():
         "simbolico": True,
     }
 
+def simetria_generacional_spectre_escision_cono_congruencia_pell():
+    """Certificado H48: polarizacion bilateral de las formas de Gram bajo
+    `M_Spec^(+-n)`, recurrencia de generacion con coeficiente `14`,
+    polinomio caracteristico `det(t I - J) = (t^2 - 3)^2`, escision del cono
+    por retraccion/seccion y puentes/congruencias de Pell-3.
+
+    * **Formas bilaterales.**  `Q_H^(n) = a_{2n} G_H + 3 b_{2n} G_K`,
+      `Q_H^(-n) = a_{2n} G_H - 3 b_{2n} G_K`,
+      `Q_K^(n) = b_{2n} G_H + a_{2n} G_K`,
+      `Q_K^(-n) = -b_{2n} G_H + a_{2n} G_K`; las sumas dan `2 a_{2n} Q_H`,
+      `2 a_{2n} Q_K` y las diferencias `6 b_{2n} G_K`, `2 b_{2n} G_H`.
+    * **Generacion.**  `a_{2(n+2)} = 14 a_{2(n+1)} - a_{2n}` (idem `b`) y
+      `M^(2(n+2)) = 14 M^(2(n+1)) - M^(2n)`; el caracteristico es
+      `(t^2 - 3)^2 = t^4 - 6 t^2 + 9`.
+    * **Escision.**  La retraccion `p |-> p[0]` y la seccion `y |-> (y, 0)`
+      son inversas mutuas, compatibles con los diferenciales del cono y
+      naturales bajo el automorfismo de signo `Phi`.
+    * **Pell-3.**  Puentes de diferencias/sumas, indices impares, determinante
+      `a_n b_{n+1} - a_{n+1} b_n = 1`, paridad exacta y la regla
+      `3 | b_n` sii `3 | n`, con `3` nunca dividiendo a `a_n`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+
+    def mul(A, B):
+        return mat_mul(A, B)
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4))
+                     for i in range(4))
+
+    def suma4(ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def traspuesta(A):
+        return tuple(tuple(A[j][i] for j in range(4)) for i in range(4))
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+    inv = tuple(tuple((4 if i == j else 0) - specM[i][j]
+                      for j in range(4)) for i in range(4))
+
+    def gram(G, X):
+        return mul(mul(traspuesta(X), G), X)
+
+    # --- 1. polarizacion bilateral de las formas de Gram ---
+    gram_tope = 10
+    gram_comprobaciones = 0
+    for n in range(gram_tope + 1):
+        a2, b2 = _par_mu_h35(2 * n)
+        QH = gram(GH, _mat_potencia(specM, n))
+        QHi = gram(GH, _mat_potencia(inv, n))
+        QK = gram(GK, _mat_potencia(specM, n))
+        QKi = gram(GK, _mat_potencia(inv, n))
+        if QH != suma4([esc(a2, GH), esc(3 * b2, GK)]):
+            raise ValueError(f"h48: Q_H^n rota en n={n}")
+        if QHi != suma4([esc(a2, GH), esc(-3 * b2, GK)]):
+            raise ValueError(f"h48: Q_H^-n rota en n={n}")
+        if QK != suma4([esc(b2, GH), esc(a2, GK)]):
+            raise ValueError(f"h48: Q_K^n rota en n={n}")
+        if QKi != suma4([esc(-b2, GH), esc(a2, GK)]):
+            raise ValueError(f"h48: Q_K^-n rota en n={n}")
+        if suma4([QH, QHi]) != esc(2 * a2, GH):
+            raise ValueError(f"h48: Q_H^n + Q_H^-n rota en n={n}")
+        if suma4([QH, esc(-1, QHi)]) != esc(6 * b2, GK):
+            raise ValueError(f"h48: Q_H^n - Q_H^-n rota en n={n}")
+        if suma4([QK, QKi]) != esc(2 * a2, GK):
+            raise ValueError(f"h48: Q_K^n + Q_K^-n rota en n={n}")
+        if suma4([QK, esc(-1, QKi)]) != esc(2 * b2, GH):
+            raise ValueError(f"h48: Q_K^n - Q_K^-n rota en n={n}")
+        gram_comprobaciones += 8
+
+    # --- 2. polinomio caracteristico y recurrencia de generacion con 14 ---
+    J = tuple(tuple(specM[i][j] - (2 if i == j else 0)
+                    for j in range(4)) for i in range(4))
+    car_tope = 6
+    car_comprobaciones = 0
+    for t in range(-car_tope, car_tope + 1):
+        tI_menos_J = tuple(tuple((t if i == j else 0) - J[i][j]
+                                 for j in range(4)) for i in range(4))
+        d = mat_det(tI_menos_J)
+        if d != (t * t - 3) * (t * t - 3):
+            raise ValueError(f"h48: det(tI-J) != (t^2-3)^2 en t={t}")
+        if d != t ** 4 - 6 * (t * t) + 9:
+            raise ValueError(f"h48: det(tI-J) != t^4-6t^2+9 en t={t}")
+        car_comprobaciones += 2
+    rec_tope = 10
+    rec_comprobaciones = 0
+    for n in range(rec_tope + 1):
+        an, bn = _par_mu_h35(2 * n)
+        an1, bn1 = _par_mu_h35(2 * (n + 1))
+        an2, bn2 = _par_mu_h35(2 * (n + 2))
+        if an2 != 14 * an1 - an:
+            raise ValueError(f"h48: recurrencia a rota en n={n}")
+        if bn2 != 14 * bn1 - bn:
+            raise ValueError(f"h48: recurrencia b rota en n={n}")
+        P0 = _mat_potencia(specM, 2 * n)
+        P1 = _mat_potencia(specM, 2 * (n + 1))
+        P2 = _mat_potencia(specM, 2 * (n + 2))
+        if P2 != suma4([esc(14, P1), esc(-1, P0)]):
+            raise ValueError(f"h48: recurrencia matricial rota en n={n}")
+        rec_comprobaciones += 3
+
+    # --- 3. escision del cono: retraccion, seccion y naturalidad ---
+    def cono_d1(d1_, f0_, p):
+        return d1_ * p[0] + f0_ * p[1]
+
+    def cono_d2(d2_, f1_, c1_, p):
+        return (d2_ * p[0] + f1_ * p[1], -(c1_ * p[1]))
+
+    def cono_d3(f2_, c2_, p):
+        return (f2_ * p, -(c2_ * p))
+
+    def phi_(alpha, beta, p):
+        sa = -1 if not alpha else 1
+        sb = -1 if not beta else 1
+        return (sa * p[0], sb * p[1])
+
+    val = (-2, -1, 0, 1, 2)
+    cadenas = 0
+    esc_comprobaciones = 0
+    for d1_ in range(-2, 3):
+        for d2_ in range(-2, 3):
+            for c1_ in range(-2, 3):
+                for c2_ in range(-2, 3):
+                    for f0_ in range(-2, 3):
+                        for f1_ in range(-2, 3):
+                            for f2_ in range(-2, 3):
+                                if d1_ * d2_ != 0 or c1_ * c2_ != 0:
+                                    continue
+                                if d1_ * f1_ != f0_ * c1_:
+                                    continue
+                                if d2_ * f2_ != f1_ * c2_:
+                                    continue
+                                cadenas += 1
+                                for y in val:
+                                    if cono_d1(d1_, f0_, (y, 0)) != d1_ * y:
+                                        raise ValueError(
+                                            "h48: seccion en grado 1 rota")
+                                    esc_comprobaciones += 1
+                                for z in val:
+                                    if cono_d2(d2_, f1_, c1_, (z, 0))[0] != d2_ * z:
+                                        raise ValueError(
+                                            "h48: seccion en grado 2 rota")
+                                    esc_comprobaciones += 1
+                                for y in val:
+                                    for x in val:
+                                        if cono_d2(d2_, f1_, c1_,
+                                                   (y, x))[1] != -(c1_ * x):
+                                            raise ValueError(
+                                                "h48: conector en grado 1 roto")
+                                        esc_comprobaciones += 1
+                                for x in val:
+                                    if cono_d3(f2_, c2_, x)[1] != -(c2_ * x):
+                                        raise ValueError(
+                                            "h48: conector en grado 2 roto")
+                                    esc_comprobaciones += 1
+    nat_comprobaciones = 0
+    for alpha in (False, True):
+        for beta in (False, True):
+            sa = -1 if not alpha else 1
+            sb = -1 if not beta else 1
+            for y in val:
+                if phi_(alpha, beta, (y, 0)) != (sa * y, 0):
+                    raise ValueError("h48: naturalidad de la seccion 1 rota")
+                nat_comprobaciones += 1
+            for z in val:
+                if phi_(alpha, beta, (z, 0)) != (sa * z, 0):
+                    raise ValueError("h48: naturalidad de la seccion 2 rota")
+                nat_comprobaciones += 1
+            for y in val:
+                for x in val:
+                    q = phi_(alpha, beta, (y, x))
+                    if q[0] != sa * y:
+                        raise ValueError("h48: naturalidad de la retraccion rota")
+                    if q[1] != sb * x:
+                        raise ValueError("h48: naturalidad del conector rota")
+                    nat_comprobaciones += 2
+
+    # --- 4. puentes de Pell-3 ---
+    puente_tope = 30
+    puente_comprobaciones = 0
+    for n in range(puente_tope + 1):
+        an, bn = _par_mu_h35(n)
+        an1, bn1 = _par_mu_h35(n + 1)
+        a2n1, b2n1 = _par_mu_h35(2 * n + 1)
+        if an1 - an != bn1 + bn:
+            raise ValueError(f"h48: puente a-diferencia roto en n={n}")
+        if an1 + an != 3 * (bn1 - bn):
+            raise ValueError(f"h48: puente a-suma roto en n={n}")
+        if a2n1 != 2 * an * an1 - 2:
+            raise ValueError(f"h48: a_{{2n+1}} doble roto en n={n}")
+        if b2n1 != 2 * an1 * bn + 1:
+            raise ValueError(f"h48: b_{{2n+1}} izquierda roto en n={n}")
+        if b2n1 != 2 * an * bn1 - 1:
+            raise ValueError(f"h48: b_{{2n+1}} derecha roto en n={n}")
+        if an * bn1 - an1 * bn != 1:
+            raise ValueError(f"h48: determinante Pell-3 roto en n={n}")
+        if an * an1 - 3 * bn * bn1 != 2:
+            raise ValueError(f"h48: identidad de producto rota en n={n}")
+        puente_comprobaciones += 7
+
+    # --- 5. congruencias modulo 2 y 3 ---
+    par_tope = 30
+    par_comprobaciones = 0
+    for n in range(par_tope + 1):
+        a2n, b2n = _par_mu_h35(2 * n)
+        a2n1, b2n1 = _par_mu_h35(2 * n + 1)
+        if a2n % 2 != 1:
+            raise ValueError(f"h48: a_{{2n}} no es impar en n={n}")
+        if a2n1 % 2 != 0:
+            raise ValueError(f"h48: a_{{2n+1}} no es par en n={n}")
+        if b2n % 2 != 0:
+            raise ValueError(f"h48: b_{{2n}} no es par en n={n}")
+        if b2n1 % 2 != 1:
+            raise ValueError(f"h48: b_{{2n+1}} no es impar en n={n}")
+        par_comprobaciones += 4
+    cong_tope = 30
+    cong_comprobaciones = 0
+    for n in range(cong_tope + 1):
+        an, bn = _par_mu_h35(n)
+        if an % 3 == 0:
+            raise ValueError(f"h48: 3 divide a a_{{n}}")
+        if (bn % 3 == 0) != (n % 3 == 0):
+            raise ValueError(f"h48: regla 3|b_n rota en n={n}")
+        if (bn % 2 == 0) != (n % 2 == 0):
+            raise ValueError(f"h48: regla 2|b_n rota en n={n}")
+        if (bn - n) % 2 != 0 or (an - (n + 1)) % 2 != 0:
+            raise ValueError(f"h48: sistema de paridad roto en n={n}")
+        cong_comprobaciones += 4
+
+    return {
+        "formas_bilaterales": {
+            "tope": gram_tope,
+            "QH": "a_{2n} G_H + 3 b_{2n} G_K",
+            "QK": "b_{2n} G_H + a_{2n} G_K",
+            "simetrica": "QH_n + QH_-n = 2 a_{2n} G_H",
+            "antisimetrica": "QH_n - QH_-n = 6 b_{2n} G_K",
+            "comprobaciones": gram_comprobaciones,
+            "simbolico": "Q_H^(+-n), Q_K^(+-n) y sus combinaciones",
+        },
+        "caracteristico": {
+            "tope": car_tope,
+            "recurrencia_tope": rec_tope,
+            "polinomio": "(t^2 - 3)^2 = t^4 - 6 t^2 + 9",
+            "recurrencia": "a_{2(n+2)} = 14 a_{2(n+1)} - a_{2n}",
+            "comprobaciones": car_comprobaciones + rec_comprobaciones,
+            "simbolico": "det(tI-J)=(t^2-3)^2 y M^{2(n+2)}=14M^{2(n+1)}-M^{2n}",
+        },
+        "escision_cono": {
+            "dominio": [-2, 2],
+            "cadenas": cadenas,
+            "comprobaciones": esc_comprobaciones + nat_comprobaciones,
+            "naturalidad": True,
+            "simbolico": "retraccion p|->p[0], seccion y|->(y,0), Phi natural",
+        },
+        "pell_puentes": {
+            "tope": puente_tope,
+            "comprobaciones": puente_comprobaciones,
+            "leyes": ["a_{n+1}-a_n = b_{n+1}+b_n",
+                      "a_{n+1}+a_n = 3(b_{n+1}-b_n)",
+                      "a_{2n+1} = 2 a_n a_{n+1} - 2",
+                      "b_{2n+1} = 2 a_{n+1} b_n + 1",
+                      "a_n b_{n+1} - a_{n+1} b_n = 1"],
+        },
+        "congruencias": {
+            "tope": cong_tope,
+            "paridad": par_comprobaciones,
+            "clases": cong_comprobaciones,
+            "comprobaciones": par_comprobaciones + cong_comprobaciones,
+            "ley": "a_n impar sii n par; b_n par sii n par; 3|b_n sii 3|n; 3 nunca divide a a_n",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -7991,6 +8274,25 @@ def _self_test():
     di47 = h47["divisibilidad"]
     assert di47["comprobaciones"] == 130, h47
     assert h47["cierre"] and h47["simbolico"], h47
+
+    # H48: polarizacion bilateral, recurrencia con 14, escision del cono y
+    # puentes/congruencias de Pell-3.
+    h48 = simetria_generacional_spectre_escision_cono_congruencia_pell()
+    fb48 = h48["formas_bilaterales"]
+    assert fb48["tope"] == 10 and fb48["comprobaciones"] == 88, h48
+    ca48 = h48["caracteristico"]
+    assert ca48["tope"] == 6 and ca48["recurrencia_tope"] == 10, h48
+    assert ca48["comprobaciones"] == 59, h48
+    ec48 = h48["escision_cono"]
+    assert ec48["dominio"] == [-2, 2] and ec48["cadenas"] == 1645, h48
+    assert ec48["comprobaciones"] == 66040, h48
+    assert ec48["naturalidad"], h48
+    pp48 = h48["pell_puentes"]
+    assert pp48["tope"] == 30 and pp48["comprobaciones"] == 217, h48
+    co48 = h48["congruencias"]
+    assert co48["tope"] == 30 and co48["comprobaciones"] == 248, h48
+    assert co48["paridad"] == 124 and co48["clases"] == 124, h48
+    assert h48["cierre"] and h48["simbolico"], h48
 
     print("RC 0")
     return 0

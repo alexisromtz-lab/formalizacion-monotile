@@ -1883,6 +1883,54 @@ explícito de H42, no en una categoría derivada general ni con módulos con tor
 divisibilidad son aritmética de Pell-3. El manifiesto sella bytes y conteos, no semántica externa ni
 fabricabilidad.
 
+## L. `H48`: simetría generacional `M_Spec^{±n}`, escisión del cono y congruencias de Pell-3
+
+H48 explota la simetría bilateral `M_Spec^{±n}` de H47. Para `uI + vJ` las formas de Gram son
+`Q_H(u,v) = (u²+3v²)G_H + 6uvG_K` y `Q_K(u,v) = 2uvG_H + (u²+3v²)G_K`; con `a_{2n} = a_n² + 3b_n²` y
+`b_{2n} = 2a_nb_n`, las potencias positivas y negativas se reparten como
+`Q_H^{(±n)} = a_{2n}G_H ± 3b_{2n}G_K` y `Q_K^{(±n)} = ±b_{2n}G_H + a_{2n}G_K`. Las sumas dan
+`2a_{2n}Q_H`, `2a_{2n}Q_K` y las diferencias `6b_{2n}G_K`, `2b_{2n}G_H`.
+
+**Generación.** Los índices pares obedecen `a_{2(n+2)} = 14a_{2(n+1)} − a_{2n}` (idem `b`) y
+`M^{2(n+2)} = 14M^{2(n+1)} − M^{2n}`; el polinomio característico es
+`det(tI − J) = (t²−3)² = t⁴ − 6t² + 9`.
+
+**Escisión del cono.** La retracción `p ↦ p.1` y la sección `y ↦ (y,0) = inclusion1 y` son inversas
+mutuas (`retraccion_seccion_uno/dos`), descomponen cada grado
+(`escision_componentes_uno/dos`) y son compatibles con los diferenciales
+(`seccion_diferencial_uno/dos`); `escision_cono` lo empaqueta todo, incluidos los conectores.
+`phi_proyeccion` y `naturalidad_escision` transportan retracción, sección y conector por
+`Φ(α,β)` con escalados `signo α` y `signo β`.
+
+**Puentes y congruencias.** `a_{n+1} − a_n = b_{n+1} + b_n`, `a_{n+1} + a_n = 3(b_{n+1} − b_n)`,
+`a_{2n+1} = 2a_na_{n+1} − 2`, `b_{2n+1} = 2a_{n+1}b_n + 1 = 2a_nb_{n+1} − 1`,
+`a_na_{n+1} − 3b_nb_{n+1} = 2` y `a_nb_{n+1} − a_{n+1}b_n = 1`. La paridad es exacta
+(`a_{2n}` impar, `a_{2n+1}` par, `b_{2n}` par, `b_{2n+1}` impar) y módulo `3`:
+`3 ∤ a_n` y `3 | b_n ⟺ 3 | n`.
+
+En Lean, `SimetriaGeneracionalSpectreEscisionConoCongruenciaPellH48.lean` (660 líneas, 26 448 bytes)
+prueba 43 teoremas: 4 sin axioma, 2 con `[propext]`, 9 con `[propext, Quot.sound]` y 28 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--simetria-generacional-spectre-escision` recalcula el
+bloque: `88` comprobaciones bilaterales hasta `n=10`, `59` del característico/recurrencia, `1 645`
+cadenas y `66 040` de escisión, `217` de puentes hasta `n=30` y `248` de congruencias. En
+`homologia_z12.py`, `simetria_generacional_spectre_escision_cono_congruencia_pell()` repite las
+cuentas en `--self-test`. `LAYOUT_H48_Z12.json` (13 585 bytes, sha256 `a6e4bb41…4c63521b`) guarda
+el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H48.json` (`esquema = "publicacion-h48-v1"`) sustituye a
+H47 como manifiesto vivo y sella con `sha256` el hito, los conteos (53 módulos, 798 teoremas, 88
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H48
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `e0ea0a8`
+(`bad=0`, 88 comparaciones), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H48).** La polarización bilateral y la recurrencia `14` son álgebra exacta
+sobre `ℤ`, no dinámica física ni estabilidad numérica. La escisión del cono se prueba para
+aplicaciones de cadena escalares libres sobre `ℤ` de grados `0..3` con el modelo explícito de H42,
+no en una categoría derivada general ni con módulos con torsión. Las congruencias son aritmética de
+Pell-3. El manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
+
 ---
 
 ## Cómo reproducir

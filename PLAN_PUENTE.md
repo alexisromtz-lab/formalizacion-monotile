@@ -3470,3 +3470,59 @@ aplicaciones de cadena escalares libres sobre `ℤ` en grados `0..3` con el mode
 no en una categoría derivada general ni con torsión. Catalan y divisibilidad son aritmética de
 Pell-3. El manifiesto sella bytes y conteos, no semántica externa; nada decide fabricabilidad,
 física ni periodicidad.
+
+## 51. H48: simetría generacional `M_Spec^{±n}`, escisión del cono y congruencias de Pell-3 (2026-12-07)
+
+**Objetivo.** Explotar la simetría bilateral `M_Spec^{±n}` de H47 para descomponer las formas de
+Gram, aislar la recurrencia generacional con coeficiente `14`, escindir el cono por retracción y
+sección naturales, y cerrar puentes y congruencias de Pell-3.
+
+**Polarización bilateral.** `gramM4_combinacionJ_GH : Q_H(u,v) = (u²+3v²)G_H + 6uv G_K` y
+`gramM4_combinacionJ_GK : Q_K(u,v) = 2uv G_H + (u²+3v²)G_K`. Con `pell_duplicacion`,
+`gramM4_potencia_GH/GK` y `gramM4_potencia_inversa_GH/GK` dan
+`Q_H^{(±n)} = a_{2n}G_H ± 3b_{2n}G_K`, `Q_K^{(±n)} = ±b_{2n}G_H + a_{2n}G_K`; las cuatro
+combinaciones `suma_gram_*_bilateral` y `diferencia_gram_*_bilateral` producen `2a_{2n}Q_H`,
+`6b_{2n}G_K`, `2a_{2n}G_K`, `2b_{2n}G_H`.
+
+**Recurrencia de generación.** `recurrencia_generacional_a/b : a_{2(n+2)} = 14a_{2(n+1)} − a_{2n}`,
+`potencia_par_recurrencia_catorce : M^{2(n+2)} = 14M^{2(n+1)} − M^{2n}`; el polinomio
+`caracteristicoJ t = det(tI − J)` verifica `caracteristicoJ_polinomio : (t²−3)²` y
+`caracteristicoJ_expandido : t⁴ − 6t² + 9`.
+
+**Escisión del cono.** `proyeccionD1/D2` y `seccionD1/D2 = inclusion1/2` dan
+`retraccion_seccion_uno/dos`, `escision_componentes_uno/dos`,
+`seccion_diferencial_uno/dos` y `esision_cono` (léase `escision_cono`), que empaqueta retracción,
+sección, descomposición y compatibilidad con ambos diferenciales y conectores. `phi_proyeccion` y
+`naturalidad_escision` transportan todo por el automorfismo de signo `Φ(α,β)`.
+
+**Puentes y congruencias.** `puente_a_diferencia`, `puente_a_suma`, `identidad_producto_pell3`,
+`determinante_pell3`, `a_indice_impar_doble`, `b_indice_impar_izquierda/derecha`;
+`a_par_es_impar`, `a_impar_es_par`, `b_par_es_par`, `b_impar_es_impar`; `tres_no_dvd_a`,
+`b_multiplo_de_tres`, `b_no_multiplo_tres_uno/dos`, `paridad_sistema`, `dos_dvd_b_iff` y
+`tres_dvd_b_iff : 3 | b_n ⟺ 3 | n`.
+
+**Verificador y manifiesto.** `--simetria-generacional-spectre-escision` recalcula el bloque con
+`_simetria_generacional_spectre_escision_layout` (sin importar `homologia_z12`): `88`
+comprobaciones bilaterales hasta `n=10`, `59` del característico/recurrencia, `1 645` cadenas y
+`66 040` comprobaciones de escisión, `217` de puentes hasta `n=30` y `248` de congruencias.
+`LAYOUT_H48_Z12.json` (13 585 bytes, sha256 `a6e4bb41…4c63521b`) guarda el payload re-sellado.
+`PUBLICACION_H48.json` (`esquema = "publicacion-h48-v1"`) sella hito, conteos, axiomas, payload y
+hashes de 12 archivos. En `homologia_z12.py`,
+`simetria_generacional_spectre_escision_cono_congruencia_pell()` repite las cuentas en `--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `e0ea0a8` (`bad=0`, 88 comparaciones: 22
+layouts por defecto y 36 flags históricos sobre `LAYOUT_H12_77_Z12.json` y `LAYOUT_H47_Z12.json`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto se audita
+entero.
+
+**Cierre.** `lake build` RC 0 (108 jobs) y 0 warnings; `indice_progresivo.py --verificar` RC 0
+(**53 módulos, 798 teoremas**); `estado.py --verificar` RC 0 (88 artefactos);
+`kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. El certificado
+Lean reparte 43 teoremas en 4 sin axioma, 2 con `[propext]`, 9 con `[propext, Quot.sound]` y 28 con
+los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** La polarización bilateral y la recurrencia `14` son álgebra exacta sobre
+`ℤ`, no dinámica física ni estabilidad numérica. La escisión del cono se prueba para aplicaciones de
+cadena escalares libres sobre `ℤ` en grados `0..3` con el modelo explícito de H42, no en una
+categoría derivada general ni con torsión. Las congruencias son aritmética de Pell-3. El manifiesto
+sella bytes y conteos, no semántica externa; nada decide fabricabilidad, física ni periodicidad.
