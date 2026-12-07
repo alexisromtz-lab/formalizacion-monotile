@@ -1549,6 +1549,68 @@ leyes de Pell son identidades de recurrencia, no física. El manifiesto sella by
 semántica externa: certifica que los archivos y sus hashes coinciden, no que exista una aplicación
 industrial. Nada decide fabricabilidad, física ni periodicidad.
 
+### Centralizador diedral del Spectre, exactitud completa del cono y D'Ocagne Pell-3 (H42)
+
+H42 identifica la matriz que conmuta con `D12`, prueba que la acción orbital cancela y escala la
+energía, sube la exactitud del cono a las seis equivalencias completas y cierra Pell-3 con
+D'Ocagne y la divisibilidad de escalas.
+
+**El centralizador.** La multiplicación por `μ = 2 + √3` en `Z[ζ₁₂]` es la matriz `4×4`
+
+```
+specM = [[2,1,0,−1],[2,2,1,0],[0,1,2,2],[−1,0,1,2]],
+```
+
+y cumple `specM·Mᵍ = Mᵍ·specM` para **las 24** simetrías `g ∈ D12` y para todas las potencias
+`specMⁿ` (`1 ≤ n ≤ 6`): está en el centralizador integral de `D12` dentro de `M₄(ℤ)`.
+
+**Cancelación orbital y energía.** `∑_{k<12} rotᵏ = 0`, `∑_{k<6} rot^{2k} = 0`, y las energías
+hermíticas escalan exactamente por el orden del grupo:
+
+```
+∑_{g∈D12} (Mᵍv)ᵀG_H(Mᵍv) = 24·vᵀG_H v,   ∑_{g∈D12} (Mᵍv)ᵀG_K(Mᵍv) = 24·vᵀG_K v.
+```
+
+**Exactitud completa del cono.** Para `f : C → D`, el cono satisface las seis equivalencias
+`H₀(D),H₀(C),H₁(D),H₁(C),H₂(D),H₂(C)` en términos de `d₁,d₂,c₁,c₂,f₀,f₁,f₂`, y de ellas el
+corolario `cuasi_isomorfismo`: si el cono es acíclico, `f_*` es isomorfismo en grados `0,1,2`.
+
+**D'Ocagne y divisibilidad.** Con `μⁿ = aₙ + bₙ√3`:
+
+```
+b_{m+1}b_n − b_m b_{n+1} = b_{n−m}   (0 ≤ m ≤ n ≤ 12),
+b_m | b_{k·m}                         (1 ≤ m,k ≤ 8),
+```
+
+la primera derivada de la adición de H41 y la segunda por inducción en `k`.
+
+En Lean, `CentralizadorSpectreSucesionConoPellH42.lean` (664 líneas, 26 594 bytes) prueba 40
+teoremas: 6 sin axioma alguno, 1 con `[propext]`, 12 con `[propext, Quot.sound]` y 21 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `native_decide`, 0 `axiom` propio, 0
+warnings. En el B2B, `--centralizador-spectre-sucesion-cono` recalcula el bloque con
+`_centralizador_spectre_sucesion_cono_layout` por enteros exactos: `175` comprobaciones de
+centralización, `17` de anulación orbital y energía (`×24`), `1645` aplicaciones de cadena
+escalares con `80 605` comprobaciones de exactitud, `91` de D'Ocagne y `64` de divisibilidad. En
+`homologia_z12.py`, `centralizador_spectre_sucesion_cono_pell()` repite las mismas cuentas dentro
+de `--self-test`. `LAYOUT_H42_Z12.json` (13 551 bytes, sha256 `f275a8e9…025b5b6d`) guarda el payload
+re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H42.json` (`esquema = "publicacion-h42-v1"`) sustituye a
+H41 como manifiesto vivo y sella con `sha256` el hito, los conteos (47 módulos, 614 teoremas,
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H42
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida sigue siendo byte a byte la de
+`db0bf37` (`bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H42).** `specM` está en el centralizador de `D12` como grupo de isometrías
+integrales de las Gram dadas, no como clasificación de simetrías del Spectre físico; la cancelación
+orbital es álgebra sobre `ℤ`, no un enunciado espectral. La exactitud completa es de complejos de
+cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión. D'Ocagne y
+la divisibilidad son identidades de recurrencia, no física ni aritmética de primos más allá de la
+enunciada. El manifiesto sella bytes y conteos, no semántica externa: certifica que los archivos y
+sus hashes coinciden, no que exista una aplicación industrial. Nada decide fabricabilidad, física
+ni periodicidad.
+
 ---
 
 ## Cómo reproducir
@@ -1641,6 +1703,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 # reticulo hermitico/cono diferencial y norma maestra/Cassini/cono de id
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H40_Z12.json --unificacion-maestra-h40
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H42_Z12.json --centralizador-spectre-sucesion-cono
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 

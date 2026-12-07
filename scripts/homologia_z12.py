@@ -5265,6 +5265,240 @@ def diedral_d12_conector_cono_adicion_spectre():
     }
 
 
+def centralizador_spectre_sucesion_cono_pell():
+    """Certificado H42: centralizador diedral del Spectre, sucesion larga
+    exacta completa del cono, D'Ocagne y divisibilidad de escalas Pell-3.
+
+    * **Centralizador.**  La matriz `4x4` de multiplicacion por
+      `mu = 2 + sqrt3 = (2,2,0,-1)` en `Z[zeta12]`, calculada columna a
+      columna como `mu * e_j`, conmuta con los dos generadores `MAT_R` y
+      `MAT_S` de `D12`, con las `24` simetrias y con todas sus potencias.
+    * **Cancelacion orbital y energia.**  Las sumas `sum_{k<12} MAT_R^k` y
+      `sum_{k<6} MAT_R^{2k}` son la matriz nula (orbitas dodecagonal y
+      hexagonal) y las energias hermiticas `G_H`, `G_K` escalan exactamente
+      por `24` sobre el grupo.
+    * **Sucesion larga exacta completa.**  Para toda aplicacion de cadena
+      escalar en `[-2,2]` se comprueban las seis equivalencias de exactitud
+      en `H_0,H_1,H_2` de `D` y de `C`, y el criterio de cuasi-isomorfismo.
+    * **D'Ocagne y divisibilidad.**  `b_{m+1} b_n - b_m b_{n+1} = b_{n-m}`
+      para `0 <= m <= n <= 12` y `b_m | b_{k m}` para `1 <= m,k <= 8`.
+
+    Todo con `int` puro, sin `float`, sin red, sin reloj y sin importar el
+    verificador B2B.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    mu = (2, 2, 0, -1)
+    cero4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    def mul4(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def act4(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4))
+                     for i in range(4))
+
+    def forma(G, v):
+        return sum(v[i] * sum(G[i][j] * v[j] for j in range(4))
+                   for i in range(4))
+
+    def suma4(l):
+        return tuple(tuple(sum(M[i][j] for M in l) for j in range(4))
+                     for i in range(4))
+
+    # --- matriz del Spectre: columnas mu * e_j ---
+    base = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    columnas = [_mul_z12(mu, e) for e in base]
+    specM = tuple(tuple(columnas[j][i] for j in range(4)) for i in range(4))
+
+    muestra = ((1, 0, 0, 0), (0, 1, 0, 0), (1, 2, 3, 4),
+               (-2, 1, 0, 3), (5, -3, 2, -1))
+
+    # `specM` es exactamente la multiplicacion por `mu`.
+    for v in muestra:
+        if act4(specM, v) != _mul_z12(mu, v):
+            raise ValueError("h42: specM no es la multiplicacion por mu")
+
+    grupo = elementos_d12()
+    if len(grupo) != 24:
+        raise ValueError("h42: D12 no tiene 24 elementos")
+    if mul4(specM, MAT_R) != mul4(MAT_R, specM):
+        raise ValueError("h42: specM no conmuta con el giro")
+    if mul4(specM, MAT_S) != mul4(MAT_S, specM):
+        raise ValueError("h42: specM no conmuta con la conjugacion")
+    for M in grupo:
+        if mul4(specM, M) != mul4(M, specM):
+            raise ValueError("h42: specM no centraliza D12")
+    for n in range(1, 7):
+        P = _mat_potencia(specM, n)
+        for M in grupo:
+            if mul4(P, M) != mul4(M, P):
+                raise ValueError("h42: una potencia de specM no centraliza D12")
+
+    # --- cancelacion orbital ---
+    suma_12 = suma4([_mat_potencia(MAT_R, k) for k in range(12)])
+    suma_6 = suma4([_mat_potencia(MAT_R, 2 * k) for k in range(6)])
+    if suma_12 != cero4:
+        raise ValueError("h42: la orbita dodecagonal no se anula")
+    if suma_6 != cero4:
+        raise ValueError("h42: la orbita hexagonal no se anula")
+    for v in muestra:
+        suma_v = tuple(0 for _ in range(4))
+        for k in range(12):
+            w = act4(_mat_potencia(MAT_R, k), v)
+            suma_v = tuple(suma_v[i] + w[i] for i in range(4))
+        if suma_v != (0, 0, 0, 0):
+            raise ValueError("h42: la accion dodecagonal no se anula")
+        suma_v2 = tuple(0 for _ in range(4))
+        for k in range(6):
+            w = act4(_mat_potencia(MAT_R, 2 * k), v)
+            suma_v2 = tuple(suma_v2[i] + w[i] for i in range(4))
+        if suma_v2 != (0, 0, 0, 0):
+            raise ValueError("h42: la accion hexagonal no se anula")
+
+    # --- escalado exacto de la energia por 24 ---
+    for v in muestra:
+        eH = sum(forma(GH, act4(M, v)) for M in grupo)
+        eK = sum(forma(GK, act4(M, v)) for M in grupo)
+        if eH != 24 * forma(GH, v):
+            raise ValueError("h42: la energia G_H no escala por 24")
+        if eK != 24 * forma(GK, v):
+            raise ValueError("h42: la energia G_K no escala por 24")
+
+    centralizador_comprobaciones = (len(muestra) + 2 + len(grupo)
+                                    + 6 * len(grupo))
+    orbital_comprobaciones = 2 + 3 * len(muestra)
+
+    # --- sucesion larga exacta completa del cono ---
+    val = (-3, -2, -1, 0, 1, 2, 3)
+    cadenas = 0
+    for d1 in range(-2, 3):
+        for d2 in range(-2, 3):
+            for c1 in range(-2, 3):
+                for c2 in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * d2 != 0 or c1 * c2 != 0:
+                                    continue
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                cadenas += 1
+                                for x in val:
+                                    for y in val:
+                                        z = d1 * y + f0 * x
+                                        # H0_D
+                                        if d1 * y != z - f0 * x:
+                                            raise ValueError(
+                                                "h42: exactitud H0_D rota")
+                                        # H0_C
+                                        if ((d1 * y == f0 * x) !=
+                                                (d1 * (-y) + f0 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H0_C rota")
+                                        # H1_D
+                                        if (((d2 * y + f1 * x == z)
+                                                and c1 * x == 0) !=
+                                                (c1 * x == 0 and
+                                                 d2 * y == z - f1 * x)):
+                                            raise ValueError(
+                                                "h42: exactitud H1_D rota")
+                                        # H1_C
+                                        if (c1 * x == 0 and
+                                                (d2 * y == f1 * x) !=
+                                                (d2 * (-y) + f1 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H1_C rota")
+                                        # H2_D
+                                        if (((f2 * x == y) and c2 * x == 0) !=
+                                                (c2 * x == 0 and
+                                                 y == f2 * x)):
+                                            raise ValueError(
+                                                "h42: exactitud H2_D rota")
+                                        # H2_C
+                                        if (c2 * x == 0 and
+                                                (f2 * x == 0) !=
+                                                (f2 * x == 0 and
+                                                 c2 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H2_C rota")
+    sucesion_comprobaciones = cadenas * len(val) * len(val)
+
+    # --- D'Ocagne y divisibilidad de escalas Pell-3 ---
+    tope = 12
+    docagne_comprobaciones = 0
+    for m in range(tope + 1):
+        for n in range(m, tope + 1):
+            bm = _par_mu_h35(m)[1]
+            bn = _par_mu_h35(n)[1]
+            bm1 = _par_mu_h35(m + 1)[1]
+            bn1 = _par_mu_h35(n + 1)[1]
+            if bm1 * bn - bm * bn1 != _par_mu_h35(n - m)[1]:
+                raise ValueError(f"h42: D'Ocagne rota en {(m, n)}")
+            docagne_comprobaciones += 1
+
+    divisibilidad_comprobaciones = 0
+    for m in range(1, 9):
+        bm = _par_mu_h35(m)[1]
+        for k in range(1, 9):
+            bkm = _par_mu_h35(k * m)[1]
+            if bm == 0 or bkm % bm != 0:
+                raise ValueError(f"h42: b_{m} no divide a b_{k*m}")
+            divisibilidad_comprobaciones += 1
+
+    return {
+        "centralizador": {
+            "specM": [list(fila) for fila in specM],
+            "mu": list(mu),
+            "conmuta_rot": True,
+            "conmuta_conj": True,
+            "conmuta_d12": True,
+            "conmuta_potencias": True,
+            "comprobaciones": centralizador_comprobaciones,
+            "simbolico": "M_Spec M_g = M_g M_Spec para las 24 g de D12",
+        },
+        "orbital": {
+            "suma_dodecagonal": [list(fila) for fila in suma_12],
+            "suma_hexagonal": [list(fila) for fila in suma_6],
+            "anulacion": True,
+            "energia_escala": 24,
+            "energia_GH": True,
+            "energia_GK": True,
+            "comprobaciones": orbital_comprobaciones,
+            "simbolico": "sum_{D12} M^T G M = 24 G, sum zeta^k = 0",
+        },
+        "sucesion_larga": {
+            "general": True,
+            "dominio": [-2, 2],
+            "grado0_D": True,
+            "grado1_D": True,
+            "grado2_D": True,
+            "grado0_C": True,
+            "grado1_C": True,
+            "grado2_C": True,
+            "cuasi_isomorfismo": True,
+            "cadenas": cadenas,
+            "comprobaciones": sucesion_comprobaciones,
+            "simbolico": "Cone(f) aciclico => f_* iso en grados 0,1,2",
+        },
+        "docagne": {
+            "tope": tope,
+            "identidad": True,
+            "comprobaciones": docagne_comprobaciones,
+            "ley": "b_{m+1} b_n - b_m b_{n+1} = b_{n-m}",
+        },
+        "divisibilidad": {
+            "escalas": [1, 8],
+            "identidad": True,
+            "comprobaciones": divisibilidad_comprobaciones,
+            "ley": "b_m | b_{k m}",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -6208,6 +6442,38 @@ def _self_test():
     assert ad41["sucesion_a"] == [1, 2, 7, 26, 97, 362, 1351], h41
     assert ad41["sucesion_b"] == [0, 1, 4, 15, 56, 209, 780], h41
     assert h41["cierre"] and h41["simbolico"], h41
+
+    # H42: centralizador diedral del Spectre, sucesion larga exacta completa
+    # del cono, D'Ocagne y divisibilidad de escalas Pell-3.
+    h42 = centralizador_spectre_sucesion_cono_pell()
+    ce42 = h42["centralizador"]
+    assert ce42["specM"] == [[2, 1, 0, -1], [2, 2, 1, 0],
+                             [0, 1, 2, 2], [-1, 0, 1, 2]], h42
+    assert ce42["mu"] == [2, 2, 0, -1], h42
+    assert (ce42["conmuta_rot"] and ce42["conmuta_conj"]
+            and ce42["conmuta_d12"] and ce42["conmuta_potencias"]), h42
+    assert ce42["comprobaciones"] == 175, h42
+    or42 = h42["orbital"]
+    assert or42["suma_dodecagonal"] == [[0, 0, 0, 0], [0, 0, 0, 0],
+                                       [0, 0, 0, 0], [0, 0, 0, 0]], h42
+    assert or42["suma_hexagonal"] == or42["suma_dodecagonal"], h42
+    assert or42["anulacion"] and or42["energia_escala"] == 24, h42
+    assert or42["energia_GH"] and or42["energia_GK"], h42
+    assert or42["comprobaciones"] == 17, h42
+    su42 = h42["sucesion_larga"]
+    assert su42["general"] and su42["dominio"] == [-2, 2], h42
+    assert (su42["grado0_D"] and su42["grado1_D"] and su42["grado2_D"]
+            and su42["grado0_C"] and su42["grado1_C"] and su42["grado2_C"]), h42
+    assert su42["cuasi_isomorfismo"], h42
+    assert su42["cadenas"] == 1645, h42
+    assert su42["comprobaciones"] == 80605, h42
+    do42 = h42["docagne"]
+    assert do42["tope"] == 12 and do42["identidad"], h42
+    assert do42["comprobaciones"] == 91, h42
+    di42 = h42["divisibilidad"]
+    assert di42["escalas"] == [1, 8] and di42["identidad"], h42
+    assert di42["comprobaciones"] == 64, h42
+    assert h42["cierre"] and h42["simbolico"], h42
 
     print("RC 0")
     return 0

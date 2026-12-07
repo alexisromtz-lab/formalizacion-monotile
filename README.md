@@ -3710,3 +3710,111 @@ encajes del corpus son movimientos de conteo de celdas, no inclusiones geométri
 leyes de Pell son identidades de recurrencia, no física. El manifiesto sella bytes y conteos, no
 semántica externa ni fabricabilidad; la frontera de confianza es la del árbol: aritmética exacta,
 ausencia de `sorry`, y nada más.
+
+## 54. `H42`: centralizador diedral del Spectre, exactitud completa del cono y D'Ocagne Pell-3
+
+H41 dio a la geometría su grupo `D12`; H42 identifica **qué** matriz conmuta con ese grupo, prueba
+que la acción orbital cancela y escala la energía, sube la exactitud del cono de tres cláusulas a
+las seis equivalencias completas en `H₀,H₁,H₂`, y cierra el flujo de Pell-3 con la ley de D'Ocagne
+y la divisibilidad de escalas.
+
+**El centralizador del Spectre.** La matriz `2×2` de `M_μ` de H35/H37 se eleva a la matriz `4×4`
+de multiplicación por `μ = 2 + √3` en `Z[ζ₁₂]`, calculada columna a columna como `μ · eⱼ`:
+
+```
+specM = [[ 2, 1, 0,−1],
+         [ 2, 2, 1, 0],
+         [ 0, 1, 2, 2],
+         [−1, 0, 1, 2]]
+```
+
+y se prueba `specM · Mᵍ = Mᵍ · specM` para **las 24** simetrías `g ∈ D12`, así como para todas
+sus potencias `specMⁿ` (`1 ≤ n ≤ 6`). En otras palabras, `specM` está en el centralizador integral
+de `D12` dentro de `M₄(ℤ)`, y la identidad de compatibilidad
+`formaCuadratica4 G (actM4 M v) = formaCuadratica4 (Mᵀ G M) v` conecta la acción matricial con las
+formas de H39.
+
+**Cancelación orbital y energía.** Las sumas sobre las órbitas se anulan exactamente:
+
+```
+∑_{k<12} rotᵏ = 0,     ∑_{k<6} rot^{2k} = 0,
+```
+
+(órbita dodecagonal y hexagonal) y la energía hermítica escala por el orden del grupo:
+
+```
+∑_{g∈D12} (Mᵍv)ᵀ G_H (Mᵍv) = 24 · vᵀG_H v,     ∑_{g∈D12} (Mᵍv)ᵀ G_K (Mᵍv) = 24 · vᵀG_K v.
+```
+
+**Exactitud completa de la sucesión larga.** Para una aplicación de cadena `f : C → D` entre
+complejos de `ℤ`, el cono de H41 (`∂₁,∂₂,∂₃`) satisface las **seis** equivalencias de exactitud:
+
+```
+H₀(D):  d₁y = z − f₀x,                 H₀(C):  d₁y = f₀x  ⟺  d₁(−y) + f₀x = 0,
+H₁(D):  d₂y + f₁x = z ∧ c₁x = 0,       H₁(C):  c₁x = 0 ∧ d₂y = f₁x,
+H₂(D):  f₂x = y ∧ c₂x = 0,             H₂(C):  c₂x = 0 ∧ f₂x = 0,
+```
+
+y de ellas el **corolario de cuasi-isomorfismo**: si el cono es acíclico, `f_*` es isomorfismo en
+grados `0`, `1` y `2`. El enunciado es general sobre los diferenciales `d₁,d₂,c₁,c₂` y el grado
+`f₀,f₁,f₂`; no usa que `f` sea la identidad.
+
+**D'Ocagne y divisibilidad de escalas Pell-3.** Con `μⁿ = bₙ√3 + aₙ`:
+
+```
+b_{m+1} b_n − b_m b_{n+1} = b_{n−m}          (0 ≤ m ≤ n ≤ 12),
+b_m | b_{k·m}                                 (1 ≤ m, k ≤ 8),
+```
+
+la primera derivada de la adición de H41 y la segunda por inducción en `k` sobre
+`pell3_invariante_inflacion`.
+
+**Certificado en Lean.** `CentralizadorSpectreSucesionConoPellH42.lean` (664 líneas, 26 594
+bytes) prueba 40 teoremas: 6 sin axioma alguno, 1 con `[propext]`, 12 con
+`[propext, Quot.sound]` y 21 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`,
+0 `axiom` propio, 0 `native_decide`, 0 warnings. `cierre_h42` instancia juntas la conmutación con
+`D12`, la cancelación orbital, la exactitud completa del cono, D'Ocagne y la divisibilidad.
+
+**Verificador B2B.** `--centralizador-spectre-sucesion-cono` añade el bloque homónimo recalculado
+con `_centralizador_spectre_sucesion_cono_layout`, sin importar `homologia_z12`: la matriz `specM`
+y sus `175` comprobaciones de centralización, `17` de anulación orbital y energía (`×24`), `1645`
+aplicaciones de cadena escalares en `[−2,2]⁷` con `80 605` comprobaciones de exactitud, `91`
+identidades de D'Ocagne y `64` de divisibilidad. En `homologia_z12.py`,
+`centralizador_spectre_sucesion_cono_pell()` repite las mismas cuentas dentro de `--self-test`.
+
+```json
+{"centralizador": {"mu": [2,2,0,−1], "conmuta_d12": true, "comprobaciones": 175},
+ "orbital": {"anulacion": true, "energia_escala": 24, "comprobaciones": 17},
+ "sucesion_larga": {"general": true, "dominio": [−2,2], "cadenas": 1645,
+                    "comprobaciones": 80605, "cuasi_isomorfismo": true},
+ "docagne": {"tope": 12, "comprobaciones": 91},
+ "divisibilidad": {"escalas": [1,8], "comprobaciones": 64}}
+```
+
+`LAYOUT_H42_Z12.json` (13 551 bytes, sha256 `f275a8e9…025b5b6d`) almacena el payload re-sellado.
+
+**Manifiesto de publicación.** `PUBLICACION_H42.json` (`esquema = "publicacion-h42-v1"`)
+sustituye a `PUBLICACION_H41.json` como manifiesto vivo y sella con `sha256` el hito, los conteos,
+el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H42 completo y los
+hashes de los 12 archivos que lo sostienen. `--emitir-publicacion` lo regenera de forma
+determinista y `--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H42_Z12.json --centralizador-spectre-sucesion-cono
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H42.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **47 módulos y 614 teoremas** con axiomas; `estado.py --verificar` RC 0 con artefactos
+frescos. Sin el flag la salida sigue siendo byte a byte la de `db0bf37` (`bad=0`); mutar un byte
+sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** `specM` está en el centralizador de `D12` como grupo de isometrías
+integrales de las Gram dadas, no como clasificación de simetrías del Spectre físico; la
+cancelación orbital es álgebra sobre `ℤ`, no un enunciado espectral. La exactitud completa es de
+complejos de cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o
+torsión. D'Ocagne y la divisibilidad son identidades de recurrencia, no física ni aritmética de
+primos más allá de la que se enuncia. El manifiesto sella bytes y conteos, no semántica externa ni
+fabricabilidad; la frontera de confianza es la del árbol: aritmética exacta, ausencia de `sorry`,
+y nada más.

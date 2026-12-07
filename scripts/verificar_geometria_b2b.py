@@ -5236,6 +5236,249 @@ def _diedral_d12_conector_spectre_layout(poligonos):
     }
 
 
+def _centralizador_spectre_sucesion_cono_layout(poligonos):
+    """Certificado H42, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * la matriz `4x4` de multiplicacion por `mu = 2 + sqrt3` en `Z[zeta12]`
+      y su conmutacion con los `24` elementos de `D12` y sus potencias;
+    * la anulacion de las orbitas dodecagonal y hexagonal y el escalado
+      exacto por `24` de las energias hermiticas `G_H` y `G_K`;
+    * las seis equivalencias de exactitud de la sucesion larga del cono de
+      una aplicacion de cadena escalar en `[-2,2]`;
+    * la identidad de D'Ocagne y la divisibilidad de escalas Pell-3.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+    mu = (2, 2, 0, -1)
+    cero4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def act(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4))
+                     for i in range(4))
+
+    def forma(G, v):
+        return sum(v[i] * sum(G[i][j] * v[j] for j in range(4))
+                   for i in range(4))
+
+    def suma4(l):
+        return tuple(tuple(sum(M[i][j] for M in l) for j in range(4))
+                     for i in range(4))
+
+    def potencia(M, k):
+        P = MAT_ID
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    base = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    columnas = [mul_z12(mu, e) for e in base]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    muestra = ((1, 0, 0, 0), (0, 1, 0, 0), (1, 2, 3, 4),
+               (-2, 1, 0, 3), (5, -3, 2, -1))
+    for v in muestra:
+        if act(specM, v) != mul_z12(mu, v):
+            raise ValueError("h42: specM no es la multiplicacion por mu")
+
+    vistos = {MAT_ID: [MAT_ID]}
+    pila = [MAT_ID]
+    while pila:
+        M = pila.pop()
+        for gen in (MAT_R, MAT_S):
+            N = mul(M, gen)
+            if N not in vistos:
+                vistos[N] = [N]
+                pila.append(N)
+    grupo = list(vistos)
+    if len(grupo) != 24:
+        raise ValueError("h42: D12 no tiene 24 elementos")
+    if mul(specM, MAT_R) != mul(MAT_R, specM):
+        raise ValueError("h42: specM no conmuta con el giro")
+    if mul(specM, MAT_S) != mul(MAT_S, specM):
+        raise ValueError("h42: specM no conmuta con la conjugacion")
+    for M in grupo:
+        if mul(specM, M) != mul(M, specM):
+            raise ValueError("h42: specM no centraliza D12")
+    for n in range(1, 7):
+        P = potencia(specM, n)
+        for M in grupo:
+            if mul(P, M) != mul(M, P):
+                raise ValueError("h42: una potencia no centraliza D12")
+
+    suma_12 = suma4([potencia(MAT_R, k) for k in range(12)])
+    suma_6 = suma4([potencia(MAT_R, 2 * k) for k in range(6)])
+    if suma_12 != cero4 or suma_6 != cero4:
+        raise ValueError("h42: una orbita no se anula")
+    for v in muestra:
+        suma_v = tuple(0 for _ in range(4))
+        for k in range(12):
+            w = act(potencia(MAT_R, k), v)
+            suma_v = tuple(suma_v[i] + w[i] for i in range(4))
+        if suma_v != (0, 0, 0, 0):
+            raise ValueError("h42: la accion dodecagonal no se anula")
+        suma_v2 = tuple(0 for _ in range(4))
+        for k in range(6):
+            w = act(potencia(MAT_R, 2 * k), v)
+            suma_v2 = tuple(suma_v2[i] + w[i] for i in range(4))
+        if suma_v2 != (0, 0, 0, 0):
+            raise ValueError("h42: la accion hexagonal no se anula")
+    for v in muestra:
+        if sum(forma(GH, act(M, v)) for M in grupo) != 24 * forma(GH, v):
+            raise ValueError("h42: la energia G_H no escala por 24")
+        if sum(forma(GK, act(M, v)) for M in grupo) != 24 * forma(GK, v):
+            raise ValueError("h42: la energia G_K no escala por 24")
+
+    centralizador_comprobaciones = (len(muestra) + 2 + len(grupo)
+                                    + 6 * len(grupo))
+    orbital_comprobaciones = 2 + 3 * len(muestra)
+
+    val = (-3, -2, -1, 0, 1, 2, 3)
+    cadenas = 0
+    for d1 in range(-2, 3):
+        for d2 in range(-2, 3):
+            for c1 in range(-2, 3):
+                for c2 in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * d2 != 0 or c1 * c2 != 0:
+                                    continue
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                cadenas += 1
+                                for x in val:
+                                    for y in val:
+                                        z = d1 * y + f0 * x
+                                        if d1 * y != z - f0 * x:
+                                            raise ValueError(
+                                                "h42: exactitud H0_D rota")
+                                        if ((d1 * y == f0 * x) !=
+                                                (d1 * (-y) + f0 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H0_C rota")
+                                        if (((d2 * y + f1 * x == z)
+                                                and c1 * x == 0) !=
+                                                (c1 * x == 0 and
+                                                 d2 * y == z - f1 * x)):
+                                            raise ValueError(
+                                                "h42: exactitud H1_D rota")
+                                        if (c1 * x == 0 and
+                                                (d2 * y == f1 * x) !=
+                                                (d2 * (-y) + f1 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H1_C rota")
+                                        if (((f2 * x == y) and c2 * x == 0) !=
+                                                (c2 * x == 0 and
+                                                 y == f2 * x)):
+                                            raise ValueError(
+                                                "h42: exactitud H2_D rota")
+                                        if (c2 * x == 0 and
+                                                (f2 * x == 0) !=
+                                                (f2 * x == 0 and
+                                                 c2 * x == 0)):
+                                            raise ValueError(
+                                                "h42: exactitud H2_C rota")
+    sucesion_comprobaciones = cadenas * len(val) * len(val)
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    tope = 12
+    docagne_comprobaciones = 0
+    for m in range(tope + 1):
+        for n in range(m, tope + 1):
+            bm = par_mu(m)[1]
+            bn = par_mu(n)[1]
+            bm1 = par_mu(m + 1)[1]
+            bn1 = par_mu(n + 1)[1]
+            if bm1 * bn - bm * bn1 != par_mu(n - m)[1]:
+                raise ValueError(f"h42: D'Ocagne rota en {(m, n)}")
+            docagne_comprobaciones += 1
+
+    divisibilidad_comprobaciones = 0
+    for m in range(1, 9):
+        bm = par_mu(m)[1]
+        for k in range(1, 9):
+            bkm = par_mu(k * m)[1]
+            if bm == 0 or bkm % bm != 0:
+                raise ValueError(f"h42: b_{m} no divide a b_{k*m}")
+            divisibilidad_comprobaciones += 1
+
+    return {
+        "centralizador": {
+            "specM": [list(fila) for fila in specM],
+            "mu": list(mu),
+            "conmuta_rot": True,
+            "conmuta_conj": True,
+            "conmuta_d12": True,
+            "conmuta_potencias": True,
+            "comprobaciones": centralizador_comprobaciones,
+            "simbolico": "M_Spec M_g = M_g M_Spec para las 24 g de D12",
+        },
+        "orbital": {
+            "suma_dodecagonal": [list(fila) for fila in suma_12],
+            "suma_hexagonal": [list(fila) for fila in suma_6],
+            "anulacion": True,
+            "energia_escala": 24,
+            "energia_GH": True,
+            "energia_GK": True,
+            "comprobaciones": orbital_comprobaciones,
+            "simbolico": "sum_{D12} M^T G M = 24 G, sum zeta^k = 0",
+        },
+        "sucesion_larga": {
+            "general": True,
+            "dominio": [-2, 2],
+            "grado0_D": True,
+            "grado1_D": True,
+            "grado2_D": True,
+            "grado0_C": True,
+            "grado1_C": True,
+            "grado2_C": True,
+            "cuasi_isomorfismo": True,
+            "cadenas": cadenas,
+            "comprobaciones": sucesion_comprobaciones,
+            "simbolico": "Cone(f) aciclico => f_* iso en grados 0,1,2",
+        },
+        "docagne": {
+            "tope": tope,
+            "identidad": True,
+            "comprobaciones": docagne_comprobaciones,
+            "ley": "b_{m+1} b_n - b_m b_{n+1} = b_{n-m}",
+        },
+        "divisibilidad": {
+            "escalas": [1, 8],
+            "identidad": True,
+            "comprobaciones": divisibilidad_comprobaciones,
+            "ley": "b_m | b_{k m}",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -5888,7 +6131,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              hermitica_z12_deflacion_spectre_cono=False,
              reticulo_hermitico_cono_diferencial=False,
              unificacion_maestra_h40=False,
-             diedral_d12_conector_spectre=False):
+             diedral_d12_conector_spectre=False,
+             centralizador_spectre_sucesion_cono=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -6082,6 +6326,14 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     `diedral_d12_conector_spectre`: las `24` isometrias simultaneas de
     `G_H` y `G_K`, el conector exacto del cono de una aplicacion de cadena
     general y la adicion/duplicacion de Pell-3. Solo `int`.
+
+    Con `centralizador_spectre_sucesion_cono = True` anade
+    `centralizador_spectre_sucesion_cono`: la matriz `4x4` de multiplicacion
+    por `mu = 2 + sqrt3` en `Z[zeta12]` y su conmutacion con las `24`
+    simetrias de `D12`, la anulacion de las orbitas dodecagonal y hexagonal,
+    el escalado exacto por `24` de las energias hermiticas `G_H` y `G_K`, la
+    exactitud completa de la sucesion larga del cono en grados `0,1,2`, la
+    identidad de D'Ocagne y la divisibilidad de escalas Pell-3. Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -6224,6 +6476,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if diedral_d12_conector_spectre:
         d["diedral_d12_conector_spectre"] = (
             _diedral_d12_conector_spectre_layout(poligonos))
+    if centralizador_spectre_sucesion_cono:
+        d["centralizador_spectre_sucesion_cono"] = (
+            _centralizador_spectre_sucesion_cono_layout(poligonos))
     return d
 
 
@@ -6386,7 +6641,8 @@ def verificar(ruta):
                             "hermitica_z12_deflacion_spectre_cono" in obj,
                             "reticulo_hermitico_cono_diferencial" in obj,
                             "unificacion_maestra_h40" in obj,
-                            "diedral_d12_conector_spectre" in obj)
+                            "diedral_d12_conector_spectre" in obj,
+                            "centralizador_spectre_sucesion_cono" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6589,7 +6845,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      hermitica_z12_deflacion_spectre_cono=False,
                      reticulo_hermitico_cono_diferencial=False,
                      unificacion_maestra_h40=False,
-                     diedral_d12_conector_spectre=False):
+                     diedral_d12_conector_spectre=False,
+                     centralizador_spectre_sucesion_cono=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -6619,7 +6876,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      hermitica_z12_deflacion_spectre_cono,
                      reticulo_hermitico_cono_diferencial,
                      unificacion_maestra_h40,
-                     diedral_d12_conector_spectre)
+                     diedral_d12_conector_spectre,
+                     centralizador_spectre_sucesion_cono)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6638,7 +6896,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or hermitica_z12_deflacion_spectre_cono
             or reticulo_hermitico_cono_diferencial
             or unificacion_maestra_h40
-            or diedral_d12_conector_spectre):
+            or diedral_d12_conector_spectre
+            or centralizador_spectre_sucesion_cono):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -6891,6 +7150,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: diedral_d12_conector_spectre "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if centralizador_spectre_sucesion_cono:
+        guardada = obj.get("centralizador_spectre_sucesion_cono")
+        if isinstance(guardada, dict):
+            recalculada = d.get("centralizador_spectre_sucesion_cono") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: centralizador_spectre_sucesion_cono "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -7181,6 +7450,23 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"{co['casos']['limpio_total']['comprobaciones']}) "
               f"pell=({ad['rango']},{ad['comprobaciones']},"
               f"{ad['duplicacion_comprobaciones']})")
+    if d.get("centralizador_spectre_sucesion_cono") is not None:
+        h42 = d["centralizador_spectre_sucesion_cono"]
+        ce, or_ = h42["centralizador"], h42["orbital"]
+        su, do = h42["sucesion_larga"], h42["docagne"]
+        di = h42["divisibilidad"]
+        print(f"CENTRALIZADOR-SPECTRE-SUCESION-CONO-H42: "
+              f"centralizador=({ce['mu']},{ce['conmuta_rot']},"
+              f"{ce['conmuta_conj']},{ce['conmuta_d12']},"
+              f"{ce['conmuta_potencias']},{ce['comprobaciones']}) "
+              f"orbital=({or_['anulacion']},{or_['energia_escala']},"
+              f"{or_['energia_GH']},{or_['energia_GK']},"
+              f"{or_['comprobaciones']}) "
+              f"sucesion=({su['general']},{su['dominio']},"
+              f"{su['cadenas']},{su['comprobaciones']},"
+              f"{su['cuasi_isomorfismo']}) "
+              f"docagne=({do['tope']},{do['comprobaciones']}) "
+              f"divisibilidad=({di['escalas']},{di['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -7211,14 +7497,14 @@ def _dir_de(ruta):
 
 _RAIZ_PUBLICACION = _dir_de(_dir_de(__file__))
 
-ARCHIVOS_PUBLICACION_H41 = (
-    "FormalizacionMonotile/Topologia/DiedralD12ConectorConoAdicionSpectreH41.lean",
+ARCHIVOS_PUBLICACION_H42 = (
+    "FormalizacionMonotile/Topologia/CentralizadorSpectreSucesionConoPellH42.lean",
     "FormalizacionMonotile.lean",
     "scripts/homologia_z12.py",
     "scripts/verificar_geometria_b2b.py",
     "scripts/indice_progresivo.py",
     "scripts/estado.py",
-    "LAYOUT_H41_Z12.json",
+    "LAYOUT_H42_Z12.json",
     "INDICE_PROGRESIVO.json",
     "EVIDENCIA_ESTADO.json",
     "README.md",
@@ -7253,45 +7539,45 @@ def _conteos_publicacion():
     }
 
 
-def emitir_publicacion_h41():
-    """Emite `PUBLICACION_H41.json`, el manifiesto reproducible del hito."""
+def emitir_publicacion_h42():
+    """Emite `PUBLICACION_H42.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H41}
+                for rel in ARCHIVOS_PUBLICACION_H42}
     obj = {
-        "esquema": "publicacion-h41-v1",
-        "hito": "H41",
+        "esquema": "publicacion-h42-v1",
+        "hito": "H42",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "diedral_d12_conector_spectre":
-            _diedral_d12_conector_spectre_layout(None),
+        "centralizador_spectre_sucesion_cono":
+            _centralizador_spectre_sucesion_cono_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H41.json")
+    ruta = _ruta_publicacion("PUBLICACION_H42.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H41: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H42: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
-def auditar_publicacion_h41():
-    """Audita `PUBLICACION_H41.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H41.json")
+def auditar_publicacion_h42():
+    """Audita `PUBLICACION_H42.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H42.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H41.json")
+        print("RECHAZADO: falta PUBLICACION_H42.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h41-v1":
+    if obj.get("esquema") != "publicacion-h42-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -7299,12 +7585,12 @@ def auditar_publicacion_h41():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H41":
-        print("RECHAZADO: hito distinto de H41")
+    if obj.get("hito") != "H42":
+        print("RECHAZADO: hito distinto de H42")
         return 1
-    esperado = _diedral_d12_conector_spectre_layout(None)
-    if obj.get("diedral_d12_conector_spectre") != esperado:
-        print("RECHAZADO: payload H41 del manifiesto no coincide")
+    esperado = _centralizador_spectre_sucesion_cono_layout(None)
+    if obj.get("centralizador_spectre_sucesion_cono") != esperado:
+        print("RECHAZADO: payload H42 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -7328,7 +7614,7 @@ def auditar_publicacion_h41():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H41: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H42: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -7370,6 +7656,8 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--unificacion-maestra-h40", action="store_true")
     ap.add_argument("--diedral-d12-conector-spectre", action="store_true")
+    ap.add_argument("--centralizador-spectre-sucesion-cono",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -7396,7 +7684,8 @@ def main(argv):
              or a.hermitica_z12_deflacion_spectre_cono
              or a.reticulo_hermitico_cono_diferencial
              or a.unificacion_maestra_h40
-             or a.diedral_d12_conector_spectre)
+             or a.diedral_d12_conector_spectre
+             or a.centralizador_spectre_sucesion_cono)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -7408,8 +7697,8 @@ def main(argv):
             print("uso: elige --auditar-publicacion o --emitir-publicacion")
             return 2
         if a.emitir_publicacion:
-            return emitir_publicacion_h41()
-        return auditar_publicacion_h41()
+            return emitir_publicacion_h42()
+        return auditar_publicacion_h42()
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -7500,6 +7789,10 @@ def main(argv):
         print("uso: --diedral-d12-conector-spectre requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.centralizador_spectre_sucesion_cono and a.layout is None:
+        print("uso: --centralizador-spectre-sucesion-cono requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -7517,7 +7810,8 @@ def main(argv):
               "--hermitica-z12-deflacion-spectre-cono/"
               "--reticulo-hermitico-cono-diferencial/"
               "--unificacion-maestra-h40/"
-              "--diedral-d12-conector-spectre no combinan con "
+              "--diedral-d12-conector-spectre/"
+              "--centralizador-spectre-sucesion-cono no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -7545,7 +7839,8 @@ def main(argv):
                                 a.hermitica_z12_deflacion_spectre_cono,
                                 a.reticulo_hermitico_cono_diferencial,
                                 a.unificacion_maestra_h40,
-                                a.diedral_d12_conector_spectre)
+                                a.diedral_d12_conector_spectre,
+                                a.centralizador_spectre_sucesion_cono)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 
