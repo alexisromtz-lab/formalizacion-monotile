@@ -3200,3 +3200,72 @@ físico. La naturalidad es de los complejos de cadenas libres escalares sobre `�
 cono general de una categoría derivada ni de módulos con torsión. La refutación de la identidad
 ingenua es aritmética de Pell-3, no un juicio sobre la fuente. El manifiesto sella bytes, no
 semántica externa. Nada decide fabricabilidad, periodicidad ni física.
+
+## 47. H44: deflación entera del Spectre, escalado cuadrático, homotopía de conos y Bézout de Pell-3 (2026-12-07)
+
+H43 cerró el álgebra de `specM` (polinomio característico, traza, determinante y norma de Gram).
+H44 la usa para tres cosas nuevas y una corrección: la inversa entera `D = 4I − specM`, el escalado
+cuadrático de las formas de Gram por la sucesión par de Pell-3, la homotopía de cadena que induce
+isomorfismos entre los conos de H41 y la identidad de Bézout con el signo que de verdad tiene. El
+módulo nuevo es `FormalizacionMonotile/Topologia/DeflacionSpectreHomotopiaConoBezoutPellH44.lean`
+(477 líneas, 18 717 bytes, namespace `DeflacionSpectreHomotopiaConoBezoutPellH44`).
+
+**Deflación entera.** `deflacionM := combinacionM4 4 (-1) = 4I − specM`. Se prueba
+`D specM = specM D = I` (`inversa_spectre_izquierda_derecha`), `det D = 1`
+(`determinante_deflacion_uno`) y las formas conjugadas
+
+```
+Dᵀ G_H D = 7G_H − 12G_K,      Dᵀ G_K D = −4G_H + 7G_K,
+```
+
+con el signo de `G_K` **negativo**: el pre-check de H43 lo tenía invertido y se corrigió.
+`deflacion_conmuta_mem_d12M` extiende la conmutación de `D` a las 24 simetrías `M ∈ d12M` de H42.
+
+**Escalado cuadrático.** `gramM4 G M = MᵀGM`, `gramM4_escala`, `gramM4_suma` y `gramM4_mul`
+(esta última vía `transposeM4_mul` y `mulM4_asoc`) sostienen la inducción
+`escalado_cuadratico_potencia_spectre`:
+
+```
+(specMⁿ)ᵀ G_H specMⁿ = a_{2n}G_H + 3b_{2n}G_K,
+(specMⁿ)ᵀ G_K specMⁿ = b_{2n}G_H + a_{2n}G_K.
+```
+
+El paso usa `parMu_pares_dos_pasos n : parMu(2n+2) = (7a_{2n}+12b_{2n}, 4a_{2n}+7b_{2n})` y las
+normalizaciones `combinacion_gram_H`/`combinacion_gram_K`.
+
+**Homotopía e isomorfismo de conos.** `HomotopiaCadena3 f g` empaqueta `h₀,h₁` con
+`f₀−g₀ = D.d₁∘h₀`, `f₁−g₁ = h₀∘C.d₁ + D.d₂∘h₁`, `f₂−g₂ = h₁∘C.d₂`.
+`homotopia_induce_igualdad_homologia` traduce eso a homología: frontera en grado 0, frontera sobre
+ciclos en grado 1 y cero sobre ciclos en grado 2. `Psi` y `PsiInv` implementan
+`(y,x) ↦ (y − h₀x, x)` y su versión de grado 2; `isomorfismo_conos_homotopicos` los empaqueta como
+`AplicacionCono3 g f` y `AplicacionCono3 f g` con las cuatro inversas bilaterales.
+
+**Bézout y pares.** La identidad difundida `a_{n+1}bₙ − aₙb_{n+1} = 1` tiene el signo invertido.
+`bezout_pell3` prueba `aₙb_{n+1} − a_{n+1}bₙ = 1`, `bezout_pell3_signo_invertido` la variante
+`−1`, y `identidades_pares_pell3`/`dualidad_paridad_pell3` dan
+`a_{2n} = 2aₙ²−1 = 6bₙ²+1`, `b_{2n} = 2aₙbₙ`, `a_{2n+1} = 2a_{2n}+3b_{2n}`,
+`b_{2n+1} = a_{2n}+2b_{2n}`.
+
+**Verificador y manifiesto.** `--deflacion-spectre-homotopia-cono` recalcula el bloque con
+`_deflacion_spectre_homotopia_cono_layout` (`13` conmutaciones de la deflación, `20`
+comprobaciones de escalado, `1 645` cadenas y `292 995` de homotopía, `26` de Bézout, `39` de
+identidades pares y `13` de dualidad). `LAYOUT_H44_Z12.json` (13 397 bytes, sha256
+`29b86c4a…526800ee`) guarda el payload re-sellado. `PUBLICACION_H44.json`
+(`esquema = "publicacion-h44-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `deflacion_spectre_homotopia_cono_bezout_pell()` repite las cuentas en
+`--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `f5a396e` (`bad=0`, 124 comparaciones);
+(2) el bloque se recalcula y coincide clave por clave; (3) las mutaciones —un byte sin re-sellar y
+cinco valores re-sellados, incluida la matriz de `D`— dan RC 1; (4) el manifiesto se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**49 módulos,
+666 teoremas**); `estado.py --verificar` RC 0 (84 artefactos); `homologia_z12.py --self-test` RC 0.
+El certificado Lean reparte 24 teoremas en 6 sin axioma, 3 con `[propext, Quot.sound]` y 15 con los
+tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** `4I − specM` es una inversa exacta sobre `ℤ`, no un operador físico ni un
+esquema numéricamente estable. La homotopía es de los complejos libres escalares sobre `ℤ` de H41,
+no del cono general de una categoría derivada ni de módulos con torsión. La corrección de Bézout es
+aritmética de Pell-3, no un juicio sobre la fuente. El manifiesto sella bytes, no semántica externa.
+Nada decide fabricabilidad, periodicidad ni física.

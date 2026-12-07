@@ -3929,3 +3929,126 @@ aritmética de la sucesión de Pell-3, no una afirmación sobre la fuente que la
 manifiesto sella bytes y conteos, no semántica externa: certifica que los archivos y sus hashes
 coinciden, no que exista una aplicación industrial. Nada decide fabricabilidad, física ni
 periodicidad.
+
+## 56. `H44`: deflación entera del Spectre, escalado cuadrático, homotopía de conos y Bézout de Pell-3
+
+H43 probó que `specM` anula `(t²−4t+1)²` y que domina el retículo hermítico. H44 explota esa
+álgebra en tres direcciones que hasta ahora estaban sólo calculadas fuera de Lean: la **inversa
+entera** `4I − specM`, el **escalado cuadrático** de las normas de Gram por la sucesión par de
+Pell-3, y la **homotopía de cadenas** que transporta isomorfismos entre los conos de H41. Cierra
+con la identidad de Bézout de la sucesión, con el signo que realmente tiene.
+
+**Deflación entera.** Se define `D = 4·I − specM` y se prueba, por cálculo directo,
+
+```
+D·specM = specM·D = I,      det(D) = 1,
+Dᵀ G_H D = 7·G_H − 12·G_K,      Dᵀ G_K D = −4·G_H + 7·G_K,
+D·specMⁿ = specMⁿ·D  para todo n.
+```
+
+La última línea dice más de lo que parece: `D` no sólo invierte `specM`, también conmuta con todas
+sus potencias y con las `24` simetrías `M ∈ d12M` de H42 (`deflacion_conmuta_mem_d12M`). Las
+formas de Gram conjugadas **no** son `4G_H + 7G_K`: el signo de `G_K` es negativo, y el pre-check
+de H43 que lo tenía al revés se corrigió aquí. El verificador recorre `13` potencias y contrasta
+`D` con la matriz explícita `[[2,−1,0,1],[−2,2,−1,0],[0,−1,2,−2],[1,0,−1,2]]`.
+
+**Escalado cuadrático.** Con `gramM4 G M = MᵀGM` y las identidades de asociatividad de H41 se
+prueba, por inducción sobre `n` y usando el paso doble par
+`parMu(2n+2) = (7a_{2n}+12b_{2n}, 4a_{2n}+7b_{2n})`,
+
+```
+(specMⁿ)ᵀ G_H specMⁿ = a_{2n}·G_H + 3b_{2n}·G_K,
+(specMⁿ)ᵀ G_K specMⁿ = b_{2n}·G_H + a_{2n}·G_K.
+```
+
+El caso `n=1` es exactamente la norma de H43; el escalado dice que el retículo hermítico de H39 se
+estira según la subsucesión par de Pell-3, y no según una fórmula cuadrática inventada. El
+verificador comprueba `20` igualdades matriciales para `n = 0,…,9`.
+
+**Homotopía y conos.** Se define `HomotopiaCadena3 f g` como el dato `(h₀,h₁)` que satisface
+
+```
+f₀ − g₀ = D.d₁∘h₀,      f₁ − g₁ = h₀∘C.d₁ + D.d₂∘h₁,      f₂ − g₂ = h₁∘C.d₂,
+```
+
+y se prueba primero lo que una homotopía implica en homología:
+
+```
+f₀ − g₀ es frontera en grado 0,
+sobre ciclos de C, f₁ − g₁ es frontera en grado 1,
+sobre ciclos de C, f₂ − g₂ = 0 en grado 2.
+```
+
+Después se construyen `Ψ_h(y,x) = (y − h₀x, x)` y su análogo de grado `2`, se verifica que
+conmutan con los diferenciales de los conos `Cone(g) → Cone(f)` y que son inversos bilaterales:
+`isomorfismo_conos_homotopicos` devuelve las dos aplicaciones `AplicacionCono3`, las identidades en
+grados `0` y `3` y las cuatro igualdades `Ψ⁻¹∘Ψ = id`, `Ψ∘Ψ⁻¹ = id` en grados `1` y `2`. El
+verificador barre `1 645` cadenas escalares y `292 995` comprobaciones.
+
+**Bézout, con el signo correcto.** La identidad que circulaba, `a_{n+1}bₙ − aₙb_{n+1} = 1`, tiene
+el signo invertido: el determinante de `[[2,3],[1,2]]ⁿ` es `+1` en la orientación
+`aₙb_{n+1} − a_{n+1}bₙ`. Se prueban las tres piezas:
+
+```
+bezout_pell3:                aₙb_{n+1} − a_{n+1}bₙ = 1,
+bezout_pell3_signo_invertido: a_{n+1}bₙ − aₙb_{n+1} = −1,
+bezout_pell3_explicito:       1·1 − 2·0 = 1  en n = 0,
+identidades_pares_pell3:      a_{2n} = 2aₙ² − 1 = 6bₙ² + 1,  b_{2n} = 2aₙbₙ,
+dualidad_paridad_pell3:       a_{2n+1} = 2a_{2n} + 3b_{2n},  b_{2n+1} = a_{2n} + 2b_{2n}.
+```
+
+La corrección no es un detalle de notación: con el signo equivocado la identidad es **falsa** para
+todo `n ≥ 1`, y el verificador comprueba ambas variantes para `n = 0,…,12` (26 comprobaciones).
+
+**Certificado en Lean.** `DeflacionSpectreHomotopiaConoBezoutPellH44.lean` (477 líneas, 18 717
+bytes) prueba 24 teoremas: 6 sin axioma alguno, 3 con `[propext, Quot.sound]` y 15 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `inversa_spectre_izquierda_derecha`, `determinante_deflacion_uno` y
+`deflacion_formas_GH_GK` son cálculo (`decide`); `gramM4_mul` reordena con `transposeM4_mul` y
+`mulM4_asoc`; `escalado_cuadratico_potencia_spectre` es la inducción descrita;
+`homotopia_induce_igualdad_homologia` e `isomorfismo_conos_homotopicos` trabajan sobre las
+estructuras `HomotopiaCadena3`/`AplicacionCono3`; `cierre_h44` empaqueta los quince hechos.
+
+**Verificador B2B.** `--deflacion-spectre-homotopia-cono` añade el bloque homónimo recalculado con
+`_deflacion_spectre_homotopia_cono_layout`, sin importar `homologia_z12`: deflación con inversa,
+determinante, formas y `13` conmutaciones; `20` comprobaciones de escalado hasta `n=9`; `1 645`
+cadenas y `292 995` comprobaciones de homotopía; `26` de Bézout; `39` de las identidades pares y
+`13` de dualidad de paridad. En `homologia_z12.py`,
+`deflacion_spectre_homotopia_cono_bezout_pell()` repite las mismas cuentas dentro de `--self-test`.
+
+```json
+{"deflacion": {"matriz": [[2,-1,0,1],[-2,2,-1,0],[0,-1,2,-2],[1,0,-1,2]], "inversa": true,
+               "determinante": true, "formas": true, "conmutacion_comprobaciones": 13},
+ "escalado": {"tope": 9, "comprobaciones": 20},
+ "homotopia": {"cadenas": 1645, "comprobaciones": 292995, "conos": true},
+ "bezout": {"tope": 12, "comprobaciones": 26, "signo": "a_n b_{n+1} - a_{n+1} b_n = 1"}}
+```
+
+`LAYOUT_H44_Z12.json` (13 397 bytes, sha256 `29b86c4a…526800ee`) almacena el payload re-sellado
+sobre los mismos 77 polígonos y 1 001 vértices.
+
+**Manifiesto de publicación.** `PUBLICACION_H44.json` (`esquema = "publicacion-h44-v1"`) sustituye
+a `PUBLICACION_H43.json` como manifiesto vivo y sella con `sha256` el hito, los conteos, el
+conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H44 completo y los hashes
+de los 12 archivos que lo sostienen. `--emitir-publicacion` lo regenera de forma determinista y
+`--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H44_Z12.json --deflacion-spectre-homotopia-cono
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H44.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **49 módulos y 666 teoremas** con axiomas; `estado.py --verificar` RC 0 con 84 artefactos
+frescos. Sin el flag la salida sigue siendo byte a byte la de `f5a396e` (`bad=0`, 124
+comparaciones); mutar un byte sin re-sellar o un número con re-sello da RC 1 en las 6 mutaciones.
+
+**Lo que no se afirma.** Que `4I − specM` sea inversa de `specM` y que las formas de Gram se
+escalen por `a_{2n}` es álgebra exacta sobre `ℤ`, no una afirmación sobre un operador físico ni
+sobre estabilidad numérica de un algoritmo. La homotopía es de los complejos de cadenas **libres**
+escalares sobre `ℤ` que H41 definió, no del cono general de una categoría derivada ni de módulos
+con torsión, y la igualdad de homología es la que se sigue de las fórmulas, no un isomorfismo
+canónico. La corrección del signo de Bézout es aritmética de la sucesión de Pell-3, no un juicio
+sobre la fuente que la publicó. El manifiesto sella bytes y conteos, no semántica externa. Nada
+decide fabricabilidad, física ni periodicidad.

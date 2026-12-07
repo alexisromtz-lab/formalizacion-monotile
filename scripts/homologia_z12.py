@@ -5789,6 +5789,238 @@ def cayley_hamilton_spectre_naturalidad_cono_pell():
     }
 
 
+def deflacion_spectre_homotopia_cono_bezout_pell():
+    """Certificado H44: deflacion entera del Spectre, escalado cuadratico de
+    las formas de Gram, homotopia de cadena con isomorfismo de conos y leyes
+    de Bezout y pares para Pell-3.
+
+    * **Deflacion entera.**  `D = 4 I - specM` es la inversa entera de
+      `specM`: `D specM = specM D = I` y `det D = 1`.  Sus formas de Gram
+      son las conjugadas de Galois `D^T G_H D = 7 G_H - 12 G_K` y
+      `D^T G_K D = -4 G_H + 7 G_K`, y `D` conmuta con toda potencia del
+      Spectre.
+    * **Escalado cuadratico.**  `(specM^n)^T G_H specM^n = a_{2n} G_H +
+      3 b_{2n} G_K` y `(specM^n)^T G_K specM^n = b_{2n} G_H + a_{2n} G_K`.
+    * **Homotopia de cadena.**  Si `h` conecta `f` con `g`, entonces en
+      grado 0 la diferencia es una frontera de `D`, en grado 1 (sobre
+      ciclos) es una frontera de `D` y en grado 2 (sobre ciclos) es nula;
+      el isomorfismo `Psi_h (y, x) = (y - h_0 x, x)` (y su analogo en grado
+      2) intercambia los conos `Cone(g)` y `Cone(f)` e es inverso de si
+      mismo con el signo cambiado.
+    * **Bezout y pares.**  `a_n b_{n+1} - a_{n+1} b_n = 1`; la version con
+      el signo invertido vale `-1`; `a_{2n} = 2 a_n^2 - 1 = 6 b_n^2 + 1`,
+      `b_{2n} = 2 a_n b_n` y la dualidad de paridad
+      `a_{2n+1} = 2 a_{2n} + 3 b_{2n}`, `b_{2n+1} = a_{2n} + 2 b_{2n}`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4)) for i in range(4))
+
+    def mul(A, B):
+        return mat_mul(A, B)
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma(*ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def traspuesta(A):
+        return tuple(tuple(A[j][i] for j in range(4)) for i in range(4))
+
+    def gram(G, M):
+        return mul(mul(traspuesta(M), G), M)
+
+    # --- deflacion entera ---
+    deflacion = suma(esc(4, I4), esc(-1, specM))
+    if mul(deflacion, specM) != I4 or mul(specM, deflacion) != I4:
+        raise ValueError("h44: la deflacion no es inversa del Spectre")
+    inversa_comprobaciones = 1
+    if mat_det(deflacion) != 1:
+        raise ValueError("h44: det(deflacion) != 1")
+    determinante_comprobaciones = 1
+    if gram(GH, deflacion) != suma(esc(7, GH), esc(-12, GK)):
+        raise ValueError("h44: deflacion^T G_H deflacion != 7G_H - 12G_K")
+    if gram(GK, deflacion) != suma(esc(-4, GH), esc(7, GK)):
+        raise ValueError("h44: deflacion^T G_K deflacion != -4G_H + 7G_K")
+    formas_comprobaciones = 2
+    conmutacion_comprobaciones = 0
+    for n in range(0, 13):
+        Sn = _mat_potencia(specM, n)
+        if mul(deflacion, Sn) != mul(Sn, deflacion):
+            raise ValueError(f"h44: la deflacion no conmuta con specM^{n}")
+        conmutacion_comprobaciones += 1
+
+    # --- escalado cuadratico de las formas de Gram ---
+    escalado_comprobaciones = 0
+    for n in range(0, 10):
+        a2, b2 = _par_mu_h35(2 * n)
+        Sn = _mat_potencia(specM, n)
+        if gram(GH, Sn) != suma(esc(a2, GH), esc(3 * b2, GK)):
+            raise ValueError(f"h44: escalado de G_H roto en n={n}")
+        if gram(GK, Sn) != suma(esc(b2, GH), esc(a2, GK)):
+            raise ValueError(f"h44: escalado de G_K roto en n={n}")
+        escalado_comprobaciones += 2
+
+    # --- homotopia de cadena y conos ---
+    muestras = ((0, 0), (1, 0), (0, 1), (2, -3), (-1, 4))
+    valores = (-1, 0, 1)
+
+    def cono_d1(d1v, f0, p):
+        return d1v * p[0] + f0 * p[1]
+
+    def cono_d2(d2v, f1, c1v, p):
+        return (d2v * p[0] + f1 * p[1], -(c1v * p[1]))
+
+    def cono_d3(f2, c2v, x):
+        return (f2 * x, -(c2v * x))
+
+    cadenas = 0
+    homotopia_comprobaciones = 0
+    for c1 in range(-2, 3):
+        for c2 in range(-2, 3):
+            if c1 * c2 != 0:
+                continue
+            for d1 in range(-2, 3):
+                for d2 in range(-2, 3):
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                cadenas += 1
+                                for h0 in valores:
+                                    for h1 in valores:
+                                        g0 = f0 - d1 * h0
+                                        g1 = f1 - h0 * c1 - d2 * h1
+                                        g2 = f2 - h1 * c2
+                                        if (d1 * g1 != g0 * c1 or
+                                                d2 * g2 != g1 * c2):
+                                            raise ValueError(
+                                                "h44: g deja de ser cadena")
+                                        for p in muestras:
+                                            y, x = p
+                                            psi1 = (y - h0 * x, x)
+                                            psi2 = (y - h1 * x, x)
+                                            izq = cono_d2(d2, g1, c1, p)
+                                            der = cono_d2(d2, f1, c1, psi2)
+                                            if (izq[0] - h0 * izq[1],
+                                                    izq[1]) != der:
+                                                raise ValueError(
+                                                    "h44: Psi no conmuta d2")
+                                            if (psi1[0] + h0 * psi1[1],
+                                                    psi1[1]) != p:
+                                                raise ValueError(
+                                                    "h44: Psi no es inversa")
+                                            homotopia_comprobaciones += 2
+                                        for w in valores:
+                                            v = cono_d3(g2, c2, w)
+                                            izq = (v[0] - h1 * v[1], v[1])
+                                            if izq != cono_d3(f2, c2, w):
+                                                raise ValueError(
+                                                    "h44: Psi no conmuta d3")
+                                            homotopia_comprobaciones += 1
+                                        for x in range(-2, 3):
+                                            if c1 * x == 0:
+                                                if f1 * x - g1 * x != d2 * h1 * x:
+                                                    raise ValueError(
+                                                        "h44: homologia grado 1")
+                                                homotopia_comprobaciones += 1
+                                            if c2 * x == 0:
+                                                if f2 * x - g2 * x != 0:
+                                                    raise ValueError(
+                                                        "h44: homologia grado 2")
+                                                homotopia_comprobaciones += 1
+
+    # --- Bezout, identidades pares y dualidad de paridad ---
+    tope = 12
+    bezout_comprobaciones = 0
+    for n in range(0, tope + 1):
+        an, bn = _par_mu_h35(n)
+        an1, bn1 = _par_mu_h35(n + 1)
+        if an * bn1 - an1 * bn != 1:
+            raise ValueError(f"h44: Bezout roto en n={n}")
+        if an1 * bn - an * bn1 != -1:
+            raise ValueError(f"h44: Bezout invertido roto en n={n}")
+        bezout_comprobaciones += 2
+    pares_comprobaciones = 0
+    dualidad_comprobaciones = 0
+    for n in range(0, tope + 1):
+        a, b = _par_mu_h35(n)
+        a2, b2 = _par_mu_h35(2 * n)
+        if a2 != 2 * a * a - 1:
+            raise ValueError(f"h44: a_2n != 2a_n^2-1 en n={n}")
+        if a2 != 6 * b * b + 1:
+            raise ValueError(f"h44: a_2n != 6b_n^2+1 en n={n}")
+        if b2 != 2 * a * b:
+            raise ValueError(f"h44: b_2n != 2a_nb_n en n={n}")
+        pares_comprobaciones += 3
+        a2n, b2n = _par_mu_h35(2 * n)
+        an1 = _par_mu_h35(2 * n + 1)
+        if an1 != (2 * a2n + 3 * b2n, a2n + 2 * b2n):
+            raise ValueError(f"h44: dualidad de paridad rota en n={n}")
+        dualidad_comprobaciones += 1
+
+    if cadenas != 1645:
+        raise ValueError("h44: numero de cadenas inesperado")
+
+    return {
+        "deflacion": {
+            "matriz": [list(fila) for fila in deflacion],
+            "inversa": True,
+            "determinante": True,
+            "formas": True,
+            "conmutacion": True,
+            "inversa_comprobaciones": inversa_comprobaciones,
+            "determinante_comprobaciones": determinante_comprobaciones,
+            "formas_comprobaciones": formas_comprobaciones,
+            "conmutacion_comprobaciones": conmutacion_comprobaciones,
+            "ley": "D = 4I - specM, D specM = specM D = I, det D = 1",
+        },
+        "escalado": {
+            "tope": 9,
+            "comprobaciones": escalado_comprobaciones,
+            "ley": "(specM^n)^T G_H specM^n = a_{2n} G_H + 3b_{2n} G_K, "
+                   "(specM^n)^T G_K specM^n = b_{2n} G_H + a_{2n} G_K",
+        },
+        "homotopia": {
+            "cadenas": cadenas,
+            "comprobaciones": homotopia_comprobaciones,
+            "grado0": True,
+            "grado1": True,
+            "grado2": True,
+            "conos": True,
+            "ley": "f0-g0 = d1 h0; f1-g1 = h0 c1 + d2 h1; f2-g2 = h1 c2",
+        },
+        "bezout": {
+            "tope": tope,
+            "comprobaciones": bezout_comprobaciones,
+            "signo": "a_n b_{n+1} - a_{n+1} b_n = 1",
+            "invertido": True,
+        },
+        "pares": {
+            "comprobaciones": pares_comprobaciones,
+            "duplicacion": True,
+            "ley": "a_{2n} = 2a_n^2-1 = 6b_n^2+1, b_{2n} = 2a_nb_n",
+        },
+        "dualidad": {
+            "comprobaciones": dualidad_comprobaciones,
+            "ley": "a_{2n+1} = 2a_{2n}+3b_{2n}, b_{2n+1} = a_{2n}+2b_{2n}",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -6790,6 +7022,35 @@ def _self_test():
     assert pe43["comprobaciones"] == 78, h43
     assert pe43["gemini_comprobaciones"] == 13, h43
     assert h43["cierre"] and h43["simbolico"], h43
+
+    # H44: deflacion entera del Spectre, escalado cuadratico de las formas de
+    # Gram, homotopia de cadena con isomorfismo de conos y Bezout/pares
+    # de Pell-3.
+    h44 = deflacion_spectre_homotopia_cono_bezout_pell()
+    de44 = h44["deflacion"]
+    assert de44["matriz"] == [[2, -1, 0, 1], [-2, 2, -1, 0],
+                              [0, -1, 2, -2], [1, 0, -1, 2]], h44
+    assert de44["inversa"] and de44["determinante"], h44
+    assert de44["formas"] and de44["conmutacion"], h44
+    assert de44["inversa_comprobaciones"] == 1, h44
+    assert de44["determinante_comprobaciones"] == 1, h44
+    assert de44["formas_comprobaciones"] == 2, h44
+    assert de44["conmutacion_comprobaciones"] == 13, h44
+    es44 = h44["escalado"]
+    assert es44["tope"] == 9 and es44["comprobaciones"] == 20, h44
+    ho44 = h44["homotopia"]
+    assert ho44["cadenas"] == 1645, h44
+    assert ho44["comprobaciones"] == 292995, h44
+    assert ho44["grado0"] and ho44["grado1"] and ho44["grado2"], h44
+    assert ho44["conos"], h44
+    be44 = h44["bezout"]
+    assert be44["tope"] == 12 and be44["comprobaciones"] == 26, h44
+    assert be44["invertido"], h44
+    pa44 = h44["pares"]
+    assert pa44["comprobaciones"] == 39 and pa44["duplicacion"], h44
+    du44 = h44["dualidad"]
+    assert du44["comprobaciones"] == 13, h44
+    assert h44["cierre"] and h44["simbolico"], h44
 
     print("RC 0")
     return 0

@@ -1669,6 +1669,69 @@ conteos, no semántica externa ni fabricabilidad.
 
 ---
 
+## H. `H44`: deflación entera, escalado cuadrático, homotopía de conos y Bézout de Pell-3
+
+H44 convierte el álgebra de `specM` de H43 en tres herramientas usables y corrige una identidad mal
+citada. Es el hito donde la matriz del Spectre deja de ser un objeto que se calcula y pasa a ser un
+objeto que se **invierte**, se **escala** y se **transporta** entre conos.
+
+**Deflación entera.** `D = 4I − specM` es la inversa exacta de `specM` sobre `ℤ`:
+
+```
+D·specM = specM·D = I,     det(D) = 1,
+Dᵀ G_H D = 7G_H − 12G_K,     Dᵀ G_K D = −4G_H + 7G_K,
+D·specMⁿ = specMⁿ·D  para todo n.
+```
+
+El signo negativo de `G_K` es el correcto; el pre-check de H43 lo tenía invertido. `D` conmuta
+además con las 24 simetrías `M ∈ d12M` de H42. Es aritmética exacta: no dice nada sobre condicionamiento
+numérico ni sobre un operador físico.
+
+**Escalado cuadrático.** La norma espectral se estira según la subsucesión par de Pell-3:
+
+```
+(specMⁿ)ᵀ G_H specMⁿ = a_{2n}G_H + 3b_{2n}G_K,
+(specMⁿ)ᵀ G_K specMⁿ = b_{2n}G_H + a_{2n}G_K,
+```
+
+probado por inducción con `gramM4_mul` y el paso doble par `parMu(2n+2) = (7a+12b, 4a+7b)`.
+
+**Homotopía y conos.** Una homotopía `h` entre `f` y `g` da, en homología, frontera en grado 0,
+frontera sobre ciclos en grado 1 y cero sobre ciclos en grado 2. El isomorfismo
+`Ψ_h(y,x) = (y − h₀x, x)` (y su versión de grado 2) intercambia `Cone(g)` y `Cone(f)` con inversa
+bilateral explícita. Es homotopía de complejos libres escalares sobre `ℤ`, no de una categoría
+derivada.
+
+**Bézout con el signo correcto.** La identidad que circulaba, `a_{n+1}bₙ − aₙb_{n+1} = 1`, es
+falsa: el determinante de `[[2,3],[1,2]]ⁿ` es `+1` en la orientación `aₙb_{n+1} − a_{n+1}bₙ`. Se
+prueban las dos variantes (`1` y `−1`), la duplicación `a_{2n} = 2aₙ²−1 = 6bₙ²+1`,
+`b_{2n} = 2aₙbₙ` y la dualidad de paridad.
+
+En Lean, `DeflacionSpectreHomotopiaConoBezoutPellH44.lean` (477 líneas, 18 717 bytes) prueba 24
+teoremas: 6 sin axioma alguno, 3 con `[propext, Quot.sound]` y 15 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--deflacion-spectre-homotopia-cono` recalcula el bloque por
+enteros exactos: `13` conmutaciones de la deflación, `20` comprobaciones de escalado hasta `n=9`,
+`1 645` cadenas y `292 995` comprobaciones de homotopía, `26` de Bézout, `39` de identidades pares
+y `13` de dualidad. En `homologia_z12.py`,
+`deflacion_spectre_homotopia_cono_bezout_pell()` repite las cuentas en `--self-test`.
+`LAYOUT_H44_Z12.json` (13 397 bytes, sha256 `29b86c4a…526800ee`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H44.json` (`esquema = "publicacion-h44-v1"`) sustituye a
+H43 como manifiesto vivo y sella con `sha256` el hito, los conteos (49 módulos, 666 teoremas, 84
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H44
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida sigue siendo byte a byte la de
+`f5a396e` (`bad=0`, 124 comparaciones), y las 6 mutaciones dan RC 1.
+
+**Frontera de confianza (H44).** La inversa `4I − specM` y el escalado `a_{2n}` son álgebra sobre
+`ℤ`, no estabilidad numérica ni espectro físico. La homotopía es de complejos libres escalares sobre
+`ℤ`, no del cono general de una categoría derivada ni de módulos con torsión. La corrección de
+Bézout es aritmética de Pell-3, no un juicio sobre la fuente que publicó la versión invertida. El
+manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -1763,6 +1826,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H42_Z12.json --centralizador-spectre-sucesion-cono
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H43_Z12.json --cayley-hamilton-spectre-naturalidad
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H44_Z12.json --deflacion-spectre-homotopia-cono
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 
