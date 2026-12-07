@@ -5499,6 +5499,296 @@ def centralizador_spectre_sucesion_cono_pell():
     }
 
 
+def cayley_hamilton_spectre_naturalidad_cono_pell():
+    """Certificado H43: Cayley-Hamilton doble del Spectre, traza y norma,
+    naturalidad del cono bajo el signo `Phi(alpha,beta)` y leyes Pell-3.
+
+    * **Cayley-Hamilton doble.**  `specM` cumple `specM^2 = 4 specM - I`,
+      luego `specM^4 - 8 specM^3 + 18 specM^2 - 8 specM + I = 0` y
+      `t^4 - 8t^3 + 18t^2 - 8t + 1 = (t^2 - 4t + 1)^2`.
+    * **Traza y norma.**  `specM^n = (a_n - 2 b_n) I + b_n specM`, de donde
+      `tr(specM^n) = 4 a_n` y `t_{n+2} = 4 t_{n+1} - t_n`; ademas
+      `det(specM) = det(specM^n) = 1`, `det(uI + v specM) =
+      (u^2 + 4uv + v^2)^2` y `specM^T G_H specM = 7 G_H + 12 G_K`.
+    * **Naturalidad del cono.**  El signo `Phi(alpha,beta)` escala el sumando
+      `D` por `alpha` y el sumando `C` por `beta`; se comprueban las formulas
+      de `conoD1`, `conoD2`, la diagonal como morfismo de cadenas, las
+      inclusiones y los conectores.
+    * **Pell-3.**  `a_n^2 - 3 b_n^2 = 1`, duplicacion par
+      (`a_{2n} = a_n^2 + 3b_n^2`, `b_{2n} = 2a_n b_n`) e identidades impares
+      `a_{2n+1} = a_{n+1}a_n + 3b_{n+1}b_n`,
+      `b_{2n+1} = b_{n+1}^2 - b_n^2`.  Se refuta la identidad ingenua
+      `b_{2n+1} = b_n^2 + b_{n+1}^2` desde `n = 1`.
+
+    Todo con `int` puro, sin `float`, sin red, sin reloj y sin importar el
+    verificador B2B.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+    cero4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4)) for i in range(4))
+
+    def mul(A, B):
+        return mat_mul(A, B)
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma(*ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def traza(A):
+        return sum(A[i][i] for i in range(4))
+
+    # --- Cayley-Hamilton doble y factorizacion ---
+    S2 = mul(specM, specM)
+    S3 = mul(S2, specM)
+    S4 = mul(S3, specM)
+    if S2 != suma(esc(4, specM), esc(-1, I4)):
+        raise ValueError("h43: specM^2 != 4 specM - I")
+    polinomio = suma(S4, esc(-8, S3), esc(18, S2), esc(-8, specM), I4)
+    if polinomio != cero4:
+        raise ValueError("h43: Cayley-Hamilton no se anula")
+
+    factorizacion_comprobaciones = 0
+    for t in range(-3, 4):
+        if (t ** 4 - 8 * t ** 3 + 18 * t ** 2 - 8 * t + 1 !=
+                (t * t - 4 * t + 1) ** 2):
+            raise ValueError(f"h43: factorizacion rota en t={t}")
+        factorizacion_comprobaciones += 1
+
+    # --- traza y recurrencia ---
+    traza_comprobaciones = 0
+    for n in range(0, 13):
+        if traza(_mat_potencia(specM, n)) != 4 * _par_mu_h35(n)[0]:
+            raise ValueError(f"h43: traza rota en n={n}")
+        traza_comprobaciones += 1
+    recurrencia_comprobaciones = 0
+    for n in range(0, 11):
+        if (traza(_mat_potencia(specM, n + 2)) !=
+                4 * traza(_mat_potencia(specM, n + 1)) -
+                traza(_mat_potencia(specM, n))):
+            raise ValueError(f"h43: recurrencia de traza rota en n={n}")
+        recurrencia_comprobaciones += 1
+
+    # --- determinantes ---
+    det_combinacion_comprobaciones = 0
+    for u in range(-3, 4):
+        for v in range(-3, 4):
+            M = suma(esc(u, I4), esc(v, specM))
+            if mat_det(M) != (u * u + 4 * u * v + v * v) ** 2:
+                raise ValueError(f"h43: det de la combinacion roto en {(u, v)}")
+            det_combinacion_comprobaciones += 1
+    det_potencias_comprobaciones = 0
+    for n in range(0, 13):
+        if mat_det(_mat_potencia(specM, n)) != 1:
+            raise ValueError(f"h43: det specM^{n} != 1")
+        det_potencias_comprobaciones += 1
+
+    # --- norma espectral ---
+    if mul(mul(tuple(zip(*specM)), GH), specM) != suma(esc(7, GH),
+                                                       esc(12, GK)):
+        raise ValueError("h43: specM^T G_H specM != 7 G_H + 12 G_K")
+
+    cayley_comprobaciones = (factorizacion_comprobaciones + 1 + 1 +
+                             traza_comprobaciones + recurrencia_comprobaciones +
+                             det_combinacion_comprobaciones +
+                             det_potencias_comprobaciones + 1)
+
+    # --- naturalidad del cono bajo Phi(alpha,beta) ---
+    def signo(b):
+        return 1 if b else -1
+
+    def phi(alpha, beta, p):
+        return (signo(alpha) * p[0], signo(beta) * p[1])
+
+    def d1(d, y):
+        return d * y
+
+    def cono_d1(d1v, f0, p):
+        return d1v * p[0] + f0 * p[1]
+
+    def cono_d2(d2v, f1, c1v, p):
+        return (d2v * p[0] + f1 * p[1], -(c1v * p[1]))
+
+    def inclusion1(y):
+        return (y, 0)
+
+    def inclusion2(z):
+        return (z, 0)
+
+    def conector1(p):
+        return p[1]
+
+    def conector2(p):
+        return p[1]
+
+    muestras_p = ((0, 0), (1, 0), (0, 1), (2, -3), (-1, 4))
+    signos = (False, True)
+
+    cadenas = 0
+    naturalidad_comprobaciones = 0
+    for d1v in range(-2, 3):
+        for d2v in range(-2, 3):
+            for c1v in range(-2, 3):
+                for c2v in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1v * d2v != 0 or c1v * c2v != 0:
+                                    continue
+                                if d1v * f1 != f0 * c1v or d2v * f2 != f1 * c2v:
+                                    continue
+                                cadenas += 1
+                                for alpha in signos:
+                                    for beta in signos:
+                                        for p in muestras_p:
+                                            q = phi(alpha, beta, p)
+                                            # formula de conoD1
+                                            if cono_d1(d1v, f0, q) != (
+                                                    signo(alpha) * d1(d1v, p[0]) +
+                                                    signo(beta) * f0 * p[1]):
+                                                raise ValueError(
+                                                    "h43: naturalidad de conoD1 rota")
+                                            naturalidad_comprobaciones += 1
+                                            # formula de conoD2
+                                            esperado = (
+                                                signo(alpha) * (d2v * p[0]) +
+                                                signo(beta) * (f1 * p[1]),
+                                                -(signo(beta) * (c1v * p[1])))
+                                            if cono_d2(d2v, f1, c1v, q) != esperado:
+                                                raise ValueError(
+                                                    "h43: naturalidad de conoD2 rota")
+                                            naturalidad_comprobaciones += 1
+                                for s in signos:
+                                    for p in muestras_p:
+                                        q = phi(s, s, p)
+                                        base1 = cono_d1(d1v, f0, p)
+                                        if cono_d1(d1v, f0, q) != signo(s) * base1:
+                                            raise ValueError(
+                                                "h43: diagonal conoD1 rota")
+                                        naturalidad_comprobaciones += 1
+                                        base2 = cono_d2(d2v, f1, c1v, p)
+                                        if cono_d2(d2v, f1, c1v, q) != phi(
+                                                s, s, base2):
+                                            raise ValueError(
+                                                "h43: diagonal conoD2 rota")
+                                        naturalidad_comprobaciones += 1
+    for alpha in signos:
+        for beta in signos:
+            for y in range(-2, 3):
+                for z in range(-2, 3):
+                    if phi(alpha, beta, inclusion1(y)) != inclusion1(
+                            signo(alpha) * y):
+                        raise ValueError("h43: naturalidad de inclusion1 rota")
+                    if phi(alpha, beta, inclusion2(z)) != inclusion2(
+                            signo(alpha) * z):
+                        raise ValueError("h43: naturalidad de inclusion2 rota")
+                    naturalidad_comprobaciones += 2
+            for p in muestras_p:
+                if conector1(phi(alpha, beta, p)) != signo(beta) * conector1(p):
+                    raise ValueError("h43: naturalidad de conector1 rota")
+                if conector2(phi(alpha, beta, p)) != signo(beta) * conector2(p):
+                    raise ValueError("h43: naturalidad de conector2 rota")
+                naturalidad_comprobaciones += 2
+    if cadenas != 1645:
+        raise ValueError("h43: numero de cadenas inesperado")
+
+    # --- Pell-3, indices pares e impares ---
+    tope = 12
+    pell_comprobaciones = 0
+    for n in range(0, tope + 1):
+        a, b = _par_mu_h35(n)
+        if a * a - 3 * b * b != 1:
+            raise ValueError(f"h43: Pell-3 rota en n={n}")
+        pell_comprobaciones += 1
+    for n in range(0, tope + 1):
+        a, b = _par_mu_h35(n)
+        a2, b2 = _par_mu_h35(2 * n)
+        if a2 != a * a + 3 * b * b:
+            raise ValueError(f"h43: a_2n rota en n={n}")
+        if b2 != 2 * a * b:
+            raise ValueError(f"h43: b_2n rota en n={n}")
+        pell_comprobaciones += 2
+    for n in range(0, tope + 1):
+        an, bn = _par_mu_h35(n)
+        an1, bn1 = _par_mu_h35(n + 1)
+        a2n1, b2n1 = _par_mu_h35(2 * n + 1)
+        if a2n1 != an1 * an + 3 * bn1 * bn:
+            raise ValueError(f"h43: a_2n+1 rota en n={n}")
+        if b2n1 != bn1 * bn1 - bn * bn:
+            raise ValueError(f"h43: b_2n+1 rota en n={n}")
+        pell_comprobaciones += 2
+    for n in range(0, tope + 1):
+        a, b = _par_mu_h35(2 * n + 1)
+        if a * a - 3 * b * b != 1:
+            raise ValueError(f"h43: Pell-3 impar rota en n={n}")
+        pell_comprobaciones += 1
+    b1 = _par_mu_h35(1)[1]
+    b0 = _par_mu_h35(0)[1]
+    b2 = _par_mu_h35(2)[1]
+    if b1 != b0 * b0 + b1 * b1:
+        raise ValueError("h43: la identidad ingenua deberia valer en n=0")
+    if _par_mu_h35(3)[1] == b1 * b1 + b2 * b2:
+        raise ValueError("h43: la identidad ingenua no se refuta en n=1")
+    gemini_comprobaciones = 1
+    for n in range(1, tope + 1):
+        bn = _par_mu_h35(n)[1]
+        bn1 = _par_mu_h35(n + 1)[1]
+        if _par_mu_h35(2 * n + 1)[1] == bn * bn + bn1 * bn1:
+            raise ValueError(f"h43: la identidad ingenua revive en n={n}")
+        gemini_comprobaciones += 1
+
+    return {
+        "cayley_hamilton": {
+            "specM": [list(fila) for fila in specM],
+            "mu": list(mu),
+            "minimo": True,
+            "polinomio": [1, -8, 18, -8, 1],
+            "polinomio_cero": True,
+            "factorizacion": True,
+            "traza": True,
+            "traza_recurrencia": True,
+            "det_combinacion": True,
+            "det_uno": True,
+            "det_potencias": True,
+            "norma_gram": True,
+            "comprobaciones": cayley_comprobaciones,
+            "simbolico": "chi(t) = (t^2 - 4t + 1)^2, tr(specM^n) = 4 a_n",
+        },
+        "naturalidad": {
+            "signos": 4,
+            "cadenas": cadenas,
+            "comprobaciones": naturalidad_comprobaciones,
+            "diferenciales": True,
+            "diagonal": True,
+            "inclusiones": True,
+            "conectores": True,
+            "simbolico": "Phi(alpha,beta) natural en conoD1, conoD2, i1, i2, p1, p2",
+        },
+        "pell": {
+            "tope": tope,
+            "ecuacion": True,
+            "duplicacion": True,
+            "indice_impar": True,
+            "gemini_refutada": True,
+            "contraejemplo": [1, _par_mu_h35(3)[1],
+                              b1 * b1 + b2 * b2],
+            "comprobaciones": pell_comprobaciones,
+            "gemini_comprobaciones": gemini_comprobaciones,
+            "ley": "a_{2n+1} = a_{n+1}a_n + 3b_{n+1}b_n, "
+                   "b_{2n+1} = b_{n+1}^2 - b_n^2",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -6474,6 +6764,32 @@ def _self_test():
     assert di42["escalas"] == [1, 8] and di42["identidad"], h42
     assert di42["comprobaciones"] == 64, h42
     assert h42["cierre"] and h42["simbolico"], h42
+
+    # H43: Cayley-Hamilton doble del Spectre, traza/norma y naturalidad del
+    # cono, con la ecuacion de Pell-3 y las identidades de indice impar.
+    h43 = cayley_hamilton_spectre_naturalidad_cono_pell()
+    ch43 = h43["cayley_hamilton"]
+    assert ch43["specM"] == [[2, 1, 0, -1], [2, 2, 1, 0],
+                             [0, 1, 2, 2], [-1, 0, 1, 2]], h43
+    assert ch43["mu"] == [2, 2, 0, -1], h43
+    assert ch43["minimo"] and ch43["polinomio"] == [1, -8, 18, -8, 1], h43
+    assert ch43["polinomio_cero"] and ch43["factorizacion"], h43
+    assert ch43["traza"] and ch43["traza_recurrencia"], h43
+    assert ch43["det_combinacion"] and ch43["det_uno"], h43
+    assert ch43["det_potencias"] and ch43["norma_gram"], h43
+    assert ch43["comprobaciones"] == 96, h43
+    na43 = h43["naturalidad"]
+    assert na43["signos"] == 4 and na43["cadenas"] == 1645, h43
+    assert (na43["diferenciales"] and na43["diagonal"]
+            and na43["inclusiones"] and na43["conectores"]), h43
+    assert na43["comprobaciones"] == 98940, h43
+    pe43 = h43["pell"]
+    assert pe43["tope"] == 12 and pe43["ecuacion"], h43
+    assert pe43["duplicacion"] and pe43["indice_impar"], h43
+    assert pe43["gemini_refutada"] and pe43["contraejemplo"] == [1, 15, 17], h43
+    assert pe43["comprobaciones"] == 78, h43
+    assert pe43["gemini_comprobaciones"] == 13, h43
+    assert h43["cierre"] and h43["simbolico"], h43
 
     print("RC 0")
     return 0

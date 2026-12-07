@@ -3818,3 +3818,114 @@ torsión. D'Ocagne y la divisibilidad son identidades de recurrencia, no física
 primos más allá de la que se enuncia. El manifiesto sella bytes y conteos, no semántica externa ni
 fabricabilidad; la frontera de confianza es la del árbol: aritmética exacta, ausencia de `sorry`,
 y nada más.
+
+## 55. `H43`: Cayley–Hamilton del Spectre, naturalidad del cono y ecuación de Pell-3
+
+H42 dejó `specM` en el centralizador de `D12`; H43 cierra su álgebra intrínseca —el polinomio
+característico doble, la traza y el determinante de todas sus potencias, la forma de Gram—,
+prueba que el cono de H41 es **natural** bajo el automorfismo de signo `Φ(α,β)` y completa el
+flujo de Pell-3 con la ecuación `aₙ²−3bₙ²=1`, la duplicación y los índices impares, incluida la
+**refutación formal** de una identidad publicada que era falsa.
+
+**Cayley–Hamilton y espectro.** Con `specM` la matriz `4×4` de H42, se prueba primero
+
+```
+specM² = 4·specM − I,
+```
+
+y de ahí el polinomio característico real, no postulado:
+
+```
+χ(t) = det(tI − specM) = t⁴ − 8t³ + 18t² − 8t + 1 = (t² − 4t + 1)²,
+χ(specM) = specM⁴ − 8specM³ + 18specM² − 8specM + I = 0.
+```
+
+Escribiendo `specMⁿ = uI + v·specM`, la traza es `4u + 8v` y `parMu` da `(u,v) = (aₙ,−bₙ)`; de
+ahí
+
+```
+tr(specMⁿ) = 4aₙ,     det(specMⁿ) = (aₙ² − 3bₙ²)² = 1,
+specMᵀ G_H specM = 7·G_H + 12·G_K,
+```
+
+donde la última línea es la norma espectral sobre el retículo hermítico de H39. La traza recupera
+la sucesión de Pell-3 (`1, 2, 7, 26, 97, …`) desde la matriz, cerrando el círculo entre H35 y H42.
+
+**Naturalidad del cono.** Para `α,β ∈ {−1,+1}` se define el automorfismo de signo
+
+```
+Φ(α,β)(x,y) = (α·x, β·y)
+```
+
+y se prueba que respeta **toda** la estructura del cono de H41:
+
+```
+∂₁(Φ p) = α·D.d₁p₁ + β·f₀p₂,          ∂₂(Φ p) = (α·D.d₂p₁ + β·f₁p₂, −β·C.d₁p₂),
+Φ(s,s) es morfismo de cadenas,        i₁,i₂ escalan por α,     p₁,p₂ escalan por β.
+```
+
+Sólo la diagonal `Φ(s,s)` es de cadenas; con signos independientes el cono se retuerce, y eso se
+dice en el enunciado en vez de esconderse. El verificador recorre `4` signos y `1 645`
+aplicaciones de cadena escalares, con `98 940` comprobaciones de las fórmulas anteriores.
+
+**Pell-3 completo y una identidad falsa.** La ecuación `aₙ²−3bₙ²=1` se instancia en índice par e
+impar, y se prueban
+
+```
+a_{2n} = aₙ² + 3bₙ²,      b_{2n} = 2aₙbₙ,
+a_{2n+1} = a_{n+1}aₙ + 3b_{n+1}bₙ,      b_{2n+1} = b_{n+1}² − bₙ².
+```
+
+La última **no** es la identidad que circulaba, `b_{2n+1} = bₙ² + b_{n+1}²`: con `n=1` da
+`b₃ = 15` frente a `b₁²+b₂² = 1+16 = 17`. El teorema `identidad_ingenua_falsa` la refuta sobre
+`ℤ` (`¬ (b₃ = b₁²+b₂²)`), y la ley correcta —diferencia de cuadrados— queda probada aparte. La
+diferencia no es cosmética: `b₃=15` es el valor de la tabla, `17` no.
+
+**Certificado en Lean.** `CayleyHamiltonSpectreNaturalidadConoPellH43.lean` (347 líneas, 13 380
+bytes) prueba 28 teoremas: 5 sin axioma alguno, 2 con `[propext]`, 4 con `[propext, Quot.sound]` y
+17 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `specM_cuadrado`, `cayley_hamilton_spectre` y `det_combinacion` son
+cálculo directo (`decide`/`grind`); `potencia_specM_forma` y `traza_potencia_specM` van por
+inducción; `naturalidad_phi_cono` empaqueta las cinco familias de leyes y `ecuacion_pell3` reusa
+`pell3_invariante_inflacion` de H36.
+
+**Verificador B2B.** `--cayley-hamilton-spectre-naturalidad` añade el bloque homónimo recalculado
+con `_cayley_hamilton_spectre_naturalidad_layout`, sin importar `homologia_z12`: `96`
+comprobaciones del polinomio `χ` y de `specM²`, `4` signos y `1 645` cadenas con `98 940`
+comprobaciones de naturalidad, y `78` de Pell-3 (más `13` de la refutación de Gemini, contraejemplo
+`[1, 15, 17]`). En `homologia_z12.py`, `cayley_hamilton_spectre_naturalidad_cono_pell()` repite las
+mismas cuentas dentro de `--self-test`.
+
+```json
+{"cayley_hamilton": {"mu": [2,2,0,−1], "polinomio": [1,−8,18,−8,1], "comprobaciones": 96},
+ "naturalidad": {"signos": 4, "cadenas": 1645, "comprobaciones": 98940},
+ "pell": {"tope": 12, "gemini_refutada": true, "contraejemplo": [1,15,17], "comprobaciones": 78}}
+```
+
+`LAYOUT_H43_Z12.json` (13 381 bytes, sha256 `57ed50e8…1297c8a6`) almacena el payload re-sellado.
+
+**Manifiesto de publicación.** `PUBLICACION_H43.json` (`esquema = "publicacion-h43-v1"`)
+sustituye a `PUBLICACION_H42.json` como manifiesto vivo y sella con `sha256` el hito, los conteos,
+el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H43 completo y los
+hashes de los 12 archivos que lo sostienen. `--emitir-publicacion` lo regenera de forma
+determinista y `--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H43_Z12.json --cayley-hamilton-spectre-naturalidad
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H43.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **48 módulos y 642 teoremas** con axiomas; `estado.py --verificar` RC 0 con 83 artefactos
+frescos. Sin el flag la salida sigue siendo byte a byte la de `d642acdd` (`bad=0`); mutar un byte
+sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** Que `specMⁿ` tenga traza `4aₙ` y determinante `1` es álgebra exacta sobre
+`ℤ`, no un enunciado sobre un operador físico ni sobre un espectro de frecuencias. La naturalidad
+de `Φ` es de los complejos de cadenas **libres** escalares sobre `ℤ` que H41 definió, no del cono
+general de una categoría derivada ni de módulos con torsión. La refutación de `bₙ²+b_{n+1}²` es
+aritmética de la sucesión de Pell-3, no una afirmación sobre la fuente que la publicó. El
+manifiesto sella bytes y conteos, no semántica externa: certifica que los archivos y sus hashes
+coinciden, no que exista una aplicación industrial. Nada decide fabricabilidad, física ni
+periodicidad.

@@ -3144,3 +3144,59 @@ complejos de cadenas libres escalares sobre `ℤ`, no el teorema general sobre m
 D'Ocagne y la divisibilidad son recurrencias, no física ni aritmética de primos más allá de la
 enunciada. El manifiesto sella bytes, no semántica externa. Nada decide fabricabilidad,
 periodicidad ni física.
+
+## 46. H43: Cayley–Hamilton del Spectre, naturalidad del cono y ecuación de Pell-3 (2026-12-07)
+
+H42 dejó `specM` en el centralizador integral de `D12`; H43 mira dentro de esa matriz y cierra su
+álgebra: polinomio característico doble, traza y determinante de todas sus potencias, norma de
+Gram, naturalidad del cono de H41 bajo signos y flujo completo de Pell-3. El módulo nuevo es
+`FormalizacionMonotile/Topologia/CayleyHamiltonSpectreNaturalidadConoPellH43.lean` (347 líneas,
+13 380 bytes, namespace `CayleyHamiltonSpectreNaturalidadConoPellH43`).
+
+**Álgebra de `specM`.** Se prueba `specM² = 4specM − I` y, calculando el determinante de
+`tI − specM` en forma cerrada,
+
+```
+χ(t) = t⁴ − 8t³ + 18t² − 8t + 1 = (t² − 4t + 1)²,      χ(specM) = 0,
+tr(specMⁿ) = 4aₙ,     det(specMⁿ) = 1,     specMᵀ G_H specM = 7G_H + 12G_K.
+```
+
+La traza se obtiene de la forma `specMⁿ = uI + v·specM` con `(u,v) = (aₙ,−bₙ)` (`potencia_specM_forma`,
+`mul_specM_combinacion`), y el determinante de `det(uI+vS) = (u²+4uv+v²)²` cerrando con
+`aₙ²−3bₙ²=1` (`det_combinacion`, `determinante_potencia_spectre`). `traza_y_norma_spectre`
+empaqueta las dos conclusiones.
+
+**Naturalidad del cono.** El automorfismo `Φ(α,β)(x,y) = (αx, βy)`, con signos `α,β ∈ {−1,+1}`,
+respeta los diferenciales `∂₁,∂₂`, las inclusiones `i₁,i₂`, los conectores `p₁,p₂` y es morfismo de
+cadenas en la diagonal `Φ(s,s)` (`phi_conoD1`, `phi_conoD2`, `phi_inclusion`, `phi_conector`,
+`phi_diagonal_diferencial`). `naturalidad_phi_cono` empaqueta las cinco familias. Con signos
+independientes el cono no es de cadenas; el enunciado lo restringe en vez de silenciarlo.
+
+**Pell-3, con una identidad refutada.** `ecuacion_pell3` instancia `aₙ²−3bₙ²=1`; la par da
+`a_{2n}=aₙ²+3bₙ²` y `b_{2n}=2aₙbₙ`; la impar, `a_{2n+1}=a_{n+1}aₙ+3b_{n+1}bₙ` y
+`b_{2n+1}=b_{n+1}²−bₙ²`. La identidad difundida `b_{2n+1}=bₙ²+b_{n+1}²` es **falsa**:
+`identidad_ingenua_falsa` prueba `¬ (b₃ = b₁²+b₂²)` porque `b₃=15` y `1+16=17`.
+
+**Verificador y manifiesto.** `--cayley-hamilton-spectre-naturalidad` recalcula el bloque con
+`_cayley_hamilton_spectre_naturalidad_layout` (`96` comprobaciones de Cayley–Hamilton, `4` signos,
+`1 645` cadenas y `98 940` de naturalidad, `78` de Pell-3 y `13` de refutación). `LAYOUT_H43_Z12.json`
+(13 381 bytes, sha256 `57ed50e8…1297c8a6`) guarda el payload re-sellado. `PUBLICACION_H43.json`
+(`esquema = "publicacion-h43-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos;
+`--emitir-publicacion` lo regenera y `--auditar-publicacion` lo verifica. En `homologia_z12.py`,
+`cayley_hamilton_spectre_naturalidad_cono_pell()` repite las cuentas dentro de `--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `d642acdd` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones —un byte sin re-sellar y valores
+numéricos con re-sello— dan RC 1; (4) el manifiesto se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**48 módulos,
+642 teoremas**); `estado.py --verificar` RC 0 (83 artefactos); `homologia_z12.py --self-test` RC 0.
+El certificado Lean reparte 28 teoremas en 5 sin axioma, 2 con `[propext]`, 4 con
+`[propext, Quot.sound]` y 17 con los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`.
+
+**Lo que no se afirma.** La traza `4aₙ` y el determinante `1` son álgebra sobre `ℤ`, no espectro
+físico. La naturalidad es de los complejos de cadenas libres escalares sobre `ℤ` de H41, no del
+cono general de una categoría derivada ni de módulos con torsión. La refutación de la identidad
+ingenua es aritmética de Pell-3, no un juicio sobre la fuente. El manifiesto sella bytes, no
+semántica externa. Nada decide fabricabilidad, periodicidad ni física.

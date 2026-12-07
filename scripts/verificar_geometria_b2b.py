@@ -5479,6 +5479,326 @@ def _centralizador_spectre_sucesion_cono_layout(poligonos):
     }
 
 
+def _cayley_hamilton_spectre_naturalidad_layout(poligonos):
+    """Certificado H43, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * el polinomio caracteristico doble del Spectre
+      `chi(t) = (t^2 - 4t + 1)^2`, su anulacion en `specM` y la
+      factorizacion de `t^4 - 8t^3 + 18t^2 - 8t + 1`;
+    * la forma normal `specM^n = (a_n - 2 b_n) I + b_n specM`, la traza
+      `tr(specM^n) = 4 a_n`, la recurrencia `t_{n+2} = 4 t_{n+1} - t_n`,
+      los determinantes `det(specM) = det(specM^n) = 1` y la norma
+      `specM^T G_H specM = 7 G_H + 12 G_K`;
+    * la naturalidad del cono bajo `Phi(alpha,beta)`, con formulas de
+      `conoD1`, `conoD2`, la diagonal como morfismo de cadenas, las
+      inclusiones y los conectores;
+    * la ecuacion de Pell-3, la duplicacion par y las identidades de indice
+      impar, con la refutacion de `b_{2n+1} = b_n^2 + b_{n+1}^2`.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    mu = (2, 2, 0, -1)
+    cero4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma4(l):
+        return tuple(tuple(sum(M[i][j] for M in l) for j in range(4))
+                     for i in range(4))
+
+    def traza(A):
+        return sum(A[i][i] for i in range(4))
+
+    def det3(a, b, c, d, e, f, g, h, i):
+        return (a * (e * i - f * h) - b * (d * i - f * g)
+                + c * (d * h - e * g))
+
+    def det4(A):
+        return (
+            A[0][0] * det3(A[1][1], A[1][2], A[1][3],
+                           A[2][1], A[2][2], A[2][3],
+                           A[3][1], A[3][2], A[3][3])
+            - A[0][1] * det3(A[1][0], A[1][2], A[1][3],
+                             A[2][0], A[2][2], A[2][3],
+                             A[3][0], A[3][2], A[3][3])
+            + A[0][2] * det3(A[1][0], A[1][1], A[1][3],
+                             A[2][0], A[2][1], A[2][3],
+                             A[3][0], A[3][1], A[3][3])
+            - A[0][3] * det3(A[1][0], A[1][1], A[1][2],
+                             A[2][0], A[2][1], A[2][2],
+                             A[3][0], A[3][1], A[3][2]))
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    base = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    columnas = [mul_z12(mu, e) for e in base]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    # --- Cayley-Hamilton doble y factorizacion ---
+    S2 = mul(specM, specM)
+    if S2 != suma4([esc(4, specM), esc(-1, MAT_ID)]):
+        raise ValueError("h43: specM^2 != 4 specM - I")
+    S3 = mul(S2, specM)
+    S4 = mul(S3, specM)
+    polinomio = suma4([S4, esc(-8, S3), esc(18, S2), esc(-8, specM), MAT_ID])
+    if polinomio != cero4:
+        raise ValueError("h43: Cayley-Hamilton no se anula")
+
+    factorizacion_comprobaciones = 0
+    for t in range(-3, 4):
+        if (t ** 4 - 8 * t ** 3 + 18 * t ** 2 - 8 * t + 1 !=
+                (t * t - 4 * t + 1) ** 2):
+            raise ValueError(f"h43: factorizacion rota en t={t}")
+        factorizacion_comprobaciones += 1
+
+    def potencia(M, k):
+        P = MAT_ID
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    # --- traza, recurrencia y determinantes ---
+    traza_comprobaciones = 0
+    for n in range(0, 13):
+        if traza(potencia(specM, n)) != 4 * par_mu(n)[0]:
+            raise ValueError(f"h43: traza rota en n={n}")
+        traza_comprobaciones += 1
+    recurrencia_comprobaciones = 0
+    for n in range(0, 11):
+        if (traza(potencia(specM, n + 2)) !=
+                4 * traza(potencia(specM, n + 1)) -
+                traza(potencia(specM, n))):
+            raise ValueError(f"h43: recurrencia de traza rota en n={n}")
+        recurrencia_comprobaciones += 1
+
+    det_combinacion_comprobaciones = 0
+    for u in range(-3, 4):
+        for v in range(-3, 4):
+            M = suma4([esc(u, MAT_ID), esc(v, specM)])
+            if det4(M) != (u * u + 4 * u * v + v * v) ** 2:
+                raise ValueError(f"h43: det de la combinacion roto en {(u, v)}")
+            det_combinacion_comprobaciones += 1
+    det_potencias_comprobaciones = 0
+    for n in range(0, 13):
+        if det4(potencia(specM, n)) != 1:
+            raise ValueError(f"h43: det specM^{n} != 1")
+        det_potencias_comprobaciones += 1
+
+    if mul(mul(tuple(zip(*specM)), GH), specM) != suma4(
+            [esc(7, GH), esc(12, GK)]):
+        raise ValueError("h43: specM^T G_H specM != 7 G_H + 12 G_K")
+
+    cayley_comprobaciones = (factorizacion_comprobaciones + 1 + 1 +
+                             traza_comprobaciones + recurrencia_comprobaciones +
+                             det_combinacion_comprobaciones +
+                             det_potencias_comprobaciones + 1)
+
+    # --- naturalidad del cono bajo Phi(alpha,beta) ---
+    def signo(b):
+        return 1 if b else -1
+
+    def phi(alpha, beta, p):
+        return (signo(alpha) * p[0], signo(beta) * p[1])
+
+    def cono_d1(d1v, f0, p):
+        return d1v * p[0] + f0 * p[1]
+
+    def cono_d2(d2v, f1, c1v, p):
+        return (d2v * p[0] + f1 * p[1], -(c1v * p[1]))
+
+    def inclusion1(y):
+        return (y, 0)
+
+    def inclusion2(z):
+        return (z, 0)
+
+    def conector1(p):
+        return p[1]
+
+    def conector2(p):
+        return p[1]
+
+    muestras_p = ((0, 0), (1, 0), (0, 1), (2, -3), (-1, 4))
+    signos = (False, True)
+
+    cadenas = 0
+    naturalidad_comprobaciones = 0
+    for d1v in range(-2, 3):
+        for d2v in range(-2, 3):
+            for c1v in range(-2, 3):
+                for c2v in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1v * d2v != 0 or c1v * c2v != 0:
+                                    continue
+                                if d1v * f1 != f0 * c1v or d2v * f2 != f1 * c2v:
+                                    continue
+                                cadenas += 1
+                                for alpha in signos:
+                                    for beta in signos:
+                                        for p in muestras_p:
+                                            q = phi(alpha, beta, p)
+                                            if cono_d1(d1v, f0, q) != (
+                                                    signo(alpha) * (d1v * p[0]) +
+                                                    signo(beta) * (f0 * p[1])):
+                                                raise ValueError(
+                                                    "h43: naturalidad de conoD1 "
+                                                    "rota")
+                                            naturalidad_comprobaciones += 1
+                                            esperado = (
+                                                signo(alpha) * (d2v * p[0]) +
+                                                signo(beta) * (f1 * p[1]),
+                                                -(signo(beta) * (c1v * p[1])))
+                                            if cono_d2(d2v, f1, c1v, q) != esperado:
+                                                raise ValueError(
+                                                    "h43: naturalidad de conoD2 "
+                                                    "rota")
+                                            naturalidad_comprobaciones += 1
+                                for s in signos:
+                                    for p in muestras_p:
+                                        q = phi(s, s, p)
+                                        base1 = cono_d1(d1v, f0, p)
+                                        if cono_d1(d1v, f0, q) != signo(s) * base1:
+                                            raise ValueError(
+                                                "h43: diagonal conoD1 rota")
+                                        naturalidad_comprobaciones += 1
+                                        base2 = cono_d2(d2v, f1, c1v, p)
+                                        if cono_d2(d2v, f1, c1v, q) != phi(
+                                                s, s, base2):
+                                            raise ValueError(
+                                                "h43: diagonal conoD2 rota")
+                                        naturalidad_comprobaciones += 1
+    for alpha in signos:
+        for beta in signos:
+            for y in range(-2, 3):
+                for z in range(-2, 3):
+                    if phi(alpha, beta, inclusion1(y)) != inclusion1(
+                            signo(alpha) * y):
+                        raise ValueError("h43: naturalidad de inclusion1 rota")
+                    if phi(alpha, beta, inclusion2(z)) != inclusion2(
+                            signo(alpha) * z):
+                        raise ValueError("h43: naturalidad de inclusion2 rota")
+                    naturalidad_comprobaciones += 2
+            for p in muestras_p:
+                if conector1(phi(alpha, beta, p)) != signo(beta) * conector1(p):
+                    raise ValueError("h43: naturalidad de conector1 rota")
+                if conector2(phi(alpha, beta, p)) != signo(beta) * conector2(p):
+                    raise ValueError("h43: naturalidad de conector2 rota")
+                naturalidad_comprobaciones += 2
+    if cadenas != 1645:
+        raise ValueError("h43: numero de cadenas inesperado")
+
+    # --- Pell-3, indices pares e impares ---
+    tope = 12
+    pell_comprobaciones = 0
+    for n in range(0, tope + 1):
+        a, b = par_mu(n)
+        if a * a - 3 * b * b != 1:
+            raise ValueError(f"h43: Pell-3 rota en n={n}")
+        pell_comprobaciones += 1
+    for n in range(0, tope + 1):
+        a, b = par_mu(n)
+        a2, b2 = par_mu(2 * n)
+        if a2 != a * a + 3 * b * b:
+            raise ValueError(f"h43: a_2n rota en n={n}")
+        if b2 != 2 * a * b:
+            raise ValueError(f"h43: b_2n rota en n={n}")
+        pell_comprobaciones += 2
+    for n in range(0, tope + 1):
+        an, bn = par_mu(n)
+        an1, bn1 = par_mu(n + 1)
+        a2n1, b2n1 = par_mu(2 * n + 1)
+        if a2n1 != an1 * an + 3 * bn1 * bn:
+            raise ValueError(f"h43: a_2n+1 rota en n={n}")
+        if b2n1 != bn1 * bn1 - bn * bn:
+            raise ValueError(f"h43: b_2n+1 rota en n={n}")
+        pell_comprobaciones += 2
+    for n in range(0, tope + 1):
+        a, b = par_mu(2 * n + 1)
+        if a * a - 3 * b * b != 1:
+            raise ValueError(f"h43: Pell-3 impar rota en n={n}")
+        pell_comprobaciones += 1
+    b1 = par_mu(1)[1]
+    b2 = par_mu(2)[1]
+    if par_mu(3)[1] == b1 * b1 + b2 * b2:
+        raise ValueError("h43: la identidad ingenua no se refuta en n=1")
+    gemini_comprobaciones = 1
+    for n in range(1, tope + 1):
+        bn = par_mu(n)[1]
+        bn1 = par_mu(n + 1)[1]
+        if par_mu(2 * n + 1)[1] == bn * bn + bn1 * bn1:
+            raise ValueError(f"h43: la identidad ingenua revive en n={n}")
+        gemini_comprobaciones += 1
+
+    return {
+        "cayley_hamilton": {
+            "specM": [list(fila) for fila in specM],
+            "mu": list(mu),
+            "minimo": True,
+            "polinomio": [1, -8, 18, -8, 1],
+            "polinomio_cero": True,
+            "factorizacion": True,
+            "traza": True,
+            "traza_recurrencia": True,
+            "det_combinacion": True,
+            "det_uno": True,
+            "det_potencias": True,
+            "norma_gram": True,
+            "comprobaciones": cayley_comprobaciones,
+            "simbolico": "chi(t) = (t^2 - 4t + 1)^2, tr(specM^n) = 4 a_n",
+        },
+        "naturalidad": {
+            "signos": 4,
+            "cadenas": cadenas,
+            "comprobaciones": naturalidad_comprobaciones,
+            "diferenciales": True,
+            "diagonal": True,
+            "inclusiones": True,
+            "conectores": True,
+            "simbolico": "Phi(alpha,beta) natural en conoD1, conoD2, i1, i2, "
+                         "p1, p2",
+        },
+        "pell": {
+            "tope": tope,
+            "ecuacion": True,
+            "duplicacion": True,
+            "indice_impar": True,
+            "gemini_refutada": True,
+            "contraejemplo": [1, par_mu(3)[1], b1 * b1 + b2 * b2],
+            "comprobaciones": pell_comprobaciones,
+            "gemini_comprobaciones": gemini_comprobaciones,
+            "ley": "a_{2n+1} = a_{n+1}a_n + 3b_{n+1}b_n, "
+                   "b_{2n+1} = b_{n+1}^2 - b_n^2",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -6132,7 +6452,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              reticulo_hermitico_cono_diferencial=False,
              unificacion_maestra_h40=False,
              diedral_d12_conector_spectre=False,
-             centralizador_spectre_sucesion_cono=False):
+             centralizador_spectre_sucesion_cono=False,
+             cayley_hamilton_spectre_naturalidad=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -6334,6 +6655,15 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     el escalado exacto por `24` de las energias hermiticas `G_H` y `G_K`, la
     exactitud completa de la sucesion larga del cono en grados `0,1,2`, la
     identidad de D'Ocagne y la divisibilidad de escalas Pell-3. Solo `int`.
+
+    Con `cayley_hamilton_spectre_naturalidad = True` anade
+    `cayley_hamilton_spectre_naturalidad`: el polinomio caracteristico doble
+    del Spectre `chi(t) = (t^2 - 4t + 1)^2`, la forma normal de las potencias,
+    la traza `tr(specM^n) = 4 a_n`, los determinantes unimodulares y la norma
+    de Gram `specM^T G_H specM = 7 G_H + 12 G_K`, la naturalidad del cono
+    bajo el signo `Phi(alpha,beta)` (diferenciales, diagonal, inclusiones y
+    conectores) y la ecuacion de Pell-3 con las leyes de indice par e impar.
+    Solo `int`.
     """
     _validar_layout(poligonos, escala)
     if not isinstance(caso, str) or not caso:
@@ -6479,6 +6809,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if centralizador_spectre_sucesion_cono:
         d["centralizador_spectre_sucesion_cono"] = (
             _centralizador_spectre_sucesion_cono_layout(poligonos))
+    if cayley_hamilton_spectre_naturalidad:
+        d["cayley_hamilton_spectre_naturalidad"] = (
+            _cayley_hamilton_spectre_naturalidad_layout(poligonos))
     return d
 
 
@@ -6642,7 +6975,8 @@ def verificar(ruta):
                             "reticulo_hermitico_cono_diferencial" in obj,
                             "unificacion_maestra_h40" in obj,
                             "diedral_d12_conector_spectre" in obj,
-                            "centralizador_spectre_sucesion_cono" in obj)
+                            "centralizador_spectre_sucesion_cono" in obj,
+                            "cayley_hamilton_spectre_naturalidad" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6846,7 +7180,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      reticulo_hermitico_cono_diferencial=False,
                      unificacion_maestra_h40=False,
                      diedral_d12_conector_spectre=False,
-                     centralizador_spectre_sucesion_cono=False):
+                     centralizador_spectre_sucesion_cono=False,
+                     cayley_hamilton_spectre_naturalidad=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -6877,7 +7212,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      reticulo_hermitico_cono_diferencial,
                      unificacion_maestra_h40,
                      diedral_d12_conector_spectre,
-                     centralizador_spectre_sucesion_cono)
+                     centralizador_spectre_sucesion_cono,
+                     cayley_hamilton_spectre_naturalidad)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -6897,7 +7233,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or reticulo_hermitico_cono_diferencial
             or unificacion_maestra_h40
             or diedral_d12_conector_spectre
-            or centralizador_spectre_sucesion_cono):
+            or centralizador_spectre_sucesion_cono
+            or cayley_hamilton_spectre_naturalidad):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -7160,6 +7497,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: centralizador_spectre_sucesion_cono "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if cayley_hamilton_spectre_naturalidad:
+        guardada = obj.get("cayley_hamilton_spectre_naturalidad")
+        if isinstance(guardada, dict):
+            recalculada = d.get("cayley_hamilton_spectre_naturalidad") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: cayley_hamilton_spectre_naturalidad "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -7467,6 +7814,24 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"{su['cuasi_isomorfismo']}) "
               f"docagne=({do['tope']},{do['comprobaciones']}) "
               f"divisibilidad=({di['escalas']},{di['comprobaciones']})")
+    if d.get("cayley_hamilton_spectre_naturalidad") is not None:
+        h43 = d["cayley_hamilton_spectre_naturalidad"]
+        ch, na = h43["cayley_hamilton"], h43["naturalidad"]
+        pe = h43["pell"]
+        print(f"CAYLEY-HAMILTON-SPECTRE-NATURALIDAD-CONO-H43: "
+              f"cayley=({ch['mu']},{ch['minimo']},"
+              f"{ch['polinomio']},{ch['factorizacion']},"
+              f"{ch['traza']},{ch['traza_recurrencia']},"
+              f"{ch['det_uno']},{ch['norma_gram']},"
+              f"{ch['comprobaciones']}) "
+              f"naturalidad=({na['signos']},{na['cadenas']},"
+              f"{na['diferenciales']},{na['diagonal']},"
+              f"{na['inclusiones']},{na['conectores']},"
+              f"{na['comprobaciones']}) "
+              f"pell=({pe['tope']},{pe['ecuacion']},"
+              f"{pe['duplicacion']},{pe['indice_impar']},"
+              f"{pe['gemini_refutada']},{pe['contraejemplo']},"
+              f"{pe['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -7497,14 +7862,15 @@ def _dir_de(ruta):
 
 _RAIZ_PUBLICACION = _dir_de(_dir_de(__file__))
 
-ARCHIVOS_PUBLICACION_H42 = (
-    "FormalizacionMonotile/Topologia/CentralizadorSpectreSucesionConoPellH42.lean",
+ARCHIVOS_PUBLICACION_H43 = (
+    "FormalizacionMonotile/Topologia/"
+    "CayleyHamiltonSpectreNaturalidadConoPellH43.lean",
     "FormalizacionMonotile.lean",
     "scripts/homologia_z12.py",
     "scripts/verificar_geometria_b2b.py",
     "scripts/indice_progresivo.py",
     "scripts/estado.py",
-    "LAYOUT_H42_Z12.json",
+    "LAYOUT_H43_Z12.json",
     "INDICE_PROGRESIVO.json",
     "EVIDENCIA_ESTADO.json",
     "README.md",
@@ -7539,45 +7905,45 @@ def _conteos_publicacion():
     }
 
 
-def emitir_publicacion_h42():
-    """Emite `PUBLICACION_H42.json`, el manifiesto reproducible del hito."""
+def emitir_publicacion():
+    """Emite `PUBLICACION_H43.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H42}
+                for rel in ARCHIVOS_PUBLICACION_H43}
     obj = {
-        "esquema": "publicacion-h42-v1",
-        "hito": "H42",
+        "esquema": "publicacion-h43-v1",
+        "hito": "H43",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "centralizador_spectre_sucesion_cono":
-            _centralizador_spectre_sucesion_cono_layout(None),
+        "cayley_hamilton_spectre_naturalidad":
+            _cayley_hamilton_spectre_naturalidad_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H42.json")
+    ruta = _ruta_publicacion("PUBLICACION_H43.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H42: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H43: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
-def auditar_publicacion_h42():
-    """Audita `PUBLICACION_H42.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H42.json")
+def auditar_publicacion():
+    """Audita `PUBLICACION_H43.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H43.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H42.json")
+        print("RECHAZADO: falta PUBLICACION_H43.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h42-v1":
+    if obj.get("esquema") != "publicacion-h43-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -7585,12 +7951,12 @@ def auditar_publicacion_h42():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H42":
-        print("RECHAZADO: hito distinto de H42")
+    if obj.get("hito") != "H43":
+        print("RECHAZADO: hito distinto de H43")
         return 1
-    esperado = _centralizador_spectre_sucesion_cono_layout(None)
-    if obj.get("centralizador_spectre_sucesion_cono") != esperado:
-        print("RECHAZADO: payload H42 del manifiesto no coincide")
+    esperado = _cayley_hamilton_spectre_naturalidad_layout(None)
+    if obj.get("cayley_hamilton_spectre_naturalidad") != esperado:
+        print("RECHAZADO: payload H43 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -7614,7 +7980,7 @@ def auditar_publicacion_h42():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H42: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H43: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -7658,6 +8024,8 @@ def main(argv):
     ap.add_argument("--diedral-d12-conector-spectre", action="store_true")
     ap.add_argument("--centralizador-spectre-sucesion-cono",
                     action="store_true")
+    ap.add_argument("--cayley-hamilton-spectre-naturalidad",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -7685,7 +8053,8 @@ def main(argv):
              or a.reticulo_hermitico_cono_diferencial
              or a.unificacion_maestra_h40
              or a.diedral_d12_conector_spectre
-             or a.centralizador_spectre_sucesion_cono)
+             or a.centralizador_spectre_sucesion_cono
+             or a.cayley_hamilton_spectre_naturalidad)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -7697,8 +8066,8 @@ def main(argv):
             print("uso: elige --auditar-publicacion o --emitir-publicacion")
             return 2
         if a.emitir_publicacion:
-            return emitir_publicacion_h42()
-        return auditar_publicacion_h42()
+            return emitir_publicacion()
+        return auditar_publicacion()
     if a.recibo is not None and (a.layout is not None
                                  or a.comparar_contra is not None
                                  or a.holgura_minima is not None
@@ -7793,6 +8162,10 @@ def main(argv):
         print("uso: --centralizador-spectre-sucesion-cono requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.cayley_hamilton_spectre_naturalidad and a.layout is None:
+        print("uso: --cayley-hamilton-spectre-naturalidad requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -7811,7 +8184,8 @@ def main(argv):
               "--reticulo-hermitico-cono-diferencial/"
               "--unificacion-maestra-h40/"
               "--diedral-d12-conector-spectre/"
-              "--centralizador-spectre-sucesion-cono no combinan con "
+              "--centralizador-spectre-sucesion-cono/"
+              "--cayley-hamilton-spectre-naturalidad no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -7840,7 +8214,8 @@ def main(argv):
                                 a.reticulo_hermitico_cono_diferencial,
                                 a.unificacion_maestra_h40,
                                 a.diedral_d12_conector_spectre,
-                                a.centralizador_spectre_sucesion_cono)
+                                a.centralizador_spectre_sucesion_cono,
+                                a.cayley_hamilton_spectre_naturalidad)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

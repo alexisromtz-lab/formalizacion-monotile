@@ -1613,6 +1613,62 @@ ni periodicidad.
 
 ---
 
+## G. `H43`: Cayley–Hamilton del Spectre, naturalidad del cono y Pell-3
+
+H43 cierra el álgebra de `specM`, la matriz `4×4` que H42 puso en el centralizador de `D12`.
+Primero prueba `specM² = 4specM − I`; después, calculando `det(tI − specM)`, obtiene el
+polinomio característico
+
+```
+χ(t) = t⁴ − 8t³ + 18t² − 8t + 1 = (t² − 4t + 1)²,     χ(specM) = 0,
+tr(specMⁿ) = 4aₙ,    det(specMⁿ) = 1,    specMᵀ G_H specM = 7G_H + 12G_K.
+```
+
+La traza sale de la forma `specMⁿ = aₙI − bₙspecM` y el determinante de
+`det(uI+vS) = (u²+4uv+v²)²`, cerrando con `aₙ²−3bₙ²=1`. Es álgebra exacta sobre `ℤ`, no un
+enunciado espectral.
+
+**Naturalidad.** El automorfismo `Φ(α,β)(x,y) = (αx, βy)`, con `α,β ∈ {−1,+1}`, respeta los
+diferenciales, las inclusiones y los conectores del cono de H41, y es morfismo de cadenas en la
+diagonal `Φ(s,s)`. Con signos independientes el cono no es de cadenas: el enunciado restringe la
+diagonal en vez de ocultar la asimetría.
+
+**Pell-3 y una identidad falsa.** La ecuación `aₙ²−3bₙ²=1` se instancia en índice par e impar:
+
+```
+a_{2n} = aₙ² + 3bₙ²,      b_{2n} = 2aₙbₙ,
+a_{2n+1} = a_{n+1}aₙ + 3b_{n+1}bₙ,      b_{2n+1} = b_{n+1}² − bₙ².
+```
+
+La identidad difundida `b_{2n+1} = bₙ² + b_{n+1}²` es falsa: `b₃ = 15`, pero `b₁²+b₂² = 1+16 = 17`.
+`identidad_ingenua_falsa` la refuta formalmente; la ley correcta es la diferencia de cuadrados.
+
+En Lean, `CayleyHamiltonSpectreNaturalidadConoPellH43.lean` (347 líneas, 13 380 bytes) prueba 28
+teoremas: 5 sin axioma alguno, 2 con `[propext]`, 4 con `[propext, Quot.sound]` y 17 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--cayley-hamilton-spectre-naturalidad` recalcula el bloque
+con `_cayley_hamilton_spectre_naturalidad_layout` por enteros exactos: `96` comprobaciones de
+Cayley–Hamilton y del polinomio, `4` signos, `1 645` cadenas y `98 940` comprobaciones de
+naturalidad, `78` de Pell-3 y `13` de la refutación (contraejemplo `[1, 15, 17]`). En
+`homologia_z12.py`, `cayley_hamilton_spectre_naturalidad_cono_pell()` repite las cuentas dentro de
+`--self-test`. `LAYOUT_H43_Z12.json` (13 381 bytes, sha256 `57ed50e8…1297c8a6`) guarda el payload
+re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H43.json` (`esquema = "publicacion-h43-v1"`) sustituye a
+H42 como manifiesto vivo y sella con `sha256` el hito, los conteos (48 módulos, 642 teoremas, 83
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H43
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida sigue siendo byte a byte la de
+`d642acdd` (`bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H43).** Traza y determinante son álgebra sobre `ℤ`, no espectro físico. La
+naturalidad es de los complejos de cadenas libres escalares sobre `ℤ` que H41 definió, no del cono
+general de una categoría derivada ni de módulos con torsión. La refutación de `bₙ²+b_{n+1}²` es
+aritmética de Pell-3, no un juicio sobre la fuente que la publicó. El manifiesto sella bytes y
+conteos, no semántica externa ni fabricabilidad.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -1705,6 +1761,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H40_Z12.json --unificacion-maestra-h40
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H42_Z12.json --centralizador-spectre-sucesion-cono
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H43_Z12.json --cayley-hamilton-spectre-naturalidad
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 

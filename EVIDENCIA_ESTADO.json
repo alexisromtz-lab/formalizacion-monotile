@@ -90,6 +90,11 @@
    "lineas": 131,
    "sha256": "880f0dfea136109204ffa7652ba2ac7ba99e79c2c99dba2ea2534dcfb934d528"
   },
+  "FormalizacionMonotile/Topologia/CayleyHamiltonSpectreNaturalidadConoPellH43.lean": {
+   "bytes": 13380,
+   "lineas": 347,
+   "sha256": "46404abfea15f5ec16752970d9dba989c11bb407c479e10a49185d8739fc1fde"
+  },
   "FormalizacionMonotile/Topologia/CentralizadorSpectreSucesionConoPellH42.lean": {
    "bytes": 26594,
    "lineas": 664,
@@ -231,9 +236,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 193887,
+   "bytes": 199740,
    "lineas": 1,
-   "sha256": "8816c4438e9a447ba6c287bbc73c1d9725402c9df687294cc880728bd1678062"
+   "sha256": "12d7f42be494620d6f1cb14f4270440fb375a1b6ac4ca7f2a4d9085ef3552a35"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -311,14 +316,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 268683,
-   "lineas": 6483,
-   "sha256": "25282c8546a2ea74b9a106ea4dabe56cc915bbd03bee0a656175bf8b5e1b671a"
+   "bytes": 282505,
+   "lineas": 6799,
+   "sha256": "bd8cf0e632242a09fd107114b0485f7477dd5d1078d7af847cb5ec8ff9e35759"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 50479,
-   "lineas": 1071,
-   "sha256": "e1ad4ad0cf7e6e1cf54ab40240d03490036dc1fdc8016440535f4d0faff042b8"
+   "bytes": 52714,
+   "lineas": 1101,
+   "sha256": "c56de808e07551ab1323888e43b8c4a613066969d7782b05a4d2076a68a2bc87"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -401,9 +406,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 322313,
-   "lineas": 7848,
-   "sha256": "3e440be69cc6541b371c5dec22eaefb39cc6495dfa741eba3d93789ed295c2ee"
+   "bytes": 338645,
+   "lineas": 8223,
+   "sha256": "4933f025c12873e24ff7e9e61e77bf8b3bfc86091a875e7b633a46f0f0e7d495"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,
