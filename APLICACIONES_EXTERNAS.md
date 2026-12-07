@@ -1485,6 +1485,70 @@ manifiesto sella bytes y conteos, no semántica externa: certifica que los archi
 coinciden, no que exista una aplicación industrial. Nada decide fabricabilidad, física ni
 periodicidad.
 
+### Acción dihedral `D12`, conector exacto del cono y adición de Pell-3 (H41)
+
+H41 cierra el retículo de H39 con su grupo integral de simetrías y generaliza el cono de H40 a una
+aplicación de cadena arbitraria, además de completar el flujo de Pell-3 con sus leyes algebraicas.
+
+**Acción integral de `D12`.** Los generadores `M_ζ12` (giro de `30` grados) y `M_conj`
+(conjugación `ζ ↦ ζ⁻¹`) cumplen `M_ζ12¹² = 1`, `M_ζ12⁶ = −1`, `M_conj² = 1`,
+`M_conj·M_ζ12·M_conj = M_ζ12¹¹`, determinante `+1`, y generan exactamente `24` matrices. Cada una
+es isometría simultánea del retículo hermítico:
+
+```
+Mᵀ G_H M = G_H,        Mᵀ G_K M = G_K.
+```
+
+Es la simetría integral que faltaba entre la norma ciclotómica y las formas de H39.
+
+**Conector exacto del cono.** Para `f : C → D` entre complejos `d₁,d₂ : ℤ → ℤ`,
+
+```
+∂₁(y,x) = d₁^D y + f₀ x,
+∂₂(z,x₁) = (d₂^D z + f₁ x₁, −d₁^C x₁),
+∂₃(x₂) = (f₂ x₂, −d₂^C x₂),
+```
+
+con `∂₁∂₂ = 0`, `∂₂∂₃ = 0`, `δd = −d^Cδ`, inclusión `j(y) = (y,0)` que preserva ciclos y
+fronteras, y `ker δ = im j` sobre ciclos. El enunciado vale para toda aplicación de cadena, no
+sólo para la identidad de H40. Los encajes `h14 → h15` y `limpio → total` lo instancian en el
+modelo de rangos (`757` y `1001` comprobaciones; movimientos de conteo de celdas, no inclusiones
+geométricas literales).
+
+**Adición y duplicación de Pell-3.** Con `μⁿ = aₙ + bₙ√3`:
+
+```
+a_{m+n} = a_m a_n + 3 b_m b_n,      b_{m+n} = a_m b_n + b_m a_n,
+a_{2n}   = 2a_n² − 1 = a_n² + 3b_n²,   b_{2n} = 2a_n b_n,
+```
+
+para `0 ≤ m,n ≤ 6` (`49 + 7` comprobaciones), junto con `μ^{m+n} = μ^m μ^n` en `Z[ζ₁₂]`. Es la
+estructura multiplicativa completa del flujo que H36–H40 sólo usaban por potencias.
+
+En Lean, `DiedralD12ConectorConoAdicionSpectreH41.lean` (543 líneas, 19 814 bytes) declara 16
+definiciones/estructuras y prueba 47 teoremas: 16 sin axioma alguno, 4 con `[propext]`, 14 con
+`[propext, Quot.sound]` y 13 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0
+`native_decide`, 0 `axiom` propio, 0 warnings. En el B2B, `--diedral-d12-conector-spectre`
+recalcula el bloque con `_diedral_d12_conector_spectre_layout` por enteros exactos: `24` matrices
+y `48` isometrías, `1645` aplicaciones de cadena escalares, los dos casos del corpus y `49 + 7`
+comprobaciones de Pell. `LAYOUT_H41_Z12.json` (13 620 bytes, sha256 `3d43c36d…acef63b0a`) guarda
+el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H41.json` (`esquema = "publicacion-h41-v1"`) sustituye
+a H40 como manifiesto vivo y sella con `sha256` el hito, los conteos (46 módulos, 574 teoremas, 81
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H41
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida sigue siendo byte a byte la de
+`1c549fc` (`bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H41).** `D12` es el grupo integral de isometrías de las Gram dadas, no una
+clasificación de grupos de simetría del Spectre físico. El conector es exactitud de complejos de
+cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión, y los
+encajes del corpus son movimientos de conteo de celdas, no inclusiones geométricas literales. Las
+leyes de Pell son identidades de recurrencia, no física. El manifiesto sella bytes y conteos, no
+semántica externa: certifica que los archivos y sus hashes coinciden, no que exista una aplicación
+industrial. Nada decide fabricabilidad, física ni periodicidad.
+
 ---
 
 ## Cómo reproducir

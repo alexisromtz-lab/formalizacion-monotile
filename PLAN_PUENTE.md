@@ -2993,3 +2993,73 @@ formas hermíticas indefinidas. Cassini es una recurrencia, no curvatura física
 anulación y exactitud de complejos de cadenas libres escalares sobre `ℤ`, no el teorema general
 sobre módulos o torsión. El manifiesto sella bytes, no semántica externa. Nada decide
 fabricabilidad, física ni periodicidad.
+
+## 44. H41: acción dihedral `D12`, conector exacto del cono y adición de Pell-3 (2026-12-07)
+
+H40 dejó una identidad y un cono de la identidad. H41 añade tres piezas que faltaban para que el
+marco sea cerrado: el grupo integral de simetrías del retículo, la exactitud del cono para
+cualquier aplicación de cadena y las leyes algebraicas del flujo de Pell-3.
+
+### 44.1 `H41_1`: acción integral de `D12` sobre el retículo hermítico
+
+Los generadores `M_ζ12` (giro de `30` grados) y `M_conj` (conjugación `ζ ↦ ζ⁻¹`) actúan sobre
+`ℤ⁴` y cumplen `M_ζ12¹² = 1`, `M_ζ12⁶ = −1`, `M_conj² = 1`,
+`M_conj·M_ζ12·M_conj = M_ζ12¹¹` y determinante `+1`. El grupo generado tiene `24` elementos y
+cada uno satisface `MᵀG_H M = G_H` y `MᵀG_K M = G_K`, con `G_H`, `G_K` las Gram de H39. La prueba
+de clausura es estructural (`isometria_mul`), no una decisión sobre las `24` matrices; la
+no-duplicación se reduce a la firma de columnas.
+
+### 44.2 `H41_2`: conector exacto del cono de una aplicación de cadena
+
+Para `f : C → D` entre `Complejo3Int`, el cono tiene
+
+```
+∂₁(y,x) = d₁^D y + f₀ x,   ∂₂(z,x₁) = (d₂^D z + f₁ x₁, −d₁^C x₁),
+∂₃(x₂) = (f₂ x₂, −d₂^C x₂).
+```
+
+Se prueba `∂₁∂₂ = 0`, `∂₂∂₃ = 0`, `δd = −d^Cδ`, que `j(y) = (y,0)` preserva ciclos y fronteras,
+y `ker δ = im j` sobre ciclos. El resultado es general en `f`; los casos `h14 → h15` y
+`limpio → total` se instancian con el modelo de rangos exactos de `COMPLEJOS_H35`.
+
+### 44.3 `H41_3`: adición y duplicación de Pell-3
+
+Con `μ = 2 + √3` y `μⁿ = aₙ + bₙ√3`, para `0 ≤ m,n ≤ 6`:
+
+```
+a_{m+n} = a_m a_n + 3b_m b_n,   b_{m+n} = a_m b_n + b_m a_n,
+a_{2n} = 2a_n² − 1 = a_n² + 3b_n²,   b_{2n} = 2a_n b_n,
+```
+
+y `μ^{m+n} = μ^m μ^n` en `Z[ζ₁₂]`. Son `49` pares de adición y `7` duplicaciones exactas.
+
+### 44.4 `H41_4`: certificado Lean
+
+`DiedralD12ConectorConoAdicionSpectreH41.lean` (543 líneas, 19 814 bytes): 16
+definiciones/estructuras y 47 teoremas; 16 sin axioma alguno, 4 con `[propext]`, 14 con
+`[propext, Quot.sound]` y 13 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0
+`admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings. `cierre_h41` junta las tres piezas.
+
+### 44.5 `H41_5`: extensión B2B, manifiesto y cierre
+
+`--diedral-d12-conector-spectre` añade el bloque recalculado con
+`_diedral_d12_conector_spectre_layout`: `24` matrices y `48` isometrías, `1645` aplicaciones de
+cadena escalares, `757` y `1001` comprobaciones en los dos encajes del corpus, y `49 + 7` de
+Pell. `LAYOUT_H41_Z12.json` (13 620 bytes, sha256 `3d43c36d…acef63b0a`) guarda el payload
+re-sellado. `PUBLICACION_H41.json` (`esquema = "publicacion-h41-v1"`) sella hito, conteos,
+axiomas, payload y hashes de 12 archivos; `--emitir-publicacion` lo regenera y
+`--auditar-publicacion` lo verifica.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `1c549fc` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones —un byte sin re-sellar y valores
+numéricos con re-sello— dan RC 1; (4) el manifiesto se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**46 módulos,
+574 teoremas**); `estado.py --verificar` RC 0 (81 artefactos); `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `D12` es el grupo integral de isometrías de las Gram dadas, no una
+clasificación de simetrías del Spectre físico. El conector es exactitud de complejos de cadenas
+libres escalares sobre `ℤ`, no el teorema general sobre módulos o torsión; los encajes del corpus
+son movimientos de conteo de celdas, no inclusiones literales. Las leyes de Pell son recurrencias,
+no física. El manifiesto sella bytes, no semántica externa. Nada decide fabricabilidad,
+periodicidad ni física.

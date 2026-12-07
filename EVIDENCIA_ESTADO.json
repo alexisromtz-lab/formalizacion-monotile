@@ -115,6 +115,11 @@
    "lineas": 197,
    "sha256": "68fe48fd1d96e1cf813ff4225e9a64551ce233cf1d5a654ce2e20a8dfac1fbc8"
   },
+  "FormalizacionMonotile/Topologia/DiedralD12ConectorConoAdicionSpectreH41.lean": {
+   "bytes": 19814,
+   "lineas": 543,
+   "sha256": "385f4ac04dc2a38478573d542b8625919c37778339549bad2993d7bf902ea8a4"
+  },
   "FormalizacionMonotile/Topologia/EntrelazamientoA2AreaSpectreEuler6H37.lean": {
    "bytes": 16878,
    "lineas": 427,
@@ -221,9 +226,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 177612,
+   "bytes": 186394,
    "lineas": 1,
-   "sha256": "4de1da72eba97e8ad258407f5818eacf0f33e6b9d0dc078d0aa179003e8ef6f0"
+   "sha256": "5f720061632163ccf98df0be79d0aa59559ffcca35084eea732b22e27b950bf3"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -301,14 +306,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 242424,
-   "lineas": 5908,
-   "sha256": "06b23ea4f83c512a88980cbad0884181f6975c75f98ea3fb6f2a86e671a6dd2a"
+   "bytes": 256612,
+   "lineas": 6217,
+   "sha256": "42b1636f9430828edd7a1cbb4e0716952c8baa607496862a83301d73c854338a"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 44283,
-   "lineas": 980,
-   "sha256": "b00e0ddc5272201a84ca25d4153a6d953e70acd76e0bd3222583459dfc51e911"
+   "bytes": 47612,
+   "lineas": 1029,
+   "sha256": "6eb896d4fc026c29b873f349dc5b940c43bceb112cb7026fb1e0a7c9db1ed79e"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -391,9 +396,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 293927,
-   "lineas": 7202,
-   "sha256": "8c1b86186a3e52ff7cdb2a983095d00c55c7e8d493d2c0b52b55d2ecfb7b6e0c"
+   "bytes": 309140,
+   "lineas": 7553,
+   "sha256": "4b38c0b32bc98af7171b9342ba86cad47b6134ef5f42f1435b21f8abcab94e46"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

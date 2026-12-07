@@ -3612,3 +3612,101 @@ recurrencia, no una afirmación sobre curvatura física del Spectre. El cono es 
 complejos de cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión.
 El manifiesto sella bytes y conteos, no valida semántica externa ni fabricabilidad; la frontera de
 confianza es la del árbol: aritmética exacta, ausencia de `sorry`, y nada más.
+
+## 53. `H41`: acción dihedral `D12`, conector exacto del cono y adición de Pell-3
+
+H40 unió norma, retículo y Pell en una identidad; H41 dota a esa geometría de su grupo de
+simetrías integral, generaliza el cono de la identidad a una aplicación de cadena arbitraria y
+cierra el flujo de Pell-3 con sus leyes de adición y duplicación.
+
+**Acción integral de `D12`.** Sobre el retículo hermítico de H39, los generadores
+
+```
+rotM = M_ζ12 = [[0,0,0,−1],[1,0,0,0],[0,1,0,1],[0,0,1,0]],
+conjM = M_conj = [[1,0,1,0],[0,1,0,0],[0,0,−1,0],[0,−1,0,−1]]
+```
+
+cumplen `rotM¹² = 1`, `rotM⁶ = −1`, `conjM² = 1`, `conjM·rotM·conjM = rotM¹¹` y
+`det rotM = det conjM = 1`. El grupo generado tiene exactamente `24` elementos y **cada uno** es
+isometría simultánea de las dos formas de Gram de H39:
+
+```
+Mᵀ G_H M = G_H,        Mᵀ G_K M = G_K.
+```
+
+**Conector exacto del cono.** Para una aplicación de cadena `f : C → D` entre complejos
+`d₁,d₂ : ℤ → ℤ`, el cono tiene diferenciales
+
+```
+∂₁(y,x) = d₁^D y + f₀ x,
+∂₂(z,x₁) = (d₂^D z + f₁ x₁, −d₁^C x₁),
+∂₃(x₂) = (f₂ x₂, −d₂^C x₂).
+```
+
+Se prueba `∂₁∂₂ = 0`, `∂₂∂₃ = 0`, la anticonmutación `δ d = −d^C δ`, que la inclusión
+`j(y) = (y,0)` manda ciclos a ciclos y fronteras a fronteras, y que sobre ciclos
+`ker δ = im j`. El enunciado es general: no usa que `f` sea la identidad. En el modelo de rangos
+exactos de `COMPLEJOS_H35`, los encajes `h14 → h15` (δ de celdas `[4,3,0]`, `757` comprobaciones)
+y `limpio → total` (δ `[1846,2100,255]`, `1001` comprobaciones) satisfacen todas las cláusulas.
+El encaje es un movimiento de conteo de celdas, no una inclusión literal de polígonos.
+
+**Adición y duplicación de Pell-3.** Con `μ^{m+n} = a_{m+n} + b_{m+n}√3`:
+
+```
+a_{m+n} = a_m a_n + 3 b_m b_n,      b_{m+n} = a_m b_n + b_m a_n,
+a_{2n}   = 2a_n² − 1 = a_n² + 3b_n²,   b_{2n} = 2a_n b_n,
+```
+
+para `0 ≤ m,n ≤ 6` (`49` pares de adición y `7` duplicaciones), junto con
+`μ^{m+n} = μ^m μ^n` en `Z[ζ₁₂]`.
+
+**Certificado en Lean.** `DiedralD12ConectorConoAdicionSpectreH41.lean` (543 líneas, 19 814
+bytes) declara 16 definiciones/estructuras y prueba 47 teoremas: 16 sin axioma alguno, 4 con
+`[propext]`, 14 con `[propext, Quot.sound]` y 13 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `cierre_h41` instancia juntas la acción `D12`, la exactitud del
+conector y las leyes de Pell.
+
+**Verificador B2B.** `--diedral-d12-conector-spectre` añade el bloque homónimo recalculado con
+`_diedral_d12_conector_spectre_layout`, sin importar `homologia_z12`: `24` matrices y `48`
+comprobaciones de isometría, `1645` aplicaciones de cadena escalares en `[−2,2]⁷`, los dos casos
+del corpus y `49 + 7` comprobaciones de Pell. En `homologia_z12.py`,
+`diedral_d12_conector_cono_adicion_spectre()` repite las mismas cuentas dentro de `--self-test`.
+
+```json
+{"diedral": {"elementos": 24, "orden_rotacion": 12, "determinantes": [1,1],
+             "comprobaciones": 48, "involucion": true, "relacion": true,
+             "isometrias_GH": true, "isometrias_GK": true},
+ "conector": {"general": true, "dominio": [-2,2], "comprobaciones": 1645,
+              "anticommuta": true, "ker_imagen": true},
+ "adicion": {"rango": [0,6], "comprobaciones": 49,
+             "duplicacion_comprobaciones": 7, "producto_zeta": true}}
+```
+
+`LAYOUT_H41_Z12.json` (13 620 bytes, sha256 `3d43c36d…acef63b0a`) almacena el payload
+re-sellado.
+
+**Manifiesto de publicación.** `PUBLICACION_H41.json` (`esquema = "publicacion-h41-v1"`)
+sustituye a `PUBLICACION_H40.json` como manifiesto vivo y sella con `sha256` el hito, los conteos,
+el conjunto de axiomas, el payload H41 completo y los hashes de los 12 archivos que lo sostienen.
+`--emitir-publicacion` lo regenera de forma determinista y `--auditar-publicacion` lo verifica de
+punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H41_Z12.json --diedral-d12-conector-spectre
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H41.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **46 módulos y 574 teoremas** con axiomas; `estado.py --verificar` RC 0 con **81 artefactos**
+frescos. Sin el flag la salida sigue siendo byte a byte la de `1c549fc` (`bad=0`); mutar un byte
+sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** `D12` es el grupo integral de isometrías de las Gram dadas, no una
+clasificación de grupos de simetría del Spectre físico. El conector es exactitud de complejos de
+cadenas **libres** escalares sobre `ℤ`, no el teorema general sobre módulos o torsión, y los
+encajes del corpus son movimientos de conteo de celdas, no inclusiones geométricas literales. Las
+leyes de Pell son identidades de recurrencia, no física. El manifiesto sella bytes y conteos, no
+semántica externa ni fabricabilidad; la frontera de confianza es la del árbol: aritmética exacta,
+ausencia de `sorry`, y nada más.

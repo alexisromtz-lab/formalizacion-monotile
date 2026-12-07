@@ -4990,6 +4990,281 @@ def unificacion_maestra_h40():
     }
 
 
+def diedral_d12_conector_cono_adicion_spectre():
+    """Certificado H41: accion `D12`, conector exacto del cono y Pell-3.
+
+    * Las `24` simetrias generadas por `MAT_R` (giro de `30` grados:
+      `MAT_R^12 = 1`, `MAT_R^6 = -1`, `det = 1`) y `MAT_S` (conjugacion
+      `zeta -> zeta^-1`: `MAT_S^2 = 1`, `det = 1`,
+      `MAT_S MAT_R MAT_S = MAT_R^11`) son isometrias simultaneas de las dos
+      formas de Gram: `M^T G_H M = G_H` y `M^T G_K M = G_K`.
+    * El conector del cono de una aplicacion de cadena general
+      `d1(y,x) = d1^D y + f0 x`,
+      `d2(z,x1) = (d2^D z + f1 x1, -d1^C x1)`,
+      `d3(x2) = (f2 x2, -d2^C x2)` cumple `d1 d2 = 0`, `d2 d3 = 0`, la
+      inclusion `j(y) = (y,0)` manda ciclos a ciclos y fronteras a
+      fronteras, `delta d2 = -d1^C delta`, `delta d3 = -d2^C` y
+      `ker delta = im j` sobre ciclos, para todo
+      `d1,d2,c1,c2,f0,f1,f2` en `[-2,2]` que satisfaga las condiciones de
+      aplicacion de cadena.  Los encajes `h14 -> h15` y
+      `limpio -> total` se instancian con el modelo de rangos exactos de
+      `COMPLEJOS_H35`.
+    * Adicion y duplicacion de Pell-3:
+      `a_{m+n} = a_m a_n + 3 b_m b_n`,
+      `b_{m+n} = a_m b_n + b_m a_n` y
+      `a_{2n} = 2a_n^2 - 1 = a_n^2 + 3b_n^2`, `b_{2n} = 2 a_n b_n`,
+      para `0 <= m,n <= 6`, con `mu^(m+n) = mu^m mu^n` en `Z[zeta12]`.
+
+    Todo se recalcula con `int` puro, sin `float` y sin importar el
+    verificador B2B.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+
+    def mul4(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def traspuesta4(A):
+        return tuple(tuple(A[j][i] for j in range(4)) for i in range(4))
+
+    def escala4(c, A):
+        return tuple(tuple(c * x for x in fila) for fila in A)
+
+    # --- accion integral de D12 sobre el reticulo hermitico ---
+    grupo = set(elementos_d12())
+    if len(grupo) != 24:
+        raise ValueError("h41: D12 no tiene 24 elementos")
+    if any(mul4(A, B) not in grupo for A in grupo for B in grupo):
+        raise ValueError("h41: D12 no es cerrado")
+    if _mat_potencia(MAT_R, 12) != MAT_ID:
+        raise ValueError("h41: MAT_R^12 != 1")
+    if _mat_potencia(MAT_R, 6) != escala4(-1, MAT_ID):
+        raise ValueError("h41: MAT_R^6 != -1")
+    if mul4(MAT_S, MAT_S) != MAT_ID:
+        raise ValueError("h41: MAT_S^2 != 1")
+    if mul4(mul4(MAT_S, MAT_R), MAT_S) != _mat_potencia(MAT_R, 11):
+        raise ValueError("h41: MAT_S MAT_R MAT_S != MAT_R^11")
+    if mat_det(MAT_R) != 1 or mat_det(MAT_S) != 1:
+        raise ValueError("h41: det de un generador != 1")
+    isometrias = 0
+    for M in grupo:
+        if mul4(mul4(traspuesta4(M), GH), M) != GH:
+            raise ValueError("h41: M^T G_H M != G_H")
+        if mul4(mul4(traspuesta4(M), GK), M) != GK:
+            raise ValueError("h41: M^T G_K M != G_K")
+        isometrias += 2
+
+    # --- conector del cono de una aplicacion de cadena general ---
+    def d1_cono(d1, f0, y, x):
+        return d1 * y + f0 * x
+
+    def d2_cono(d2, f1, c1, z, x1):
+        return (d2 * z + f1 * x1, -(c1 * x1))
+
+    def d3_cono(f2, c2, x2):
+        return (f2 * x2, -(c2 * x2))
+
+    conector_comprobaciones = 0
+    for d1 in range(-2, 3):
+        for d2 in range(-2, 3):
+            for c1 in range(-2, 3):
+                for c2 in range(-2, 3):
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if d1 * d2 != 0 or c1 * c2 != 0:
+                                    continue
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                for z, x1 in ((3, -5), (-1, 2), (0, 0)):
+                                    p = d2_cono(d2, f1, c1, z, x1)
+                                    if d1_cono(d1, f0, p[0], p[1]) != 0:
+                                        raise ValueError(
+                                            "h41: d1 o d2 != 0 en "
+                                            f"{(d1, d2, c1, f0, f1, z, x1)}")
+                                    if p[1] != -(c1 * x1):
+                                        raise ValueError(
+                                            "h41: delta1 no anticonmuta")
+                                    if (p[1] == 0) != ((p[0], 0) == p):
+                                        raise ValueError(
+                                            "h41: ker delta1 != im j1")
+                                for x2 in (7, -3, 0):
+                                    q = d3_cono(f2, c2, x2)
+                                    if d2_cono(d2, f1, c1,
+                                               q[0], q[1]) != (0, 0):
+                                        raise ValueError(
+                                            "h41: d2 o d3 != 0")
+                                    if q[1] != -(c2 * x2):
+                                        raise ValueError(
+                                            "h41: delta2 no anticonmuta")
+                                for y, x in ((3, -5), (-1, 2), (0, 0)):
+                                    if d1_cono(d1, f0, y, 0) != d1 * y:
+                                        raise ValueError(
+                                            "h41: j1 no es aplicacion de cadena")
+                                    if d1_cono(d1, f0, y, x) == 0:
+                                        if (x == 0) != ((y, 0) == (y, x)):
+                                            raise ValueError(
+                                                "h41: ker delta1 != im j1")
+                                for w in (7, -3, 0):
+                                    if d2_cono(d2, f1, c1, w, 0) != (
+                                            d2 * w, 0):
+                                        raise ValueError(
+                                            "h41: j2 no es aplicacion de cadena")
+                                conector_comprobaciones += 1
+
+    # --- instancias del corpus en el modelo de rangos exactos ---
+    def modelo_encaje(nombre_c, nombre_d):
+        C0, C1, C2, r1c, r2c, _ = COMPLEJOS_H35[nombre_c]
+        D0, D1, D2, r1d, r2d, _ = COMPLEJOS_H35[nombre_d]
+        if not (r1c + r2c <= C1 and r1d + r2d <= D1):
+            raise ValueError("h41: rangos incompatibles con el complejo")
+        if not (C0 <= D0 and C2 <= D2):
+            raise ValueError("h41: encaje no monomono")
+        d1c = [i if i < r1c else None for i in range(C1)]
+        d2c = [r1c + j if j < r2c else None for j in range(C2)]
+        d1d = [i if i < r1d else None for i in range(D1)]
+        d2d = [r1d + j if j < r2d else None for j in range(D2)]
+        f0 = list(range(C0))
+        f2 = list(range(C2))
+        kc, kd = C1 - r1c, D1 - r1d
+        f1 = []
+        for i in range(C1):
+            if i < r1c:
+                f1.append(i)
+            else:
+                t = i - r1c
+                f1.append(r1d + t if t < kd else None)
+        for j in range(C2):
+            if d2c[j] is not None and d1c[d2c[j]] is not None:
+                raise ValueError("h41: d1^C o d2^C != 0")
+        for j in range(D2):
+            if d2d[j] is not None and d1d[d2d[j]] is not None:
+                raise ValueError("h41: d1^D o d2^D != 0")
+        for i in range(C1):
+            a = f0[d1c[i]] if d1c[i] is not None else None
+            b = d1d[f1[i]] if f1[i] is not None else None
+            if a != b:
+                raise ValueError("h41: f0 d1^C != d1^D f1")
+        for j in range(C2):
+            a = f1[d2c[j]] if d2c[j] is not None else None
+            b = d2d[f2[j]] if f2[j] is not None else None
+            if a != b:
+                raise ValueError("h41: f1 d2^C != d2^D f2")
+        comprobaciones = 0
+        for z in range(D2):
+            y = d2d[z]
+            if y is not None and d1d[y] is not None:
+                raise ValueError("h41: cono d1 d2 != 0 (D2)")
+            comprobaciones += 1
+        for x1 in range(C1):
+            a = d1d[f1[x1]] if f1[x1] is not None else None
+            b = f0[d1c[x1]] if d1c[x1] is not None else None
+            if a != b:
+                raise ValueError("h41: cono d1 d2 != 0 (C1)")
+            comprobaciones += 1
+        for x2 in range(C2):
+            a = d2d[f2[x2]] if f2[x2] is not None else None
+            b = f1[d2c[x2]] if d2c[x2] is not None else None
+            if a != b:
+                raise ValueError("h41: cono d2 d3 != 0 (C2)")
+            t = d2c[x2]
+            if t is not None and d1c[t] is not None:
+                raise ValueError("h41: d1^C o d2^C != 0 (C2)")
+            comprobaciones += 1
+        return {
+            "C": [C0, C1, C2], "D": [D0, D1, D2],
+            "delta": [D0 - C0, D1 - C1, D2 - C2],
+            "chi_C": C0 - C1 + C2, "chi_D": D0 - D1 + D2,
+            "comprobaciones": comprobaciones,
+        }
+
+    casos = {}
+    for nombre, (nc, nd) in (("h14_h15", ("h14", "h15")),
+                             ("limpio_total", ("limpio", "total"))):
+        caso = modelo_encaje(nc, nd)
+        if any(x < 0 for x in caso["delta"]):
+            raise ValueError(f"h41: encaje no monomono en {nombre}")
+        casos[nombre] = caso
+    if casos["h14_h15"]["delta"] != [4, 3, 0]:
+        raise ValueError("h41: delta h14 -> h15 inesperado")
+    if casos["limpio_total"]["delta"] != [1846, 2100, 255]:
+        raise ValueError("h41: delta limpio -> total inesperado")
+
+    # --- adicion y duplicacion de Pell-3 ---
+    sucesion = [_par_mu_h35(n) for n in range(7)]
+    adicion_comprobaciones = 0
+    for m in range(7):
+        for n in range(7):
+            am, bm = sucesion[m]
+            an, bn = sucesion[n]
+            a, b = _par_mu_h35(m + n)
+            if a != am * an + 3 * bm * bn:
+                raise ValueError(f"h41: adicion a rota en {(m, n)}")
+            if b != am * bn + bm * an:
+                raise ValueError(f"h41: adicion b rota en {(m, n)}")
+            adicion_comprobaciones += 1
+    duplicacion_comprobaciones = 0
+    for n in range(7):
+        a, b = sucesion[n]
+        a2, b2 = _par_mu_h35(2 * n)
+        if a2 != 2 * a * a - 1 or a2 != a * a + 3 * b * b:
+            raise ValueError(f"h41: duplicacion a rota en {n}")
+        if b2 != 2 * a * b:
+            raise ValueError(f"h41: duplicacion b rota en {n}")
+        duplicacion_comprobaciones += 1
+    mu = (2, 2, 0, -1)
+    for m in range(7):
+        for n in range(7):
+            if m + n <= 6:
+                if _potencia_z12(mu, m + n) != _mul_z12(
+                        _potencia_z12(mu, m), _potencia_z12(mu, n)):
+                    raise ValueError(f"h41: mu^{m+n} != mu^{m} mu^{n}")
+
+    return {
+        "diedral": {
+            "generadores": {
+                "rot": [list(fila) for fila in MAT_R],
+                "conj": [list(fila) for fila in MAT_S],
+            },
+            "elementos": len(grupo),
+            "orden_rotacion": 12,
+            "rotacion_sexta": [list(fila) for fila in escala4(-1, MAT_ID)],
+            "involucion": True,
+            "relacion": True,
+            "determinantes": [mat_det(MAT_R), mat_det(MAT_S)],
+            "clausura": True,
+            "isometrias_GH": True,
+            "isometrias_GK": True,
+            "comprobaciones": isometrias,
+            "simbolico": "M^T G_H M = G_H y M^T G_K M = G_K",
+        },
+        "conector": {
+            "general": True,
+            "dominio": [-2, 2],
+            "comprobaciones": conector_comprobaciones,
+            "anticommuta": True,
+            "ker_imagen": True,
+            "casos": casos,
+            "simbolico": "delta d = -d^C delta, ker delta = im j",
+        },
+        "adicion": {
+            "general": True,
+            "rango": [0, 6],
+            "ley_a": "a_{m+n} = a_m a_n + 3 b_m b_n",
+            "ley_b": "b_{m+n} = a_m b_n + b_m a_n",
+            "duplicacion": True,
+            "comprobaciones": adicion_comprobaciones,
+            "duplicacion_comprobaciones": duplicacion_comprobaciones,
+            "producto_zeta": True,
+            "sucesion_a": [a for a, _ in sucesion],
+            "sucesion_b": [b for _, b in sucesion],
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -5899,6 +6174,40 @@ def _self_test():
     assert co40["comprobaciones"] == 225, h40
     assert co40["preimagenes"] == ["(0,y)", "z", "0"], h40
     assert h40["cierre"] and h40["simbolico"], h40
+
+    # H41: accion D12, conector exacto del cono y adicion/duplicacion Pell-3.
+    h41 = diedral_d12_conector_cono_adicion_spectre()
+    di41 = h41["diedral"]
+    assert di41["elementos"] == 24, h41
+    assert di41["orden_rotacion"] == 12, h41
+    assert di41["rotacion_sexta"] == [[-1, 0, 0, 0], [0, -1, 0, 0],
+                                      [0, 0, -1, 0], [0, 0, 0, -1]], h41
+    assert di41["involucion"] and di41["relacion"] and di41["clausura"], h41
+    assert di41["determinantes"] == [1, 1], h41
+    assert di41["isometrias_GH"] and di41["isometrias_GK"], h41
+    assert di41["comprobaciones"] == 48, h41
+    assert di41["generadores"]["rot"] == [
+        [0, 0, 0, -1], [1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 0]], h41
+    assert di41["generadores"]["conj"] == [
+        [1, 0, 1, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, -1, 0, -1]], h41
+    co41 = h41["conector"]
+    assert co41["general"] and co41["dominio"] == [-2, 2], h41
+    assert co41["comprobaciones"] == 1645, h41
+    assert co41["anticommuta"] and co41["ker_imagen"], h41
+    assert co41["casos"]["h14_h15"]["C"] == [526, 603, 77], h41
+    assert co41["casos"]["h14_h15"]["D"] == [530, 606, 77], h41
+    assert co41["casos"]["h14_h15"]["delta"] == [4, 3, 0], h41
+    assert co41["casos"]["h14_h15"]["comprobaciones"] == 757, h41
+    assert co41["casos"]["limpio_total"]["delta"] == [1846, 2100, 255], h41
+    assert co41["casos"]["limpio_total"]["comprobaciones"] == 1001, h41
+    ad41 = h41["adicion"]
+    assert ad41["general"] and ad41["rango"] == [0, 6], h41
+    assert ad41["duplicacion"] and ad41["producto_zeta"], h41
+    assert ad41["comprobaciones"] == 49, h41
+    assert ad41["duplicacion_comprobaciones"] == 7, h41
+    assert ad41["sucesion_a"] == [1, 2, 7, 26, 97, 362, 1351], h41
+    assert ad41["sucesion_b"] == [0, 1, 4, 15, 56, 209, 780], h41
+    assert h41["cierre"] and h41["simbolico"], h41
 
     print("RC 0")
     return 0
