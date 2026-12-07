@@ -6055,6 +6055,337 @@ def _deflacion_spectre_homotopia_cono_layout(poligonos):
     }
 
 
+def _invariancia_norma_spectre_cinco_layout(poligonos):
+    """Certificado H45, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * la reduccion lineal `specM^(n+1) = b_{n+1} specM - b_n I` y su base
+      `a_{n+1} - 2 b_{n+1} = -b_n`;
+    * la invariancia de la norma ciclotomica `N(specM^n v) = N(v)` y de la
+      forma bicuadratica `Q_H^2 - 3 Q_K^2 = 4N`;
+    * la funtorialidad del cono (`idCono`, `compCono`, neutros y
+      asociatividad);
+    * el isomorfismo de conos `Psi_h` como lema de los cinco constructivo:
+      conmutacion con `d1`, `d2`, `d3`, preservacion del cero e inversa;
+    * Cassini como determinante `(3, -1)` y las sumas de indices
+      `b_{m+n+1} = b_{m+1} b_{n+1} - b_m b_n`,
+      `a_{m+n+1} = a_{m+1} a_n + 3 b_{m+1} b_n`.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    mu = (2, 2, 0, -1)
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma4(l):
+        return tuple(tuple(sum(M[i][j] for M in l) for j in range(4))
+                     for i in range(4))
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    def potencia_z12(z, k):
+        out = (1, 0, 0, 0)
+        for _ in range(k):
+            out = mul_z12(out, z)
+        return out
+
+    columnas = [mul_z12(mu, e) for e in MAT_ID]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    def potencia(M, k):
+        P = MAT_ID
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def norma(v):
+        a0, a1, a2, a3 = v
+        h = a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3 + a0 * a2 + a1 * a3
+        k = a0 * a1 + a1 * a2 + a2 * a3
+        return h * h - 3 * k * k
+
+    # --- reduccion lineal de las potencias ---
+    lineal_tope = 12
+    lineal_comprobaciones = 0
+    for n in range(0, lineal_tope + 1):
+        _, bn = par_mu(n)
+        an1, bn1 = par_mu(n + 1)
+        if an1 - 2 * bn1 != -bn:
+            raise ValueError(f"h45: a-b reduccion rota en n={n}")
+        esperado = suma4([esc(-bn, MAT_ID), esc(bn1, specM)])
+        if potencia(specM, n + 1) != esperado:
+            raise ValueError(f"h45: potencia lineal rota en n={n}")
+        lineal_comprobaciones += 2
+
+    # --- invariancia de la norma y de la forma bicuadratica ---
+    norma_tope = 8
+    norma_comprobaciones = 0
+    for n in range(0, norma_tope + 1):
+        Sn = potencia(specM, n)
+        mun = potencia_z12(mu, n)
+        for a0 in (-1, 0, 1):
+            for a1 in (-1, 0, 1):
+                for a2 in (-1, 0, 1):
+                    for a3 in (-1, 0, 1):
+                        v = (a0, a1, a2, a3)
+                        imagen = tuple(
+                            sum(Sn[i][j] * v[j] for j in range(4))
+                            for i in range(4))
+                        if imagen != mul_z12(mun, v):
+                            raise ValueError(f"h45: accion rota en {v}, n={n}")
+                        nv = norma(v)
+                        if norma(imagen) != nv:
+                            raise ValueError(f"h45: norma no invariante {v}")
+                        qh = forma4(GH, v)
+                        qk = forma4(GK, v)
+                        bic = qh * qh - 3 * qk * qk
+                        if bic != 4 * nv:
+                            raise ValueError(f"h45: 4N != Q_H^2-3Q_K^2 en {v}")
+                        qh2 = forma4(GH, imagen)
+                        qk2 = forma4(GK, imagen)
+                        if qh2 * qh2 - 3 * qk2 * qk2 != bic:
+                            raise ValueError(f"h45: bicuadratica rota en {v}")
+                        norma_comprobaciones += 4
+
+    # --- funtorialidad del cono ---
+    def psi(h0, h1):
+        def F(grado, u):
+            if grado == 1:
+                return (u[0] - h0 * u[1], u[1])
+            if grado == 2:
+                return (u[0] - h1 * u[1], u[1])
+            return u
+        return F
+
+    def id_cono(grado, u):
+        return u
+
+    def comp(F, G):
+        return lambda grado, u: F(grado, G(grado, u))
+
+    def muestras(grado):
+        if grado in (1, 2):
+            return [(y, x) for y in (-1, 0, 1) for x in (-1, 0, 1)]
+        return [-1, 0, 1]
+
+    valores = (-1, 0, 1)
+    funtorialidad_comprobaciones = 0
+    for h0 in valores:
+        for h1 in valores:
+            F = psi(h0, h1)
+            for h0b in valores:
+                for h1b in valores:
+                    G = psi(h0b, h1b)
+                    for h0c in valores:
+                        for h1c in valores:
+                            H = psi(h0c, h1c)
+                            for grado in (0, 1, 2, 3):
+                                for u in muestras(grado):
+                                    if comp(id_cono, F)(grado, u) != F(grado, u):
+                                        raise ValueError("h45: id izquierda")
+                                    if comp(F, id_cono)(grado, u) != F(grado, u):
+                                        raise ValueError("h45: id derecha")
+                                    izq = comp(comp(H, G), F)(grado, u)
+                                    der = comp(H, comp(G, F))(grado, u)
+                                    if izq != der:
+                                        raise ValueError("h45: asociatividad")
+                                    funtorialidad_comprobaciones += 3
+
+    # --- isomorfismo de conos: lema de los cinco constructivo ---
+    def cono_d1(d1v, f0, p):
+        return d1v * p[0] + f0 * p[1]
+
+    def cono_d2(d2v, f1, c1v, p):
+        return (d2v * p[0] + f1 * p[1], -(c1v * p[1]))
+
+    def cono_d3(f2, c2v, x):
+        return (f2 * x, -(c2v * x))
+
+    def psi_grado(h0, h1, grado, u):
+        if grado == 1:
+            return (u[0] - h0 * u[1], u[1])
+        if grado == 2:
+            return (u[0] - h1 * u[1], u[1])
+        return u
+
+    def psi_inv_grado(h0, h1, grado, u):
+        if grado == 1:
+            return (u[0] + h0 * u[1], u[1])
+        if grado == 2:
+            return (u[0] + h1 * u[1], u[1])
+        return u
+
+    cinco_pares = [(0, 0), (1, 0), (0, 1), (2, -3), (-1, 4)]
+    cinco_cadenas = 0
+    cinco_comprobaciones = 0
+    for c1 in valores:
+        for c2 in valores:
+            if c1 * c2 != 0:
+                continue
+            for d1 in valores:
+                for d2 in valores:
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in valores:
+                        for f1 in valores:
+                            for f2 in valores:
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                cinco_cadenas += 1
+                                for h0 in valores:
+                                    for h1 in valores:
+                                        g0 = f0 - d1 * h0
+                                        g1 = f1 - h0 * c1 - d2 * h1
+                                        g2 = f2 - h1 * c2
+                                        if (d1 * g1 != g0 * c1 or
+                                                d2 * g2 != g1 * c2):
+                                            raise ValueError(
+                                                "h45: g deja de ser cadena")
+                                        if psi_grado(h0, h1, 0, 0) != 0:
+                                            raise ValueError("h45: cero grado 0")
+                                        if psi_grado(h0, h1, 1, (0, 0)) != (0, 0):
+                                            raise ValueError("h45: cero grado 1")
+                                        if psi_grado(h0, h1, 2, (0, 0)) != (0, 0):
+                                            raise ValueError("h45: cero grado 2")
+                                        if psi_grado(h0, h1, 3, 0) != 0:
+                                            raise ValueError("h45: cero grado 3")
+                                        cinco_comprobaciones += 4
+                                        for p in cinco_pares:
+                                            for grado in (1, 2):
+                                                u = psi_grado(h0, h1, grado, p)
+                                                if psi_inv_grado(
+                                                        h0, h1, grado, u) != p:
+                                                    raise ValueError(
+                                                        "h45: Psi no inversa")
+                                                cinco_comprobaciones += 1
+                                            izq = cono_d1(d1, g0, p)
+                                            der = cono_d1(
+                                                d1, f0,
+                                                psi_grado(h0, h1, 1, p))
+                                            if izq != der:
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d1")
+                                            izq2 = psi_grado(
+                                                h0, h1, 1,
+                                                cono_d2(d2, g1, c1, p))
+                                            der2 = cono_d2(
+                                                d2, f1, c1,
+                                                psi_grado(h0, h1, 2, p))
+                                            if izq2 != der2:
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d2")
+                                            cinco_comprobaciones += 2
+                                        for x in valores:
+                                            v3 = cono_d3(g2, c2, x)
+                                            izq3 = (v3[0] - h1 * v3[1], v3[1])
+                                            if izq3 != cono_d3(f2, c2, x):
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d3")
+                                            cinco_comprobaciones += 1
+
+    # --- Cassini como determinante ---
+    cassini_n = 13
+    cassini_comprobaciones = 0
+    for n in range(0, cassini_n):
+        a0, b0 = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        a2, b2 = par_mu(n + 2)
+        if a2 * a0 - a1 * a1 != 3:
+            raise ValueError(f"h45: Cassini a roto en n={n}")
+        if b2 * b0 - b1 * b1 != -1:
+            raise ValueError(f"h45: Cassini b roto en n={n}")
+        cassini_comprobaciones += 2
+
+    # --- suma de indices de Pell-3 ---
+    suma_tope = 7
+    suma_comprobaciones = 0
+    for m in range(0, suma_tope + 1):
+        am, bm = par_mu(m)
+        am1, bm1 = par_mu(m + 1)
+        for k in range(0, suma_tope + 1):
+            ak, bk = par_mu(k)
+            ak1, bk1 = par_mu(k + 1)
+            a_suma, b_suma = par_mu(m + k + 1)
+            if b_suma != bm1 * bk1 - bm * bk:
+                raise ValueError(f"h45: suma b rota en {(m, k)}")
+            if a_suma != am1 * ak + 3 * bm1 * bk:
+                raise ValueError(f"h45: suma a rota en {(m, k)}")
+            if par_mu(m + k)[1] != am * bk + bm * ak:
+                raise ValueError(f"h45: suma simetrica rota en {(m, k)}")
+            suma_comprobaciones += 3
+
+    return {
+        "reduccion_lineal": {
+            "tope": lineal_tope,
+            "comprobaciones": lineal_comprobaciones,
+            "forma": "specM^(n+1) = b_{n+1} specM - b_n I",
+            "base": "a_{n+1} - 2 b_{n+1} = -b_n",
+            "matriz": [list(fila) for fila in specM],
+        },
+        "norma": {
+            "tope": norma_tope,
+            "vectores": 81,
+            "comprobaciones": norma_comprobaciones,
+            "ciclotomica": True,
+            "bicuadratica": True,
+            "ley": "N(specM^n v) = N(v), Q_H^2 - 3Q_K^2 = 4N",
+        },
+        "funtorialidad": {
+            "comprobaciones": funtorialidad_comprobaciones,
+            "identidad": True,
+            "asociatividad": True,
+            "ley": "comp(id,F) = F = comp(F,id), (H G) F = H (G F)",
+        },
+        "cinco": {
+            "cadenas": cinco_cadenas,
+            "comprobaciones": cinco_comprobaciones,
+            "isomorfismo": True,
+            "cero": True,
+            "ley": "Psi_h conmuta con d1,d2,d3, preserva 0 y es inversible",
+        },
+        "cassini": {
+            "n": cassini_n,
+            "comprobaciones": cassini_comprobaciones,
+            "constantes": [3, -1],
+            "ley": "a_{n+2}a_n - a_{n+1}^2 = 3, b_{n+2}b_n - b_{n+1}^2 = -1",
+        },
+        "sumas": {
+            "tope": suma_tope,
+            "comprobaciones": suma_comprobaciones,
+            "ley": "b_{m+n+1} = b_{m+1}b_{n+1} - b_m b_n, "
+                   "a_{m+n+1} = a_{m+1}a_n + 3b_{m+1}b_n",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -6710,7 +7041,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              diedral_d12_conector_spectre=False,
              centralizador_spectre_sucesion_cono=False,
              cayley_hamilton_spectre_naturalidad=False,
-             deflacion_spectre_homotopia_cono=False):
+             deflacion_spectre_homotopia_cono=False,
+             invariancia_norma_spectre_cinco=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -7082,6 +7414,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if deflacion_spectre_homotopia_cono:
         d["deflacion_spectre_homotopia_cono"] = (
             _deflacion_spectre_homotopia_cono_layout(poligonos))
+    if invariancia_norma_spectre_cinco:
+        d["invariancia_norma_spectre_cinco"] = (
+            _invariancia_norma_spectre_cinco_layout(poligonos))
     return d
 
 
@@ -7247,7 +7582,8 @@ def verificar(ruta):
                             "diedral_d12_conector_spectre" in obj,
                             "centralizador_spectre_sucesion_cono" in obj,
                             "cayley_hamilton_spectre_naturalidad" in obj,
-                            "deflacion_spectre_homotopia_cono" in obj)
+                            "deflacion_spectre_homotopia_cono" in obj,
+                            "invariancia_norma_spectre_cinco" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -7453,7 +7789,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      diedral_d12_conector_spectre=False,
                      centralizador_spectre_sucesion_cono=False,
                      cayley_hamilton_spectre_naturalidad=False,
-                     deflacion_spectre_homotopia_cono=False):
+                     deflacion_spectre_homotopia_cono=False,
+                     invariancia_norma_spectre_cinco=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -7486,7 +7823,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      diedral_d12_conector_spectre,
                      centralizador_spectre_sucesion_cono,
                      cayley_hamilton_spectre_naturalidad,
-                     deflacion_spectre_homotopia_cono)
+                     deflacion_spectre_homotopia_cono,
+                     invariancia_norma_spectre_cinco)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -7508,7 +7846,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or diedral_d12_conector_spectre
             or centralizador_spectre_sucesion_cono
             or cayley_hamilton_spectre_naturalidad
-            or deflacion_spectre_homotopia_cono):
+            or deflacion_spectre_homotopia_cono
+            or invariancia_norma_spectre_cinco):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -7791,6 +8130,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: deflacion_spectre_homotopia_cono "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if invariancia_norma_spectre_cinco:
+        guardada = obj.get("invariancia_norma_spectre_cinco")
+        if isinstance(guardada, dict):
+            recalculada = d.get("invariancia_norma_spectre_cinco") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: invariancia_norma_spectre_cinco "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -8132,6 +8481,22 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"bezout=({be['tope']},{be['comprobaciones']}) "
               f"pares=({pa['comprobaciones']},"
               f"{du['comprobaciones']})")
+    if d.get("invariancia_norma_spectre_cinco") is not None:
+        h45 = d["invariancia_norma_spectre_cinco"]
+        rl, no = h45["reduccion_lineal"], h45["norma"]
+        fu, ci = h45["funtorialidad"], h45["cinco"]
+        ca, su = h45["cassini"], h45["sumas"]
+        print(f"INVARIANCIA-NORMA-SPECTRE-CINCO-CONO-CASSINI-H45: "
+              f"lineal=({rl['tope']},{rl['comprobaciones']}) "
+              f"norma=({no['tope']},{no['vectores']},"
+              f"{no['ciclotomica']},{no['bicuadratica']},"
+              f"{no['comprobaciones']}) "
+              f"funtorialidad=({fu['identidad']},{fu['asociatividad']},"
+              f"{fu['comprobaciones']}) "
+              f"cinco=({ci['cadenas']},{ci['isomorfismo']},{ci['cero']},"
+              f"{ci['comprobaciones']}) "
+              f"cassini=({ca['n']},{ca['comprobaciones']}) "
+              f"sumas=({su['tope']},{su['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -8178,6 +8543,22 @@ ARCHIVOS_PUBLICACION_H44 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H45 = (
+    "FormalizacionMonotile/Topologia/"
+    "InvarianciaNormaSpectreCincoConoCassiniPellH45.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H45_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 
 def _ruta_publicacion(rel):
     return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
@@ -8206,44 +8587,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H44.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H45.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H44}
+                for rel in ARCHIVOS_PUBLICACION_H45}
     obj = {
-        "esquema": "publicacion-h44-v1",
-        "hito": "H44",
+        "esquema": "publicacion-h45-v1",
+        "hito": "H45",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "deflacion_spectre_homotopia_cono":
-            _deflacion_spectre_homotopia_cono_layout(None),
+        "invariancia_norma_spectre_cinco":
+            _invariancia_norma_spectre_cinco_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H44.json")
+    ruta = _ruta_publicacion("PUBLICACION_H45.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H44: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H45: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H44.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H44.json")
+    """Audita `PUBLICACION_H45.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H45.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H44.json")
+        print("RECHAZADO: falta PUBLICACION_H45.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h44-v1":
+    if obj.get("esquema") != "publicacion-h45-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -8251,12 +8632,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H44":
-        print("RECHAZADO: hito distinto de H44")
+    if obj.get("hito") != "H45":
+        print("RECHAZADO: hito distinto de H45")
         return 1
-    esperado = _deflacion_spectre_homotopia_cono_layout(None)
-    if obj.get("deflacion_spectre_homotopia_cono") != esperado:
-        print("RECHAZADO: payload H44 del manifiesto no coincide")
+    esperado = _invariancia_norma_spectre_cinco_layout(None)
+    if obj.get("invariancia_norma_spectre_cinco") != esperado:
+        print("RECHAZADO: payload H45 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -8280,7 +8661,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H44: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H45: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -8328,6 +8709,8 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--deflacion-spectre-homotopia-cono",
                     action="store_true")
+    ap.add_argument("--invariancia-norma-spectre-cinco",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -8357,7 +8740,8 @@ def main(argv):
              or a.diedral_d12_conector_spectre
              or a.centralizador_spectre_sucesion_cono
              or a.cayley_hamilton_spectre_naturalidad
-             or a.deflacion_spectre_homotopia_cono)
+             or a.deflacion_spectre_homotopia_cono
+             or a.invariancia_norma_spectre_cinco)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -8473,6 +8857,10 @@ def main(argv):
         print("uso: --deflacion-spectre-homotopia-cono requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.invariancia_norma_spectre_cinco and a.layout is None:
+        print("uso: --invariancia-norma-spectre-cinco requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -8493,7 +8881,8 @@ def main(argv):
               "--diedral-d12-conector-spectre/"
               "--centralizador-spectre-sucesion-cono/"
               "--cayley-hamilton-spectre-naturalidad/"
-              "--deflacion-spectre-homotopia-cono no combinan con "
+              "--deflacion-spectre-homotopia-cono/"
+              "--invariancia-norma-spectre-cinco no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -8524,7 +8913,8 @@ def main(argv):
                                 a.diedral_d12_conector_spectre,
                                 a.centralizador_spectre_sucesion_cono,
                                 a.cayley_hamilton_spectre_naturalidad,
-                                a.deflacion_spectre_homotopia_cono)
+                                a.deflacion_spectre_homotopia_cono,
+                                a.invariancia_norma_spectre_cinco)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

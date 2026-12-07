@@ -3269,3 +3269,67 @@ esquema numéricamente estable. La homotopía es de los complejos libres escalar
 no del cono general de una categoría derivada ni de módulos con torsión. La corrección de Bézout es
 aritmética de Pell-3, no un juicio sobre la fuente. El manifiesto sella bytes, no semántica externa.
 Nada decide fabricabilidad, periodicidad ni física.
+
+## 48. H45: reducción lineal del Spectre, invariancia de norma, lema de los cinco en conos y Cassini de Pell-3 (2026-12-07)
+
+H44 dejó `specM` invertible, con formas de Gram escaladas por la subsucesión par de Pell-3 y una
+homotopía que transporta isomorfismos entre conos. H45 exprime la relación `specM² = 4specM − I`
+hasta el final: reduce toda potencia a dos coeficientes consecutivos, prueba que la acción conserva
+la norma ciclotómica y la forma bicuadrática, convierte los conos de H41 en una categoría, formula
+el lema de los cinco constructivo y lee Cassini y la adición de Pell-3 como determinante y suma de
+índices. El módulo nuevo es
+`FormalizacionMonotile/Topologia/InvarianciaNormaSpectreCincoConoCassiniPellH45.lean` (554 líneas,
+21 449 bytes, namespace `InvarianciaNormaSpectreCincoConoCassiniPellH45`).
+
+**Reducción lineal.** Con `a_{n+1} − 2b_{n+1} = −b_n` (`parMu_a_sub_dos_b`) se elimina el término
+`a_n` de la forma normal de H43:
+
+```
+potencia_spectre_lineal: potenciaM4 specM (n+1) = combinacionM4 (−(parMu n).2) ((parMu (n+1)).2),
+potencia_spectre_lineal_forma / _explicito: lectura en la base de H43 y muestra decidible.
+```
+
+**Invariancia de la norma.** `actM4_potencia_specM` identifica la acción de `specM^n` con la
+multiplicación por `μ^n` en `Z[ζ₁₂]`; `invariancia_norma_spectre` concluye `N(specM^n·v) = N(v)`.
+Con `normaBicuadratica v = Q_H(v)² − 3Q_K(v)²`, `norma_bicuadratica_cuatro_norma` prueba
+`Q_H² − 3Q_K² = 4N` y `invariancia_norma_bicuadratica_spectre` que también se conserva.
+
+**Funtorialidad del cono.** `idCono` y `compCono` (identidad y composición grado a grado) satisfacen
+`funtorialidad_cono_id_izq`, `funtorialidad_cono_id_der` y `funtorialidad_cono_asoc`: los conos de
+un par de aplicaciones de cadena forman una categoría.
+
+**Lema de los cinco constructivo.** `IsomorfismoCono F` empaqueta `psi0…psi3`, la preservación del
+cero y las inversas bilaterales. `lema_cinco_cono_aciclico` transporta `ConoAciclico f` a
+`ConoAciclico g`; `aciclicidad_conos_homotopicos` da la equivalencia para `f,g` homotópicas y
+`lema_cinco_cono_cuasi_isomorfismo` hereda el cuasi-isomorfismo de H42.
+
+**Cassini y suma de índices.** `cassini_determinante_pell3` prueba
+`a_{n+2}a_n − a_{n+1}² = 3` y `b_{n+2}b_n − b_{n+1}² = −1`. De la adición `pell_adicion` se siguen
+`suma_indices_b_pell3` (`b_{m+n+1} = b_{m+1}b_{n+1} − b_m b_n`),
+`suma_indices_a_pell3` (`a_{m+n+1} = a_{m+1}a_n + 3b_{m+1}b_n`) y
+`suma_indices_b_simetrica`; `suma_indices_explicito` es la muestra decidible.
+
+**Verificador y manifiesto.** `--invariancia-norma-spectre-cinco` recalcula el bloque con
+`_invariancia_norma_spectre_cinco_layout` (`26` comprobaciones de reducción lineal, `2 916` de norma
+sobre `81` vectores hasta `n=8`, `52 488` de funtorialidad, `219` cadenas y `53 217` de isomorfismo
+de conos, `26` de Cassini y `192` de suma de índices). `LAYOUT_H45_Z12.json` (13 399 bytes, sha256
+`21b1aee0…08b50f5e`) guarda el payload re-sellado. `PUBLICACION_H45.json`
+(`esquema = "publicacion-h45-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `invariancia_norma_spectre_cinco_cono_cassini_pell()` repite las cuentas en
+`--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `193f12b` (`bad=0`, 125 comparaciones);
+(2) el bloque se recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto
+se audita entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**50 módulos,
+692 teoremas**); `estado.py --verificar` RC 0 (85 artefactos); `homologia_z12.py --self-test` RC 0.
+El certificado Lean reparte 26 teoremas en 11 sin axioma, 1 con `[propext]`, 3 con
+`[propext, Quot.sound]` y 11 con los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`.
+
+**Lo que no se afirma.** La reducción lineal y la invariancia de norma son álgebra exacta sobre `ℤ`,
+no estabilidad numérica ni espectro físico. La categoría de conos es la de los complejos libres
+escalares sobre `ℤ` de H41, no una categoría derivada general ni módulos con torsión. El lema de
+los cinco se prueba con inversas explícitas. Cassini y la suma de índices son aritmética de Pell-3.
+El manifiesto sella bytes, no semántica externa; nada decide fabricabilidad, periodicidad ni física.

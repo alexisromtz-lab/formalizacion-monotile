@@ -6021,6 +6021,303 @@ def deflacion_spectre_homotopia_cono_bezout_pell():
     }
 
 
+def invariancia_norma_spectre_cinco_cono_cassini_pell():
+    """Certificado H45: reduccion lineal de las potencias del Spectre,
+    invariancia de la norma ciclotomica y bicuadratica, funtorialidad del
+    cono, lema de los cinco constructivo y Cassini con suma de indices.
+
+    * **Reduccion lineal.**  `specM^(n+1) = b_{n+1} specM - b_n I`, porque
+      `a_{n+1} - 2 b_{n+1} = -b_n`.  Toda potencia es combinacion entera de
+      `I` y `specM`.
+    * **Invariancia de la norma.**  `specM^n v = mu^n v`, luego
+      `N(specM^n v) = N(v)`, y la forma bicuadratica
+      `Q_H(v)^2 - 3 Q_K(v)^2 = 4 N(v)` tambien queda invariante.
+    * **Funtorialidad del cono.**  `idCono` y `compCono` cumplen las leyes
+      de categoria: neutro por la izquierda y por la derecha, y
+      asociatividad, grado a grado.
+    * **Lema de los cinco constructivo.**  El isomorfismo `Psi_h` de H44,
+      con inversa `Psi_h^(-1)`, es un isomorfismo de conos: preserva el
+      cero, conmuta con los tres diferenciales y es biyectivo en los cuatro
+      grados.  Por tanto transporta la aciclicidad de un cono al otro.
+    * **Cassini y suma de indices.**  `a_{n+2} a_n - a_{n+1}^2 = 3`,
+      `b_{n+2} b_n - b_{n+1}^2 = -1`,
+      `b_{m+n+1} = b_{m+1} b_{n+1} - b_m b_n` y
+      `a_{m+n+1} = a_{m+1} a_n + 3 b_{m+1} b_n`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma(*ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    # --- 1. reduccion lineal de las potencias ---
+    lineal_tope = 12
+    lineal_comprobaciones = 0
+    for n in range(0, lineal_tope + 1):
+        _, bn = _par_mu_h35(n)
+        an1, bn1 = _par_mu_h35(n + 1)
+        if an1 - 2 * bn1 != -bn:
+            raise ValueError(f"h45: a-b reduccion rota en n={n}")
+        esperado = suma(esc(-bn, I4), esc(bn1, specM))
+        if _mat_potencia(specM, n + 1) != esperado:
+            raise ValueError(f"h45: potencia lineal rota en n={n}")
+        lineal_comprobaciones += 2
+
+    # --- 2. invariancia de la norma y de la forma bicuadratica ---
+    norma_tope = 8
+    norma_comprobaciones = 0
+    for n in range(0, norma_tope + 1):
+        Sn = _mat_potencia(specM, n)
+        mun = _potencia_z12(mu, n)
+        for a0 in (-1, 0, 1):
+            for a1 in (-1, 0, 1):
+                for a2 in (-1, 0, 1):
+                    for a3 in (-1, 0, 1):
+                        v = (a0, a1, a2, a3)
+                        imagen = mat_vec(Sn, v)
+                        if imagen != _mul_z12(mun, v):
+                            raise ValueError(f"h45: accion rota en {v}, n={n}")
+                        nv = norma_ciclotomica_z12(v)["norma"]
+                        if norma_ciclotomica_z12(imagen)["norma"] != nv:
+                            raise ValueError(f"h45: norma no invariante {v}")
+                        qh = forma4(GH, v)
+                        qk = forma4(GK, v)
+                        bic = qh * qh - 3 * qk * qk
+                        if bic != 4 * nv:
+                            raise ValueError(f"h45: 4N != Q_H^2-3Q_K^2 en {v}")
+                        qh2 = forma4(GH, imagen)
+                        qk2 = forma4(GK, imagen)
+                        if qh2 * qh2 - 3 * qk2 * qk2 != bic:
+                            raise ValueError(f"h45: bicuadratica rota en {v}")
+                        norma_comprobaciones += 4
+
+    # --- 3. funtorialidad del cono ---
+    def psi(h0, h1):
+        def F(grado, u):
+            if grado == 1:
+                return (u[0] - h0 * u[1], u[1])
+            if grado == 2:
+                return (u[0] - h1 * u[1], u[1])
+            return u
+        return F
+
+    def id_cono(grado, u):
+        return u
+
+    def comp(F, G):
+        return lambda grado, u: F(grado, G(grado, u))
+
+    def muestras(grado):
+        if grado in (1, 2):
+            return [(y, x) for y in (-1, 0, 1) for x in (-1, 0, 1)]
+        return [-1, 0, 1]
+
+    valores = (-1, 0, 1)
+    funtorialidad_comprobaciones = 0
+    for h0 in valores:
+        for h1 in valores:
+            F = psi(h0, h1)
+            for h0b in valores:
+                for h1b in valores:
+                    G = psi(h0b, h1b)
+                    for h0c in valores:
+                        for h1c in valores:
+                            H = psi(h0c, h1c)
+                            for grado in (0, 1, 2, 3):
+                                for u in muestras(grado):
+                                    if comp(id_cono, F)(grado, u) != F(grado, u):
+                                        raise ValueError("h45: id izquierda")
+                                    if comp(F, id_cono)(grado, u) != F(grado, u):
+                                        raise ValueError("h45: id derecha")
+                                    izq = comp(comp(H, G), F)(grado, u)
+                                    der = comp(H, comp(G, F))(grado, u)
+                                    if izq != der:
+                                        raise ValueError("h45: asociatividad")
+                                    funtorialidad_comprobaciones += 3
+
+    # --- 4. isomorfismo de conos: lema de los cinco constructivo ---
+    def cono_d1(d1v, f0, p):
+        return d1v * p[0] + f0 * p[1]
+
+    def cono_d2(d2v, f1, c1v, p):
+        return (d2v * p[0] + f1 * p[1], -(c1v * p[1]))
+
+    def cono_d3(f2, c2v, x):
+        return (f2 * x, -(c2v * x))
+
+    def psi_grado(h0, h1, grado, u):
+        if grado == 1:
+            return (u[0] - h0 * u[1], u[1])
+        if grado == 2:
+            return (u[0] - h1 * u[1], u[1])
+        return u
+
+    def psi_inv_grado(h0, h1, grado, u):
+        if grado == 1:
+            return (u[0] + h0 * u[1], u[1])
+        if grado == 2:
+            return (u[0] + h1 * u[1], u[1])
+        return u
+
+    cinco_pares = [(0, 0), (1, 0), (0, 1), (2, -3), (-1, 4)]
+    cinco_cadenas = 0
+    cinco_comprobaciones = 0
+    for c1 in valores:
+        for c2 in valores:
+            if c1 * c2 != 0:
+                continue
+            for d1 in valores:
+                for d2 in valores:
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in valores:
+                        for f1 in valores:
+                            for f2 in valores:
+                                if d1 * f1 != f0 * c1 or d2 * f2 != f1 * c2:
+                                    continue
+                                cinco_cadenas += 1
+                                for h0 in valores:
+                                    for h1 in valores:
+                                        g0 = f0 - d1 * h0
+                                        g1 = f1 - h0 * c1 - d2 * h1
+                                        g2 = f2 - h1 * c2
+                                        if (d1 * g1 != g0 * c1 or
+                                                d2 * g2 != g1 * c2):
+                                            raise ValueError(
+                                                "h45: g deja de ser cadena")
+                                        if psi_grado(h0, h1, 0, 0) != 0:
+                                            raise ValueError("h45: cero grado 0")
+                                        if psi_grado(h0, h1, 1, (0, 0)) != (0, 0):
+                                            raise ValueError("h45: cero grado 1")
+                                        if psi_grado(h0, h1, 2, (0, 0)) != (0, 0):
+                                            raise ValueError("h45: cero grado 2")
+                                        if psi_grado(h0, h1, 3, 0) != 0:
+                                            raise ValueError("h45: cero grado 3")
+                                        cinco_comprobaciones += 4
+                                        for p in cinco_pares:
+                                            for grado in (1, 2):
+                                                u = psi_grado(h0, h1, grado, p)
+                                                if psi_inv_grado(
+                                                        h0, h1, grado, u) != p:
+                                                    raise ValueError(
+                                                        "h45: Psi no inversa")
+                                                cinco_comprobaciones += 1
+                                            izq = cono_d1(d1, g0, p)
+                                            der = cono_d1(d1, f0,
+                                                          psi_grado(h0, h1, 1, p))
+                                            if izq != der:
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d1")
+                                            izq2 = psi_grado(
+                                                h0, h1, 1,
+                                                cono_d2(d2, g1, c1, p))
+                                            der2 = cono_d2(
+                                                d2, f1, c1,
+                                                psi_grado(h0, h1, 2, p))
+                                            if izq2 != der2:
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d2")
+                                            cinco_comprobaciones += 2
+                                        for x in valores:
+                                            v3 = cono_d3(g2, c2, x)
+                                            izq3 = (v3[0] - h1 * v3[1], v3[1])
+                                            if izq3 != cono_d3(f2, c2, x):
+                                                raise ValueError(
+                                                    "h45: Psi no conmuta d3")
+                                            cinco_comprobaciones += 1
+
+    # --- 5. Cassini como determinante ---
+    cassini_n = 13
+    cassini_comprobaciones = 0
+    for n in range(0, cassini_n):
+        a0, b0 = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        a2, b2 = _par_mu_h35(n + 2)
+        if a2 * a0 - a1 * a1 != 3:
+            raise ValueError(f"h45: Cassini a roto en n={n}")
+        if b2 * b0 - b1 * b1 != -1:
+            raise ValueError(f"h45: Cassini b roto en n={n}")
+        cassini_comprobaciones += 2
+
+    # --- 6. suma de indices de Pell-3 ---
+    suma_tope = 7
+    suma_comprobaciones = 0
+    for m in range(0, suma_tope + 1):
+        am, bm = _par_mu_h35(m)
+        am1, bm1 = _par_mu_h35(m + 1)
+        for k in range(0, suma_tope + 1):
+            ak, bk = _par_mu_h35(k)
+            ak1, bk1 = _par_mu_h35(k + 1)
+            a_suma, b_suma = _par_mu_h35(m + k + 1)
+            if b_suma != bm1 * bk1 - bm * bk:
+                raise ValueError(f"h45: suma b rota en {(m, k)}")
+            if a_suma != am1 * ak + 3 * bm1 * bk:
+                raise ValueError(f"h45: suma a rota en {(m, k)}")
+            if _par_mu_h35(m + k)[1] != am * bk + bm * ak:
+                raise ValueError(f"h45: suma simetrica rota en {(m, k)}")
+            suma_comprobaciones += 3
+
+    return {
+        "reduccion_lineal": {
+            "tope": lineal_tope,
+            "comprobaciones": lineal_comprobaciones,
+            "forma": "specM^(n+1) = b_{n+1} specM - b_n I",
+            "base": "a_{n+1} - 2 b_{n+1} = -b_n",
+            "matriz": [list(fila) for fila in specM],
+        },
+        "norma": {
+            "tope": norma_tope,
+            "vectores": 81,
+            "comprobaciones": norma_comprobaciones,
+            "ciclotomica": True,
+            "bicuadratica": True,
+            "ley": "N(specM^n v) = N(v), Q_H^2 - 3Q_K^2 = 4N",
+        },
+        "funtorialidad": {
+            "comprobaciones": funtorialidad_comprobaciones,
+            "identidad": True,
+            "asociatividad": True,
+            "ley": "comp(id,F) = F = comp(F,id), (H G) F = H (G F)",
+        },
+        "cinco": {
+            "cadenas": cinco_cadenas,
+            "comprobaciones": cinco_comprobaciones,
+            "isomorfismo": True,
+            "cero": True,
+            "ley": "Psi_h conmuta con d1,d2,d3, preserva 0 y es inversible",
+        },
+        "cassini": {
+            "n": cassini_n,
+            "comprobaciones": cassini_comprobaciones,
+            "constantes": [3, -1],
+            "ley": "a_{n+2}a_n - a_{n+1}^2 = 3, b_{n+2}b_n - b_{n+1}^2 = -1",
+        },
+        "sumas": {
+            "tope": suma_tope,
+            "comprobaciones": suma_comprobaciones,
+            "ley": "b_{m+n+1} = b_{m+1}b_{n+1} - b_m b_n, "
+                   "a_{m+n+1} = a_{m+1}a_n + 3b_{m+1}b_n",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -7051,6 +7348,31 @@ def _self_test():
     du44 = h44["dualidad"]
     assert du44["comprobaciones"] == 13, h44
     assert h44["cierre"] and h44["simbolico"], h44
+
+    # H45: reduccion lineal, invariancia de la norma, funtorialidad del cono,
+    # lema de los cinco constructivo y Cassini/suma de indices de Pell-3.
+    h45 = invariancia_norma_spectre_cinco_cono_cassini_pell()
+    rl45 = h45["reduccion_lineal"]
+    assert rl45["tope"] == 12 and rl45["comprobaciones"] == 26, h45
+    assert rl45["matriz"] == [[2, 1, 0, -1], [2, 2, 1, 0],
+                              [0, 1, 2, 2], [-1, 0, 1, 2]], h45
+    no45 = h45["norma"]
+    assert no45["tope"] == 8 and no45["vectores"] == 81, h45
+    assert no45["comprobaciones"] == 2916, h45
+    assert no45["ciclotomica"] and no45["bicuadratica"], h45
+    fu45 = h45["funtorialidad"]
+    assert fu45["comprobaciones"] == 52488, h45
+    assert fu45["identidad"] and fu45["asociatividad"], h45
+    ci45 = h45["cinco"]
+    assert ci45["cadenas"] == 219, h45
+    assert ci45["comprobaciones"] == 53217, h45
+    assert ci45["isomorfismo"] and ci45["cero"], h45
+    ca45 = h45["cassini"]
+    assert ca45["n"] == 13 and ca45["comprobaciones"] == 26, h45
+    assert ca45["constantes"] == [3, -1], h45
+    su45 = h45["sumas"]
+    assert su45["tope"] == 7 and su45["comprobaciones"] == 192, h45
+    assert h45["cierre"] and h45["simbolico"], h45
 
     print("RC 0")
     return 0

@@ -1730,6 +1730,57 @@ completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera determi
 Bézout es aritmética de Pell-3, no un juicio sobre la fuente que publicó la versión invertida. El
 manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
 
+## I. `H45`: reducción lineal, invariancia de norma, lema de los cinco en conos y Cassini de Pell-3
+
+H45 lleva la relación `specM² = 4specM − I` hasta sus últimas consecuencias y convierte los conos de
+H41 en una categoría con un lema de los cinco comprobable.
+
+**Reducción lineal.** `a_{n+1} − 2b_{n+1} = −b_n` permite escribir toda potencia con dos coeficientes
+consecutivos:
+
+```
+specM^(n+1) = b_{n+1}·specM − b_n·I,
+potenciaM4 specM (n+1) = combinacionM4 (−(parMu n).2) ((parMu (n+1)).2).
+```
+
+**Invariancia de norma.** `actM4_potencia_specM` identifica `specM^n` con la multiplicación por
+`μ^n` en `Z[ζ₁₂]`, luego `N(specM^n·v) = N(v)`. La forma bicuadrática `Q_H² − 3Q_K²` es `4N`, así
+que también se conserva bajo toda potencia.
+
+**Categoría de conos.** `idCono` y `compCono` cumplen las identidades y la asociatividad
+(`funtorialidad_cono_id_izq/_der/_asoc`). `IsomorfismoCono` empaqueta las inversas `psi0…psi3` y la
+preservación del cero; con él, `lema_cinco_cono_aciclico` transporta la aciclicidad,
+`aciclicidad_conos_homotopicos` la convierte en equivalencia para aplicaciones homotópicas y
+`lema_cinco_cono_cuasi_isomorfismo` hereda el cuasi-isomorfismo de H42. Es el lema de los cinco con
+inversas explícitas, no un teorema general de categorías abelianas.
+
+**Cassini y suma de índices.** `a_{n+2}a_n − a_{n+1}² = 3` y `b_{n+2}b_n − b_{n+1}² = −1`; la
+adición de Pell-3 da `b_{m+n+1} = b_{m+1}b_{n+1} − b_m b_n` y
+`a_{m+n+1} = a_{m+1}a_n + 3b_{m+1}b_n`, con la versión simétrica `b_{m+n} = a_m b_n + b_m a_n`.
+
+En Lean, `InvarianciaNormaSpectreCincoConoCassiniPellH45.lean` (554 líneas, 21 449 bytes) prueba 26
+teoremas: 11 sin axioma alguno, 1 con `[propext]`, 3 con `[propext, Quot.sound]` y 11 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--invariancia-norma-spectre-cinco` recalcula el bloque por
+enteros exactos: `26` comprobaciones de reducción lineal, `2 916` de norma sobre `81` vectores hasta
+`n=8`, `52 488` de funtorialidad, `219` cadenas y `53 217` del isomorfismo de conos, `26` de Cassini
+y `192` de suma de índices. En `homologia_z12.py`,
+`invariancia_norma_spectre_cinco_cono_cassini_pell()` repite las cuentas en `--self-test`.
+`LAYOUT_H45_Z12.json` (13 399 bytes, sha256 `21b1aee0…08b50f5e`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H45.json` (`esquema = "publicacion-h45-v1"`) sustituye a
+H44 como manifiesto vivo y sella con `sha256` el hito, los conteos (50 módulos, 692 teoremas, 85
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H45
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `193f12b`
+(`bad=0`, 125 comparaciones), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H45).** La reducción lineal y la invariancia de norma son álgebra sobre
+`ℤ`, no estabilidad numérica ni espectro físico. La categoría de conos es la de los complejos libres
+escalares sobre `ℤ` de H41, no una categoría derivada general ni módulos con torsión. El lema de los
+cinco se prueba con inversas explícitas. Cassini y la suma de índices son aritmética de Pell-3. El
+manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -1828,6 +1879,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H43_Z12.json --cayley-hamilton-spectre-naturalidad
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H44_Z12.json --deflacion-spectre-homotopia-cono
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H45_Z12.json --invariancia-norma-spectre-cinco
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 

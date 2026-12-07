@@ -4052,3 +4052,135 @@ con torsión, y la igualdad de homología es la que se sigue de las fórmulas, n
 canónico. La corrección del signo de Bézout es aritmética de la sucesión de Pell-3, no un juicio
 sobre la fuente que la publicó. El manifiesto sella bytes y conteos, no semántica externa. Nada
 decide fabricabilidad, física ni periodicidad.
+
+## 57. `H45`: reducción lineal del Spectre, invariancia de norma, lema de los cinco en conos y Cassini de Pell-3
+
+H44 invirtió `specM` y escaló sus formas de Gram por la subsucesión par de Pell-3. H45 exprime la
+relación cuadrática `specM² = 4·specM − I` hasta el final: toda potencia se escribe con **dos**
+coeficientes consecutivos, no con cuatro; la acción del Spectre **conserva** la norma ciclotómica y
+la forma bicuadrática; los conos de H41 forman una **categoría** con identidad y composición; un
+isomorfismo de conos transporta la aciclicidad (lema de los cinco constructivo); y Cassini y la
+adición de Pell-3 se leen como determinante y como suma de índices.
+
+**Reducción lineal de las potencias.** De `specM² = 4·specM − I` y `specM^n = a_n·specM − b_n·I`
+(H43) se elimina el término `a_n` usando `a_{n+1} − 2b_{n+1} = −b_n`:
+
+```
+specM^(n+1) = b_{n+1}·specM − b_n·I,
+potenciaM4 specM (n+1) = combinacionM4 (−(parMu n).2) ((parMu (n+1)).2).
+```
+
+`potencia_spectre_lineal` es la igualdad matricial y `potencia_spectre_lineal_forma` su lectura en
+la base de H43; `potencia_spectre_lineal_explicito` la contrasta en los cuatro primeros pasos. El
+verificador recorre `n = 0,…,12` y comprueba el par consecutivo y la matriz (26 comprobaciones).
+
+**Invariancia de la norma.** La acción de `specM^n` sobre `Z[ζ₁₂]` es la multiplicación por `μ^n`:
+`actM4_potencia_specM` prueba `actM4 (potenciaM4 specM n) v = mulZ12 (potenciaZ12 n muSpectre) v`.
+Como `μ` tiene norma `1`, la norma ciclotómica se conserva:
+
+```
+invariancia_norma_spectre:            N(specM^n · v) = N(v),
+normaBicuadratica v := Q_H(v)² − 3·Q_K(v)²,
+norma_bicuadratica_cuatro_norma:      Q_H(v)² − 3·Q_K(v)² = 4·N(v),
+invariancia_norma_bicuadratica_spectre: Q(specM^n · v) = Q(v).
+```
+
+El verificador barre `n = 0,…,8` sobre los `81` vectores de `{−1,0,1}⁴` y contrasta acción, norma,
+identidad bicuadrática e invariancia (2 916 comprobaciones).
+
+**Funtorialidad del cono.** `idCono` y `compCono` son la identidad y la composición grado a grado de
+las aplicaciones de cono de H41. `funtorialidad_cono_id_izq`, `funtorialidad_cono_id_der` y
+`funtorialidad_cono_asoc` prueban
+
+```
+compCono (idCono g) F = F,   compCono F (idCono f) = F,
+compCono (compCono H G) F = compCono H (compCono G F),
+```
+
+de modo que los conos de un par de aplicaciones de cadena forman una categoría. El verificador
+recorre `3⁶` pares de homotopías y los cuatro grados (52 488 comprobaciones).
+
+**Lema de los cinco constructivo.** `IsomorfismoCono F` empaqueta las cuatro aplicaciones inversas
+grado a grado (`psi0…psi3`), la preservación del cero (`cero0…cero3`) y las identidades
+`PsiInv ∘ Psi = id` y `Psi ∘ PsiInv = id`. Con ese dato se prueba que la aciclicidad se transporta:
+`lema_cinco_cono_aciclico : ConoAciclico f → ConoAciclico g`, su recíproco vía
+`aciclicidad_conos_homotopicos : HomotopiaCadena3 f g → (ConoAciclico f ↔ ConoAciclico g)`, y
+`lema_cinco_cono_cuasi_isomorfismo`, que hereda el cuasi-isomorfismo de H42. El verificador modela
+`gᵢ = fᵢ − d∘h` sobre `219` cadenas escalares, comprueba que sigue siendo cadena, que `Psi_h`
+conmuta con `d₁,d₂,d₃`, preserva el cero y es inversible (53 217 comprobaciones).
+
+**Cassini como determinante.** La identidad de Cassini es el determinante de la matriz de dos pasos:
+
+```
+a_{n+2}·a_n − a_{n+1}² = 3,      b_{n+2}·b_n − b_{n+1}² = −1,
+```
+
+`cassini_determinante_pell3` la prueba para todo `n`; el verificador la recorre hasta `n = 12`
+(26 comprobaciones).
+
+**Suma de índices.** La adición de Pell-3 `parMu(m+n) = parMu(m)·parMu(n)` da, tras desplazar un
+índice,
+
+```
+suma_indices_b_pell3:      b_{m+n+1} = b_{m+1}·b_{n+1} − b_m·b_n,
+suma_indices_a_pell3:      a_{m+n+1} = a_{m+1}·a_n + 3·b_{m+1}·b_n,
+suma_indices_b_simetrica:  b_{m+n}   = a_m·b_n + b_m·a_n,
+```
+
+con `suma_indices_explicito` como muestra decidible. El verificador barre `m,n = 0,…,7` (192
+comprobaciones).
+
+**Certificado en Lean.** `InvarianciaNormaSpectreCincoConoCassiniPellH45.lean` (554 líneas, 21 449
+bytes) prueba 26 teoremas: 11 sin axioma alguno, 1 con `[propext]`, 3 con `[propext, Quot.sound]` y
+11 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `potencia_spectre_lineal` es la reducción matricial;
+`actM4_potencia_specM` e `invariancia_norma_spectre` son inducción sobre la acción;
+`norma_bicuadratica_cuatro_norma` es cálculo (`decide`); `funtorialidad_cono_*` y
+`isomorfismoCono_inyectivo_psi*` son extensionalidad; `lema_cinco_cono_aciclico` y
+`aciclicidad_conos_homotopicos` usan `IsomorfismoCono`; `cierre_h45` empaqueta los doce hechos.
+
+**Verificador B2B.** `--invariancia-norma-spectre-cinco` añade el bloque homónimo recalculado con
+`_invariancia_norma_spectre_cinco_layout`, sin importar `homologia_z12`: `26` comprobaciones de
+reducción lineal, `2 916` de norma sobre `81` vectores hasta `n=8`, `52 488` de funtorialidad,
+`219` cadenas y `53 217` comprobaciones del isomorfismo de conos, `26` de Cassini y `192` de suma de
+índices. En `homologia_z12.py`, `invariancia_norma_spectre_cinco_cono_cassini_pell()` repite las
+mismas cuentas dentro de `--self-test`.
+
+```json
+{"reduccion_lineal": {"tope": 12, "comprobaciones": 26,
+                      "forma": "specM^(n+1) = b_{n+1} specM - b_n I"},
+ "norma": {"tope": 8, "vectores": 81, "comprobaciones": 2916,
+           "ley": "N(specM^n v) = N(v), Q_H^2 - 3Q_K^2 = 4N"},
+ "funtorialidad": {"comprobaciones": 52488, "identidad": true, "asociatividad": true},
+ "cinco": {"cadenas": 219, "comprobaciones": 53217, "isomorfismo": true},
+ "cassini": {"n": 13, "comprobaciones": 26, "constantes": [3, -1]},
+ "sumas": {"tope": 7, "comprobaciones": 192}}
+```
+
+`LAYOUT_H45_Z12.json` (13 399 bytes, sha256 `21b1aee0…08b50f5e`) almacena el payload re-sellado
+sobre los mismos 77 polígonos y 1 001 vértices.
+
+**Manifiesto de publicación.** `PUBLICACION_H45.json` (`esquema = "publicacion-h45-v1"`) sustituye
+a `PUBLICACION_H44.json` como manifiesto vivo y sella con `sha256` el hito, los conteos, el conjunto
+de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H45 completo y los hashes de los 12
+archivos que lo sostienen. `--emitir-publicacion` lo regenera de forma determinista y
+`--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H45_Z12.json --invariancia-norma-spectre-cinco
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H45.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0
+con **50 módulos y 692 teoremas** con axiomas; `estado.py --verificar` RC 0 con 85 artefactos
+frescos. Sin el flag la salida sigue siendo byte a byte la de `193f12b` (`bad=0`, 125
+comparaciones); mutar un byte sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** Que `specM^n` se reduzca a dos coeficientes y que conserve la norma
+ciclotómica es álgebra exacta sobre `ℤ`, no una afirmación sobre un operador físico ni sobre
+estabilidad numérica. La categoría de conos es la de los complejos de cadenas **libres** escalares
+sobre `ℤ` de H41, no una categoría derivada general ni módulos con torsión; el lema de los cinco se
+prueba con inversas explícitas, no como un teorema de categorías abelianas. Cassini y la suma de
+índices son aritmética de Pell-3. El manifiesto sella bytes y conteos, no semántica externa. Nada
+decide fabricabilidad, física ni periodicidad.
