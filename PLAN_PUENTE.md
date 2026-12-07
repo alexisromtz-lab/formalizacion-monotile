@@ -3415,3 +3415,58 @@ para complejos de cadenas libres escalares sobre `ℤ` de grados `0..3` con el m
 `cjD1…cjD4`, no en una categoría derivada general ni con módulos con torsión. La multiplicación,
 diferencia y triple escala son aritmética de Pell-3. El manifiesto sella bytes y conteos, no
 semántica externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 50. H47: generador hiperbólico `J = M_Spec − 2I`, potencias bilaterales, exactitud del cono y Catalan de Pell-3 (2026-12-07)
+
+**Objetivo.** Pasar de la descripción polinómica de `specM^n` (H46) a la estructura de anillo del
+generador hiperbólico, cerrar la equivalencia entre aciclicidad del cono y cuasi-isomorfismo, y
+completar Catalan y divisibilidad de Pell-3.
+
+**Generador.** `J_Spec = combinacionM4 (−2) 1 = M_Spec − 2I`, con `J_Spec_matriz`,
+`cuadrado_generador_hiperbolico` (`J² = 3I`), `traza_generador_hiperbolico` (`tr J = 0`),
+`determinante_generador_hiperbolico` (`det J = 9`) y `accion_generador_formas_GH_GK`
+(`Jᵀ G_H J = 3G_H`, `Jᵀ G_K J = 3G_K`, `Jᵀ G_H + G_H J = 6G_K`, `Jᵀ G_K + G_K J = 2G_H`).
+`combinacionJ u v = u I + v J` y `combinacionJ_mul` dan el anillo `ℤ[J]`, con
+`combinacionJ_specM : combinacionJ 2 1 = specM` y `combinacionJ_generador : combinacionJ 0 1 = J_Spec`.
+
+**Potencias bilaterales.** `inversaSpec = combinacionM4 4 (−1)` es `2I − J`
+(`inversaSpec_forma`), inversa de `specM` (`inversa_spectre_bilateral`). Para todo `n`,
+`potencia_specM_combinacionJ : M^n = a_n I + b_n J`, `potencia_inversa_combinacionJ :
+M^{-n} = a_n I − b_n J`, `cosh_sinh_potencias` (`M^n ± M^{-n}`) y
+`descomposicion_hiperbolica_bilateral` (productos inversos y trazas).
+
+**Exactitud del cono.** `sucesion_exacta_larga_cono` enumera las seis equivalencias en `H₀,H₁,H₂`
+de `D` y `C`; `ConoCuasi` las empaqueta; `aciclico_implica_cuasi` y `cuasi_implica_aciclico`
+(recíproco constructivo) dan `cuasi_isomorfismo_ssi_cono_aciclico`.
+
+**Catalan y divisibilidad.** `catalan_a_pell3 : a_{n−k}a_{n+k} − a_n² = 3b_k²` y
+`catalan_b_pell3 : b_n² − b_{n−k}b_{n+k} = b_k²` para `k ≤ n`, con `catalan_ejemplos`.
+`divisibilidad_b_pell3 : b_m | b_{km}`; `resto_a_doble_pell3 : a_k | a_{2k}+1` con
+`a_{2k}+1 = 2a_k²`; `paso_divisibilidad_a_pell3 : a_k | a_m ⇒ a_k | a_{m+2k}`;
+`divisibilidad_a_impar_pell3 : a_k | a_{(2q+1)k}`; `divisibilidad_ejemplos_h47`.
+
+**Verificador y manifiesto.** `--generador-hiperbolico-spectre-exacta` recalcula el bloque con
+`_generador_hiperbolico_spectre_exacta_layout` (sin importar `homologia_z12`): `10` comprobaciones
+del generador, `90` de potencias bilaterales hasta `n=14`, `1 645` cadenas y `1 233 750`
+comprobaciones de exactitud, `182` de Catalan hasta `n=12` y `130` de divisibilidad.
+`LAYOUT_H47_Z12.json` (13 498 bytes, sha256 `a7fc70eb…00572d`) guarda el payload re-sellado.
+`PUBLICACION_H47.json` (`esquema = "publicacion-h47-v1"`) sella hito, conteos, axiomas, payload y
+hashes de 12 archivos. En `homologia_z12.py`,
+`generador_hiperbolico_spectre_exacta_cono_catalan_pell()` repite las cuentas en `--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `d36fb0b` (`bad=0`, 69 comparaciones);
+(2) el bloque se recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto
+se audita entero.
+
+**Cierre.** `lake build` RC 0 (106 jobs) y 0 warnings; `indice_progresivo.py --verificar` RC 0
+(**52 módulos, 755 teoremas**); `estado.py --verificar` RC 0 (87 artefactos);
+`kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. El certificado
+Lean reparte 35 teoremas en 14 sin axioma, 2 con `[propext]`, 2 con `[propext, Quot.sound]` y 17 con
+los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** `J = M_Spec − 2I` y `ℤ[J]` son álgebra exacta sobre `ℤ`, no un generador
+físico ni estabilidad numérica. La equivalencia «cono acíclico ⇔ cuasi-isomorfismo» se prueba para
+aplicaciones de cadena escalares libres sobre `ℤ` en grados `0..3` con el modelo explícito de H42,
+no en una categoría derivada general ni con torsión. Catalan y divisibilidad son aritmética de
+Pell-3. El manifiesto sella bytes y conteos, no semántica externa; nada decide fabricabilidad,
+física ni periodicidad.

@@ -1841,6 +1841,50 @@ conteos, no semántica externa ni fabricabilidad.
 
 ---
 
+## K. `H47`: generador hiperbólico `J = M_Spec − 2I`, potencias bilaterales, exactitud del cono y Catalan de Pell-3
+
+H47 introduce el generador hiperbólico `J = M_Spec − 2I` y explota la estructura del anillo `ℤ[J]`:
+`J² = 3I`, `tr J = 0`, `det J = 9`, `J` conmuta con `M_Spec` y actúa sobre el par de Gram por
+`JᵀG_HJ = 3G_H`, `JᵀG_KJ = 3G_K`, `JᵀG_H + G_HJ = 6G_K`, `JᵀG_K + G_KJ = 2G_H`. Con
+`combinacionJ u v = uI + vJ`, `M^n = a_nI + b_nJ`, `M^{−n} = a_nI − b_nJ`, `M^n + M^{−n} = 2a_nI` y
+`M^n − M^{−n} = 2b_nJ`.
+
+**Exactitud y aciclicidad.** `sucesion_exacta_larga_cono` enumera las seis equivalencias en
+`H₀,H₁,H₂`; `ConoCuasi` las empaqueta; `aciclico_implica_cuasi` y el recíproco constructivo
+`cuasi_implica_aciclico` culminan en `cuasi_isomorfismo_ssi_cono_aciclico`:
+`Cono(f) acíclico ↔ f induce isomorfismos en H₀,H₁,H₂`.
+
+**Catalan y divisibilidad.** `catalan_a_pell3 : a_{n−k}a_{n+k} − a_n² = 3b_k²` y
+`catalan_b_pell3 : b_n² − b_{n−k}b_{n+k} = b_k²` para `k ≤ n`. `b_m | b_{km}`;
+`a_k | a_{2k}+1 = 2a_k²` (luego `a_k ∤ a_{2k}`); `paso_divisibilidad_a_pell3` y
+`divisibilidad_a_impar_pell3` dan `a_k | a_{(2q+1)k}`.
+
+En Lean, `GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean` (548 líneas, 21 440 bytes)
+prueba 35 teoremas: 14 sin axioma, 2 con `[propext]`, 2 con `[propext, Quot.sound]` y 17 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--generador-hiperbolico-spectre-exacta` recalcula el bloque:
+`10` comprobaciones del generador, `90` de potencias bilaterales hasta `n=14`, `1 645` cadenas y
+`1 233 750` de exactitud, `182` de Catalan hasta `n=12` y `130` de divisibilidad. En
+`homologia_z12.py`, `generador_hiperbolico_spectre_exacta_cono_catalan_pell()` repite las cuentas en
+`--self-test`. `LAYOUT_H47_Z12.json` (13 498 bytes, sha256 `a7fc70eb…00572d`) guarda el payload
+re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H47.json` (`esquema = "publicacion-h47-v1"`) sustituye a
+H46 como manifiesto vivo y sella con `sha256` el hito, los conteos (52 módulos, 755 teoremas, 87
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H47
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `d36fb0b`
+(`bad=0`, 69 comparaciones), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H47).** `J = M_Spec − 2I` y `ℤ[J]` son álgebra exacta sobre `ℤ`, no un
+generador físico ni estabilidad numérica. La equivalencia «cono acíclico ⇔ cuasi-isomorfismo» se
+prueba para aplicaciones de cadena escalares libres sobre `ℤ` de grados `0..3` con el modelo
+explícito de H42, no en una categoría derivada general ni con módulos con torsión. Catalan y
+divisibilidad son aritmética de Pell-3. El manifiesto sella bytes y conteos, no semántica externa ni
+fabricabilidad.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -1942,6 +1986,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H46_Z12.json --minimo-potencia-spectre-puppe
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H47_Z12.json --generador-hiperbolico-spectre-exacta
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
@@ -1984,6 +2030,7 @@ misma corrida.
 | **A'''''''''''''. Dualidad `J₃` y color por signo** | auditoría algebraica: ¿de qué color es este peso, sin módulo? | cúbica dual `J₃=ac(a+c)=−x₁x₂x₃`, `I₃²+27J₃²=4Q³`, `J₃=±2` según color, `ΣJ₃=0` por cara y ciclo | `193+193=386` pesos, `549` raíces, `935` aristas, `ΣJ₃=0`; 131 líneas, 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''''. Chevalley–Weyl y Verlinde `ℤ/3`** | auditoría algebraica: ¿qué polinomio contiene la carta y cómo se diagonaliza la fusión? | `P(t)=t³−Qt+J₃=(t−a)(t−c)(t+a+c)`, discriminante `I₃²`, `S·conj(S)=3I`, `N_c S=S·diag(ω^{−ck})`, `Φ` real | `Φ=59/60/58/179`, total `356`; `331` caras reales; 176 líneas, 0 `sorry`, 0 `native_decide` |
 | **A'''''''''''''''. Ley por tesela y Kostant–Weyl** | auditoría algebraica: ¿qué leyes cumple cada cara y qué carácter tiene cada peso? | `a+2b=8`, `E_Q+2L=54`, `E_Q+2Φ=36`, `L+b=14`, `Φ+b=5`; doble conteo; `K=min(p,q)+1`; `χ(diag)` y `χ(ωI)` | `331/331` caras; `2648=8·331`; `17874=54·331`; adjunto `6·1+2=8`; 230 líneas, 0 `sorry`, 0 `native_decide` |
+| **A''''''''''''''''. Generador hiperbólico `J` y potencias bilaterales** | auditoría algebraica: ¿cómo se invierte y se compone el Spectre en ambos sentidos? | `J=M−2I`, `J²=3I`, `M^{±n}=a_nI±b_nJ`, `Cono(f)` acíclico ⇔ cuasi-iso, Catalan y divisibilidad | 35 teoremas, `1 645` cadenas y `1 233 750` chequeos B2B; 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

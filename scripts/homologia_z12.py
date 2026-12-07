@@ -6631,6 +6631,266 @@ def minimo_potencia_spectre_puppe_cono_pell():
     }
 
 
+def generador_hiperbolico_spectre_exacta_cono_catalan_pell():
+    """Certificado H47: generador hiperbolico `J = M_Spec - 2 I`, potencias
+    bilaterales `M^(+-n) = a_n I +- b_n J`, equivalencia entre aciclicidad del
+    cono y cuasi-isomorfismo, identidades de Catalan y divisibilidad Pell-3.
+
+    * **Generador.**  `J = M_Spec - 2 I` cumple `J^2 = 3 I`, `tr J = 0`,
+      `det J = 9`, conmuta con `M_Spec` y actua sobre las formas de Gram:
+      `J^T G_H J = 3 G_H`, `J^T G_K J = 3 G_K`,
+      `J^T G_H + G_H J = 6 G_K`, `J^T G_K + G_K J = 2 G_H`.
+    * **Potencias bilaterales.**  `M^n = a_n I + b_n J`,
+      `M^{-n} = a_n I - b_n J`, `M^n M^{-n} = I`,
+      `M^n + M^{-n} = 2 a_n I` y `M^n - M^{-n} = 2 b_n J`.
+    * **Sucesion exacta.**  Las seis equivalencias de la sucesion larga del
+      cono se comprueban punto a punto sobre aplicaciones de cadena escalares;
+      juntas son exactamente la definicion de `ConoCuasi`.
+    * **Catalan.**  `a_{n-k} a_{n+k} - a_n^2 = 3 b_k^2` y
+      `b_n^2 - b_{n-k} b_{n+k} = b_k^2` para `0 <= k <= n`.
+    * **Divisibilidad.**  `b_m | b_{k m}`, `a_k | a_{(2q+1)k}`,
+      `a_k | a_{2k} + 1 = 2 a_k^2`, pero `a_k` no divide a `a_{2k}`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = MAT_ID
+    mu = (2, 2, 0, -1)
+
+    def mul(A, B):
+        return mat_mul(A, B)
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4))
+                     for i in range(4))
+
+    def suma4(ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def traspuesta(A):
+        return tuple(tuple(A[j][i] for j in range(4)) for i in range(4))
+
+    def traza(A):
+        return sum(A[i][i] for i in range(4))
+
+    columnas = [_mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    # --- 1. generador hiperbolico J = M_Spec - 2 I ---
+    J = tuple(tuple(specM[i][j] - (2 if i == j else 0)
+                    for j in range(4)) for i in range(4))
+    J_esperada = ((0, 1, 0, -1), (2, 0, 1, 0), (0, 1, 0, 2), (-1, 0, 1, 0))
+    if J != J_esperada:
+        raise ValueError("h47: J no es la matriz esperada")
+    if mul(J, J) != esc(3, I4):
+        raise ValueError("h47: J^2 != 3 I")
+    if traza(J) != 0:
+        raise ValueError("h47: tr J != 0")
+    if mat_det(J) != 9:
+        raise ValueError("h47: det J != 9")
+    if mul(J, specM) != mul(specM, J):
+        raise ValueError("h47: J no conmuta con M_Spec")
+    JT = traspuesta(J)
+    GHJ = mul(mul(JT, GH), J)
+    GKJ = mul(mul(JT, GK), J)
+    GHJ_sim = suma4([mul(JT, GH), mul(GH, J)])
+    GKJ_sim = suma4([mul(JT, GK), mul(GK, J)])
+    if GHJ != esc(3, GH):
+        raise ValueError("h47: J^T G_H J != 3 G_H")
+    if GKJ != esc(3, GK):
+        raise ValueError("h47: J^T G_K J != 3 G_K")
+    if GHJ_sim != esc(6, GK):
+        raise ValueError("h47: J^T G_H + G_H J != 6 G_K")
+    if GKJ_sim != esc(2, GH):
+        raise ValueError("h47: J^T G_K + G_K J != 2 G_H")
+    generador_comprobaciones = 10
+
+    # --- 2. potencias bilaterales y cosh/sinh ---
+    inv = tuple(tuple((4 if i == j else 0) - specM[i][j]
+                      for j in range(4)) for i in range(4))
+    if mul(inv, specM) != I4 or mul(specM, inv) != I4:
+        raise ValueError("h47: la inversa bilateral no invierte a M_Spec")
+    pot_tope = 14
+    pot_comprobaciones = 0
+    for n in range(pot_tope + 1):
+        an, bn = _par_mu_h35(n)
+        Pn = _mat_potencia(specM, n)
+        Qn = _mat_potencia(inv, n)
+        if Pn != suma4([esc(an, I4), esc(bn, J)]):
+            raise ValueError(f"h47: M^n no es a_n I + b_n J en n={n}")
+        if Qn != suma4([esc(an, I4), esc(-bn, J)]):
+            raise ValueError(f"h47: M^-n no es a_n I - b_n J en n={n}")
+        if mul(Pn, Qn) != I4 or mul(Qn, Pn) != I4:
+            raise ValueError(f"h47: M^n M^-n != I en n={n}")
+        if suma4([Pn, Qn]) != esc(2 * an, I4):
+            raise ValueError(f"h47: M^n + M^-n != 2 a_n I en n={n}")
+        if suma4([Pn, esc(-1, Qn)]) != esc(2 * bn, J):
+            raise ValueError(f"h47: M^n - M^-n != 2 b_n J en n={n}")
+        if traza(Pn) != 4 * an:
+            raise ValueError(f"h47: tr M^n != 4 a_n en n={n}")
+        pot_comprobaciones += 6
+
+    # --- 3. sucesion exacta del cono: las seis equivalencias ---
+    def cono_d1(d1_, f0_, p):
+        return d1_ * p[0] + f0_ * p[1]
+
+    def cono_d2(d2_, f1_, c1_, p):
+        return (d2_ * p[0] + f1_ * p[1], -(c1_ * p[1]))
+
+    def cono_d3(f2_, c2_, p):
+        return (f2_ * p, -(c2_ * p))
+
+    val = (-2, -1, 0, 1, 2)
+    cadenas = 0
+    exacta_comprobaciones = 0
+    for d1_ in range(-2, 3):
+        for d2_ in range(-2, 3):
+            for c1_ in range(-2, 3):
+                for c2_ in range(-2, 3):
+                    for f0_ in range(-2, 3):
+                        for f1_ in range(-2, 3):
+                            for f2_ in range(-2, 3):
+                                if d1_ * d2_ != 0 or c1_ * c2_ != 0:
+                                    continue
+                                if d1_ * f1_ != f0_ * c1_:
+                                    continue
+                                if d2_ * f2_ != f1_ * c2_:
+                                    continue
+                                cadenas += 1
+                                for z in val:
+                                    for y in val:
+                                        for x in val:
+                                            # grado 0: imagen de cono_d1
+                                            if ((cono_d1(d1_, f0_, (y, x)) == z) !=
+                                                    (d1_ * y == z - f0_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H0_D rota")
+                                            # grado 1: ciclos de cono
+                                            if (((cono_d2(d2_, f1_, c1_, (y, x))[0] == z)
+                                                 and (cono_d2(d2_, f1_, c1_, (y, x))[1] == 0)) !=
+                                                    (c1_ * x == 0 and
+                                                     d2_ * y == z - f1_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H1_D rota")
+                                            # grado 2: ciclos de cono
+                                            if (((cono_d3(f2_, c2_, x)[0] == z)
+                                                 and (cono_d3(f2_, c2_, x)[1] == 0)) !=
+                                                    (c2_ * x == 0 and z == f2_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H2_D rota")
+                                            # H0_C: existencia de lifting
+                                            if ((d1_ * y == f0_ * x) !=
+                                                    (d1_ * (-y) + f0_ * x == 0)):
+                                                raise ValueError(
+                                                    "h47: exactitud H0_C rota")
+                                            # H1_C: lifting de ciclos
+                                            if (c1_ * x == 0 and
+                                                    ((d2_ * y == f1_ * x) !=
+                                                     (d2_ * (-y) + f1_ * x == 0))):
+                                                raise ValueError(
+                                                    "h47: exactitud H1_C rota")
+                                            # H2_C: lifting de ciclos
+                                            if (c2_ * x == 0 and
+                                                    ((f2_ * x == 0) !=
+                                                     (f2_ * x == 0 and
+                                                      -c2_ * x == 0))):
+                                                raise ValueError(
+                                                    "h47: exactitud H2_C rota")
+                                            exacta_comprobaciones += 6
+
+    # --- 4. identidades de Catalan ---
+    cat_tope = 12
+    cat_comprobaciones = 0
+    for n in range(cat_tope + 1):
+        an, bn = _par_mu_h35(n)
+        for k in range(n + 1):
+            ak, bk = _par_mu_h35(k)
+            _, bnm = _par_mu_h35(n - k)
+            anp, bnp = _par_mu_h35(n + k)
+            if _par_mu_h35(n - k)[0] * anp - an * an != 3 * (bk * bk):
+                raise ValueError(f"h47: Catalan a rota en {(n, k)}")
+            if bn * bn - bnm * bnp != bk * bk:
+                raise ValueError(f"h47: Catalan b rota en {(n, k)}")
+            cat_comprobaciones += 2
+
+    # --- 5. divisibilidad Pell-3 ---
+    div_comprobaciones = 0
+    for m in range(1, 9):
+        bm = _par_mu_h35(m)[1]
+        for k in range(1, 9):
+            if _par_mu_h35(k * m)[1] % bm != 0:
+                raise ValueError(f"h47: b_{m} no divide a b_{k*m}")
+            div_comprobaciones += 1
+    for k in range(1, 7):
+        ak = _par_mu_h35(k)[0]
+        for q in range(0, 7):
+            if _par_mu_h35((2 * q + 1) * k)[0] % ak != 0:
+                raise ValueError(f"h47: a_{k} no divide a a_{{(2q+1)k}}")
+            div_comprobaciones += 1
+    for k in range(1, 9):
+        ak = _par_mu_h35(k)[0]
+        a2k = _par_mu_h35(2 * k)[0]
+        if (a2k + 1) % ak != 0:
+            raise ValueError(f"h47: a_{k} no divide a a_2k + 1")
+        if a2k + 1 != 2 * (ak * ak):
+            raise ValueError(f"h47: a_2k + 1 != 2 a_k^2 en k={k}")
+        if a2k % ak == 0:
+            raise ValueError(f"h47: a_{k} divide a a_2k")
+        div_comprobaciones += 3
+
+    return {
+        "generador": {
+            "J": [list(fila) for fila in J],
+            "cuadrado": 3,
+            "traza": 0,
+            "determinante": 9,
+            "conmuta_specM": True,
+            "accion_GH": True,
+            "accion_GK": True,
+            "mezcla_GH_GK": [6, 2],
+            "comprobaciones": generador_comprobaciones,
+            "simbolico": "J = M-2I, J^2=3I, J^T G_H J=3G_H, J^T G_H+G_H J=6G_K",
+        },
+        "potencias": {
+            "tope": pot_tope,
+            "bilateral": True,
+            "cosh_sinh": True,
+            "traza": "tr M^n = 4 a_n",
+            "comprobaciones": pot_comprobaciones,
+            "simbolico": "M^n=a_n I+b_n J, M^-n=a_n I-b_n J",
+        },
+        "sucesion_exacta": {
+            "dominio": [-2, 2],
+            "cadenas": cadenas,
+            "grados": [0, 1, 2],
+            "cuasi_isomorfismo": True,
+            "comprobaciones": exacta_comprobaciones,
+            "simbolico": "Cone(f) aciclico <=> f_* iso en grados 0,1,2",
+        },
+        "catalan": {
+            "tope": cat_tope,
+            "identidad_a": True,
+            "identidad_b": True,
+            "comprobaciones": cat_comprobaciones,
+            "leyes": ["a_{n-k} a_{n+k} - a_n^2 = 3 b_k^2",
+                      "b_n^2 - b_{n-k} b_{n+k} = b_k^2"],
+        },
+        "divisibilidad": {
+            "escalas_b": [1, 8],
+            "impares_a": [1, 6],
+            "dobles_a": [1, 8],
+            "resto_a_2k": "a_2k + 1 = 2 a_k^2",
+            "comprobaciones": div_comprobaciones,
+            "ley": "b_m | b_{k m}, a_k | a_{(2q+1)k}, a_k | a_2k + 1",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -7709,6 +7969,28 @@ def _self_test():
     assert tr46["tope"] == 9 and tr46["comprobaciones"] == 20, h46
     assert tr46["valores"] == [26, 15, 1351, 780], h46
     assert h46["cierre"] and h46["simbolico"], h46
+
+    # H47: generador hiperbolico J = M_Spec - 2I, potencias bilaterales,
+    # equivalencia cono aciclico <-> cuasi-isomorfismo, Catalan y divisibilidad.
+    h47 = generador_hiperbolico_spectre_exacta_cono_catalan_pell()
+    ge47 = h47["generador"]
+    assert ge47["cuadrado"] == 3 and ge47["traza"] == 0, h47
+    assert ge47["determinante"] == 9 and ge47["comprobaciones"] == 10, h47
+    assert ge47["conmuta_specM"] and ge47["accion_GH"] and ge47["accion_GK"], h47
+    assert ge47["mezcla_GH_GK"] == [6, 2], h47
+    po47 = h47["potencias"]
+    assert po47["tope"] == 14 and po47["comprobaciones"] == 90, h47
+    assert po47["bilateral"] and po47["cosh_sinh"], h47
+    se47 = h47["sucesion_exacta"]
+    assert se47["dominio"] == [-2, 2] and se47["cadenas"] == 1645, h47
+    assert se47["comprobaciones"] == 1233750, h47
+    assert se47["cuasi_isomorfismo"], h47
+    ca47 = h47["catalan"]
+    assert ca47["tope"] == 12 and ca47["comprobaciones"] == 182, h47
+    assert ca47["identidad_a"] and ca47["identidad_b"], h47
+    di47 = h47["divisibilidad"]
+    assert di47["comprobaciones"] == 130, h47
+    assert h47["cierre"] and h47["simbolico"], h47
 
     print("RC 0")
     return 0

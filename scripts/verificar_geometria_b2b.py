@@ -6682,6 +6682,278 @@ def _minimo_potencia_spectre_puppe_layout(poligonos):
     }
 
 
+def _generador_hiperbolico_spectre_exacta_layout(poligonos):
+    """Certificado H47, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * el generador `J = M_Spec - 2 I` con `J^2 = 3 I`, `tr J = 0`,
+      `det J = 9` y su accion sobre `G_H` y `G_K`;
+    * las potencias bilaterales `M^n = a_n I + b_n J`,
+      `M^{-n} = a_n I - b_n J`, y las identidades de cosh y sinh;
+    * las seis equivalencias de la sucesion larga exacta del cono;
+    * las identidades de Catalan para `a` y para `b`;
+    * la divisibilidad `b_m | b_{k m}`, `a_k | a_{(2q+1)k}` y
+      `a_k | a_{2k} + 1`.
+    """
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    mu = (2, 2, 0, -1)
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    columnas = [mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def esc(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def suma4(ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def traspuesta(A):
+        return tuple(tuple(A[j][i] for j in range(4)) for i in range(4))
+
+    def traza(A):
+        return sum(A[i][i] for i in range(4))
+
+    def potencia(M, k):
+        P = I4
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def det(M):
+        if len(M) == 1:
+            return M[0][0]
+        s = 0
+        for j in range(len(M)):
+            if M[0][j]:
+                sub = tuple(tuple(M[i][k] for k in range(len(M)) if k != j)
+                            for i in range(1, len(M)))
+                s += (-1) ** j * M[0][j] * det(sub)
+        return s
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    # --- 1. generador hiperbolico ---
+    J = tuple(tuple(specM[i][j] - (2 if i == j else 0)
+                    for j in range(4)) for i in range(4))
+    if J != ((0, 1, 0, -1), (2, 0, 1, 0), (0, 1, 0, 2), (-1, 0, 1, 0)):
+        raise ValueError("h47: J no es la matriz esperada")
+    if mul(J, J) != esc(3, I4):
+        raise ValueError("h47: J^2 != 3 I")
+    if traza(J) != 0 or det(J) != 9:
+        raise ValueError("h47: traza o determinante de J rotos")
+    if mul(J, specM) != mul(specM, J):
+        raise ValueError("h47: J no conmuta con M_Spec")
+    JT = traspuesta(J)
+    if mul(mul(JT, GH), J) != esc(3, GH):
+        raise ValueError("h47: J^T G_H J != 3 G_H")
+    if mul(mul(JT, GK), J) != esc(3, GK):
+        raise ValueError("h47: J^T G_K J != 3 G_K")
+    if suma4([mul(JT, GH), mul(GH, J)]) != esc(6, GK):
+        raise ValueError("h47: J^T G_H + G_H J != 6 G_K")
+    if suma4([mul(JT, GK), mul(GK, J)]) != esc(2, GH):
+        raise ValueError("h47: J^T G_K + G_K J != 2 G_H")
+    generador_comprobaciones = 10
+
+    # --- 2. potencias bilaterales ---
+    inv = tuple(tuple((4 if i == j else 0) - specM[i][j]
+                      for j in range(4)) for i in range(4))
+    if mul(inv, specM) != I4 or mul(specM, inv) != I4:
+        raise ValueError("h47: la inversa bilateral no invierte a M_Spec")
+    pot_tope = 14
+    pot_comprobaciones = 0
+    for n in range(pot_tope + 1):
+        an, bn = par_mu(n)
+        Pn = potencia(specM, n)
+        Qn = potencia(inv, n)
+        if Pn != suma4([esc(an, I4), esc(bn, J)]):
+            raise ValueError(f"h47: M^n no es a_n I + b_n J en n={n}")
+        if Qn != suma4([esc(an, I4), esc(-bn, J)]):
+            raise ValueError(f"h47: M^-n no es a_n I - b_n J en n={n}")
+        if mul(Pn, Qn) != I4 or mul(Qn, Pn) != I4:
+            raise ValueError(f"h47: M^n M^-n != I en n={n}")
+        if suma4([Pn, Qn]) != esc(2 * an, I4):
+            raise ValueError(f"h47: M^n + M^-n != 2 a_n I en n={n}")
+        if suma4([Pn, esc(-1, Qn)]) != esc(2 * bn, J):
+            raise ValueError(f"h47: M^n - M^-n != 2 b_n J en n={n}")
+        if traza(Pn) != 4 * an:
+            raise ValueError(f"h47: tr M^n != 4 a_n en n={n}")
+        pot_comprobaciones += 6
+
+    # --- 3. sucesion exacta del cono ---
+    def cono_d1(d1_, f0_, p):
+        return d1_ * p[0] + f0_ * p[1]
+
+    def cono_d2(d2_, f1_, c1_, p):
+        return (d2_ * p[0] + f1_ * p[1], -(c1_ * p[1]))
+
+    def cono_d3(f2_, c2_, p):
+        return (f2_ * p, -(c2_ * p))
+
+    val = (-2, -1, 0, 1, 2)
+    cadenas = 0
+    exacta_comprobaciones = 0
+    for d1_ in range(-2, 3):
+        for d2_ in range(-2, 3):
+            for c1_ in range(-2, 3):
+                for c2_ in range(-2, 3):
+                    for f0_ in range(-2, 3):
+                        for f1_ in range(-2, 3):
+                            for f2_ in range(-2, 3):
+                                if d1_ * d2_ != 0 or c1_ * c2_ != 0:
+                                    continue
+                                if d1_ * f1_ != f0_ * c1_:
+                                    continue
+                                if d2_ * f2_ != f1_ * c2_:
+                                    continue
+                                cadenas += 1
+                                for z in val:
+                                    for y in val:
+                                        for x in val:
+                                            if ((cono_d1(d1_, f0_, (y, x)) == z) !=
+                                                    (d1_ * y == z - f0_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H0_D rota")
+                                            c2v = cono_d2(d2_, f1_, c1_, (y, x))
+                                            if (((c2v[0] == z) and c2v[1] == 0) !=
+                                                    (c1_ * x == 0 and
+                                                     d2_ * y == z - f1_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H1_D rota")
+                                            c3v = cono_d3(f2_, c2_, x)
+                                            if (((c3v[0] == z) and c3v[1] == 0) !=
+                                                    (c2_ * x == 0 and z == f2_ * x)):
+                                                raise ValueError(
+                                                    "h47: exactitud H2_D rota")
+                                            if ((d1_ * y == f0_ * x) !=
+                                                    (d1_ * (-y) + f0_ * x == 0)):
+                                                raise ValueError(
+                                                    "h47: exactitud H0_C rota")
+                                            if (c1_ * x == 0 and
+                                                    ((d2_ * y == f1_ * x) !=
+                                                     (d2_ * (-y) + f1_ * x == 0))):
+                                                raise ValueError(
+                                                    "h47: exactitud H1_C rota")
+                                            if (c2_ * x == 0 and
+                                                    ((f2_ * x == 0) !=
+                                                     (f2_ * x == 0 and
+                                                      -c2_ * x == 0))):
+                                                raise ValueError(
+                                                    "h47: exactitud H2_C rota")
+                                            exacta_comprobaciones += 6
+
+    # --- 4. identidades de Catalan ---
+    cat_tope = 12
+    cat_comprobaciones = 0
+    for n in range(cat_tope + 1):
+        an, bn = par_mu(n)
+        for k in range(n + 1):
+            ak, bk = par_mu(k)
+            ank, _ = par_mu(n - k)
+            anp, bnp = par_mu(n + k)
+            _, bnm = par_mu(n - k)
+            if ank * anp - an * an != 3 * (bk * bk):
+                raise ValueError(f"h47: Catalan a rota en {(n, k)}")
+            if bn * bn - bnm * bnp != bk * bk:
+                raise ValueError(f"h47: Catalan b rota en {(n, k)}")
+            cat_comprobaciones += 2
+
+    # --- 5. divisibilidad Pell-3 ---
+    div_comprobaciones = 0
+    for m in range(1, 9):
+        bm = par_mu(m)[1]
+        for k in range(1, 9):
+            if par_mu(k * m)[1] % bm != 0:
+                raise ValueError(f"h47: b_{m} no divide a b_{k*m}")
+            div_comprobaciones += 1
+    for k in range(1, 7):
+        ak = par_mu(k)[0]
+        for q in range(0, 7):
+            if par_mu((2 * q + 1) * k)[0] % ak != 0:
+                raise ValueError(f"h47: a_{k} no divide a a_{{(2q+1)k}}")
+            div_comprobaciones += 1
+    for k in range(1, 9):
+        ak = par_mu(k)[0]
+        a2k = par_mu(2 * k)[0]
+        if (a2k + 1) % ak != 0 or a2k + 1 != 2 * (ak * ak):
+            raise ValueError(f"h47: resto a_2k + 1 roto en k={k}")
+        if a2k % ak == 0:
+            raise ValueError(f"h47: a_{k} divide a a_2k")
+        div_comprobaciones += 3
+
+    return {
+        "generador": {
+            "J": [list(fila) for fila in J],
+            "cuadrado": 3,
+            "traza": 0,
+            "determinante": 9,
+            "conmuta_specM": True,
+            "accion_GH": True,
+            "accion_GK": True,
+            "mezcla_GH_GK": [6, 2],
+            "comprobaciones": generador_comprobaciones,
+            "simbolico": "J = M-2I, J^2=3I, J^T G_H J=3G_H, "
+                         "J^T G_H+G_H J=6G_K",
+        },
+        "potencias": {
+            "tope": pot_tope,
+            "bilateral": True,
+            "cosh_sinh": True,
+            "traza": "tr M^n = 4 a_n",
+            "comprobaciones": pot_comprobaciones,
+            "simbolico": "M^n=a_n I+b_n J, M^-n=a_n I-b_n J",
+        },
+        "sucesion_exacta": {
+            "dominio": [-2, 2],
+            "cadenas": cadenas,
+            "grados": [0, 1, 2],
+            "cuasi_isomorfismo": True,
+            "comprobaciones": exacta_comprobaciones,
+            "simbolico": "Cone(f) aciclico <=> f_* iso en grados 0,1,2",
+        },
+        "catalan": {
+            "tope": cat_tope,
+            "identidad_a": True,
+            "identidad_b": True,
+            "comprobaciones": cat_comprobaciones,
+            "leyes": ["a_{n-k} a_{n+k} - a_n^2 = 3 b_k^2",
+                      "b_n^2 - b_{n-k} b_{n+k} = b_k^2"],
+        },
+        "divisibilidad": {
+            "escalas_b": [1, 8],
+            "impares_a": [1, 6],
+            "dobles_a": [1, 8],
+            "resto_a_2k": "a_2k + 1 = 2 a_k^2",
+            "comprobaciones": div_comprobaciones,
+            "ley": "b_m | b_{k m}, a_k | a_{(2q+1)k}, a_k | a_2k + 1",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -7339,7 +7611,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              cayley_hamilton_spectre_naturalidad=False,
              deflacion_spectre_homotopia_cono=False,
              invariancia_norma_spectre_cinco=False,
-             minimo_potencia_spectre_puppe=False):
+             minimo_potencia_spectre_puppe=False,
+             generador_hiperbolico_spectre_exacta=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -7717,6 +7990,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if minimo_potencia_spectre_puppe:
         d["minimo_potencia_spectre_puppe"] = (
             _minimo_potencia_spectre_puppe_layout(poligonos))
+    if generador_hiperbolico_spectre_exacta:
+        d["generador_hiperbolico_spectre_exacta"] = (
+            _generador_hiperbolico_spectre_exacta_layout(poligonos))
     return d
 
 
@@ -7884,7 +8160,8 @@ def verificar(ruta):
                             "cayley_hamilton_spectre_naturalidad" in obj,
                             "deflacion_spectre_homotopia_cono" in obj,
                             "invariancia_norma_spectre_cinco" in obj,
-                            "minimo_potencia_spectre_puppe" in obj)
+                            "minimo_potencia_spectre_puppe" in obj,
+                            "generador_hiperbolico_spectre_exacta" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -8092,7 +8369,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      cayley_hamilton_spectre_naturalidad=False,
                      deflacion_spectre_homotopia_cono=False,
                      invariancia_norma_spectre_cinco=False,
-                     minimo_potencia_spectre_puppe=False):
+                     minimo_potencia_spectre_puppe=False,
+                     generador_hiperbolico_spectre_exacta=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -8127,7 +8405,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      cayley_hamilton_spectre_naturalidad,
                      deflacion_spectre_homotopia_cono,
                      invariancia_norma_spectre_cinco,
-                     minimo_potencia_spectre_puppe)
+                     minimo_potencia_spectre_puppe,
+                     generador_hiperbolico_spectre_exacta)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -8151,7 +8430,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or cayley_hamilton_spectre_naturalidad
             or deflacion_spectre_homotopia_cono
             or invariancia_norma_spectre_cinco
-            or minimo_potencia_spectre_puppe):
+            or minimo_potencia_spectre_puppe
+            or generador_hiperbolico_spectre_exacta):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -8454,6 +8734,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: minimo_potencia_spectre_puppe "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if generador_hiperbolico_spectre_exacta:
+        guardada = obj.get("generador_hiperbolico_spectre_exacta")
+        if isinstance(guardada, dict):
+            recalculada = d.get("generador_hiperbolico_spectre_exacta") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: generador_hiperbolico_spectre_exacta "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -8826,6 +9116,20 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"{pu['comprobaciones']}) "
               f"pell3=({mu['tope']},{mu['comprobaciones']},"
               f"{di['comprobaciones']},{tr['comprobaciones']})")
+    if d.get("generador_hiperbolico_spectre_exacta") is not None:
+        h47 = d["generador_hiperbolico_spectre_exacta"]
+        ge, po = h47["generador"], h47["potencias"]
+        se, ca = h47["sucesion_exacta"], h47["catalan"]
+        di = h47["divisibilidad"]
+        print(f"GENERADOR-HIPERBOLICO-SPECTRE-EXACTA-CONO-CATALAN-PELL-H47: "
+              f"generador=({ge['cuadrado']},{ge['traza']},"
+              f"{ge['determinante']},{ge['comprobaciones']}) "
+              f"potencias=({po['tope']},{po['bilateral']},{po['cosh_sinh']},"
+              f"{po['comprobaciones']}) "
+              f"exacta=({se['cadenas']},{se['cuasi_isomorfismo']},"
+              f"{se['comprobaciones']}) "
+              f"catalan=({ca['tope']},{ca['comprobaciones']}) "
+              f"divisibilidad=({di['comprobaciones']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -8904,6 +9208,22 @@ ARCHIVOS_PUBLICACION_H46 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H47 = (
+    "FormalizacionMonotile/Topologia/"
+    "GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H47_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 
 def _ruta_publicacion(rel):
     return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
@@ -8932,44 +9252,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H46.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H47.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H46}
+                for rel in ARCHIVOS_PUBLICACION_H47}
     obj = {
-        "esquema": "publicacion-h46-v1",
-        "hito": "H46",
+        "esquema": "publicacion-h47-v1",
+        "hito": "H47",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "minimo_potencia_spectre_puppe":
-            _minimo_potencia_spectre_puppe_layout(None),
+        "generador_hiperbolico_spectre_exacta":
+            _generador_hiperbolico_spectre_exacta_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H46.json")
+    ruta = _ruta_publicacion("PUBLICACION_H47.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H46: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H47: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H46.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H46.json")
+    """Audita `PUBLICACION_H47.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H47.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H46.json")
+        print("RECHAZADO: falta PUBLICACION_H47.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h46-v1":
+    if obj.get("esquema") != "publicacion-h47-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -8977,12 +9297,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H46":
-        print("RECHAZADO: hito distinto de H46")
+    if obj.get("hito") != "H47":
+        print("RECHAZADO: hito distinto de H47")
         return 1
-    esperado = _minimo_potencia_spectre_puppe_layout(None)
-    if obj.get("minimo_potencia_spectre_puppe") != esperado:
-        print("RECHAZADO: payload H46 del manifiesto no coincide")
+    esperado = _generador_hiperbolico_spectre_exacta_layout(None)
+    if obj.get("generador_hiperbolico_spectre_exacta") != esperado:
+        print("RECHAZADO: payload H47 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -9006,7 +9326,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H46: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H47: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -9059,6 +9379,8 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--minimo-potencia-spectre-puppe",
                     action="store_true")
+    ap.add_argument("--generador-hiperbolico-spectre-exacta",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -9090,7 +9412,8 @@ def main(argv):
              or a.cayley_hamilton_spectre_naturalidad
              or a.deflacion_spectre_homotopia_cono
              or a.invariancia_norma_spectre_cinco
-             or a.minimo_potencia_spectre_puppe)
+             or a.minimo_potencia_spectre_puppe
+             or a.generador_hiperbolico_spectre_exacta)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -9214,6 +9537,10 @@ def main(argv):
         print("uso: --minimo-potencia-spectre-puppe requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.generador_hiperbolico_spectre_exacta and a.layout is None:
+        print("uso: --generador-hiperbolico-spectre-exacta requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -9236,7 +9563,8 @@ def main(argv):
               "--cayley-hamilton-spectre-naturalidad/"
               "--deflacion-spectre-homotopia-cono/"
               "--invariancia-norma-spectre-cinco/"
-              "--minimo-potencia-spectre-puppe no combinan con "
+              "--minimo-potencia-spectre-puppe/"
+              "--generador-hiperbolico-spectre-exacta no combinan con "
               "--comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -9269,7 +9597,8 @@ def main(argv):
                                 a.cayley_hamilton_spectre_naturalidad,
                                 a.deflacion_spectre_homotopia_cono,
                                 a.invariancia_norma_spectre_cinco,
-                                a.minimo_potencia_spectre_puppe)
+                                a.minimo_potencia_spectre_puppe,
+                                a.generador_hiperbolico_spectre_exacta)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

@@ -155,6 +155,11 @@
    "lineas": 210,
    "sha256": "04ceb2810dd7dcf08bb009ce104ce2e57c2d763c274abaa8bae78cfbb83ab820"
   },
+  "FormalizacionMonotile/Topologia/GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean": {
+   "bytes": 21440,
+   "lineas": 548,
+   "sha256": "9cc5f1ea11df160c14597c78a95c56ea862acfb75b04c121db375082b97daf7c"
+  },
   "FormalizacionMonotile/Topologia/GiroEstabilidadH21.lean": {
    "bytes": 7528,
    "lineas": 200,
@@ -251,9 +256,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 216268,
+   "bytes": 223953,
    "lineas": 1,
-   "sha256": "0ec964b73785b032f7b640cb94756aff1111c7f04c4ce245a8cfe320ca539f01"
+   "sha256": "ecc6eff0623576686c3259e0caff7083958c52e6a5e9c4f703d3b7b793821484"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -331,14 +336,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 323515,
-   "lineas": 7718,
-   "sha256": "090326a28b6d7caa2852f5ac4ffe8a92aac6532280435151c06f3c0bb6d18242"
+   "bytes": 336277,
+   "lineas": 8000,
+   "sha256": "6dc515d0a2183c8077c7220c30461e3b3b2667a964136016daef27d5a18bd7ba"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 58996,
-   "lineas": 1185,
-   "sha256": "841de341ca6bb0ed4773c95e87d722f69b8c80eb50606276adf77fedc8e0ad35"
+   "bytes": 62118,
+   "lineas": 1222,
+   "sha256": "ddcb75335cfbbf55d699568b9e31dbb2c4c2f9faaf283df54878121bf2ca5503"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -421,9 +426,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 384473,
-   "lineas": 9277,
-   "sha256": "3766bfc5865243317c3bc33d218b63298ed6a8bc16a623c02838d193e6b0f463"
+   "bytes": 398617,
+   "lineas": 9606,
+   "sha256": "bdfb58c8282fb76e0c9396d821d2169b3c26c50e0c8c2d9f8507da1320f1537a"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

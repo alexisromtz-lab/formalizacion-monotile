@@ -4280,3 +4280,107 @@ para complejos de cadenas **libres** escalares sobre `ℤ` de grados `0..3` con 
 `cjD1…cjD4`, no en una categoría derivada general ni con módulos con torsión. La multiplicación,
 diferencia y triple escala son aritmética de Pell-3. El manifiesto sella bytes y conteos, no
 semántica externa. Nada decide fabricabilidad, física ni periodicidad.
+
+## 59. `H47`: generador hiperbólico `J = M_Spec − 2I`, potencias bilaterales, exactitud del cono y Catalan de Pell-3
+
+H46 describió `specM^n` como polinomio. H47 introduce el **generador hiperbólico**
+`J = M_Spec − 2I`, prueba `J² = 3I`, describe las potencias bilaterales `M^{±n} = a_n I ± b_n J`,
+demuestra que la **aciclicidad del cono equivale al cuasi-isomorfismo** en los tres grados, y cierra
+las identidades de **Catalan** y la **divisibilidad** de Pell-3.
+
+**Generador y anillo `ℤ[J]`.** Con `mu = 2 + √3` y `specM` su matriz de multiplicación en `ℤ[ζ₁₂]`,
+
+```
+J_Spec = combinacionM4 (−2) 1 = M_Spec − 2I,
+J² = 3I,  tr J = 0,  det J = 9,  J·M = M·J.
+```
+
+Su acción sobre las formas de Gram conserva y mezcla:
+
+```
+Jᵀ G_H J = 3 G_H,      Jᵀ G_K J = 3 G_K,
+Jᵀ G_H + G_H J = 6 G_K, Jᵀ G_K + G_K J = 2 G_H.
+```
+
+`combinacionJ u v = u I + v J` dota a `ℤ[J]` de anillo conmutativo (`combinacionJ_mul`) y reduce
+`specM = 2I + J`, `J = 0I + J`.
+
+**Potencias bilaterales.** `inversaSpec = 4I − M = 2I − J` es la inversa bilateral, y para todo `n`:
+
+```
+M^n = a_n I + b_n J,        M^{-n} = a_n I − b_n J,
+M^n M^{-n} = I = M^{-n} M^n,
+M^n + M^{-n} = 2a_n I,      M^n − M^{-n} = 2b_n J,
+tr(M^n) = 4a_n.
+```
+
+**Exactitud del cono.** `sucesion_exacta_larga_cono` reúne las seis equivalencias en `H₀,H₁,H₂`
+de `D` y de `C`; `ConoCuasi` las empaqueta. `aciclico_implica_cuasi` (de H42) y el recíproco
+constructivo `cuasi_implica_aciclico` dan
+
+```
+cuasi_isomorfismo_ssi_cono_aciclico :  Cono(f) acíclico  ↔  f induce isomorfismos en H₀,H₁,H₂.
+```
+
+**Catalan de Pell-3.** Para `k ≤ n`:
+
+```
+catalan_a_pell3 :  a_{n−k} a_{n+k} − a_n² = 3 b_k²,
+catalan_b_pell3 :  b_n² − b_{n−k} b_{n+k} = b_k².
+```
+
+(La forma de `a` es la correcta: en `(n,k) = (2,1)` da `a₁a₃ − a₂² = 3b₁²`, es decir `2·26 − 49 = 3`.)
+
+**Divisibilidad.** `divisibilidad_b_pell3` prueba `b_m | b_{k m}`. Para `a`:
+`resto_a_doble_pell3` da `a_k | a_{2k} + 1`, con `a_{2k} + 1 = 2a_k²`, de modo que `a_k ∤ a_{2k}`;
+`paso_divisibilidad_a_pell3` avanza `m → m + 2k`, y `divisibilidad_a_impar_pell3` concluye
+`a_k | a_{(2q+1)k}`.
+
+**Certificado en Lean.** `GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean` (548 líneas,
+21 440 bytes, namespace `GeneradorHiperbolicoSpectreExactaConoCatalanPellH47`) prueba 35 teoremas:
+14 sin axioma alguno, 2 con `[propext]`, 2 con `[propext, Quot.sound]` y 17 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `cierre_h47` reúne las afirmaciones del hito en un solo enunciado.
+
+**Verificador y manifiesto.** `--generador-hiperbolico-spectre-exacta` recalcula el bloque con
+`_generador_hiperbolico_spectre_exacta_layout` (sin importar `homologia_z12`) por enteros exactos:
+
+```
+{"generador": {"cuadrado": 3, "traza": 0, "determinante": 9,
+               "mezcla_GH_GK": [6, 2], "comprobaciones": 10},
+ "potencias": {"tope": 14, "bilateral": true, "cosh_sinh": true,
+               "comprobaciones": 90},
+ "sucesion_exacta": {"dominio": [-2, 2], "cadenas": 1645,
+                     "comprobaciones": 1233750, "cuasi_isomorfismo": true},
+ "catalan": {"tope": 12, "comprobaciones": 182,
+             "identidad_a": true, "identidad_b": true},
+ "divisibilidad": {"escalas_b": [1, 8], "impares_a": [1, 6],
+                   "dobles_a": [1, 8], "comprobaciones": 130}}
+```
+
+`LAYOUT_H47_Z12.json` (13 498 bytes, sha256 `a7fc70eb…00572d`) almacena el payload re-sellado sobre
+los mismos 77 polígonos y 1 001 vértices. `PUBLICACION_H47.json`
+(`esquema = "publicacion-h47-v1"`) sustituye a `PUBLICACION_H46.json` como manifiesto vivo y sella
+con `sha256` el hito, los conteos, el conjunto de axiomas
+`[propext, Classical.choice, Quot.sound]`, el payload H47 completo y los hashes de los 12 archivos
+que lo sostienen. `--emitir-publicacion` lo regenera de forma determinista y
+`--auditar-publicacion` lo verifica de punta a punta.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H47_Z12.json --generador-hiperbolico-spectre-exacta
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Cierre del ciclo H47.** `lake build` RC 0 (106 jobs) y 0 warnings; `indice_progresivo.py --verificar`
+RC 0 con **52 módulos y 755 teoremas** con axiomas; `estado.py --verificar` RC 0 con 87 artefactos
+frescos; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. Sin
+el flag la salida sigue siendo byte a byte la de `d36fb0b` (`bad=0`, 69 comparaciones); mutar un byte
+sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** `J = M_Spec − 2I` y su anillo `ℤ[J]` son álgebra exacta sobre `ℤ`, no un
+generador físico ni estabilidad numérica. La equivalencia «cono acíclico ⇔ cuasi-isomorfismo» se
+prueba para aplicaciones de cadena escalares libres sobre `ℤ` en grados `0..3` con el modelo
+explícito de H42, no en una categoría derivada general ni con módulos con torsión. Catalan y
+divisibilidad son aritmética de Pell-3. El manifiesto sella bytes y conteos, no semántica externa;
+nada decide fabricabilidad, física ni periodicidad.
