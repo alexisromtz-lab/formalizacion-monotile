@@ -115,6 +115,11 @@
    "lineas": 197,
    "sha256": "68fe48fd1d96e1cf813ff4225e9a64551ce233cf1d5a654ce2e20a8dfac1fbc8"
   },
+  "FormalizacionMonotile/Topologia/EntrelazamientoA2AreaSpectreEuler6H37.lean": {
+   "bytes": 16878,
+   "lineas": 427,
+   "sha256": "71b35e201481b94e08562a2a64d89da0df0837f5a1cbc164a73f1ab6622edcf8"
+  },
   "FormalizacionMonotile/Topologia/FusionPesosA2H24.lean": {
    "bytes": 9009,
    "lineas": 235,
@@ -201,9 +206,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 155419,
+   "bytes": 162284,
    "lineas": 1,
-   "sha256": "47dc038b2422d448c93514dd56ceab8461fe342533731a37306438bc5676b277"
+   "sha256": "690df0e1e8a9cc5e332ccb47de570c9c04eba6d6b7075f5fb2012e35f42afb4e"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -281,14 +286,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 198820,
-   "lineas": 4886,
-   "sha256": "54346c31aa89bfa54b336b04cbbdbc620d3a189eea2ec9dbc5fca02d41957a7c"
+   "bytes": 208837,
+   "lineas": 5115,
+   "sha256": "34e8c6ae7df5a650cc21a7f6c10a0db35870aa01b28c5dcbf397a4bcb0a1f0bd"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 36171,
-   "lineas": 847,
-   "sha256": "e6a3c3e0f01297f3d1a59ad020e7846882ef51efd56669a69fb29b5bef0a0d6f"
+   "bytes": 38756,
+   "lineas": 885,
+   "sha256": "e3a82e6df863e82335d61754964fda9bfc85688de0001a451d9b51deca46ac02"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -371,9 +376,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 239124,
-   "lineas": 5885,
-   "sha256": "6298135a4c876b4c74e2183c45b7040474c0b50357ce29aeb5c5570794c16175"
+   "bytes": 252597,
+   "lineas": 6221,
+   "sha256": "d25f18052f3284b1e8369f734bee0e41b8f72f2cc2358e688dda7618bba33ec6"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

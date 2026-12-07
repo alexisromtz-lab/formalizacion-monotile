@@ -2696,3 +2696,72 @@ soluciones. `det = 1` es unimodularidad, no aperiodicidad ni conteo de metatesel
 Killing son formas cuadráticas enteras en sus bases, no teoría de representaciones. Euler–Poincaré
 es aritmética de rangos de cadenas libres. El «actual» es el complejo del layout. Nada decide
 fabricabilidad ni valor físico.
+
+## 40. H37: entrelazamiento `A2`, factor de área `μ²` y Euler–Poincaré en 6 términos (2026-12-06)
+
+H36 dejó dos bases de `A2` certificadas por separado. H37 demuestra que son la misma acción de
+Weyl cambiada de base, cierra el factor de área del Spectre con su matriz de poblaciones y lleva la
+cancelación alternante a `6` términos con Mayer–Vietoris.
+
+### 40.1 `H37_1`: entrelazamiento raíces ↔ pesos
+
+Con `m = C_{A₂}k = (2k₁ − k₂, −k₁ + 2k₂)`:
+
+```
+s₁(C k) = C(r₁ k),   s₂(C k) = C(r₂ k),   2 Q_{A₂}(C k) = 3 (kᵀC_{A₂}k).
+```
+
+La segunda identidad se obtiene de la **adjunta**: `mᵀ adj(C) m = kᵀ C adj(C) C k = 3 kᵀCk` porque
+`C·adj(C) = 3I`. Frontera de base: `formaCartan(C k) = 14` para `k = (1,0)`, no `2`; la forma de
+Cartan en raíces no se transporta, la adjunta sí.
+
+### 40.2 `H37_2`: factor de área `μ² = 7 + 4√3`
+
+`μ² = (7,8,0,−4)` es el cuadrado exacto de `μ = 2 + √3`, con `(μ²)² − 14μ² + 1 = 0`, `N(μ²) = 1` y
+`M_Spec² = [[11,8],[4,3]]` (traza `14`, det `1`, `M_Spec⁴ − 14M_Spec² + I = 0`,
+`M_Spec² P = P M_μ²`, `P = [[3,5],[1,2]]`).
+
+### 40.3 `H37_3`: poblaciones Spectre/Mystic
+
+`M_pop = [[7,1],[6,1]]` cumple `tr = 8`, `det = 1`, `M_pop² − 8M_pop + I = 0` y
+`det(M_popⁿ) = 1`; `(Sₙ, Mₙ) = M_popⁿ(1,0)` da `(1,0)`, `(7,6)`, `(55,48)`, `(433,378)`,
+`(3409,2976)`, `(26839,23430)`, `(211303,184464)`. Modela especies de sustitución, no
+aperiodicidad.
+
+### 40.4 `H37_4`: Euler–Poincaré en 6 términos y Mayer–Vietoris
+
+```
+β₀ − β₁ + β₂ − β₃ + β₄ − β₅ = C₀ − C₁ + C₂ − C₃ + C₄ − C₅,
+χ(A ∪ B) + χ(A ∩ B) = χ(A) + χ(B).
+```
+
+Instancias: `(14,26,30,20,6,1)`/`(13,12,10,2,1)` → `(1,1,8,8,3,0)`, `χ = 3`; corpus truncado
+`(2365,2694,331,0,0,0)`/`(2361,331,0,0,0)` → `(4,2,0,0,0,0)`, `χ = 2`; `h14 ∪ h15 = corona` con
+intersección `limpio`: `0 + 1 − 1 = 0`.
+
+### 40.5 `H37_5`: certificado Lean
+
+`EntrelazamientoA2AreaSpectreEuler6H37.lean` (427 líneas, 16 878 bytes): 15 definiciones y 36
+teoremas; 22 sin axioma alguno y 14 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`,
+0 `admit`, 0 `axiom` propio, 0 `native_decide`, 0 warnings.
+
+### 40.6 `H37_6`: extensión B2B y cierre
+
+`--entrelazamiento-a2-area-spectre` añade el bloque homónimo recalculado con
+`_entrelazamiento_a2_area_spectre_layout` (sin importar `homologia_z12`): entrelazamiento e
+identidad métrica por coeficientes exactos en `ℤ[k₁,k₂]`, potencias de `μ²`, `M_Spec²`, `M_pop`
+con poblaciones, Euler–Poincaré en `6` términos (incluido el complejo actual) y Mayer–Vietoris. En
+`homologia_z12.py`, `entrelazamiento_a2_area_spectre_euler6()` repite las identidades con
+aritmética entera. `LAYOUT_H37_Z12.json` (13 829 bytes, sha256 `9cc9f972…b663a182`) guarda el
+payload re-sellado. Garantías: (1) sin el flag, la salida es byte a byte la de `f5ea7aa`;
+(2) el bloque se recalcula y coincide clave por clave; (3) mutar un byte sin re-sellar o un número
+con re-sello da RC 1.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**42 módulos,
+438 teoremas**); `estado.py --verificar` RC 0; `homologia_z12.py --self-test` RC 0.
+
+**Lo que no se afirma.** `M_pop` es dinámica de especies de sustitución, no aperiodicidad ni
+clasificación de teselas. El entrelazamiento es identidad de coeficientes en `ℤ[k₁,k₂]`, no teoría
+de representaciones de `sl3`. Euler–Poincaré en `6` términos y Mayer–Vietoris son aritmética de
+rangos de cadenas libres, no el teorema para complejos con torsión. El «actual» es el complejo del
+layout. Nada decide fabricabilidad ni valor físico.

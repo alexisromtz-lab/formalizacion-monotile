@@ -1288,6 +1288,52 @@ layout. Nada decide fabricabilidad ni el valor físico de una representación.
 
 ---
 
+### Entrelazamiento `A2`, factor de área `μ²` y Euler–Poincaré en 6 términos (H37)
+
+H36 certificó dos bases de `A2` por separado; H37 demuestra que son la misma acción de Weyl
+cambiada de base. Con `m = C_{A₂}k = (2k₁ − k₂, −k₁ + 2k₂)`,
+
+```
+s₁(C k) = C(r₁ k),   s₂(C k) = C(r₂ k),   2 Q_{A₂}(C k) = 3 (kᵀC_{A₂}k).
+```
+
+La forma que se transporta es la **adjunta**: `mᵀ adj(C) m = kᵀ C adj(C) C k = 3 kᵀCk` porque
+`C·adj(C) = 3I`. Frontera de base explícita: `formaCartan(C k) = 14` para `k = (1,0)`, no `2`;
+la identidad `formaCartan(Ck) = kᵀCk` es falsa y no se declara.
+
+**Factor de área y poblaciones.** `μ² = 7 + 4√3 = (7,8,0,−4)` es el cuadrado exacto de
+`μ = 2 + √3`, con `(μ²)² − 14μ² + 1 = 0`, `N(μ²) = 1`; `M_Spec² = [[11,8],[4,3]]` (traza `14`,
+det `1`, Cayley–Hamilton, conjugada a `P M_μ² P⁻¹`). `M_pop = [[7,1],[6,1]]` es unimodular
+(`tr = 8`, `det = 1`, `M_pop² − 8M_pop + I = 0`) y `(Sₙ, Mₙ) = M_popⁿ(1,0)` genera
+`(1,0)`, `(7,6)`, `(55,48)`, `(433,378)`, `(3409,2976)`, `(26839,23430)`, `(211303,184464)`.
+
+**Euler–Poincaré en 6 términos.**
+
+```
+β₀ − β₁ + β₂ − β₃ + β₄ − β₅ = C₀ − C₁ + C₂ − C₃ + C₄ − C₅,
+χ(A ∪ B) + χ(A ∩ B) = χ(A) + χ(B).
+```
+
+`(14,26,30,20,6,1)`/`(13,12,10,2,1)` → Betti `(1,1,8,8,3,0)`, `χ = 3`; corpus truncado
+`(2365,2694,331,0,0,0)` → `(4,2,0,0,0,0)`, `χ = 2`; `h14 ∪ h15 = corona`, `h14 ∩ h15 = limpio`:
+`0 + 1 − 1 = 0`.
+
+En Lean, `EntrelazamientoA2AreaSpectreEuler6H37.lean` (427 líneas) declara 15 definiciones y prueba
+36 teoremas: 22 sin axioma alguno y 14 con `[propext, Classical.choice, Quot.sound]`; 0 `sorry`,
+0 `native_decide`, 0 `axiom` propio, 0 warnings. En el B2B,
+`--entrelazamiento-a2-area-spectre` recalcula el bloque con
+`_entrelazamiento_a2_area_spectre_layout` por coeficientes exactos en `ℤ[k₁,k₂]`, sin ventanas.
+`LAYOUT_H37_Z12.json` guarda el payload re-sellado; sin el flag la salida es byte a byte la de
+`f5ea7aa`, y las mutaciones dan RC 1.
+
+**Frontera de confianza (H37).** `M_pop` modela especies de sustitución, no aperiodicidad ni
+clasificación de teselas. El entrelazamiento es identidad de coeficientes en `ℤ[k₁,k₂]`, no teoría
+de representaciones de `sl3`. Euler–Poincaré en `6` términos y Mayer–Vietoris son aritmética de
+rangos de cadenas libres; el «actual» es el complejo del layout. Nada decide fabricabilidad ni el
+valor físico de una representación.
+
+---
+
 ## Cómo reproducir
 
 ```bash

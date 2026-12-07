@@ -4102,6 +4102,203 @@ def pell3_cartan_killing_spectre():
     }
 
 
+
+# H37: matriz unimodular de poblaciones Spectre/Mystic y factor de area.
+MAT_POP = ((7, 1), (6, 1))
+MAT_P = ((3, 5), (1, 2))
+MAT_MU = ((2, 3), (1, 2))
+MU2_SPEC = (7, 8, 0, -4)
+
+
+def _poblaciones_pop(n):
+    """`(S_n, M_n)` con `(S_n, M_n)^T = M_pop^n (1, 0)^T`."""
+    a, b = 1, 0
+    for _ in range(n):
+        a, b = 7 * a + b, 6 * a + b
+    return (a, b)
+
+
+def entrelazamiento_a2_area_spectre_euler6():
+    """Certificado H37: entrelazamiento `A2`, area `mu^2`, `M_pop` y Euler 6.
+
+    * El cambio de base `m = C_{A2} k` cumple `s1(C k) = C(r1 k)` y
+      `s2(C k) = C(r2 k)` como **identidades de coeficientes en
+      `Z[k1,k2]`** (sin ventanas), y `2 Q_{A2}(C k) = 3 (k^T C k)`.
+    * `mu^2 = 7 + 4 sqrt 3 = (7,8,0,-4)` es el cuadrado exacto de
+      `mu = 2 + sqrt 3`, cumple `(mu^2)^2 - 14 mu^2 + 1 = 0`, es unidad
+      (`N(mu^2) = 1`) y sus potencias hasta `n = 8` conservan la norma.
+    * `M_Spec^2 = [[11,8],[4,3]]` tiene traza `14`, determinante `1`,
+      Cayley-Hamilton `M_Spec^4 - 14 M_Spec^2 + I = 0` y sigue conjugada en
+      `GL_2(Z)` a la multiplicacion por `mu^2` en la base `(1, sqrt 3)`.
+    * `M_pop = [[7,1],[6,1]]` es unimodular (`tr = 8`, `det = 1`,
+      `M_pop^2 - 8 M_pop + I = 0`) y genera las poblaciones exactas de
+      `(S_n, M_n) = M_pop^n (1,0)` para `n = 0..8`.
+    * Euler-Poincare en `6` terminos y aditividad de Mayer-Vietoris sobre los
+      complejos sellados (`h14`, `h15`, `limpio`, `corona`).
+    """
+    X, Y = _pol2_var(1, 0), _pol2_var(0, 1)
+    Q = _pol2_q()
+    cartan, adjunta = CARTAN_A2, ADJUNTA_A2
+
+    def rap(m1, m2):
+        """`m = C_{A2} k` con `k = (m1, m2)` leidos como formas lineales."""
+        return (_pol2_add(_pol2_escala(2, m1), _pol2_escala(-1, m2)),
+                _pol2_add(_pol2_escala(-1, m1), _pol2_escala(2, m2)))
+
+    def forma2(A, m1, m2):
+        """`m^T A m` como polinomio en `Z[k1,k2]`."""
+        return _pol2_add(
+            _pol2_add(_pol2_escala(A[0][0], _pol2_mul(m1, m1)),
+                      _pol2_escala(A[0][1], _pol2_mul(m1, m2))),
+            _pol2_add(_pol2_escala(A[1][0], _pol2_mul(m2, m1)),
+                      _pol2_escala(A[1][1], _pol2_mul(m2, m2))))
+
+    M1, M2 = rap(X, Y)
+
+    # s1(m) = (-m1, m1+m2) y s2(m) = (m1+m2, -m2), con m = C k.
+    s1_m = (_pol2_escala(-1, M1), _pol2_add(M1, M2))
+    s2_m = (_pol2_add(M1, M2), _pol2_escala(-1, M2))
+    # r1(k) = (k2-k1, k2) y r2(k) = (k1, k1-k2), compuestas con C.
+    r1_m = rap(_pol2_add(Y, _pol2_escala(-1, X)), Y)
+    r2_m = rap(X, _pol2_add(X, _pol2_escala(-1, Y)))
+    if s1_m != r1_m:
+        raise ValueError("h37: s1(Ck) != C(r1 k) (simbolico)")
+    if s2_m != r2_m:
+        raise ValueError("h37: s2(Ck) != C(r2 k) (simbolico)")
+
+    kCk = _pol2_add(_pol2_mul(X, M1), _pol2_mul(Y, M2))
+    dosQ = _pol2_escala(2, _pol2_sust(Q, M1, M2))
+    if dosQ != _pol2_escala(3, kCk):
+        raise ValueError("h37: 2Q(Ck) != 3 k^T C k (simbolico)")
+    if _pol2_sust(forma2(adjunta, X, Y), M1, M2) != dosQ:
+        raise ValueError("h37: adjunta en pesos != 2Q(Ck) (simbolico)")
+    if forma2(adjunta, X, Y) != _pol2_escala(2, Q):
+        raise ValueError("h37: m^T adj m != 2Q (simbolico)")
+    # La forma de Cartan en raices NO se transporta: en k = (1,0) vale 14,
+    # mientras que k^T C k = 2.  Se certifica el limite de la base.
+    if _pol2_eval(_pol2_sust(forma2(cartan, X, Y), M1, M2), 1, 0) != 14:
+        raise ValueError("h37: formaCartan en Ck no vale 14 (bases)")
+    if _pol2_eval(kCk, 1, 0) != 2:
+        raise ValueError("h37: k^T C k en (1,0) no vale 2")
+
+    mu = (2, 2, 0, -1)
+    mu2 = MU2_SPEC
+    if _mul_z12(mu, mu) != mu2:
+        raise ValueError("h37: mu^2 != 7 + 4 sqrt3")
+    if _mul_z12(mu2, (7, -8, 0, 4)) != (1, 0, 0, 0):
+        raise ValueError("h37: mu^2 no es unidad")
+    if norma_ciclotomica_z12(mu2)["norma"] != 1:
+        raise ValueError("h37: N(mu^2) != 1")
+    if _mul_z12(mu2, mu2) != _sub_z12(tuple(14 * x for x in mu2),
+                                       (1, 0, 0, 0)):
+        raise ValueError("h37: (mu^2)^2 - 14 mu^2 + 1 != 0")
+    potencias_mu2 = []
+    for n in range(9):
+        p = _potencia_z12(mu2, n)
+        if p != _potencia_z12(mu, 2 * n):
+            raise ValueError(f"h37: (mu^2)^{n} != mu^{2 * n}")
+        if norma_ciclotomica_z12(p)["norma"] != 1:
+            raise ValueError(f"h37: N((mu^2)^{n}) != 1")
+        potencias_mu2.append(list(p))
+
+    def traza2(A):
+        return A[0][0] + A[1][1]
+
+    def escala2(c, A):
+        return tuple(tuple(c * x for x in fila) for fila in A)
+
+    def sub2(A, B):
+        return tuple(tuple(A[i][j] - B[i][j] for j in range(2))
+                     for i in range(2))
+
+    I2 = ((1, 0), (0, 1))
+    spec2 = _potencia2(MAT_SPEC, 2)
+    if spec2 != ((11, 8), (4, 3)):
+        raise ValueError("h37: M_Spec^2 != [[11,8],[4,3]]")
+    if traza2(spec2) != 14 or _det2(spec2) != 1:
+        raise ValueError("h37: traza/det de M_Spec^2")
+    if _potencia2(MAT_SPEC, 4) != sub2(escala2(14, spec2), I2):
+        raise ValueError("h37: Cayley-Hamilton de M_Spec^2 roto")
+    if _mul2(spec2, MAT_P) != _mul2(MAT_P, _potencia2(MAT_MU, 2)):
+        raise ValueError("h37: M_Spec^2 P != P M_mu^2")
+
+    if traza2(MAT_POP) != 8 or _det2(MAT_POP) != 1:
+        raise ValueError("h37: M_pop no es unimodular de traza 8")
+    if _mul2(MAT_POP, MAT_POP) != sub2(escala2(8, MAT_POP), I2):
+        raise ValueError("h37: Cayley-Hamilton de M_pop roto")
+    poblaciones = []
+    for n in range(9):
+        P = _potencia2(MAT_POP, n)
+        if _det2(P) != 1:
+            raise ValueError(f"h37: det(M_pop^{n}) != 1")
+        pob = _poblaciones_pop(n)
+        if pob != (P[0][0], P[1][0]):
+            raise ValueError(f"h37: poblacion {n} no es M_pop^n (1,0)")
+        poblaciones.append([pob[0], pob[1]])
+    if poblaciones[:4] != [[1, 0], [7, 6], [55, 48], [433, 378]]:
+        raise ValueError("h37: primeras poblaciones inesperadas")
+
+    def euler_6(C, r):
+        beta = [C[0] - r[0], C[1] - r[0] - r[1], C[2] - r[1] - r[2],
+                C[3] - r[2] - r[3], C[4] - r[3] - r[4], C[5] - r[4]]
+        chi = C[0] - C[1] + C[2] - C[3] + C[4] - C[5]
+        alterna = sum((1 if i % 2 == 0 else -1) * b
+                      for i, b in enumerate(beta))
+        if alterna != chi:
+            raise ValueError("h37: Euler-Poincare roto en 6 terminos")
+        return {"C": list(C), "rango": list(r), "betti": beta, "chi": chi}
+
+    e6 = euler_6((14, 26, 30, 20, 6, 1), (13, 12, 10, 2, 1))
+    if e6["betti"] != [1, 1, 8, 8, 3, 0] or e6["chi"] != 3:
+        raise ValueError("h37: ejemplo de 6 terminos no cuadra")
+    e6_corpus = euler_6((2365, 2694, 331, 0, 0, 0), (2361, 331, 0, 0, 0))
+    if e6_corpus["betti"] != [4, 2, 0, 0, 0, 0] or e6_corpus["chi"] != 2:
+        raise ValueError("h37: corpus en 6 terminos no cuadra")
+
+    def chi_de(V, E, F):
+        return V - E + F
+
+    chi_h14 = chi_de(526, 603, 77)
+    chi_h15 = chi_de(530, 606, 77)
+    chi_limpio = chi_de(519, 594, 76)
+    chi_corona = chi_de(790, 891, 101)
+    mv = chi_h14 + chi_h15 - chi_limpio
+    if mv != chi_corona:
+        raise ValueError("h37: Mayer-Vietoris roto en el corpus")
+    if mv + chi_limpio != chi_h14 + chi_h15:
+        raise ValueError("h37: aditividad de Mayer-Vietoris rota")
+
+    return {
+        "entrelazamiento": {
+            "cambio_de_base": "m = C_A2 k",
+            "s1": True, "s2": True,
+            "metrico": True, "adjunta_2Q": True,
+            "cartan_raices_no_transporta": True,
+            "simbolico": "coeficientes Z[k1,k2]",
+        },
+        "area": {
+            "mu2": list(mu2), "polinomio_minimo": True, "norma": 1,
+            "unidad": True, "potencias": potencias_mu2,
+            "matSpec2": [list(f) for f in spec2], "traza": 14, "det": 1,
+            "cayley_hamilton": True, "conjugada": True,
+        },
+        "matPop": {
+            "matriz": [list(f) for f in MAT_POP], "traza": 8, "det": 1,
+            "cayley_hamilton": True, "generaciones": 9,
+            "poblaciones": poblaciones, "unimodular": True,
+            "afirma_aperiodicidad": False,
+        },
+        "euler_poincare": {
+            "general": True, "terminos_6": e6, "corpus_6": e6_corpus,
+            "mayer_vietoris": {
+                "h14": chi_h14, "h15": chi_h15, "limpio": chi_limpio,
+                "corona": chi_corona, "union": mv, "aditividad": True,
+            },
+        },
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -4877,6 +5074,38 @@ def _self_test():
     assert ep36["terminos_4"]["chi"] == 3, h36
     assert ep36["terminos_5"]["betti"] == [1, 1, 2, 0, 0], h36
     assert ep36["terminos_5"]["chi"] == 2, h36
+
+    # H37: entrelazamiento raices/pesos de A2, factor de area mu^2 = 7+4sqrt3,
+    # M_pop unimodular y Euler-Poincare en 6 terminos con Mayer-Vietoris.
+    h37 = entrelazamiento_a2_area_spectre_euler6()
+    e37 = h37["entrelazamiento"]
+    assert e37["s1"] and e37["s2"] and e37["metrico"], h37
+    assert e37["adjunta_2Q"] and e37["cartan_raices_no_transporta"], h37
+    assert e37["simbolico"] == "coeficientes Z[k1,k2]", h37
+    a37 = h37["area"]
+    assert a37["mu2"] == [7, 8, 0, -4], h37
+    assert a37["norma"] == 1 and a37["unidad"], h37
+    assert a37["polinomio_minimo"] and a37["cayley_hamilton"], h37
+    assert a37["matSpec2"] == [[11, 8], [4, 3]], h37
+    assert (a37["traza"], a37["det"], a37["conjugada"]) == (14, 1, True), h37
+    assert len(a37["potencias"]) == 9, h37
+    assert a37["potencias"][1] == [7, 8, 0, -4], h37
+    assert a37["potencias"][2] == [97, 112, 0, -56], h37
+    p37 = h37["matPop"]
+    assert p37["matriz"] == [[7, 1], [6, 1]], h37
+    assert (p37["traza"], p37["det"]) == (8, 1), h37
+    assert p37["cayley_hamilton"] and p37["unimodular"], h37
+    assert not p37["afirma_aperiodicidad"], h37
+    assert p37["poblaciones"][:4] == [[1, 0], [7, 6], [55, 48], [433, 378]], h37
+    assert len(p37["poblaciones"]) == 9, h37
+    ep37 = h37["euler_poincare"]
+    assert ep37["terminos_6"]["betti"] == [1, 1, 8, 8, 3, 0], h37
+    assert ep37["terminos_6"]["chi"] == 3, h37
+    assert ep37["corpus_6"]["chi"] == 2, h37
+    mv37 = ep37["mayer_vietoris"]
+    assert (mv37["h14"], mv37["h15"], mv37["limpio"], mv37["corona"]) == (
+        0, 1, 1, 0), h37
+    assert mv37["union"] == 0 and mv37["aditividad"], h37
 
     print("RC 0")
     return 0
