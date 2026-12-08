@@ -3656,3 +3656,72 @@ fuerte se prueba para la sucesión `b_n` de Pell-3, no para sucesiones arbitrari
 del cono es explícita para complejos escalares de tres términos sobre `ℤ`, no en una categoría
 derivada general. El manifiesto sella bytes y conteos, no semántica externa; nada decide
 fabricabilidad, física ni periodicidad.
+
+## 54. H51: apertura del ciclo H51–H60 — aproximación diofántica óptima de `√3`, complejo equivariante y homotopía (2026-12-07)
+
+**Objetivo.** Abrir el ciclo H51–H60 con tres pilares exactos e independientes: la optimalidad
+diofántica de los convergentes de Pell-3, un complejo de cadenas `D12`-equivariante sobre
+`ℤ[ζ₁₂]` y la invariancia homotópica de la homología.
+
+**Aproximación diofántica.** Con `a_n + b_n√3 = (2+√3)^n`, `pell_adicion` y
+`pell3_invariante_inflacion` dan `determinante_convergentes_pell3` y `salto_dos_pasos_pell3`:
+
+```
+a_n b_{n+1} − a_{n+1} b_n = 1,        a_n b_{n+2} − a_{n+2} b_n = 4.
+```
+
+El determinante `1` hace de dos convergentes consecutivos una base unimodular de `ℤ²`;
+`descomposicion_bezout_convergentes` exhibe los coeficientes enteros que escriben cualquier
+`(p,q)` en esa base. `tres_dvd_cuadrado` se prueba por residuos módulo `3` (`Nat.mul_mod`,
+`Nat.mod_lt`, `omega`, `Nat.dvd_of_mod_eq_zero`), y el descenso infinito con `Nat.strongRecOn`
+cierra `irracionalidad_nat : a² = 3b² ⇒ a = b = 0`; `irracionalidad_cuadratica_tres` lo traslada a
+`ℤ` vía `Int.natAbs`. La forma norma es entera, así que `minimalidad_residuo_pell3` da
+`|p²−3q²| ≥ 1` para todo residuo no nulo y `optimalidad_convergentes_pell3` añade la igualdad
+`|a_n²−3b_n²| = 1` que alcanzan los convergentes.
+
+**Complejo equivariante.** `algebraJ := combinacionJ 0 1`, con
+`algebraJ_es_generador : algebraJ = J_Spec`. La acción `actJ := actM4 algebraJ` es aditiva y
+compatible con el escalado (`actM4_add`, `actM4_escala`). Las diferenciales
+
+```
+dif1 (p,q) = p + q,        dif2 v = (v, −v)
+```
+
+son no nulas (`dif1_no_nulo`, `dif2_no_nulo`) y `dif1_dif2 : dif1 ∘ dif2 = 0`. Cada una es
+equivariante (`dif1_equivariante`, `dif2_equivariante`), y
+`combinacionM4_conmuta_mem_d12M` propaga la conmutación de `M_Spec` con las `24` simetrías de
+`D12` a todo `uI + vM_Spec`; en particular `conmutatividad_algebra_J_D12` y
+`equivariancia_cono_matricial_spectre` empaquetan la equivariancia completa.
+
+**Homotopía.** Sobre el modelo `AplicacionCadena3`/`HomotopiaCadena3` de H44,
+`homotopia_simetria` construye `−H : g ~ f`, y `homotopia_cuasi_adelante` propaga la propiedad de
+cuasi-isomorfismo de `f` a `g` graduando las correcciones con `∂₁h₀` y `∂₂h₁`.
+`equivalencia_homotopica_casi_isomorfismo` concluye la equivalencia exacta: representantes
+homotópicos inducen la misma homología.
+
+**Verificador y manifiesto.** `--aproximacion-diofantica-equivariancia-homotopia` recalcula el
+bloque con `_aproximacion_diofantica_equivariancia_homotopia_layout` (sin importar
+`homologia_z12`): `31` comprobaciones de determinante (tope `30`), `29` de salto (tope `28`), `810`
+de Bezout (`n ≤ 9`, rango `4`), `3722` de irracionalidad (tope `30`, residuos `{0,1}`), `31` de
+optimalidad, `269` de equivariancia (81 vectores, 24 matrices de `D12`) y `218 970` de homotopía
+(1 645 cadenas). En total `223 862` comprobaciones. `LAYOUT_H51_Z12.json` (13 360 bytes, sha256
+`e6a3831e…49775c52`) guarda el payload re-sellado; `PUBLICACION_H51.json`
+(`esquema = "publicacion-h51-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `aproximacion_diofantica_sqrt3_equivariancia_z12_homotopia()` repite las
+cuentas en `--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `2977309` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto se audita
+entero.
+
+**Cierre.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar` RC 0 (**56 módulos,
+892 teoremas**); `estado.py --verificar` RC 0 (91 artefactos); `kernel_separacion_exacta.py
+--self-test` RC 0; `homologia_z12.py --self-test` RC 0. El certificado Lean reparte 24
+declaraciones en 1 sin axioma, 2 con `[propext]`, 6 con `[propext, Quot.sound]` y 15 con los tres;
+0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** La optimalidad es la de la forma norma entera `|p²−3q²|`, no una cota
+arquimediana de `|p/q − √3|`. El complejo es un modelo finito de tres términos sobre `ℤ[ζ₁₂]`; no
+se invoca una categoría derivada general ni un espectro estable. La homotopía se formula para
+complejos escalares de tres términos sobre `ℤ`. El manifiesto sella bytes y conteos, no semántica
+externa; nada decide fabricabilidad, física ni periodicidad.

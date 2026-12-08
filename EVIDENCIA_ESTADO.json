@@ -80,6 +80,11 @@
    "lineas": 338,
    "sha256": "bcb4d399f8928d7a003c5c57de61548b3f925e0d61467db7777c260b97e695ba"
   },
+  "FormalizacionMonotile/Topologia/AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean": {
+   "bytes": 16216,
+   "lineas": 421,
+   "sha256": "132699208b456f8b24b2ee2595696ce02a35d23729235da4932c1977a7bd0ad2"
+  },
   "FormalizacionMonotile/Topologia/Base.lean": {
    "bytes": 13198,
    "lineas": 334,
@@ -271,9 +276,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 247158,
+   "bytes": 253078,
    "lineas": 1,
-   "sha256": "80f5e4fb49597af3eab25a94a898224c97b37e338d091f2e9c48c839d469f101"
+   "sha256": "9cb26bd5668af4870393eb96846ae160b110fe8d8393a9081a6e33744ec75ff6"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -351,14 +356,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 370283,
-   "lineas": 8817,
-   "sha256": "a23e65f74ee5bfa856b7c487ac22622429772d7540a361ac8c40cda52bd57c46"
+   "bytes": 381687,
+   "lineas": 9082,
+   "sha256": "08b46a4c6b630ae5a4595557db10c1e3386a70d19f1ce6049121fcb0766c922c"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 70925,
-   "lineas": 1341,
-   "sha256": "4cdea45858e051de8b7be91d237fc43c27642a674ff0265c997d18af2c068686"
+   "bytes": 73183,
+   "lineas": 1367,
+   "sha256": "ead642fd2fa5d2959f1c4ca56528f0c3cc339c07f355a85085152db55df0f80c"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -441,9 +446,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 438582,
-   "lineas": 10609,
-   "sha256": "f9d13fcb30e669d64eb226cdd3caf46f908a709196e8d0c25d67d4b71417379e"
+   "bytes": 453198,
+   "lineas": 10951,
+   "sha256": "89429121e82e74f0ce577757af8f953f9b28121633d3f3edfbf54286d0852c59"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

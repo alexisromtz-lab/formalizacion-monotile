@@ -7788,6 +7788,283 @@ def _cierre_ciclo_h41_h50_layout(poligonos):
     }
 
 
+def _aproximacion_diofantica_equivariancia_homotopia_layout(poligonos):
+    """Certificado H51, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * el **determinante** `a_n b_{n+1} - a_{n+1} b_n = 1` y el **salto de dos
+      pasos** `a_n b_{n+2} - a_{n+2} b_n = 4` de los convergentes de Pell-3;
+    * la **descomposicion de Bezout** de todo `(p,q)` en la base de dos
+      convergentes consecutivos;
+    * la **irrationalidad** de `sqrt 3` (`p^2 = 3 q^2 => p = q = 0`) y la
+      **minimalidad** del residuo (`|p^2 - 3 q^2| >= 1` si no es nulo);
+    * la **optimalidad** de los convergentes, que alcanzan `|a_n^2-3b_n^2|=1`;
+    * el **complejo equivariante** `dif1 o dif2 = 0`, equivariante bajo
+      `J = specM - 2 I`, con `J` en el centralizador de las `24` simetrias de
+      `D12`;
+    * la **simetria de la homotopia** `h -> -h` y la igualdad de los mapas
+      inducidos en homologia en grados `0,1,2`.
+
+    Los generadores `MAT_R`, `MAT_S` de `D12` son la representacion entera
+    estandar de `Z[zeta12]`; la clausura se recalcula localmente.
+    """
+    I4 = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def mat_vec(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    # --- 1. determinante y salto de dos pasos de los convergentes ---
+    det_tope = 30
+    det_comprobaciones = 0
+    for n in range(det_tope + 1):
+        a, b = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        if a * b1 - a1 * b != 1:
+            raise ValueError(f"h51: determinante != 1 en n={n}")
+        det_comprobaciones += 1
+    salto_tope = 28
+    salto_comprobaciones = 0
+    for n in range(salto_tope + 1):
+        a, b = par_mu(n)
+        a2, b2 = par_mu(n + 2)
+        if a * b2 - a2 * b != 4:
+            raise ValueError(f"h51: salto != 4 en n={n}")
+        salto_comprobaciones += 1
+
+    # --- 2. descomposicion de Bezout en la base de convergentes ---
+    bezout_tope = 9
+    bezout_rango = 4
+    bezout_comprobaciones = 0
+    for n in range(bezout_tope + 1):
+        a, b = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        for p in range(-bezout_rango, bezout_rango + 1):
+            for q in range(-bezout_rango, bezout_rango + 1):
+                s = p * b1 - q * a1
+                t = q * a - p * b
+                if s * a + t * a1 != p or s * b + t * b1 != q:
+                    raise ValueError(f"h51: Bezout roto en {(n, p, q)}")
+                bezout_comprobaciones += 1
+
+    # --- 3. irracionalidad de sqrt 3 y minimalidad del residuo ---
+    irr_tope = 30
+    residuos = sorted({(x * x) % 3 for x in range(-irr_tope, irr_tope + 1)})
+    if residuos != [0, 1]:
+        raise ValueError(f"h51: residuos cuadraticos mod 3 = {residuos}")
+    irr_comprobaciones = 1
+    for x in range(-irr_tope, irr_tope + 1):
+        for y in range(-irr_tope, irr_tope + 1):
+            r = x * x - 3 * (y * y)
+            if r == 0:
+                if not (x == 0 and y == 0):
+                    raise ValueError(f"h51: sqrt 3 racional en {(x, y)}")
+            elif abs(r) < 1:
+                raise ValueError(f"h51: residuo no minimal en {(x, y)}")
+            irr_comprobaciones += 1
+
+    # --- 4. optimalidad exacta de los convergentes ---
+    opt_tope = 30
+    opt_comprobaciones = 0
+    for n in range(opt_tope + 1):
+        a, b = par_mu(n)
+        if abs(a * a - 3 * (b * b)) != 1:
+            raise ValueError(f"h51: norma del convergente {n} != 1")
+        opt_comprobaciones += 1
+
+    # --- 5. complejo equivariante sobre Z[zeta12] ---
+    mu = (2, 2, 0, -1)
+    columnas = [mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+    algebra_j = tuple(tuple(specM[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    ceros = (0, 0, 0, 0)
+
+    def suma51(u, v):
+        return tuple(a + b for a, b in zip(u, v))
+
+    def escala51(k, v):
+        return tuple(k * a for a in v)
+
+    def dif1(p):
+        return suma51(p[0], p[1])
+
+    def dif2(v):
+        return (v, escala51(-1, v))
+
+    def act(v):
+        return mat_vec(algebra_j, v)
+
+    vectores = []
+    for a0 in (-1, 0, 1):
+        for a1 in (-1, 0, 1):
+            for a2 in (-1, 0, 1):
+                for a3 in (-1, 0, 1):
+                    vectores.append((a0, a1, a2, a3))
+    if len(vectores) != 81:
+        raise ValueError("h51: reticulo de prueba incompleto")
+
+    equiv_comprobaciones = 0
+    for v in vectores:
+        if dif1(dif2(v)) != ceros:
+            raise ValueError(f"h51: dif1 o dif2 != 0 en {v}")
+        equiv_comprobaciones += 1
+    for v in vectores:
+        if act(dif1((v, ceros))) != dif1((act(v), act(ceros))):
+            raise ValueError(f"h51: dif1 no equivariante en {v}")
+        equiv_comprobaciones += 1
+    for v in vectores:
+        w = dif2(v)
+        if (act(w[0]), act(w[1])) != dif2(act(v)):
+            raise ValueError(f"h51: dif2 no equivariante en {v}")
+        equiv_comprobaciones += 1
+
+    vistos = {I4: True}
+    pila = [I4]
+    while pila:
+        M = pila.pop()
+        for gen in (MAT_R, MAT_S):
+            N = mul(M, gen)
+            if N not in vistos:
+                vistos[N] = True
+                pila.append(N)
+    d12 = sorted(vistos)
+    if len(d12) != 24:
+        raise ValueError("h51: D12 no tiene 24 elementos")
+    for M in d12:
+        if mul(algebra_j, M) != mul(M, algebra_j):
+            raise ValueError("h51: J no centraliza D12")
+        equiv_comprobaciones += 1
+    if dif1(((1, 0, 0, 0), ceros)) == ceros:
+        raise ValueError("h51: dif1 nula")
+    if dif2((1, 0, 0, 0)) == (ceros, ceros):
+        raise ValueError("h51: dif2 nula")
+    equiv_comprobaciones += 2
+
+    # --- 6. homotopia de cadenas: simetria e invariancia de homologia ---
+    valores = (-1, 0, 1)
+    cadenas = 0
+    homo_comprobaciones = 0
+    for c1 in range(-2, 3):
+        for c2 in range(-2, 3):
+            if c1 * c2 != 0:
+                continue
+            for d1 in range(-2, 3):
+                for d2 in range(-2, 3):
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if (d1 * f1 != f0 * c1 or
+                                        d2 * f2 != f1 * c2):
+                                    continue
+                                cadenas += 1
+                                for h0 in valores:
+                                    for h1 in valores:
+                                        g0 = f0 - d1 * h0
+                                        g1 = f1 - h0 * c1 - d2 * h1
+                                        g2 = f2 - h1 * c2
+                                        if (d1 * g1 != g0 * c1 or
+                                                d2 * g2 != g1 * c2):
+                                            raise ValueError(
+                                                "h51: g deja de ser cadena")
+                                        hp0, hp1 = -h0, -h1
+                                        if g0 - f0 != d1 * hp0:
+                                            raise ValueError(
+                                                "h51: simetria grado 0")
+                                        if g1 - f1 != hp0 * c1 + d2 * hp1:
+                                            raise ValueError(
+                                                "h51: simetria grado 1")
+                                        if g2 - f2 != hp1 * c2:
+                                            raise ValueError(
+                                                "h51: simetria grado 2")
+                                        homo_comprobaciones += 3
+                                        for x in range(-2, 3):
+                                            if f0 * x - g0 * x != d1 * h0 * x:
+                                                raise ValueError(
+                                                    "h51: homologia grado 0")
+                                            homo_comprobaciones += 1
+                                            if c1 * x == 0:
+                                                if (f1 * x - g1 * x !=
+                                                        d2 * h1 * x):
+                                                    raise ValueError(
+                                                        "h51: homologia grado 1")
+                                                homo_comprobaciones += 1
+                                            if c2 * x == 0:
+                                                if f2 * x - g2 * x != 0:
+                                                    raise ValueError(
+                                                        "h51: homologia grado 2")
+                                                homo_comprobaciones += 1
+
+    return {
+        "convergentes": {
+            "det_tope": det_tope,
+            "det_comprobaciones": det_comprobaciones,
+            "salto_tope": salto_tope,
+            "salto_comprobaciones": salto_comprobaciones,
+            "ley": "a_n b_{n+1}-a_{n+1} b_n=1; a_n b_{n+2}-a_{n+2} b_n=4",
+        },
+        "bezout": {
+            "tope": bezout_tope,
+            "rango": bezout_rango,
+            "comprobaciones": bezout_comprobaciones,
+            "ley": "(p,q)=s(a_n,b_n)+t(a_{n+1},b_{n+1}) con s,t enteros",
+        },
+        "irracionalidad": {
+            "tope": irr_tope,
+            "residuos": residuos,
+            "comprobaciones": irr_comprobaciones,
+            "ley": "p^2=3q^2 implica p=q=0; |p^2-3q^2|>=1 si no nulo",
+        },
+        "optimalidad": {
+            "tope": opt_tope,
+            "comprobaciones": opt_comprobaciones,
+            "ley": "|a_n^2-3b_n^2|=1: cota minima alcanzada",
+        },
+        "equivariancia": {
+            "vectores": len(vectores),
+            "d12": len(d12),
+            "comprobaciones": equiv_comprobaciones,
+            "ley": "dif1 o dif2=0; dif_i equivariantes; J centraliza D12",
+        },
+        "homotopia": {
+            "cadenas": cadenas,
+            "comprobaciones": homo_comprobaciones,
+            "grado0": True,
+            "grado1": True,
+            "grado2": True,
+            "simetria": True,
+            "ley": "h->-h invierte f~g; f*=g* en H0,H1,H2",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -8449,7 +8726,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              generador_hiperbolico_spectre_exacta=False,
              simetria_generacional_spectre_escision=False,
              unidades_pell3_torre_conos_markov=False,
-             cierre_ciclo_h41_h50=False):
+             cierre_ciclo_h41_h50=False,
+             aproximacion_diofantica_equivariancia_homotopia=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -8839,6 +9117,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if cierre_ciclo_h41_h50:
         d["cierre_ciclo_h41_h50"] = (
             _cierre_ciclo_h41_h50_layout(poligonos))
+    if aproximacion_diofantica_equivariancia_homotopia:
+        d["aproximacion_diofantica_equivariancia_homotopia"] = (
+            _aproximacion_diofantica_equivariancia_homotopia_layout(poligonos))
     return d
 
 
@@ -9009,7 +9290,9 @@ def verificar(ruta):
                             "minimo_potencia_spectre_puppe" in obj,
                             "generador_hiperbolico_spectre_exacta" in obj,
                             "simetria_generacional_spectre_escision" in obj,
-                            "cierre_ciclo_h41_h50" in obj)
+                            "cierre_ciclo_h41_h50" in obj,
+                            "aproximacion_diofantica_equivariancia_homotopia"
+                            in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -9221,7 +9504,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      generador_hiperbolico_spectre_exacta=False,
                      simetria_generacional_spectre_escision=False,
                      unidades_pell3_torre_conos_markov=False,
-                     cierre_ciclo_h41_h50=False):
+                     cierre_ciclo_h41_h50=False,
+                     aproximacion_diofantica_equivariancia_homotopia=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -9260,7 +9544,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      generador_hiperbolico_spectre_exacta,
                      simetria_generacional_spectre_escision,
                      unidades_pell3_torre_conos_markov,
-                     cierre_ciclo_h41_h50)
+                     cierre_ciclo_h41_h50,
+                     aproximacion_diofantica_equivariancia_homotopia)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -9288,7 +9573,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or generador_hiperbolico_spectre_exacta
             or simetria_generacional_spectre_escision
             or unidades_pell3_torre_conos_markov
-            or cierre_ciclo_h41_h50):
+            or cierre_ciclo_h41_h50
+            or aproximacion_diofantica_equivariancia_homotopia):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -9631,6 +9917,18 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: cierre_ciclo_h41_h50 "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if aproximacion_diofantica_equivariancia_homotopia:
+        guardada = obj.get("aproximacion_diofantica_equivariancia_homotopia")
+        if isinstance(guardada, dict):
+            recalculada = d.get(
+                "aproximacion_diofantica_equivariancia_homotopia") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: "
+                          "aproximacion_diofantica_equivariancia_homotopia "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -10062,6 +10360,22 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"divisibilidad=({di['rango']},{di['comprobaciones']}) "
               f"cono=({co['complejos']},{co['comprobaciones']},"
               f"{co['contractil']})")
+    if d.get("aproximacion_diofantica_equivariancia_homotopia") is not None:
+        h51 = d["aproximacion_diofantica_equivariancia_homotopia"]
+        cv, be = h51["convergentes"], h51["bezout"]
+        ir, op = h51["irracionalidad"], h51["optimalidad"]
+        eq, ho = h51["equivariancia"], h51["homotopia"]
+        print(f"APROXIMACION-DIOFANTICA-SQRT3-EQUIVARIANCIA-HOMOTOPIA-H51: "
+              f"convergentes=({cv['det_tope']},{cv['det_comprobaciones']},"
+              f"{cv['salto_tope']},{cv['salto_comprobaciones']}) "
+              f"bezout=({be['tope']},{be['rango']},{be['comprobaciones']}) "
+              f"irracionalidad=({ir['tope']},{ir['residuos']},"
+              f"{ir['comprobaciones']}) "
+              f"optimalidad=({op['tope']},{op['comprobaciones']}) "
+              f"equivariancia=({eq['vectores']},{eq['d12']},"
+              f"{eq['comprobaciones']}) "
+              f"homotopia=({ho['cadenas']},{ho['comprobaciones']},"
+              f"{ho['simetria']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -10205,6 +10519,22 @@ ARCHIVOS_PUBLICACION_H50 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H51 = (
+    "FormalizacionMonotile/Topologia/"
+    "AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H51_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 
 def _ruta_publicacion(rel):
     return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
@@ -10233,43 +10563,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H50.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H51.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H50}
+                for rel in ARCHIVOS_PUBLICACION_H51}
     obj = {
-        "esquema": "publicacion-h50-v1",
-        "hito": "H50",
+        "esquema": "publicacion-h51-v1",
+        "hito": "H51",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "cierre_ciclo_h41_h50": _cierre_ciclo_h41_h50_layout(None),
+        "aproximacion_diofantica_equivariancia_homotopia":
+            _aproximacion_diofantica_equivariancia_homotopia_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H50.json")
+    ruta = _ruta_publicacion("PUBLICACION_H51.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H50: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H51: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H50.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H50.json")
+    """Audita `PUBLICACION_H51.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H51.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H50.json")
+        print("RECHAZADO: falta PUBLICACION_H51.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h50-v1":
+    if obj.get("esquema") != "publicacion-h51-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -10277,12 +10608,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H50":
-        print("RECHAZADO: hito distinto de H50")
+    if obj.get("hito") != "H51":
+        print("RECHAZADO: hito distinto de H51")
         return 1
-    esperado = _cierre_ciclo_h41_h50_layout(None)
-    if obj.get("cierre_ciclo_h41_h50") != esperado:
-        print("RECHAZADO: payload H50 del manifiesto no coincide")
+    esperado = _aproximacion_diofantica_equivariancia_homotopia_layout(None)
+    if obj.get("aproximacion_diofantica_equivariancia_homotopia") != esperado:
+        print("RECHAZADO: payload H51 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -10306,7 +10637,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H50: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H51: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -10365,6 +10696,8 @@ def main(argv):
     ap.add_argument("--unidades-pell3-torre-conos-markov",
                     action="store_true")
     ap.add_argument("--cierre-ciclo-h41-h50", action="store_true")
+    ap.add_argument("--aproximacion-diofantica-equivariancia-homotopia",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -10400,7 +10733,8 @@ def main(argv):
              or a.generador_hiperbolico_spectre_exacta
              or a.simetria_generacional_spectre_escision
              or a.unidades_pell3_torre_conos_markov
-             or a.cierre_ciclo_h41_h50)
+             or a.cierre_ciclo_h41_h50
+             or a.aproximacion_diofantica_equivariancia_homotopia)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -10539,6 +10873,11 @@ def main(argv):
     if a.cierre_ciclo_h41_h50 and a.layout is None:
         print("uso: --cierre-ciclo-h41-h50 requiere --layout LAYOUT.json")
         return 2
+    if (a.aproximacion_diofantica_equivariancia_homotopia
+            and a.layout is None):
+        print("uso: --aproximacion-diofantica-equivariancia-homotopia "
+              "requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -10565,7 +10904,9 @@ def main(argv):
               "--generador-hiperbolico-spectre-exacta/"
               "--simetria-generacional-spectre-escision/"
               "--unidades-pell3-torre-conos-markov/"
-              "--cierre-ciclo-h41-h50 no combinan con --comparar-contra")
+              "--cierre-ciclo-h41-h50/"
+              "--aproximacion-diofantica-equivariancia-homotopia no combinan "
+              "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -10601,7 +10942,8 @@ def main(argv):
                                 a.generador_hiperbolico_spectre_exacta,
                                 a.simetria_generacional_spectre_escision,
                                 a.unidades_pell3_torre_conos_markov,
-                                a.cierre_ciclo_h41_h50)
+                                a.cierre_ciclo_h41_h50,
+                                a.aproximacion_diofantica_equivariancia_homotopia)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

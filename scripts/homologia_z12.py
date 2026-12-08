@@ -7647,6 +7647,247 @@ def cierre_ciclo_unidades_pell3_divisibilidad_cono():
     }
 
 
+def aproximacion_diofantica_sqrt3_equivariancia_z12_homotopia():
+    """Certificado H51: aproximacion diofantica optima de `sqrt 3`,
+    complejo equivariante `D12` sobre `Z[zeta12]` y homotopia de cadenas.
+
+    * **Convergentes de Pell-3.**  `a_n b_{n+1} - a_{n+1} b_n = 1` para
+      `n = 0..30` y el salto de dos pasos
+      `a_n b_{n+2} - a_{n+2} b_n = 4` para `n = 0..28`.
+    * **Base unimodular.**  Todo par `(p, q)` se descompone con coeficientes
+      enteros explicitos en la base de dos convergentes consecutivos.
+    * **Irrationalidad y minimalidad.**  `p^2 = 3 q^2` solo admite la
+      solucion trivial y todo residuo no nulo cumple `|p^2 - 3 q^2| >= 1`;
+      los convergentes alcanzan la cota con igualdad.
+    * **Complejo equivariante.**  `J = specM - 2 I` cumple `dif1 o dif2 = 0`,
+      las dos diferenciales son equivariantes y `J` centraliza las `24`
+      simetrias de `D12`.
+    * **Invariancia homotopica.**  La simetria `h -> -h` invierte la homotopia
+      y las aplicaciones homotopicas inducen el mismo mapa en homologia, de
+      modo que una es cuasi-isomorfismo si y solo si lo es la otra.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    # --- 1. determinante y salto de dos pasos de los convergentes ---
+    det_tope = 30
+    det_comprobaciones = 0
+    for n in range(det_tope + 1):
+        a, b = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        if a * b1 - a1 * b != 1:
+            raise ValueError(f"h51: determinante != 1 en n={n}")
+        det_comprobaciones += 1
+    salto_tope = 28
+    salto_comprobaciones = 0
+    for n in range(salto_tope + 1):
+        a, b = _par_mu_h35(n)
+        a2, b2 = _par_mu_h35(n + 2)
+        if a * b2 - a2 * b != 4:
+            raise ValueError(f"h51: salto != 4 en n={n}")
+        salto_comprobaciones += 1
+
+    # --- 2. descomposicion de Bezout en la base de convergentes ---
+    bezout_tope = 9
+    bezout_rango = 4
+    bezout_comprobaciones = 0
+    for n in range(bezout_tope + 1):
+        a, b = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        for p in range(-bezout_rango, bezout_rango + 1):
+            for q in range(-bezout_rango, bezout_rango + 1):
+                s = p * b1 - q * a1
+                t = q * a - p * b
+                if s * a + t * a1 != p or s * b + t * b1 != q:
+                    raise ValueError(f"h51: Bezout roto en {(n, p, q)}")
+                bezout_comprobaciones += 1
+
+    # --- 3. irracionalidad de sqrt 3 y minimalidad del residuo ---
+    irr_tope = 30
+    residuos = sorted({(x * x) % 3 for x in range(-irr_tope, irr_tope + 1)})
+    if residuos != [0, 1]:
+        raise ValueError(f"h51: residuos cuadraticos mod 3 = {residuos}")
+    irr_comprobaciones = 1
+    for x in range(-irr_tope, irr_tope + 1):
+        for y in range(-irr_tope, irr_tope + 1):
+            r = x * x - 3 * (y * y)
+            if r == 0:
+                if not (x == 0 and y == 0):
+                    raise ValueError(f"h51: sqrt 3 racional en {(x, y)}")
+            elif abs(r) < 1:
+                raise ValueError(f"h51: residuo no minimal en {(x, y)}")
+            irr_comprobaciones += 1
+
+    # --- 4. optimalidad exacta de los convergentes ---
+    opt_tope = 30
+    opt_comprobaciones = 0
+    for n in range(opt_tope + 1):
+        a, b = _par_mu_h35(n)
+        if abs(a * a - 3 * (b * b)) != 1:
+            raise ValueError(f"h51: norma del convergente {n} != 1")
+        opt_comprobaciones += 1
+
+    # --- 5. complejo equivariante sobre Z[zeta12] ---
+    mu = (2, 2, 0, -1)
+    columnas = [_mul_z12(mu, e) for e in MAT_ID]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+    algebra_j = tuple(tuple(specM[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    ceros = (0, 0, 0, 0)
+
+    def _suma51(u, v):
+        return tuple(a + b for a, b in zip(u, v))
+
+    def _escala51(k, v):
+        return tuple(k * a for a in v)
+
+    def dif1(p):
+        return _suma51(p[0], p[1])
+
+    def dif2(v):
+        return (v, _escala51(-1, v))
+
+    def act(v):
+        return mat_vec(algebra_j, v)
+
+    vectores = []
+    for a0 in (-1, 0, 1):
+        for a1 in (-1, 0, 1):
+            for a2 in (-1, 0, 1):
+                for a3 in (-1, 0, 1):
+                    vectores.append((a0, a1, a2, a3))
+    if len(vectores) != 81:
+        raise ValueError("h51: reticulo de prueba incompleto")
+
+    equiv_comprobaciones = 0
+    for v in vectores:
+        if dif1(dif2(v)) != ceros:
+            raise ValueError(f"h51: dif1 o dif2 != 0 en {v}")
+        equiv_comprobaciones += 1
+    for v in vectores:
+        if act(dif1((v, ceros))) != dif1((act(v), act(ceros))):
+            raise ValueError(f"h51: dif1 no equivariante en {v}")
+        equiv_comprobaciones += 1
+    for v in vectores:
+        w = dif2(v)
+        if (act(w[0]), act(w[1])) != dif2(act(v)):
+            raise ValueError(f"h51: dif2 no equivariante en {v}")
+        equiv_comprobaciones += 1
+    d12 = elementos_d12()
+    if len(d12) != 24:
+        raise ValueError("h51: D12 no tiene 24 elementos")
+    for M in d12:
+        if mat_mul(algebra_j, M) != mat_mul(M, algebra_j):
+            raise ValueError("h51: J no centraliza D12")
+        equiv_comprobaciones += 1
+    if dif1(((1, 0, 0, 0), ceros)) == ceros:
+        raise ValueError("h51: dif1 nula")
+    if dif2((1, 0, 0, 0)) == (ceros, ceros):
+        raise ValueError("h51: dif2 nula")
+    equiv_comprobaciones += 2
+
+    # --- 6. homotopia de cadenas: simetria e invariancia de homologia ---
+    muestras = ((0, 0), (1, 0), (0, 1), (2, -3), (-1, 4))
+    valores = (-1, 0, 1)
+    cadenas = 0
+    homo_comprobaciones = 0
+    for c1 in range(-2, 3):
+        for c2 in range(-2, 3):
+            if c1 * c2 != 0:
+                continue
+            for d1 in range(-2, 3):
+                for d2 in range(-2, 3):
+                    if d1 * d2 != 0:
+                        continue
+                    for f0 in range(-2, 3):
+                        for f1 in range(-2, 3):
+                            for f2 in range(-2, 3):
+                                if (d1 * f1 != f0 * c1 or
+                                        d2 * f2 != f1 * c2):
+                                    continue
+                                cadenas += 1
+                                for h0 in valores:
+                                    for h1 in valores:
+                                        g0 = f0 - d1 * h0
+                                        g1 = f1 - h0 * c1 - d2 * h1
+                                        g2 = f2 - h1 * c2
+                                        if (d1 * g1 != g0 * c1 or
+                                                d2 * g2 != g1 * c2):
+                                            raise ValueError(
+                                                "h51: g deja de ser cadena")
+                                        hp0, hp1 = -h0, -h1
+                                        if g0 - f0 != d1 * hp0:
+                                            raise ValueError(
+                                                "h51: simetria grado 0")
+                                        if g1 - f1 != hp0 * c1 + d2 * hp1:
+                                            raise ValueError(
+                                                "h51: simetria grado 1")
+                                        if g2 - f2 != hp1 * c2:
+                                            raise ValueError(
+                                                "h51: simetria grado 2")
+                                        homo_comprobaciones += 3
+                                        for x in range(-2, 3):
+                                            if f0 * x - g0 * x != d1 * h0 * x:
+                                                raise ValueError(
+                                                    "h51: homologia grado 0")
+                                            homo_comprobaciones += 1
+                                            if c1 * x == 0:
+                                                if (f1 * x - g1 * x !=
+                                                        d2 * h1 * x):
+                                                    raise ValueError(
+                                                        "h51: homologia grado 1")
+                                                homo_comprobaciones += 1
+                                            if c2 * x == 0:
+                                                if f2 * x - g2 * x != 0:
+                                                    raise ValueError(
+                                                        "h51: homologia grado 2")
+                                                homo_comprobaciones += 1
+
+    return {
+        "convergentes": {
+            "det_tope": det_tope,
+            "det_comprobaciones": det_comprobaciones,
+            "salto_tope": salto_tope,
+            "salto_comprobaciones": salto_comprobaciones,
+            "ley": "a_n b_{n+1}-a_{n+1} b_n=1; a_n b_{n+2}-a_{n+2} b_n=4",
+        },
+        "bezout": {
+            "tope": bezout_tope,
+            "rango": bezout_rango,
+            "comprobaciones": bezout_comprobaciones,
+            "ley": "(p,q)=s(a_n,b_n)+t(a_{n+1},b_{n+1}) con s,t enteros",
+        },
+        "irracionalidad": {
+            "tope": irr_tope,
+            "residuos": residuos,
+            "comprobaciones": irr_comprobaciones,
+            "ley": "p^2=3q^2 implica p=q=0; |p^2-3q^2|>=1 si no nulo",
+        },
+        "optimalidad": {
+            "tope": opt_tope,
+            "comprobaciones": opt_comprobaciones,
+            "ley": "|a_n^2-3b_n^2|=1: cota minima alcanzada",
+        },
+        "equivariancia": {
+            "vectores": len(vectores),
+            "d12": len(d12),
+            "comprobaciones": equiv_comprobaciones,
+            "ley": "dif1 o dif2=0; dif_i equivariantes; J centraliza D12",
+        },
+        "homotopia": {
+            "cadenas": cadenas,
+            "comprobaciones": homo_comprobaciones,
+            "grado0": True,
+            "grado1": True,
+            "grado2": True,
+            "simetria": True,
+            "ley": "h->-h invierte f~g; f*=g* en H0,H1,H2",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -8808,6 +9049,30 @@ def _self_test():
     assert co50["complejos"] == 5 and co50["comprobaciones"] == 540, h50
     assert co50["contractil"], h50
     assert h50["cierre"] and h50["simbolico"], h50
+
+    # H51: apertura del ciclo H51--H60 (aproximacion diofantica optima de
+    # sqrt 3, complejo equivariante D12 y homotopia de cadenas).
+    h51 = aproximacion_diofantica_sqrt3_equivariancia_z12_homotopia()
+    cv51 = h51["convergentes"]
+    assert cv51["det_tope"] == 30 and cv51["det_comprobaciones"] == 31, h51
+    assert cv51["salto_tope"] == 28 and cv51["salto_comprobaciones"] == 29, h51
+    be51 = h51["bezout"]
+    assert be51["tope"] == 9 and be51["rango"] == 4, h51
+    assert be51["comprobaciones"] == 810, h51
+    ir51 = h51["irracionalidad"]
+    assert ir51["tope"] == 30 and ir51["residuos"] == [0, 1], h51
+    assert ir51["comprobaciones"] == 3722, h51
+    op51 = h51["optimalidad"]
+    assert op51["tope"] == 30 and op51["comprobaciones"] == 31, h51
+    eq51 = h51["equivariancia"]
+    assert eq51["vectores"] == 81 and eq51["d12"] == 24, h51
+    assert eq51["comprobaciones"] == 269, h51
+    ho51 = h51["homotopia"]
+    assert ho51["cadenas"] == 1645, h51
+    assert ho51["comprobaciones"] == 218970, h51
+    assert (ho51["grado0"] and ho51["grado1"] and ho51["grado2"]
+            and ho51["simetria"]), h51
+    assert h51["cierre"] and h51["simbolico"], h51
 
     print("RC 0")
     return 0

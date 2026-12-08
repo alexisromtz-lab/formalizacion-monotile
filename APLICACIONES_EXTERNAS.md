@@ -2035,6 +2035,54 @@ contracción del cono es explícita para complejos escalares de tres términos s
 categoría derivada general. El manifiesto sella bytes y conteos, no semántica externa ni
 fabricabilidad.
 
+## O. `H51`: aproximación diofántica óptima de `√3`, complejo equivariante y homotopía
+
+H51 abre el ciclo H51–H60 con tres piezas exactas.
+
+**Convergentes de Pell-3.** Con `a_n + b_n√3 = (2+√3)^n`, dos convergentes consecutivos forman una
+base unimodular: `a_n b_{n+1} − a_{n+1} b_n = 1`, y el salto de dos pasos vale `4`. Todo par
+entero `(p,q)` se escribe con coeficientes enteros en esa base. `tres_dvd_cuadrado` y el descenso
+infinito dan `p² = 3q² ⇒ p = q = 0`; como la forma norma es entera, todo residuo no nulo cumple
+`|p²−3q²| ≥ 1`. Los convergentes alcanzan la igualdad `|a_n²−3b_n²| = 1`: son óptimos en la forma
+norma exacta, sin `√3` flotante.
+
+**Complejo `D12`-equivariante.** Con `J = M_Spec − 2I`, el complejo
+
+```
+ℤ⁴ --dif2--> ℤ⁴ ⊕ ℤ⁴ --dif1--> ℤ⁴
+dif2 v = (v, −v),        dif1 (p,q) = p + q
+```
+
+tiene diferenciales no nulas, `dif1 ∘ dif2 = 0`, y ambas son equivariantes bajo `actJ`. Además `J`
+centraliza las `24` matrices de `D12`, de modo que el complejo es `D12`-equivariante.
+
+**Homotopía.** `h ↦ −h` invierte una homotopía de cadenas, y dos aplicaciones homotópicas son
+cuasi-isomorfas a la vez: la homología no distingue representantes homotópicos.
+
+En Lean, `AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean` (421 líneas, 16 216 bytes)
+registra 24 declaraciones: 1 sin axioma, 2 con `[propext]`, 6 con `[propext, Quot.sound]` y 15 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B,
+`--aproximacion-diofantica-equivariancia-homotopia` recalcula `31` comprobaciones de determinante,
+`29` de salto, `810` de Bezout, `3722` de irracionalidad, `31` de optimalidad, `269` de
+equivariancia (81 vectores, 24 matrices de `D12`) y `218 970` de homotopía (1 645 cadenas);
+`223 862` en total. `LAYOUT_H51_Z12.json` (13 360 bytes, sha256 `e6a3831e…49775c52`) guarda el
+payload re-sellado. En `homologia_z12.py`,
+`aproximacion_diofantica_sqrt3_equivariancia_z12_homotopia()` repite las cuentas en `--self-test`.
+
+**Manifiesto reproducible.** `PUBLICACION_H51.json` (`esquema = "publicacion-h51-v1"`) sustituye a
+H50 como manifiesto vivo y sella con `sha256` el hito, los conteos (56 módulos, 892 teoremas, 91
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H51
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `2977309`
+(`bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H51).** La optimalidad es la de la forma norma entera `|p²−3q²|`, no una
+cota arquimediana de `|p/q − √3|` ni un teorema de aproximación uniforme. El complejo es un modelo
+finito de tres términos sobre `ℤ[ζ₁₂]`; no se invoca una categoría derivada general ni un espectro
+estable. La homotopía se formula para complejos escalares de tres términos sobre `ℤ`. El manifiesto
+sella bytes y conteos, no semántica externa ni fabricabilidad.
+
 ---
 
 ## Cómo reproducir
@@ -2144,6 +2192,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --layout LAYOUT_H49_Z12.json --unidades-pell3-torre-conos-markov
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
+    --layout LAYOUT_H51_Z12.json --aproximacion-diofantica-equivariancia-homotopia
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/verificar_geometria_b2b.py \
     --auditar-publicacion
 
 # recibo y gate (requiere Lean en PATH, p. ej. ~/.elan/bin)
@@ -2190,6 +2240,7 @@ misma corrida.
 | **A'''''''''''''''''. Simetría generacional y escisión** | auditoría algebraica: ¿cómo se reparten las potencias positivas y negativas? | `Q_H^{(±n)}=a_{2n}G_H±3b_{2n}G_K`, `Q_K^{(±n)}=±b_{2n}G_H+a_{2n}G_K`, recurrencia `14`, escisión del cono | 43 teoremas, `88` chequeos bilaterales y `66 040` de escisión; 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''''''''. Unidades de `ℤ[√3]` y descenso** | auditoría aritmética: ¿son éstas todas las unidades positivas de Pell-3? | producto y norma de pares, descenso `(2x−3y, 2y−x)`, clasificación `parMu n`, Markov–Vieta, `gcd(a_n,b_n)=1` | 43 teoremas, `1 533` chequeos B2B; 0 `sorry`, 0 `native_decide` |
 | **A'''''''''''''''''''. Cierre H41–H50: Pell-3 y cono general** | auditoría aritmética y homológica: ¿hay soluciones negativas, se acaban las unidades, vale `gcd(b_m,b_n)=b_gcd` siempre, contrae todo cono? | obstrucción `x²≡2 (mod 3)` imposible, clasificación `(±a_n,±b_n)`, `gcd` universal, contracción `s₀,s₁,s₂` para todo isomorfismo | 27 teoremas, `12 375` chequeos B2B; 55 módulos / 868 teoremas; 0 `sorry`, 0 `native_decide` |
+| **A''''''''''''''''''''. Aproximación diofántica óptima y homotopía** | auditoría aritmética y homológica: ¿son óptimos los convergentes de `√3`, equivale el complejo bajo `D12`, distingue la homología representantes homotópicos? | determinante `1`, salto `4`, Bezout, irracionalidad `p²=3q² ⇒ p=q=0`, mínimo `|p²−3q²|=1`, complejo `D12`-equivariante y `f ~ g ⇒ f,g` cuasi-isomorfos | 24 declaraciones, `223 862` chequeos B2B; 56 módulos / 892 teoremas; 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

@@ -4718,3 +4718,97 @@ divisibilidad fuerte se prueba sobre la sucesión `b_n` de Pell-3, no para suces
 La contracción del cono es explícita para complejos escalares de tres términos sobre `ℤ`; no se
 invoca una categoría derivada general. El manifiesto sella bytes y conteos, no semántica externa;
 nada decide fabricabilidad, física ni periodicidad.
+
+## 63. `H51`: apertura del ciclo H51–H60 — aproximación diofántica óptima de `√3`, complejo equivariante en `ℤ[ζ₁₂]` y homotopía
+
+H50 cerró el ciclo H41–H50. H51 abre el ciclo H51–H60 con tres piezas independientes y exactas:
+la optimalidad diofántica de los convergentes de Pell-3, un complejo de cadenas `D12`-equivariante
+sobre `ℤ[ζ₁₂]` y la invariancia homotópica de la homología elevada a cuasi-isomorfismos.
+
+**Convergentes como base unimodular.** Con `a_n + b_n√3 = (2+√3)^n`, dos convergentes
+consecutivos cumplen
+
+```
+a_n b_{n+1} − a_{n+1} b_n = 1,        a_n b_{n+2} − a_{n+2} b_n = 4.
+```
+
+`determinante_convergentes_pell3` y `salto_dos_pasos_pell3` los prueban con la ley de adición de
+Pell-3 y la invariancia de la norma; la constante `4` es la norma de `(2+√3)² = 7+4√3`. Como el
+determinante es `1`, `descomposicion_bezout_convergentes` da coeficientes enteros explícitos para
+escribir **cualquier** par `(p,q)` en la base `{(a_n,b_n), (a_{n+1},b_{n+1})}`.
+
+**Irracionalidad y optimalidad.** `tres_dvd_cuadrado` prueba por residuos módulo `3` que
+`3 | a² ⇒ 3 | a`. El descenso infinito `a² = 3b² ⇒ 3 | a, 3 | b` y la hipótesis de inducción
+fuerte dan `irracionalidad_nat : a² = 3b² ⇒ a = b = 0`, y `irracionalidad_cuadratica_tres` lo
+traslada a `ℤ`. Por ser la forma norma entera, todo residuo no nulo satisface
+`|p² − 3q²| ≥ 1` (`minimalidad_residuo_pell3`). `optimalidad_convergentes_pell3` empaqueta la
+cota y su igualdad: cada convergente alcanza `|a_n² − 3b_n²| = 1`, el mínimo posible. No hay
+`√3` flotante en ninguna parte.
+
+**Complejo equivariante.** `algebraJ := combinacionJ 0 1` es el generador hiperbólico
+`J = M_Spec − 2I` de H47 (`algebraJ_es_generador`). Sobre `Z12 = ℤ⁴` actúa por `actJ`, y el
+complejo de tres términos
+
+```
+ℤ⁴ --dif2--> ℤ⁴ ⊕ ℤ⁴ --dif1--> ℤ⁴
+dif2 v = (v, −v),        dif1 (p, q) = p + q
+```
+
+tiene diferenciales no nulas (`dif1_no_nulo`, `dif2_no_nulo`) y `dif1 ∘ dif2 = 0`
+(`dif1_dif2`). La acción es aditiva y compatible con el escalado (`actM4_add`, `actM4_escala`), de
+modo que `dif1` y `dif2` son equivariantes capa a capa (`dif1_equivariante`, `dif2_equivariante`).
+Además `J` centraliza las `24` matrices de `D12` (`conmutatividad_algebra_J_D12`), así que el
+complejo es `D12`-equivariante y no sólo `ℤ[J]`-equivariante; `equivariancia_cono_matricial_spectre`
+reúne los cinco hechos en un certificado único.
+
+**Homotopía y cuasi-isomorfismos.** `homotopia_simetria` invierte una homotopía (`h ↦ −h`) y
+`homotopia_cuasi_adelante` transporta la propiedad de ser cuasi-isomorfismo a lo largo de una
+homotopía: en grado `0` ajusta la frontera con `∂₁h₀`, en grado `1` con `∂₂h₁` sobre ciclos, y en
+grado `2` la diferencia ya es nula. `equivalencia_homotopica_casi_isomorfismo` concluye que dos
+aplicaciones de cadena homotópicas son cuasi-isomorfas a la vez: la homología no distingue
+representantes homotópicos.
+
+**Certificado en Lean.** `AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean` (421 líneas,
+16 216 bytes, namespace `AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51`) registra 24
+declaraciones: 1 sin axioma, 2 con `[propext]`, 6 con `[propext, Quot.sound]` y 15 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `cierre_h51` reúne las tres piezas.
+
+**Verificador y manifiesto.** `--aproximacion-diofantica-equivariancia-homotopia` recalcula el
+bloque con `_aproximacion_diofantica_equivariancia_homotopia_layout` (sin importar
+`homologia_z12`) por enteros exactos:
+
+```
+{"convergentes": {"det_tope": 30, "det_comprobaciones": 31,
+                  "salto_tope": 28, "salto_comprobaciones": 29},
+ "bezout": {"tope": 9, "rango": 4, "comprobaciones": 810},
+ "irracionalidad": {"tope": 30, "residuos": [0,1], "comprobaciones": 3722},
+ "optimalidad": {"tope": 30, "comprobaciones": 31},
+ "equivariancia": {"vectores": 81, "d12": 24, "comprobaciones": 269},
+ "homotopia": {"cadenas": 1645, "comprobaciones": 218970}}
+```
+
+En total son `223 862` comprobaciones B2B. `LAYOUT_H51_Z12.json` (13 360 bytes, sha256
+`e6a3831e…49775c52`) almacena el payload re-sellado sobre los mismos 77 polígonos y 1 001
+vértices. `PUBLICACION_H51.json` (`esquema = "publicacion-h51-v1"`) sustituye a
+`PUBLICACION_H50.json` como manifiesto vivo y sella con `sha256` el hito, los conteos, el conjunto
+de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H51 completo y los hashes de los
+12 archivos que lo sostienen.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H51_Z12.json --aproximacion-diofantica-equivariancia-homotopia
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Apertura del ciclo H51–H60.** `lake build` RC 0 y 0 warnings; `indice_progresivo.py --verificar`
+RC 0 con **56 módulos y 892 teoremas** con axiomas; `estado.py --verificar` RC 0 con 91 artefactos
+frescos; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. Sin
+el flag la salida sigue siendo byte a byte la de `2977309` (`bad=0`), y mutar un byte sin re-sellar
+o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** La optimalidad es la de la forma norma entera `|p²−3q²|`, no una cota
+arquimediana de `|p/q − √3|` ni un teorema de aproximación uniforme. El complejo es un modelo
+finito de tres términos sobre `ℤ[ζ₁₂]`; no se invoca una categoría derivada general ni un espectro
+estable. La homotopía se formula para complejos escalares de tres términos sobre `ℤ`. El manifiesto
+sella bytes y conteos, no semántica externa; nada decide fabricabilidad, física ni periodicidad.
