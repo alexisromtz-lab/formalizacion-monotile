@@ -4124,3 +4124,49 @@ con el único warning preexistente de `CotizacionPell3ConoMatricialH52.lean:502`
 demuestran. `pellFast` se prueba correcto pero su cota de coste sólo se audita. La asintótica de la
 profundidad máxima en `H` sigue abierta. `Z[ω]` y `Z[√−3]` son pares de enteros con producto
 explícito, no `Subring` ni `Ring`.
+
+## 66. H63: multiplicidad de Eisenstein y coste exacto de `pellFast` (2026-12-08)
+
+H63 cierra los dos huecos que H62 declaró: la ley de multiplicidad `r_Q = r` (par) / `r_Q = 3r`
+(impar), que sólo se auditaba, y la cota de coste de `pellFast` y de la búsqueda binaria, que sólo
+se medía. El módulo `MultiplicidadEisensteinYCosteLogPellH63.lean` tiene 64 teoremas, 9
+definiciones y 842 líneas.
+
+El tramo A reduce la paridad de `Q a c = a² + ac + c²` a la de sus coordenadas
+(`Q_decomp`, `Q_mod2`): `Q` es par si y sólo si `a` y `c` son pares (`Q_par_iff_ambos_pares`), y
+entonces `4 | Q` (`Q_par_cuatro`), de donde `Q a c ≠ 2 (mod 4)` (`Q_dos_mod_cuatro_imposible`,
+`sin_representacion_dos_mod_cuatro`). En `m` par toda representación tiene las dos coordenadas
+pares (`multiplicidad_par`, `r_par_igual`). En `m` impar se usan las seis unidades
+`±1, ±ω, ±ω²`; la relación correcta es `rot1² = rot2`, `rot1 rot2 = rot2 rot1 = negP` y
+`rot2² = negP rot1` (con `ω³ = −1`), no `rot1`. Las seis imágenes de un par no nulo son distintas
+(`sexto_inyectiva`); si el testigo tiene segunda coordenada par, sólo el testigo y su opuesto
+conservan esa paridad (`segundas_impares`, `sexto_paridades`). Toda representación impar es una
+imagen de un testigo (`orbita_impar`, `orbita_rotaciones`) y la parametrización por las tres
+rotaciones es inyectiva (`rotK_inyectiva`), lo que da la biyección `biyeccion_multiplicidad` y la
+ley `ley_multiplicidad_impar`. Es la lectura exacta de `r_Q = 3r`, sin contar cardinales.
+
+El tramo B define `pasosPellFast` con el esquema `n → n/2` de `pellFast` y prueba la doble cota
+`n < 2^pasosPellFast n ≤ 2n` (`pasosPellFast_menor`, `pasosPellFast_bound`), de donde
+`pasosPellFast n = log₂ n + 1` para `n ≥ 1` (`pasosPellFast_eq_log2`). La iteración
+`Nat.repeat (·/2) (pasosPellFast n) n = 0` (`pasosPellFast_itera`) es la cadena real de llamadas.
+El tramo C reescribe la búsqueda como `costeBuscarAux`, prueba que gasta a lo sumo su combustible
+(`costeBuscarAux_le`) y lo instancia en `log₂(log₂ H) + 1` (`costeProfundidadRapida_le`,
+`costeProfundidadRapida_cota`, `coste_global_log_log`).
+
+El auditor `scripts/multiplicidad_eisenstein_coste_log_pell_h63.py --verificar` recalcula con
+enteros exactos `18 225` pares de coordenadas en `±67`, `18 225` paridades, `4 489` casos `4 | Q`,
+`500` enteros `2 (mod 4)` sin representación, `1 001` pares y `1 000` impares con la ley,
+`5 454` órbitas y `200` inyectividades; `5 001` valores de `pasosPellFast`; `103 797` búsquedas y
+`103 797` profundidades rápidas con `1 ≤ H, |K| ≤ 600`, combustible máximo `4` y peor caso `4`
+pasos en `(256, −128)`. La raya `H = 26 650 854 921 601` (`a₂₄`) tiene `45` bits, `45` pasos y
+`k = 6`. Total: `571 565` comprobaciones, `0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H63.json` (`esquema = "publicacion-h63-v1"`): 68 módulos,
+`1 186` teoremas y `112` artefactos. El módulo registra 64 teoremas, 9 definiciones, 0 `sorry`,
+0 `native_decide`; `lake build` compila 138 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** La ley de multiplicidad es una biyección explícita, no una igualdad de
+cardinales finitos. `pasosPellFast` cuenta niveles de recursión, no operaciones atómicas. La cota
+`O(log log H)` presupone `H ≤ 2^(2^k)`; no hay asintótica uniforme de la profundidad máxima en `H`.
+`Z[ω]` y `Z[√−3]` siguen siendo pares de enteros con producto explícito.

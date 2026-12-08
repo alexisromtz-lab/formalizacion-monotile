@@ -5879,3 +5879,109 @@ no se demuestran en Lean: falta el recuento de representaciones como teorema. (i
 prueba correcto, pero no se formaliza su cota de coste como función (sólo se audita). (iii) La
 asintótica de la profundidad máxima en `H` sigue abierta. (iv) `Z[ω]` y `Z[√−3]` se modelan como
 pares de enteros con producto explícito, no como `Subring` ni `Ring` de un álgebra de Lean.
+
+## 75. `H63`: multiplicidad de Eisenstein y el coste exacto de `pellFast`
+
+`H62` cerró el anillo y el algoritmo, pero dejó dos enunciados abiertos: la ley de multiplicidad
+`r_Q = r` (par) / `r_Q = 3r` (impar) sólo se auditaba numéricamente, y la cota de coste de
+`pellFast` y de la búsqueda binaria sólo se medía. `H63` los demuestra en un módulo nuevo,
+`MultiplicidadEisensteinYCosteLogPellH63.lean`: 64 teoremas, 9 definiciones, 842 líneas, 0 `sorry`,
+0 `native_decide`.
+
+**Tramo A: paridad y multiplicidad.** La forma `Q a c = a² + ac + c²` se reduce a la paridad de las
+coordenadas mediante `Q a c = 2t + Q (a%2) (c%2)`; de ahí:
+
+```lean
+theorem Q_par_iff_ambos_pares (a c : Int) :
+    Q a c % 2 = 0 ↔ a % 2 = 0 ∧ c % 2 = 0
+theorem Q_par_cuatro (a c : Int) (h : Q a c % 2 = 0) : Q a c % 4 = 0
+theorem Q_dos_mod_cuatro_imposible (a c : Int) : Q a c % 4 ≠ 2
+theorem sin_representacion_dos_mod_cuatro (m : Int) (hm : m % 4 = 2) :
+    ∀ p : Int × Int, Q p.1 p.2 ≠ m
+```
+
+Si `m` es par, toda representación tiene **las dos** coordenadas pares (`multiplicidad_par`), luego
+la cuenta total coincide con la de segunda coordenada par: `r_par_igual`, `r_par_igual` y
+`cuatro_dvide_representacion`.
+
+Para `m` impar se usan las seis imágenes por las unidades `±1, ±ω, ±ω²`. La relación correcta del
+grupo cíclico de orden 6 es `rot1² = rot2`, `rot1∘rot2 = rot2∘rot1 = negP` y **`rot2² = negP∘rot1`**
+(no `rot1`: con `ω³ = −1`), junto con `rot1³ = negP`:
+
+```lean
+theorem rot1_rot1 (p : Int × Int) : rot1 (rot1 p) = rot2 p
+theorem rot1_rot2 (p : Int × Int) : rot1 (rot2 p) = negP p
+theorem rot2_rot1 (p : Int × Int) : rot2 (rot1 p) = negP p
+theorem rot2_rot2 (p : Int × Int) : rot2 (rot2 p) = negP (rot1 p)
+```
+
+Las seis imágenes de un par no nulo son distintas (`sexto_inyectiva`) y, si el testigo tiene segunda
+coordenada par, exactamente las posiciones `0` y `3` (testigo y opuesto) vuelven a tener segunda
+coordenada par (`segundas_impares`, `sexto_paridades`). Toda representación impar es una de las seis
+imágenes de un testigo (`orbita_impar`); quedándose con las tres rotaciones que no cambian el signo
+se obtiene una biyección `(testigo, k) ↦ rotK k testigo`, `k < 3`:
+
+```lean
+theorem orbita_rotaciones (m : Int) (hm : m % 2 = 1) (p : Int × Int)
+    (hp : Q p.1 p.2 = m) :
+    ∃ y : Int × Int, Q y.1 y.2 = m ∧ y.2 % 2 = 0 ∧
+      ∃ k : Nat, k < 3 ∧ rotK k y = p
+theorem rotK_inyectiva ... : k = j ∧ x = y
+theorem biyeccion_multiplicidad (m : Int) (hm : m % 2 = 1) : ...
+theorem ley_multiplicidad_impar (m : Int) (hm : m % 2 = 1) : ...
+```
+
+Esto es la ley `r_Q(m) = 3 r(m)` leída como biyección, sin cardinalidades.
+
+**Tramo B: el coste de `pellFast` es exactamente `log₂ n + 1`.** `pasosPellFast` sigue el mismo
+esquema `n → n/2` que `pellFast`, contando una llamada por nivel. Se prueba la doble cota
+`n < 2^pasos(n) ≤ 2n` y de ahí la igualdad exacta:
+
+```lean
+theorem pasosPellFast_menor (n : Nat) : n < 2 ^ pasosPellFast n
+theorem pasosPellFast_bound (n : Nat) (hn : 1 ≤ n) :
+    2 ^ pasosPellFast n ≤ 2 * n
+theorem pasosPellFast_eq_log2 (n : Nat) (hn : 1 ≤ n) :
+    pasosPellFast n = n.log2 + 1
+theorem pasosPellFast_itera (n : Nat) :
+    Nat.repeat (fun m => m / 2) (pasosPellFast n) n = 0
+```
+
+`pasosPellFast_itera` es la cadena real de llamadas: la división por dos se aplica exactamente
+`log₂ n + 1` veces hasta cero.
+
+**Tramo C: `O(log log H)`.** La búsqueda binaria de `H62` se reescribe como programa `costeBuscarAux`
+que gasta un nivel por paso. Se prueba que nunca supera su combustible y se instancia con
+`log₂(log₂ H) + 1`:
+
+```lean
+theorem costeBuscarAux_le (P : Nat → Prop) [DecidablePred P] :
+    ∀ fuel lo hi, costeBuscarAux P fuel lo hi ≤ fuel
+theorem costeProfundidadRapida_le (H K : Int) :
+    costeProfundidadRapida H K ≤ (H.toNat.log2).log2 + 1
+theorem costeProfundidadRapida_cota (H K : Int) (k : Nat) (hH : 0 < H)
+    (hk : H.toNat ≤ 2 ^ (2 ^ k)) : costeProfundidadRapida H K ≤ k + 1
+theorem coste_global_log_log ... :
+    costeProfundidadRapida H K ≤ k + 1 ∧ pasosPellFast H.toNat ≤ 2 ^ k + 1
+```
+
+**Auditoría.** `scripts/multiplicidad_eisenstein_coste_log_pell_h63.py --verificar` recalcula todo
+con enteros exactos: `18 225` pares de coordenadas en `±67` con `18 225` comprobaciones de paridad,
+`4 489` casos `4 | Q`, `500` enteros `m ≡ 2 (mod 4)` sin representación, `1 001` pares y `1 000`
+impares con la ley `r_Q = r` / `r_Q = 3r`, `5 454` órbitas testigo-rotación y `200` inyectividades;
+`5 001` valores de `pasosPellFast` hasta `n = 5 000`; `103 797` búsquedas y `103 797` profundidades
+rápidas en `1 ≤ H, |K| ≤ 600`, con combustible máximo `4` y peor caso `4` pasos en `(256, −128)`.
+La raya `H = 26 650 854 921 601` (la potencia de Pell `a₂₄`) tiene `45` bits, `45` pasos y
+`k = 6`. Total: `571 565` comprobaciones, `0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H63.json` (`esquema = "publicacion-h63-v1"`): 68 módulos,
+`1 186` teoremas y `112` artefactos. El módulo `MultiplicidadEisensteinYCosteLogPellH63.lean`
+registra 64 teoremas, 9 definiciones, 0 `sorry`, 0 `native_decide`; `lake build` compila 138 jobs,
+con el único warning preexistente de `CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Lo que `H63` NO cierra.** (i) La ley de multiplicidad se prueba como biyección explícita
+`(testigo, k) ↦ rotK k testigo`, no como igualdad de cardinales finitos: no se introduce el número
+`r(m)` como función contable. (ii) `pasosPellFast` cuenta niveles de recursión, no operaciones
+atómicas: el coste `O(log n)` es en llamadas, no en tiempo de máquina. (iii) La cota
+`O(log log H)` presupone `H ≤ 2^(2^k)`; no se prueba una cota asintótica uniforme en `H` para la
+profundidad máxima. (iv) `Z[ω]` sigue modelado como pares de enteros con producto explícito.
