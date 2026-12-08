@@ -4008,3 +4008,44 @@ homología media sobre ciclos de la familia, no descompone el complejo. El facto
 inferior, no la velocidad óptima. La rotación de Wick se prueba para `familiaNilpotente u v` con
 `c = u²+3v²`. Los manifiestos H56–H58 son instantáneas y sus auditores rechazan por conteo al
 avanzar el índice, como estaba documentado.
+
+## 63. H60: giro de Wick, norma de Eisenstein y ley extremal de la fracción continua (2026-12-08)
+
+H60 completa la lectura de la profundidad que H59 dejó en forma de evaluación. El tramo A prueba
+que el giro de Wick `(a,c) = (u+v, v−u)` transporta la forma de Eisenstein `Q a c = a²+ac+c²` a la
+norma de `Z[√−3]`: `Q (u+v) (v−u) = u²+3v²` (`Q_wick`). Con ello la contracción de H58 deja de
+ser un escalar huérfano: `D S + S D = (u²+3v²) I₈` (`contraccion_D_S_wick`). La misma norma
+clasifica las unidades —dos de norma `1`, seis de norma `4`— y nunca vale `2 mod 4`
+(`c_no_es_dos_mod_cuatro`, `unidades_norma_uno`, `unidades_norma_cuatro`).
+
+El tramo B define `EsProfundidad H K n` como `0 ≤ eval H K n` con todos los índices anteriores
+negativos, y prueba que equivale a la desigualdad de razones `(−K)a_n ≤ H b_n`
+(`eval_nonneg_iff_ratio_general`, `profundidad_es_ratio`). La evaluación es homogénea de grado uno,
+así que una homotecia positiva no mueve la profundidad (`profundidad_invariante_escala`). La caja
+`H ≥ a_n` de H59 es suficiente pero no necesaria: con `K = −1` y `H = a_{m+3}` la profundidad es
+`1` y la holgura `H − a_1` crece sin cota (`holgura_no_acotada`).
+
+El tramo C prueba la ley extremal: si `n > 0` es la profundidad, entonces `a_n ≤ H` y `b_n ≤ −K`
+(`profundidad_extrema`). La prueba es álgebra lineal sobre `Z[√3]`: con `X = eval n ≥ 0` e
+`Y = eval (n−1) ≤ −1`, las identidades `b_n Y − b_{n−1} X = K` y `a_{n−1} X − a_n Y = H` dan las
+dos cotas. La profundidad es única (`profundidad_unica`) y la raya `(a_N, −b_N)` la realiza en
+`n = N` (`raya_profundidad`), saturando la rejilla exactamente hasta `k = N`
+(`raya_satura_rejilla`).
+
+El auditor `scripts/fraccion_continua_pell3_eisenstein_h60.py --verificar` recorre `169` pares de
+Wick, `14 641` residuos, `2 340` funcionales (`968` con profundidad, máximo `3`, testigo
+`(26,−15)`), `4 013` cotas extremales y `200` saturaciones de raya; `40 588` comprobaciones, `0`
+fallos, `CONFIRMADA`. La evidencia `EVIDENCIA_FRACCION_CONTINUA_PELL3_H60.json` es determinista.
+
+El manifiesto vivo pasa a `PUBLICACION_H60.json` (`esquema = "publicacion-h60-v1"`): 65 módulos,
+`1 125` teoremas y `106` artefactos. El módulo
+`FraccionContinuaPell3WickEisensteinH60.lean` registra 38 teoremas, 0 `sorry`, 0
+`native_decide`; `lake build` compila 132 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** La ley extremal se prueba para `n > 0`; el caso `n = 0` no tiene índice
+anterior. La saturación de la rejilla es un enunciado sobre la raya de unidades, no una
+clasificación de todos los funcionales que saturan hasta `N`. La identificación con `Z[√−3]` es
+algebraica: no se construye el anillo de enteros de Eisenstein ni se prueba su número de clase.
+Los manifiestos H56–H59 son instantáneas y sus auditores rechazan por conteo al avanzar el índice,
+como estaba documentado.

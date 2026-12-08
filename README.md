@@ -5530,3 +5530,97 @@ no se formaliza. (iii) La rotación de Wick se prueba para diferenciales de la f
 álgebra más general. (iv) Los manifiestos de `H56`, `H57` y `H58` son instantáneas: al avanzar el
 índice a 64 módulos y 104 artefactos, sus auditores de publicación rechazan por conteo, como
 estaba documentado.
+
+## 72. `H60`: giro de Wick, norma de Eisenstein y ley extremal de la fracción continua
+
+`H59` dejó la profundidad como «primer índice con evaluación no negativa», pero no decía cómo se
+lee esa condición en coordenadas, ni qué caja ocupa una profundidad dada, ni cuándo la rejilla de
+convergentes se satura. `H60` cierra las tres cosas en un solo módulo, con aritmética entera y sin
+análisis.
+
+**Tramo A: el giro de Wick es la norma de Eisenstein.** La rotación `(a, c) = (u + v, v − u)`
+lleva la forma de Eisenstein `Q a c = a² + a c + c²` de `H21` a la norma de `ℤ[√−3]`:
+
+```lean
+theorem Q_wick (u v : Int) : Q (u + v) (v - u) = u*u + 3*(v*v)
+theorem contraccion_D_S_wick (u v : Int) :
+    D S + S D = escalaM8 (Q (u + v) (v - u)) idM8
+```
+
+Así la contracción de `H58` se lee como la norma de un entero de Eisenstein, no como un escalar
+huérfano. La misma norma clasifica las unidades: `u² + 3v² = 1` tiene exactamente dos soluciones
+`(±1, 0)`, y `u² + 3v² = 4` tiene exactamente seis, `(±2, 0)` y `(±1, ±1)`. Es el mismo `2` que
+aparece en el conductor de `ℤ[ω]` y el mismo `6` que el grupo de unidades de `H22`. Además
+`u² + 3v² ≠ 2 (mod 4)`: los cuadrados sólo valen `0` o `1` módulo `4`, de modo que la norma nunca
+cae en la clase prohibida.
+
+**Tramo B: la profundidad es una desigualdad de razones.** Se define
+
+```lean
+def EsProfundidad (H K : Int) (n : Nat) : Prop :=
+  0 ≤ eval H K n ∧ ∀ k, k < n → eval H K k < 0
+```
+
+y se prueba que `0 ≤ eval H K n` equivale a `(−K) a_n ≤ H b_n`, válido para todo signo de `K`.
+La evaluación es homogénea, `eval (tH) (tK) n = t · eval H K n`, y por tanto una homotecia
+positiva no cambia la profundidad: `EsProfundidad (tH) (tK) n ↔ EsProfundidad H K n`.
+
+La caja `H ≥ a_n` de `H59` es **suficiente pero no necesaria**. Para `K = −1` y `H = a_{m+3}` la
+profundidad es `1`, aunque `H` supere `a_1 = 2` en una cantidad que crece sin cota
+(`371 198 523 608 645` en el borde auditado, `m = 23`). El criterio exacto no es una caja sobre
+`H`, sino la desigualdad de razones; la caja sóla funciona cuando además `n` es la profundidad
+verdadera.
+
+**Tramo C: ley extremal y saturación de la raya.** Si `n > 0` es la profundidad de `(H, K)`,
+entonces el funcional queda dentro de la caja de su convergente:
+
+```lean
+theorem profundidad_extrema (H K : Int) (n : Nat) (hn : 0 < n)
+    (h : EsProfundidad H K n) : (parMu n).1 ≤ H ∧ (parMu n).2 ≤ -K
+```
+
+La prueba es álgebra lineal exacta sobre las dos identidades de `Z[√3]`: con `X = eval H K n ≥ 0`
+e `Y = eval H K (n−1) ≤ −1`, las relaciones `b_n Y − b_{n−1} X = K` y `a_{n−1} X − a_n Y = H`
+dan `b_n ≤ −K` y `a_n ≤ H`. La profundidad es única, y la raya de unidades `(a_N, −b_N)` la
+realiza en `n = N`; su rejilla `a_k ≤ a_N ∧ b_k ≤ b_N` se cumple exactamente hasta `k = N`:
+
+```lean
+theorem raya_profundidad (N : Nat) : EsProfundidad (parMu N).1 (-(parMu N).2) N
+theorem raya_satura_rejilla (N n : Nat) :
+    EnRejilla (parMu N).1 (-(parMu N).2) n ↔ n ≤ N
+```
+
+**Evidencia.** `scripts/fraccion_continua_pell3_eisenstein_h60.py --verificar` recalcula todo con
+enteros de Python y escribe `EVIDENCIA_FRACCION_CONTINUA_PELL3_H60.json`, determinista y sin
+flotantes:
+
+| comprobación | valor |
+|---|---|
+| pares de Wick `(u, v)` en `[−6, 6]²` | 169 |
+| residuos `u² + 3v² mod 4` en `[−60, 60]²` | 14 641 |
+| unidades de norma `1` / norma `4` | **2** / **6** |
+| pares `(H, K)` con `1 ≤ H ≤ 60`, `−40 ≤ K ≤ −1` | 2 340 |
+| pares con profundidad | 968 (máx. **3**, testigo `(26, −15)`) |
+| invariancias de escala verificadas | 3 872 |
+| pares de la ley extremal `1 ≤ H ≤ 120`, `−80 ≤ K ≤ −1` | 9 480 |
+| cotas `a_n ≤ H ∧ b_n ≤ −K` | 4 013, `0` fallos |
+| saturaciones de la raya (`N ≤ 16`) | 200 |
+| comprobaciones totales | **40 588**, 0 fallos, `CONFIRMADA` |
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/FraccionContinuaPell3WickEisensteinH60.lean` (538 líneas,
+20 212 bytes, namespace `FraccionContinuaPell3WickEisensteinH60`) registra 38 teoremas, 0
+`sorry`, 0 `native_decide`, sin warnings propios. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; ninguno arrastra `sorryAx`. `lake build` compila el
+árbol completo en **132 jobs**. `INDICE_PROGRESIVO.json` pasa a **65 módulos y 1 125 teoremas**;
+`EVIDENCIA_ESTADO.json` sella **106 artefactos** (64 `.lean` + 41 scripts + 1 índice);
+`PUBLICACION_H60.json` (`esquema = "publicacion-h60-v1"`) cierra el ciclo `H51–H60` con 7
+archivos sellados.
+
+**Lo que `H60` NO cierra.** (i) La ley extremal se prueba para `n > 0`; el caso `n = 0` (el
+funcional ya es no negativo en el origen) queda fuera porque no tiene índice anterior. (ii) La
+saturación de la rejilla es un enunciado sobre la raya de unidades, no una clasificación de todos
+los funcionales que saturan hasta `N`. (iii) La identificación con `ℤ[√−3]` es algebraica: no se
+construye el anillo de enteros de Eisenstein ni se prueba su número de clase. (iv) Al avanzar el
+índice, los manifiestos de `H56`, `H57`, `H58` y `H59` son instantáneas y sus auditores de
+publicación rechazan por conteo, como estaba documentado.

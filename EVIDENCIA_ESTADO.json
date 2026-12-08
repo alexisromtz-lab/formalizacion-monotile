@@ -180,6 +180,11 @@
    "lineas": 427,
    "sha256": "71b35e201481b94e08562a2a64d89da0df0837f5a1cbc164a73f1ab6622edcf8"
   },
+  "FormalizacionMonotile/Topologia/FraccionContinuaPell3WickEisensteinH60.lean": {
+   "bytes": 20212,
+   "lineas": 538,
+   "sha256": "c771657042a53169fc9b096203c75aae55b42d89d0b590f20f87cf66db9b5c98"
+  },
   "FormalizacionMonotile/Topologia/FusionPesosA2H24.lean": {
    "bytes": 9009,
    "lineas": 235,
@@ -316,9 +321,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 301511,
+   "bytes": 306216,
    "lineas": 1,
-   "sha256": "bfe718ddcfe6c5d3170ab0dc213d5075fbe354613a552842ff0d06d4d249a3d2"
+   "sha256": "0334025774d4c6a80f34bc0d15e38f26b97d6e113b9a6bed0678addc904d3f27"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -354,6 +359,11 @@
    "bytes": 9447,
    "lineas": 240,
    "sha256": "e107a58560103434d20ffb03252f07d68586ad585fbc77b714b9709cd7f79302"
+  },
+  "scripts/fraccion_continua_pell3_eisenstein_h60.py": {
+   "bytes": 20403,
+   "lineas": 585,
+   "sha256": "199098515278733474841c34e0955b67e19c9cd8a0583e5645edc254191da67d"
   },
   "scripts/generar_corona_z12.py": {
    "bytes": 15242,
@@ -416,9 +426,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 90550,
-   "lineas": 1600,
-   "sha256": "f877a281ddd3566921f2519597fc6006e50149bcbd2112ce2d338dfe0e3082eb"
+   "bytes": 91817,
+   "lineas": 1619,
+   "sha256": "fa4492a1e80e9902a33e8a9df217ebe4e2ce8a67616af2ae9231edf74938e4d2"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
