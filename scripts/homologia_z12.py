@@ -7398,6 +7398,255 @@ def unidades_pell3_torre_conos_markov():
 
 
 
+def cierre_ciclo_unidades_pell3_divisibilidad_cono():
+    """Certificado H50: cierre del ciclo H41--H50.
+
+    * **Obstruccion de Pell-3 negativa.**  `x^2 - 3 y^2 = -1` obligaria a
+      `x^2 = 2 (mod 3)`, pero los cuadrados modulo `3` son `0` o `1`.
+    * **Clasificacion total.**  Toda solucion de `x^2 - 3 y^2 = 1` es una de
+      las cuatro ramas firmadas `(+-a_n, +-b_n)`, sin restriccion de signo.
+    * **Simetria firmada.**  Las cuatro matrices `+-specM^{+-n}` conservan
+      `4N = Q_H^2 - 3 Q_K^2` y la norma ciclotomica para `n = 0..10`.
+    * **Divisibilidad fuerte universal.**  `gcd(b_m,b_n) = b_gcd(m,n)` para
+      todos `0 <= m,n <= 30`, junto con `b_m | b_n` cuando `m | n`.
+    * **Contraccion general del cono.**  `s0 d = (0, g0 d)`,
+      `s1(d,c) = (0, g1 d)`, `s2(d,c) = g2 d` contraen `Cone(f)` para todo
+      isomorfismo de cadena `(f,g)`; se instancia sobre los cinco complejos
+      del corpus con el modelo de rangos exactos.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    def _gcd_int(a, b):
+        a, b = abs(a), abs(b)
+        while b:
+            a, b = b, a % b
+        return a
+
+    # --- 1. obstruccion de Pell-3 negativa modulo 3 ---
+    obs_tope = 30
+    obs_comprobaciones = 0
+    for x in range(-obs_tope, obs_tope + 1):
+        for y in range(-obs_tope, obs_tope + 1):
+            if x * x - 3 * (y * y) == -1:
+                raise ValueError(f"h50: solucion Pell-3 negativa en {(x, y)}")
+            obs_comprobaciones += 1
+    residuos = sorted({(x * x) % 3 for x in range(-obs_tope, obs_tope + 1)})
+    if residuos != [0, 1]:
+        raise ValueError(f"h50: residuos cuadraticos mod 3 = {residuos}")
+    obs_comprobaciones += 1
+
+    # --- 2. clasificacion total en las cuatro ramas firmadas ---
+    clas_tope = 200
+    ramas = set()
+    ramas_n = 0
+    for n in range(0, 100):
+        a, b = _par_mu_h35(n)
+        if a > clas_tope or b > clas_tope:
+            break
+        ramas_n += 1
+        ramas.add((a, b))
+        ramas.add((-a, -b))
+        ramas.add((a, -b))
+        ramas.add((-a, b))
+    encontradas = set()
+    positivas = []
+    for x in range(-clas_tope, clas_tope + 1):
+        for y in range(-clas_tope, clas_tope + 1):
+            if x * x - 3 * (y * y) == 1:
+                encontradas.add((x, y))
+                if x > 0 and y >= 0:
+                    positivas.append((x, y))
+    if encontradas != ramas:
+        raise ValueError("h50: clasificacion en cuatro ramas incompleta")
+    clas_comprobaciones = len(encontradas) + len(positivas) + 1
+
+    # --- 3. simetria firmada de las cuatro matrices ---
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    mu = (2, 2, 0, -1)
+    columnas = [_mul_z12(mu, e) for e in MAT_ID]
+    specM = tuple(tuple(columnas[j][i] for j in range(4)) for i in range(4))
+    inv_spec = tuple(tuple((4 if i == j else 0) - specM[i][j]
+                           for j in range(4)) for i in range(4))
+    if mat_mul(specM, inv_spec) != MAT_ID:
+        raise ValueError("h50: specM inv_spec != id")
+    if mat_mul(inv_spec, specM) != MAT_ID:
+        raise ValueError("h50: inv_spec specM != id")
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def neg_mat(M):
+        return tuple(tuple(-M[i][j] for j in range(4)) for i in range(4))
+
+    vectores = []
+    for a0 in (-1, 0, 1):
+        for a1 in (-1, 0, 1):
+            for a2 in (-1, 0, 1):
+                for a3 in (-1, 0, 1):
+                    vectores.append((a0, a1, a2, a3))
+    if len(vectores) != 81:
+        raise ValueError("h50: retículo de prueba incompleto")
+    normas = {v: norma_ciclotomica_z12(v)["norma"] for v in vectores}
+
+    firmas_tope = 10
+    firmas_comprobaciones = 0
+    for n in range(firmas_tope + 1):
+        P = _mat_potencia(specM, n)
+        Q = _mat_potencia(inv_spec, n)
+        for S in (P, neg_mat(P), Q, neg_mat(Q)):
+            for v in vectores:
+                w = mat_vec(S, v)
+                bic_v = forma4(GH, v) ** 2 - 3 * forma4(GK, v) ** 2
+                bic_w = forma4(GH, w) ** 2 - 3 * forma4(GK, w) ** 2
+                if bic_w != bic_v:
+                    raise ValueError(
+                        f"h50: forma bicuadratica no invariante n={n}")
+                if bic_v != 4 * normas[v]:
+                    raise ValueError(f"h50: 4N != QH^2-3QK^2 en n={n}")
+                firmas_comprobaciones += 2
+
+    # --- 4. divisibilidad fuerte universal ---
+    div_tope = 30
+    div_comprobaciones = 0
+    for m in range(div_tope + 1):
+        for n in range(div_tope + 1):
+            bm = _par_mu_h35(m)[1]
+            bn = _par_mu_h35(n)[1]
+            if _gcd_int(bm, bn) != _par_mu_h35(_gcd_int(m, n))[1]:
+                raise ValueError(f"h50: gcd(b_m,b_n) != b_gcd en {(m, n)}")
+            if bm != 0 and n % m == 0 and bn % bm != 0:
+                raise ValueError(f"h50: b_m no divide a b_n en {(m, n)}")
+            div_comprobaciones += 1
+
+    # --- 5. contraccion general del cono sobre el corpus ---
+    def vadd(u, w):
+        return tuple(a + b for a, b in zip(u, w))
+
+    def vneg(u):
+        return tuple(-a for a in u)
+
+    def padd(P, Q):
+        return (vadd(P[0], Q[0]), vadd(P[1], Q[1]))
+
+    def muestras(n):
+        if n == 0:
+            return [()]
+        idx = sorted({0, 1, n // 2, n - 1})
+        out = [tuple(0 for _ in range(n))]
+        for i in idx:
+            v = [0] * n
+            v[i] = 1
+            out.append(tuple(v))
+        out.append(tuple(1 if i % 3 == 0 else (-1 if i % 3 == 1 else 0)
+                         for i in range(n)))
+        return out
+
+    cono_comprobaciones = 0
+    complejos = 0
+    for nombre, (C0, C1, C2, r1, r2, _) in COMPLEJOS_H35.items():
+        if not (r1 <= C0 and r1 + r2 <= C1 and r2 <= C2):
+            raise ValueError(f"h50: rangos incompatibles en {nombre}")
+
+        def d1(y):
+            return tuple(y[i] if i < r1 else 0 for i in range(C0))
+
+        def d2(z):
+            return tuple(z[j - r1] if 0 <= j - r1 < r2 else 0
+                         for j in range(C1))
+
+        def delta1(p):
+            return vadd(d1(p[0]), p[1])
+
+        def delta2(q):
+            return (vadd(d2(q[0]), q[1]), vneg(d1(q[1])))
+
+        def delta3(x):
+            return (x, vneg(d2(x)))
+
+        def s0(d):
+            return (tuple(0 for _ in range(C1)), d)
+
+        def s1(d, c):
+            return (tuple(0 for _ in range(C2)), d)
+
+        def s2(d, c):
+            return d
+
+        for d in muestras(C0):
+            if delta1(s0(d)) != d:
+                raise ValueError(f"h50: delta1 s0 != id en {nombre}")
+            cono_comprobaciones += 1
+        for d in muestras(C1):
+            for c in muestras(C0):
+                if padd(delta2(s1(d, c)), s0(delta1((d, c)))) != (d, c):
+                    raise ValueError(f"h50: delta2 s1 + s0 delta1 != id en {nombre}")
+                cono_comprobaciones += 1
+        for d in muestras(C2):
+            for c in muestras(C1):
+                if padd(delta3(s2(d, c)), s1(*delta2((d, c)))) != (d, c):
+                    raise ValueError(f"h50: delta3 s2 + s1 delta2 != id en {nombre}")
+                cono_comprobaciones += 1
+        for x in muestras(C2):
+            if s2(*delta3(x)) != x:
+                raise ValueError(f"h50: s2 delta3 != id en {nombre}")
+            cono_comprobaciones += 1
+        for q in muestras(C2):
+            if delta2(delta3(q)) != (tuple(0 for _ in range(C1)),
+                                     tuple(0 for _ in range(C0))):
+                raise ValueError(f"h50: delta2 delta3 != 0 en {nombre}")
+            cono_comprobaciones += 1
+        for p in muestras(C1):
+            for c in muestras(C0)[:2]:
+                if delta1(delta2((p, c))) != tuple(0 for _ in range(C0)):
+                    raise ValueError(f"h50: delta1 delta2 != 0 en {nombre}")
+                cono_comprobaciones += 1
+        for x in muestras(C2):
+            if delta3(x) == (tuple(0 for _ in range(C2)),
+                             tuple(0 for _ in range(C1))) and x != tuple(
+                                0 for _ in range(C2)):
+                raise ValueError(f"h50: delta3 no inyectiva en {nombre}")
+            cono_comprobaciones += 1
+        complejos += 1
+
+    return {
+        "obstruccion": {
+            "tope": obs_tope,
+            "residuos": residuos,
+            "comprobaciones": obs_comprobaciones,
+            "ley": "x^2-3y^2=-1 imposible: x^2=2 mod 3",
+        },
+        "clasificacion": {
+            "tope": clas_tope,
+            "soluciones": len(encontradas),
+            "generaciones": ramas_n,
+            "ramas": 4,
+            "comprobaciones": clas_comprobaciones,
+            "ley": "toda unidad es (+-a_n,+-b_n)",
+        },
+        "firmas": {
+            "tope": firmas_tope,
+            "vectores": len(vectores),
+            "comprobaciones": firmas_comprobaciones,
+            "ley": "Q_H^2-3Q_K^2=4N invariante bajo +-specM^{+-n}",
+        },
+        "divisibilidad": {
+            "rango": div_tope + 1,
+            "comprobaciones": div_comprobaciones,
+            "ley": "gcd(b_m,b_n)=b_gcd(m,n) para 0<=m,n<=30",
+        },
+        "cono": {
+            "complejos": complejos,
+            "comprobaciones": cono_comprobaciones,
+            "contractil": True,
+            "ley": "s0(d)=(0,g0 d); s1(d,c)=(0,g1 d); s2(d,c)=g2 d",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -8539,6 +8788,26 @@ def _self_test():
     assert ci49["valores"] == 9 and ci49["comprobaciones"] == 189, h49
     assert ci49["aciclico"], h49
     assert h49["cierre"] and h49["simbolico"], h49
+
+    # H50: cierre del ciclo H41--H50 (Pell-3 negativa, clasificacion total,
+    # simetria firmada, divisibilidad universal y contraccion general).
+    h50 = cierre_ciclo_unidades_pell3_divisibilidad_cono()
+    ob50 = h50["obstruccion"]
+    assert ob50["tope"] == 30 and ob50["comprobaciones"] == 3722, h50
+    assert ob50["residuos"] == [0, 1], h50
+    cl50 = h50["clasificacion"]
+    assert cl50["tope"] == 200 and cl50["generaciones"] == 5, h50
+    assert cl50["soluciones"] == 18 and cl50["ramas"] == 4, h50
+    assert cl50["comprobaciones"] == 24, h50
+    fi50 = h50["firmas"]
+    assert fi50["tope"] == 10 and fi50["vectores"] == 81, h50
+    assert fi50["comprobaciones"] == 7128, h50
+    di50 = h50["divisibilidad"]
+    assert di50["rango"] == 31 and di50["comprobaciones"] == 961, h50
+    co50 = h50["cono"]
+    assert co50["complejos"] == 5 and co50["comprobaciones"] == 540, h50
+    assert co50["contractil"], h50
+    assert h50["cierre"] and h50["simbolico"], h50
 
     print("RC 0")
     return 0

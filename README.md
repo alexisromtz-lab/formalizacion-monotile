@@ -4598,3 +4598,123 @@ La divisibilidad fuerte se limita al rango certificado `0 ≤ m, n < 13` y no se
 de la identidad se prueba sobre el complejo trivial explícito, no en una categoría derivada
 general. El manifiesto sella bytes y conteos, no semántica externa; nada decide fabricabilidad,
 física ni periodicidad.
+
+## 62. `H50`: cierre del ciclo H41–H50 — Pell-3 negativa, clasificación firmada, divisibilidad universal y cono general
+
+H49 dejó tres límites explícitos: la obstrucción `x² − 3y² = −1` sólo estaba nombrada, la
+clasificación de unidades cubría el cuadrante `x > 0`, `y ≥ 0`, y tanto la divisibilidad fuerte
+como la aciclicidad del cono se certificaban en rangos o casos concretos. H50 levanta los tres
+límites y cierra el ciclo H41–H50.
+
+**Pell-3 negativa imposible.** Si `x² − 3y² = −1`, entonces `x² ≡ 2 (mod 3)`. Pero para todo
+entero `x` se tiene `x² ≡ 0` o `x² ≡ 1 (mod 3)`: los cuadrados módulo `3` son `{0,1}`. El teorema
+`no_solucion_pell3_negativa` formaliza la obstrucción con `Int.mul_emod`, la no negatividad y cota
+del resto, y `omega`; no hay ninguna solución entera, ni positiva ni negativa.
+
+**Clasificación total en cuatro ramas.** El valor absoluto de una solución de `x² − 3y² = 1`
+reduce al caso positivo de H49: `(x.natAbs, y.natAbs) = parMu n`. Los signos de las dos
+coordenadas son independientes, de modo que todas las soluciones son exactamente
+
+```
+(x, y) ∈ { (a_n, b_n), (−a_n, −b_n), (a_n, −b_n), (−a_n, b_n) : n ∈ ℕ }.
+```
+
+`clasificacion_unidades_pell3` usa el mismo índice `n` para ambas coordenadas; no mezcla
+generaciones distintas ni añade unidades espurias.
+
+**Simetría firmada.** Las cuatro matrices `±M_Spec^{±n}` son las cuatro combinaciones
+`combinacionJ (±a_n) (±b_n)`, y `firmas_matriciales` prueba que conservan la forma bicuadrática
+
+```
+Q_H² − 3 Q_K² = 4 N
+```
+
+para todo `n` y todo vector de `ℤ[ζ₁₂]`. La rama positiva y la deflación se unifican así en una
+sola identidad: la norma ciclotómica no distingue el signo del paso ni el de la potencia.
+
+**Divisibilidad fuerte universal.** La ley de adición `bN (m+n) = aN m · bN n + bN m · aN n`
+prueba `b_n | b_{q n}`. El paso euclídeo
+
+```
+gcd(b_{q n + r}, b_n) = gcd(b_r, b_n)
+```
+
+usa `gcd(a_{q n}, b_n) = 1`, que se deduce de `gcd(a_N, b_N) = 1` y de la coprimalidad de
+`a_{q n}` con `b_n`. Por recursión de Euclides, `gcd_bN` da
+
+```
+gcd(b_m, b_n) = b_{gcd(m,n)}      para todos m, n ∈ ℕ,
+```
+
+y `divisibilidad_fuerte_universal_b_pell3` empaqueta la igualdad con `b_m | b_n` cuando `m | n`.
+Ya no queda ninguna cota `m, n < 13`.
+
+**Cono contractil general.** Para un isomorfismo de cadena `(f, g)` entre complejos de tres
+términos, `IsomorfismoCadena3` reúne las conmutaciones con `∂₁` y `∂₂`, y las fórmulas
+
+```
+s₀ d = (0, g₀ d),      s₁ (d, c) = (0, g₁ d),      s₂ (d, c) = g₂ d
+```
+
+son una contracción explícita de `Cone(f)`: `∂₁ s₀ = id`, `∂₂ s₁ + s₀ ∂₁ = id`,
+`∂₃ s₂ + s₁ ∂₂ = id` y `s₂ ∂₃ = id`. `contratacion_aciclico` y `cono_iso_aciclico` concluyen que
+el cono es acíclico para **todo** isomorfismo de cadena, no sólo para la identidad.
+
+**Certificado en Lean.** `CierreCicloUnidadesPell3DivisibilidadConoH50.lean` (471 líneas,
+18 279 bytes, namespace `CierreCicloUnidadesPell3DivisibilidadConoH50`) prueba 27 teoremas: 1 sin
+axioma, 3 con `[propext]`, 7 con `[propext, Quot.sound]` y 16 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. `cierre_ciclo_h41_h50` reúne las cinco piezas y los invariantes de H49.
+
+**Verificador y manifiesto.** `--cierre-ciclo-h41-h50` recalcula el bloque con
+`_cierre_ciclo_h41_h50_layout` (sin importar `homologia_z12`) por enteros exactos:
+
+```
+{"obstruccion": {"tope": 30, "residuos": [0,1], "comprobaciones": 3722},
+ "clasificacion": {"tope": 200, "soluciones": 18, "generaciones": 5,
+                   "ramas": 4, "comprobaciones": 24},
+ "firmas": {"tope": 10, "vectores": 81, "comprobaciones": 7128},
+ "divisibilidad": {"rango": 31, "comprobaciones": 961},
+ "cono": {"complejos": 5, "comprobaciones": 540, "contractil": true}}
+```
+
+En total son `12 375` comprobaciones B2B. `LAYOUT_H50_Z12.json` (13 117 bytes, sha256
+`27f2549c…32f80558`) almacena el payload re-sellado sobre los mismos 77 polígonos y 1 001
+vértices. `PUBLICACION_H50.json` (`esquema = "publicacion-h50-v1"`) sustituye a
+`PUBLICACION_H49.json` como manifiesto vivo y sella con `sha256` el hito, los conteos, el conjunto
+de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H50 completo y los hashes de los
+12 archivos que lo sostienen.
+
+```bash
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H50_Z12.json --cierre-ciclo-h41-h50
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+python3 -B scripts/homologia_z12.py --self-test
+```
+
+**Ciclo H41–H50 cerrado.** La tabla resume los diez hitos y su aportación:
+
+| hito | aportación | certificado |
+|---|---|---|
+| H41 | acción dihedral `D12`, conector exacto del cono y adición de Pell-3 | `DiedralD12ConectorConoAdicionSpectreH41.lean` |
+| H42 | centralizador diedral, exactitud completa del cono y D'Ocagne | `CentralizadorSpectreSucesionConoPellH42.lean` |
+| H43 | Cayley–Hamilton del Spectre, naturalidad del cono y Pell-3 | `CayleyHamiltonSpectreNaturalidadConoPellH43.lean` |
+| H44 | deflación entera, escalado cuadrático, homotopía de conos y Bézout | `DeflacionSpectreHomotopiaConoBezoutPellH44.lean` |
+| H45 | reducción lineal, invariancia de norma, lema de los cinco y Cassini | `InvarianciaNormaSpectreCincoConoCassiniPellH45.lean` |
+| H46 | ecuación cuadrática universal, polarización y rotación de Puppe | `EcuacionCuadraticaUniversalPuppePellH46.lean` |
+| H47 | generador hiperbólico `J = M_Spec − 2I` y potencias bilaterales | `GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean` |
+| H48 | simetría generacional `M_Spec^{±n}`, escisión y congruencias | `SimetriaGeneracionalSpectreEscisionConoCongruenciaPellH48.lean` |
+| H49 | unidades de `ℤ[√3]`, descenso, Markov–Vieta y cono de la identidad | `UnidadesPell3TorreConosMarkovH49.lean` |
+| H50 | Pell-3 negativa, clasificación firmada, divisibilidad universal y cono general | `CierreCicloUnidadesPell3DivisibilidadConoH50.lean` |
+
+**Cierre del ciclo H50.** `lake build` RC 0 (112 jobs) y 0 warnings; `indice_progresivo.py
+--verificar` RC 0 con **55 módulos y 868 teoremas** con axiomas; `estado.py --verificar` RC 0 con
+90 artefactos frescos; `kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py
+--self-test` RC 0. Sin el flag la salida sigue siendo byte a byte la de `301e46a` (`bad=0`), y
+mutar un byte sin re-sellar o un número con re-sello da RC 1.
+
+**Lo que no se afirma.** La aritmética es exacta sobre `ℤ`, no análisis real ni dinámica física.
+La clasificación enumera unidades de Pell-3, no unidades de otros órdenes cuadráticos. La
+divisibilidad fuerte se prueba sobre la sucesión `b_n` de Pell-3, no para sucesiones arbitrarias.
+La contracción del cono es explícita para complejos escalares de tres términos sobre `ℤ`; no se
+invoca una categoría derivada general. El manifiesto sella bytes y conteos, no semántica externa;
+nada decide fabricabilidad, física ni periodicidad.

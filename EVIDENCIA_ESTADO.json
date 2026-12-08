@@ -105,6 +105,11 @@
    "lineas": 176,
    "sha256": "6ee4bc0e9cdcaa76d351c057430f0f37960953a9f25b86912e8a836a74602e72"
   },
+  "FormalizacionMonotile/Topologia/CierreCicloUnidadesPell3DivisibilidadConoH50.lean": {
+   "bytes": 18279,
+   "lineas": 471,
+   "sha256": "b2c49a8d71bc89c3e42499263f7a6e69495bb9f1b97b50aca215d7b0c8bb8b28"
+  },
   "FormalizacionMonotile/Topologia/CohomologiaH17.lean": {
    "bytes": 20947,
    "lineas": 240,
@@ -266,9 +271,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 241174,
+   "bytes": 247158,
    "lineas": 1,
-   "sha256": "f2e688f954e40232e75063658fbc6fd76431e9b1cbe4cdc6633297d02b3ab425"
+   "sha256": "80f5e4fb49597af3eab25a94a898224c97b37e338d091f2e9c48c839d469f101"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -346,14 +351,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 359817,
-   "lineas": 8548,
-   "sha256": "3b13dde63d199d5279f2ca11f68635820b5820722f54182b756a0780afd19024"
+   "bytes": 370283,
+   "lineas": 8817,
+   "sha256": "a23e65f74ee5bfa856b7c487ac22622429772d7540a361ac8c40cda52bd57c46"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 68808,
-   "lineas": 1312,
-   "sha256": "e20067d8d5338d5fa94647d43ebcf924e23761bd76ad64bbdbfee9376e28f24b"
+   "bytes": 70925,
+   "lineas": 1341,
+   "sha256": "4cdea45858e051de8b7be91d237fc43c27642a674ff0265c997d18af2c068686"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -436,9 +441,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 425147,
-   "lineas": 10249,
-   "sha256": "e6e681888b86288341fad6a6142f4d8eddcf46a98b12597362d07d2e2642fb19"
+   "bytes": 438582,
+   "lineas": 10609,
+   "sha256": "f9d13fcb30e669d64eb226cdd3caf46f908a709196e8d0c25d67d4b71417379e"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

@@ -1986,6 +1986,57 @@ manifiesto sella bytes y conteos, no semántica externa ni fabricabilidad.
 
 ---
 
+## N. `H50`: cierre del ciclo H41–H50 — Pell-3 negativa, clasificación firmada, divisibilidad universal y cono general
+
+H49 dejó tres límites explícitos. H50 los levanta y cierra el ciclo H41–H50.
+
+**Pell-3 negativa.** `x² − 3y² = −1` obligaría a `x² ≡ 2 (mod 3)`, pero los cuadrados módulo `3`
+son `{0,1}`. `no_solucion_pell3_negativa` prueba que no existe ninguna solución entera, positiva o
+negativa.
+
+**Clasificación total.** Toda solución de `x² − 3y² = 1` es `(±a_n, ±b_n)` para un único `n`, con
+los signos de las dos coordenadas independientes. `clasificacion_unidades_pell3` reutiliza el
+descenso de H49 sobre `(|x|, |y|)` y no mezcla generaciones.
+
+**Simetría firmada.** Las cuatro matrices `±M_Spec^{±n}` son `combinacionJ (±a_n) (±b_n)` y
+conservan `Q_H² − 3Q_K² = 4N` para todo `n` y todo vector de `ℤ[ζ₁₂]`. La identidad unifica la rama
+positiva y la deflación en una sola ley.
+
+**Divisibilidad fuerte universal.** `b_n | b_{q n}` por la ley de adición; `gcd(a_{q n}, b_n) = 1`
+por coprimalidad; el paso euclídeo `gcd(b_{q n+r}, b_n) = gcd(b_r, b_n)` y la recursión de Euclides
+dan `gcd(b_m,b_n) = b_{gcd(m,n)}` para **todos** `m,n ∈ ℕ`, sin cota. Además `b_m | b_n` cuando
+`m | n`.
+
+**Cono contractil general.** Para cualquier isomorfismo de cadena `(f,g)` entre complejos de tres
+términos, `s₀d = (0,g₀d)`, `s₁(d,c) = (0,g₁d)` y `s₂(d,c) = g₂d` contraen `Cone(f)`. El cono es
+acíclico para todo `f`, no sólo para la identidad.
+
+En Lean, `CierreCicloUnidadesPell3DivisibilidadConoH50.lean` (471 líneas, 18 279 bytes) prueba 27
+teoremas: 1 sin axioma, 3 con `[propext]`, 7 con `[propext, Quot.sound]` y 16 con
+`[propext, Classical.choice, Quot.sound]`; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0
+`native_decide`, 0 warnings. En el B2B, `--cierre-ciclo-h41-h50` recalcula `3722` comprobaciones de
+obstrucción, `24` de clasificación (18 soluciones, 5 generaciones, 4 ramas), `7128` de simetría
+firmada (`n=0..10`, 81 vectores), `961` de divisibilidad (`0 ≤ m,n ≤ 30`) y `540` de contracción
+del cono sobre los cinco complejos del corpus; `12 375` en total. En `homologia_z12.py`,
+`cierre_ciclo_unidades_pell3_divisibilidad_cono()` repite las cuentas en `--self-test`.
+`LAYOUT_H50_Z12.json` (13 117 bytes, sha256 `27f2549c…32f80558`) guarda el payload re-sellado.
+
+**Manifiesto reproducible.** `PUBLICACION_H50.json` (`esquema = "publicacion-h50-v1"`) sustituye a
+H49 como manifiesto vivo y sella con `sha256` el hito, los conteos (55 módulos, 868 teoremas, 90
+artefactos), el conjunto de axiomas `[propext, Classical.choice, Quot.sound]`, el payload H50
+completo y los hashes de 12 archivos. `--emitir-publicacion` lo regenera deterministamente y
+`--auditar-publicacion` lo verifica entero; sin el flag la salida es byte a byte la de `301e46a`
+(`bad=0`), y las mutaciones dan RC 1.
+
+**Frontera de confianza (H50).** La aritmética es exacta sobre `ℤ`, no análisis real ni dinámica
+física. La clasificación enumera unidades de Pell-3, no las de otros órdenes cuadráticos. La
+divisibilidad fuerte se prueba para la sucesión `b_n` de Pell-3, no para sucesiones arbitrarias. La
+contracción del cono es explícita para complejos escalares de tres términos sobre `ℤ`, no en una
+categoría derivada general. El manifiesto sella bytes y conteos, no semántica externa ni
+fabricabilidad.
+
+---
+
 ## Cómo reproducir
 
 ```bash
@@ -2138,6 +2189,7 @@ misma corrida.
 | **A''''''''''''''''. Generador hiperbólico `J` y potencias bilaterales** | auditoría algebraica: ¿cómo se invierte y se compone el Spectre en ambos sentidos? | `J=M−2I`, `J²=3I`, `M^{±n}=a_nI±b_nJ`, `Cono(f)` acíclico ⇔ cuasi-iso, Catalan y divisibilidad | 35 teoremas, `1 645` cadenas y `1 233 750` chequeos B2B; 0 `sorry`, 0 `native_decide` |
 | **A'''''''''''''''''. Simetría generacional y escisión** | auditoría algebraica: ¿cómo se reparten las potencias positivas y negativas? | `Q_H^{(±n)}=a_{2n}G_H±3b_{2n}G_K`, `Q_K^{(±n)}=±b_{2n}G_H+a_{2n}G_K`, recurrencia `14`, escisión del cono | 43 teoremas, `88` chequeos bilaterales y `66 040` de escisión; 0 `sorry`, 0 `native_decide` |
 | **A''''''''''''''''''. Unidades de `ℤ[√3]` y descenso** | auditoría aritmética: ¿son éstas todas las unidades positivas de Pell-3? | producto y norma de pares, descenso `(2x−3y, 2y−x)`, clasificación `parMu n`, Markov–Vieta, `gcd(a_n,b_n)=1` | 43 teoremas, `1 533` chequeos B2B; 0 `sorry`, 0 `native_decide` |
+| **A'''''''''''''''''''. Cierre H41–H50: Pell-3 y cono general** | auditoría aritmética y homológica: ¿hay soluciones negativas, se acaban las unidades, vale `gcd(b_m,b_n)=b_gcd` siempre, contrae todo cono? | obstrucción `x²≡2 (mod 3)` imposible, clasificación `(±a_n,±b_n)`, `gcd` universal, contracción `s₀,s₁,s₂` para todo isomorfismo | 27 teoremas, `12 375` chequeos B2B; 55 módulos / 868 teoremas; 0 `sorry`, 0 `native_decide` |
 
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el

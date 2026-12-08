@@ -3588,3 +3588,71 @@ clasificación cubre `x > 0`, `y ≥ 0` y no enumera las unidades con `y < 0`. L
 se limita al rango certificado `0 ≤ m,n < 13`. El cono de la identidad se prueba sobre el complejo
 trivial explícito, no en una categoría derivada general. El manifiesto sella bytes y conteos, no
 semántica externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 53. H50: cierre del ciclo H41–H50 — Pell-3 negativa, clasificación firmada, divisibilidad universal y cono general (2026-12-07)
+
+**Objetivo.** Levantar los tres límites que H49 dejó escritos —la obstrucción `x²−3y² = −1`, la
+clasificación de unidades sólo en el cuadrante positivo, la divisibilidad fuerte en rango finito y
+el cono de la identidad— y cerrar el ciclo H41–H50.
+
+**Pell-3 negativa.** `cuadrado_mod_tres : x² ≡ 0 ∨ x² ≡ 1 (mod 3)` se prueba con `Int.mul_emod`,
+la cota y no negatividad del resto, y `omega`. `no_solucion_pell3_negativa : x² − 3y² ≠ −1` para
+todo `x, y : Int`, porque la ecuación exigiría `x² ≡ 2 (mod 3)`.
+
+**Clasificación total.** `aN n = |a_n|`, `bN n = |b_n|`, con `aN_cast` y `bN_cast`. H49 da
+`(x.natAbs, y.natAbs) = parMu n`; `clasificacion_unidades_pell3` elige los signos de forma
+independiente y concluye
+
+```
+(x,y) = (±a_n, ±b_n),   n ∈ ℕ,
+```
+
+con el mismo índice en ambas coordenadas.
+
+**Simetría firmada.** `inversaSpec_act` y `actM4_potencia_inversaSpec` identifican
+`±M_Spec^{±n}` con `combinacionJ (±a_n) (±b_n)`; `firmas_matriciales` y
+`invariancia_norma_firmada` prueban `Q_H² − 3Q_K² = 4N` para todo `n` y todo `v : Z12`. La
+identidad vale a la vez en la rama positiva (`actM4_potencia` de H43) y en la deflación
+(`invariancia_norma_deflacion`).
+
+**Divisibilidad fuerte universal.** `bN_adicion : b_{m+n} = a_m b_n + b_m a_n` da
+`bN_dvd_mul : b_n | b_{q n}`. `gcd_pell3_nat : gcd(a_n,b_n) = 1` y
+`gcd_mul_coprime_izq`/`coprime_aN_qn_bN` prueban `gcd(a_{q n}, b_n) = 1`; el paso euclídeo
+`paso_euclides : gcd(b_{q n + r}, b_n) = gcd(b_r, b_n)` y `gcd_bN :
+gcd(b_m,b_n) = b_{gcd(m,n)}` cierran la inducción de Euclides para **todo** `m, n : ℕ`.
+`divisibilidad_fuerte_universal_b_pell3` añade `b_m | b_n` cuando `m | n`.
+
+**Cono general.** `IsomorfismoCadena3` reúne las conmutaciones `∂₁ f₀ = g₀ ∂₁` y
+`∂₂ f₁ = g₁ ∂₂`; `ContratacionCono3` empaqueta `s₀, s₁, s₂`, y `contratacion_aciclico` verifica
+las ecuaciones de contracción. `contraS0/S1/S2` y `contratacion_de_iso` construyen la contracción
+para todo isomorfismo de cadena, y `cono_contractil_general : ContratacionCono3 C D f` junto con
+`cono_iso_aciclico : ConoAciclico (cono f)` concluyen que `Cone(f)` es acíclico sin restringir
+`f` a la identidad.
+
+**Verificador y manifiesto.** `--cierre-ciclo-h41-h50` recalcula el bloque con
+`_cierre_ciclo_h41_h50_layout` (sin importar `homologia_z12`): `3722` comprobaciones de
+obstrucción (tope `30`, residuos `{0,1}`), `24` de clasificación (tope `200`, 18 soluciones, 5
+generaciones, 4 ramas), `7128` de simetría firmada (`n = 0..10`, 81 vectores), `961` de
+divisibilidad (`0 ≤ m,n ≤ 30`) y `540` de contracción del cono sobre los cinco complejos del
+corpus. En total `12 375` comprobaciones. `LAYOUT_H50_Z12.json` (13 117 bytes, sha256
+`27f2549c…32f80558`) guarda el payload re-sellado; `PUBLICACION_H50.json`
+(`esquema = "publicacion-h50-v1"`) sella hito, conteos, axiomas, payload y hashes de 12 archivos.
+En `homologia_z12.py`, `cierre_ciclo_unidades_pell3_divisibilidad_cono()` repite las cuentas en
+`--self-test`.
+
+Garantías: (1) sin flags, la salida es byte a byte la de `301e46a` (`bad=0`); (2) el bloque se
+recalcula y coincide clave por clave; (3) las mutaciones dan RC 1; (4) el manifiesto se audita
+entero.
+
+**Cierre.** `lake build` RC 0 (112 jobs) y 0 warnings; `indice_progresivo.py --verificar` RC 0
+(**55 módulos, 868 teoremas**); `estado.py --verificar` RC 0 (90 artefactos);
+`kernel_separacion_exacta.py --self-test` RC 0; `homologia_z12.py --self-test` RC 0. El certificado
+Lean reparte 27 teoremas en 1 sin axioma, 3 con `[propext]`, 7 con `[propext, Quot.sound]` y 16 con
+los tres; 0 `sorry`, 0 `admit`, 0 `axiom` propio, 0 `native_decide`.
+
+**Lo que no se afirma.** La aritmética es exacta sobre `ℤ`, no análisis real ni dinámica física. La
+clasificación enumera unidades de Pell-3, no las de otros órdenes cuadráticos. La divisibilidad
+fuerte se prueba para la sucesión `b_n` de Pell-3, no para sucesiones arbitrarias. La contracción
+del cono es explícita para complejos escalares de tres términos sobre `ℤ`, no en una categoría
+derivada general. El manifiesto sella bytes y conteos, no semántica externa; nada decide
+fabricabilidad, física ni periodicidad.

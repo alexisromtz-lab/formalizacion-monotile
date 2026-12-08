@@ -7481,6 +7481,313 @@ def _unidades_pell3_torre_conos_markov_layout(poligonos):
     }
 
 
+def _cierre_ciclo_h41_h50_layout(poligonos):
+    """Certificado H50, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` puro:
+
+    * la **obstruccion de Pell-3 negativa**: `x^2 - 3 y^2 = -1` obligaria a
+      `x^2 = 2 (mod 3)`, pero ningun cuadrado es `2` modulo `3`;
+    * la **clasificacion total** de las soluciones de `x^2 - 3 y^2 = 1` en las
+      cuatro ramas firmadas `(+-a_n, +-b_n)`;
+    * la **simetria firmada**: las cuatro matrices `+-specM^{+-n}` conservan
+      `Q_H^2 - 3 Q_K^2 = 4 N` para `n = 0..10` y todo vector de `{-1,0,1}^4`;
+    * la **divisibilidad fuerte universal** `gcd(b_m,b_n) = b_gcd(m,n)` y
+      `b_m | b_n` cuando `m | n`, en `0 <= m,n <= 30`;
+    * la **contraccion general del cono** `Cone(f)` para todo isomorfismo de
+      cadena `(f,g)`, instanciada sobre los cinco complejos del corpus con el
+      modelo de rangos exactos.
+
+    Los dims/rangos del corpus son datos topologicos fijos de H35; la
+    contraccion se recalcula, no se copia del certificado de `homologia_z12`.
+    """
+    def gcd_int(a, b):
+        a, b = abs(a), abs(b)
+        while b:
+            a, b = b, a % b
+        return a
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    # --- 1. obstruccion de Pell-3 negativa modulo 3 ---
+    obs_tope = 30
+    obs_comprobaciones = 0
+    for x in range(-obs_tope, obs_tope + 1):
+        for y in range(-obs_tope, obs_tope + 1):
+            if x * x - 3 * (y * y) == -1:
+                raise ValueError(
+                    f"h50: solucion Pell-3 negativa en {(x, y)}")
+            obs_comprobaciones += 1
+    residuos = sorted({(x * x) % 3 for x in range(-obs_tope, obs_tope + 1)})
+    if residuos != [0, 1]:
+        raise ValueError(f"h50: residuos cuadraticos mod 3 = {residuos}")
+    obs_comprobaciones += 1
+
+    # --- 2. clasificacion total en las cuatro ramas firmadas ---
+    clas_tope = 200
+    ramas = set()
+    ramas_n = 0
+    for n in range(0, 100):
+        a, b = par_mu(n)
+        if a > clas_tope or b > clas_tope:
+            break
+        ramas_n += 1
+        ramas.add((a, b))
+        ramas.add((-a, -b))
+        ramas.add((a, -b))
+        ramas.add((-a, b))
+    encontradas = set()
+    positivas = []
+    for x in range(-clas_tope, clas_tope + 1):
+        for y in range(-clas_tope, clas_tope + 1):
+            if x * x - 3 * (y * y) == 1:
+                encontradas.add((x, y))
+                if x > 0 and y >= 0:
+                    positivas.append((x, y))
+    if encontradas != ramas:
+        raise ValueError("h50: clasificacion en cuatro ramas incompleta")
+    clas_comprobaciones = len(encontradas) + len(positivas) + 1
+
+    # --- 3. simetria firmada de las cuatro matrices ---
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    I4 = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    mu = (2, 2, 0, -1)
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0 * b0 - a1 * b3 - a3 * b1 - a2 * b2 - a3 * b3,
+            a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2,
+            a0 * b2 + a1 * b1 + a2 * b0 + a1 * b3 + a3 * b1 + a2 * b2,
+            a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0 + a2 * b3 + a3 * b2,
+        )
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u = a0 * a0 - a2 * a2 + 2 * a1 * a3 + a3 * a3
+        w = 2 * a0 * a2 + a2 * a2 - a1 * a1 - 2 * a1 * a3
+        n = u * u + u * w + w * w
+        if 4 * n != (2 * u + w) * (2 * u + w) + 3 * (w * w):
+            raise ValueError(f"h50: identidad de norma rota en {z}")
+        return n
+
+    columnas = [mul_z12(mu, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+    inv_spec = tuple(tuple((4 if i == j else 0) - specM[i][j]
+                           for j in range(4)) for i in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def mat_vec(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    def pot(M, k):
+        P = I4
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def neg(M):
+        return tuple(tuple(-M[i][j] for j in range(4)) for i in range(4))
+
+    if mul(specM, inv_spec) != I4 or mul(inv_spec, specM) != I4:
+        raise ValueError("h50: specM no es invertible con inv_spec")
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    vectores = []
+    for a0 in (-1, 0, 1):
+        for a1 in (-1, 0, 1):
+            for a2 in (-1, 0, 1):
+                for a3 in (-1, 0, 1):
+                    vectores.append((a0, a1, a2, a3))
+    if len(vectores) != 81:
+        raise ValueError("h50: reticulo de prueba incompleto")
+    normas = {v: norma_z12(v) for v in vectores}
+
+    firmas_tope = 10
+    firmas_comprobaciones = 0
+    for n in range(firmas_tope + 1):
+        P = pot(specM, n)
+        Q = pot(inv_spec, n)
+        for S in (P, neg(P), Q, neg(Q)):
+            for v in vectores:
+                w = mat_vec(S, v)
+                bic_v = forma4(GH, v) ** 2 - 3 * forma4(GK, v) ** 2
+                bic_w = forma4(GH, w) ** 2 - 3 * forma4(GK, w) ** 2
+                if bic_w != bic_v:
+                    raise ValueError(
+                        f"h50: forma bicuadratica no invariante n={n}")
+                if bic_v != 4 * normas[v]:
+                    raise ValueError(f"h50: 4N != QH^2-3QK^2 en n={n}")
+                firmas_comprobaciones += 2
+
+    # --- 4. divisibilidad fuerte universal ---
+    div_tope = 30
+    div_comprobaciones = 0
+    for m in range(div_tope + 1):
+        for n in range(div_tope + 1):
+            bm = par_mu(m)[1]
+            bn = par_mu(n)[1]
+            if gcd_int(bm, bn) != par_mu(gcd_int(m, n))[1]:
+                raise ValueError(
+                    f"h50: gcd(b_m,b_n) != b_gcd en {(m, n)}")
+            if bm != 0 and n % m == 0 and bn % bm != 0:
+                raise ValueError(
+                    f"h50: b_m no divide a b_n en {(m, n)}")
+            div_comprobaciones += 1
+
+    # --- 5. contraccion general del cono sobre el corpus ---
+    def vadd(u, w):
+        return tuple(a + b for a, b in zip(u, w))
+
+    def vneg(u):
+        return tuple(-a for a in u)
+
+    def padd(P, Q):
+        return (vadd(P[0], Q[0]), vadd(P[1], Q[1]))
+
+    def muestras(n):
+        if n == 0:
+            return [()]
+        idx = sorted({0, 1, n // 2, n - 1})
+        out = [tuple(0 for _ in range(n))]
+        for i in idx:
+            v = [0] * n
+            v[i] = 1
+            out.append(tuple(v))
+        out.append(tuple(1 if i % 3 == 0 else (-1 if i % 3 == 1 else 0)
+                         for i in range(n)))
+        return out
+
+    # (C0, C1, C2, r1, r2): dimensiones y rangos fijos del corpus H35.
+    corpus = (
+        ("h14", (526, 603, 77, 525, 77)),
+        ("h15", (530, 606, 77, 529, 77)),
+        ("limpio", (519, 594, 76, 518, 76)),
+        ("corona", (790, 891, 101, 789, 101)),
+        ("total", (2365, 2694, 331, 2361, 331)),
+    )
+
+    cono_comprobaciones = 0
+    complejos = 0
+    for nombre, (C0, C1, C2, r1, r2) in corpus:
+        if not (r1 <= C0 and r1 + r2 <= C1 and r2 <= C2):
+            raise ValueError(f"h50: rangos incompatibles en {nombre}")
+
+        def d1(y):
+            return tuple(y[i] if i < r1 else 0 for i in range(C0))
+
+        def d2(z):
+            return tuple(z[j - r1] if 0 <= j - r1 < r2 else 0
+                         for j in range(C1))
+
+        def delta1(p):
+            return vadd(d1(p[0]), p[1])
+
+        def delta2(q):
+            return (vadd(d2(q[0]), q[1]), vneg(d1(q[1])))
+
+        def delta3(x):
+            return (x, vneg(d2(x)))
+
+        def s0(d):
+            return (tuple(0 for _ in range(C1)), d)
+
+        def s1(d, c):
+            return (tuple(0 for _ in range(C2)), d)
+
+        def s2(d, c):
+            return d
+
+        for d in muestras(C0):
+            if delta1(s0(d)) != d:
+                raise ValueError(f"h50: delta1 s0 != id en {nombre}")
+            cono_comprobaciones += 1
+        for d in muestras(C1):
+            for c in muestras(C0):
+                if padd(delta2(s1(d, c)),
+                        s0(delta1((d, c)))) != (d, c):
+                    raise ValueError(
+                        f"h50: delta2 s1 + s0 delta1 != id en {nombre}")
+                cono_comprobaciones += 1
+        for d in muestras(C2):
+            for c in muestras(C1):
+                if padd(delta3(s2(d, c)),
+                        s1(*delta2((d, c)))) != (d, c):
+                    raise ValueError(
+                        f"h50: delta3 s2 + s1 delta2 != id en {nombre}")
+                cono_comprobaciones += 1
+        for x in muestras(C2):
+            if s2(*delta3(x)) != x:
+                raise ValueError(f"h50: s2 delta3 != id en {nombre}")
+            cono_comprobaciones += 1
+        for q in muestras(C2):
+            if delta2(delta3(q)) != (tuple(0 for _ in range(C1)),
+                                     tuple(0 for _ in range(C0))):
+                raise ValueError(f"h50: delta2 delta3 != 0 en {nombre}")
+            cono_comprobaciones += 1
+        for p in muestras(C1):
+            for c in muestras(C0)[:2]:
+                if delta1(delta2((p, c))) != tuple(0 for _ in range(C0)):
+                    raise ValueError(f"h50: delta1 delta2 != 0 en {nombre}")
+                cono_comprobaciones += 1
+        for x in muestras(C2):
+            if delta3(x) == (tuple(0 for _ in range(C2)),
+                             tuple(0 for _ in range(C1))) and x != tuple(
+                                0 for _ in range(C2)):
+                raise ValueError(f"h50: delta3 no inyectiva en {nombre}")
+            cono_comprobaciones += 1
+        complejos += 1
+
+    return {
+        "obstruccion": {
+            "tope": obs_tope,
+            "residuos": residuos,
+            "comprobaciones": obs_comprobaciones,
+            "ley": "x^2-3y^2=-1 imposible: x^2=2 mod 3",
+        },
+        "clasificacion": {
+            "tope": clas_tope,
+            "soluciones": len(encontradas),
+            "generaciones": ramas_n,
+            "ramas": 4,
+            "comprobaciones": clas_comprobaciones,
+            "ley": "toda unidad es (+-a_n,+-b_n)",
+        },
+        "firmas": {
+            "tope": firmas_tope,
+            "vectores": len(vectores),
+            "comprobaciones": firmas_comprobaciones,
+            "ley": "Q_H^2-3Q_K^2=4N invariante bajo +-specM^{+-n}",
+        },
+        "divisibilidad": {
+            "rango": div_tope + 1,
+            "comprobaciones": div_comprobaciones,
+            "ley": "gcd(b_m,b_n)=b_gcd(m,n) para 0<=m,n<=30",
+        },
+        "cono": {
+            "complejos": complejos,
+            "comprobaciones": cono_comprobaciones,
+            "contractil": True,
+            "ley": "s0(d)=(0,g0 d); s1(d,c)=(0,g1 d); s2(d,c)=g2 d",
+        },
+        "cierre": True,
+        "simbolico": True,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -8141,7 +8448,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              minimo_potencia_spectre_puppe=False,
              generador_hiperbolico_spectre_exacta=False,
              simetria_generacional_spectre_escision=False,
-             unidades_pell3_torre_conos_markov=False):
+             unidades_pell3_torre_conos_markov=False,
+             cierre_ciclo_h41_h50=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -8528,6 +8836,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if unidades_pell3_torre_conos_markov:
         d["unidades_pell3_torre_conos_markov"] = (
             _unidades_pell3_torre_conos_markov_layout(poligonos))
+    if cierre_ciclo_h41_h50:
+        d["cierre_ciclo_h41_h50"] = (
+            _cierre_ciclo_h41_h50_layout(poligonos))
     return d
 
 
@@ -8697,7 +9008,8 @@ def verificar(ruta):
                             "invariancia_norma_spectre_cinco" in obj,
                             "minimo_potencia_spectre_puppe" in obj,
                             "generador_hiperbolico_spectre_exacta" in obj,
-                            "simetria_generacional_spectre_escision" in obj)
+                            "simetria_generacional_spectre_escision" in obj,
+                            "cierre_ciclo_h41_h50" in obj)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -8908,7 +9220,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      minimo_potencia_spectre_puppe=False,
                      generador_hiperbolico_spectre_exacta=False,
                      simetria_generacional_spectre_escision=False,
-                     unidades_pell3_torre_conos_markov=False):
+                     unidades_pell3_torre_conos_markov=False,
+                     cierre_ciclo_h41_h50=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -8946,7 +9259,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      minimo_potencia_spectre_puppe,
                      generador_hiperbolico_spectre_exacta,
                      simetria_generacional_spectre_escision,
-                     unidades_pell3_torre_conos_markov)
+                     unidades_pell3_torre_conos_markov,
+                     cierre_ciclo_h41_h50)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -8973,7 +9287,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or minimo_potencia_spectre_puppe
             or generador_hiperbolico_spectre_exacta
             or simetria_generacional_spectre_escision
-            or unidades_pell3_torre_conos_markov):
+            or unidades_pell3_torre_conos_markov
+            or cierre_ciclo_h41_h50):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -9306,6 +9621,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: unidades_pell3_torre_conos_markov "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if cierre_ciclo_h41_h50:
+        guardada = obj.get("cierre_ciclo_h41_h50")
+        if isinstance(guardada, dict):
+            recalculada = d.get("cierre_ciclo_h41_h50") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: cierre_ciclo_h41_h50 "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -9723,6 +10048,20 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
               f"divisibilidad=({di['rango']},{di['comprobaciones']}) "
               f"cono=({ci['valores']},{ci['comprobaciones']},"
               f"{ci['aciclico']})")
+    if d.get("cierre_ciclo_h41_h50") is not None:
+        h50 = d["cierre_ciclo_h41_h50"]
+        ob, cl = h50["obstruccion"], h50["clasificacion"]
+        fi, di = h50["firmas"], h50["divisibilidad"]
+        co = h50["cono"]
+        print(f"CIERRE-CICLO-H41-H50-H50: "
+              f"obstruccion=({ob['tope']},{ob['comprobaciones']}) "
+              f"clasificacion=({cl['tope']},{cl['soluciones']},"
+              f"{cl['generaciones']},{cl['ramas']},{cl['comprobaciones']}) "
+              f"firmas=({fi['tope']},{fi['vectores']},"
+              f"{fi['comprobaciones']}) "
+              f"divisibilidad=({di['rango']},{di['comprobaciones']}) "
+              f"cono=({co['complejos']},{co['comprobaciones']},"
+              f"{co['contractil']})")
     print(canonico(sellar(d)))
     return 0
 
@@ -9850,6 +10189,22 @@ ARCHIVOS_PUBLICACION_H49 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H50 = (
+    "FormalizacionMonotile/Topologia/"
+    "CierreCicloUnidadesPell3DivisibilidadConoH50.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H50_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 
 def _ruta_publicacion(rel):
     return rel if _RAIZ_PUBLICACION == "." else _RAIZ_PUBLICACION + "/" + rel
@@ -9878,44 +10233,43 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H49.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H50.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H49}
+                for rel in ARCHIVOS_PUBLICACION_H50}
     obj = {
-        "esquema": "publicacion-h49-v1",
-        "hito": "H49",
+        "esquema": "publicacion-h50-v1",
+        "hito": "H50",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "unidades_pell3_torre_conos_markov":
-            _unidades_pell3_torre_conos_markov_layout(None),
+        "cierre_ciclo_h41_h50": _cierre_ciclo_h41_h50_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H49.json")
+    ruta = _ruta_publicacion("PUBLICACION_H50.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H49: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H50: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H49.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H49.json")
+    """Audita `PUBLICACION_H50.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H50.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H49.json")
+        print("RECHAZADO: falta PUBLICACION_H50.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h49-v1":
+    if obj.get("esquema") != "publicacion-h50-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -9923,12 +10277,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H49":
-        print("RECHAZADO: hito distinto de H49")
+    if obj.get("hito") != "H50":
+        print("RECHAZADO: hito distinto de H50")
         return 1
-    esperado = _unidades_pell3_torre_conos_markov_layout(None)
-    if obj.get("unidades_pell3_torre_conos_markov") != esperado:
-        print("RECHAZADO: payload H49 del manifiesto no coincide")
+    esperado = _cierre_ciclo_h41_h50_layout(None)
+    if obj.get("cierre_ciclo_h41_h50") != esperado:
+        print("RECHAZADO: payload H50 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -9952,7 +10306,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H49: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H50: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -10010,6 +10364,7 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--unidades-pell3-torre-conos-markov",
                     action="store_true")
+    ap.add_argument("--cierre-ciclo-h41-h50", action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -10044,7 +10399,8 @@ def main(argv):
              or a.minimo_potencia_spectre_puppe
              or a.generador_hiperbolico_spectre_exacta
              or a.simetria_generacional_spectre_escision
-             or a.unidades_pell3_torre_conos_markov)
+             or a.unidades_pell3_torre_conos_markov
+             or a.cierre_ciclo_h41_h50)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -10180,6 +10536,9 @@ def main(argv):
         print("uso: --unidades-pell3-torre-conos-markov requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.cierre_ciclo_h41_h50 and a.layout is None:
+        print("uso: --cierre-ciclo-h41-h50 requiere --layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -10205,8 +10564,8 @@ def main(argv):
               "--minimo-potencia-spectre-puppe/"
               "--generador-hiperbolico-spectre-exacta/"
               "--simetria-generacional-spectre-escision/"
-              "--unidades-pell3-torre-conos-markov no combinan con "
-              "--comparar-contra")
+              "--unidades-pell3-torre-conos-markov/"
+              "--cierre-ciclo-h41-h50 no combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
         if a.layout is None:
@@ -10241,7 +10600,8 @@ def main(argv):
                                 a.minimo_potencia_spectre_puppe,
                                 a.generador_hiperbolico_spectre_exacta,
                                 a.simetria_generacional_spectre_escision,
-                                a.unidades_pell3_torre_conos_markov)
+                                a.unidades_pell3_torre_conos_markov,
+                                a.cierre_ciclo_h41_h50)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 
