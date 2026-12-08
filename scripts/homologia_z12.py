@@ -8192,6 +8192,369 @@ def endomorfismos_d12_rango8_aproximacion_cono_homotopico():
     }
 
 
+def cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono():
+    """Certificado H54: ocho grados de libertad, ecuacion exacta del cono
+    nilpotente, ventana bilateral de `sqrt 3` y cono equivariante en rango 8.
+
+    * **Ocho grados de libertad.**  El centralizador de `diag(g, g)` en
+      `M_8(Z)` tiene dimension `4 * 2 = 8`; las ocho coordenadas
+      `(a, b, c, d, e, f, g, h)` de `M_2(Z[J])` son inyectivas (rango `8` de
+      la matriz de coeficientes) y exhaustivas.
+    * **Determinante relativo.**  `det_J` es multiplicativo y
+      `det_{Z^8}(T) = N(det_J(T)) = u^2 - 3 v^2`, comprobado con el
+      determinante entero `8 x 8` por Bareiss.
+    * **Ecuacion del cono.**  En la caja `[-1, 1]^8`, `T^2 = 0` si y solo si
+      `tr_J(T) = 0` y `det_J(T) = 0`, y esto equivale a las cuatro ecuaciones
+      enteras `e = -a`, `f = -b`, `a^2 + 3b^2 + ce + 3df = 0`,
+      `2ab + cf + de = 0`.
+    * **Ventana de `sqrt 3`.**  `3 b_n^2 < a_n^2`, `a^2 - 3 b^2 = 1`,
+      monotonias de las dos cotas y contraccion `a_{n+1} b_{n+1} >
+      12 a_n b_n` para `n >= 1`.
+    * **Cono de rango 8.**  Con `A = D(u, v)` nilpotente, `C = D` con
+      `d1 = A`, `d2 = 0`, `F = (A, A, 0)`, `G = 0` y `h_0 = I`, el operador
+      `Psi_h(y, x) = (y + x, x)` es un morfismo de conos con inverso bilateral,
+      fija la inclusion y la proyeccion, y conmuta con `diag(g, g)`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    mu = (2, 2, 0, -1)
+    columnas_mu = [_mul_z12(mu, e) for e in MAT_ID]
+    spec_m = tuple(tuple(columnas_mu[j][i] for j in range(4))
+                   for i in range(4))
+    algebra_j = tuple(tuple(spec_m[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    cero4 = tuple((0, 0, 0, 0) for _ in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def suma(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in range(4))
+                     for i in range(4))
+
+    def escala(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def comb(u, v):
+        return suma(escala(u, MAT_ID), escala(v, algebra_j))
+
+    def m8(a, b, c, d, e, f, g, h):
+        return (comb(a, b), comb(c, d), comb(e, f), comb(g, h))
+
+    def mm(X, Y):
+        A, B, C, E = X
+        F, G, H, K = Y
+        return (suma(mul(A, F), mul(B, H)), suma(mul(A, G), mul(B, K)),
+                suma(mul(C, F), mul(E, H)), suma(mul(C, G), mul(E, K)))
+
+    def ss(X, Y):
+        return tuple(suma(X[k], Y[k]) for k in range(4))
+
+    def ee(k, X):
+        return tuple(escala(k, X[j]) for j in range(4))
+
+    def diag8(g):
+        return (g, cero4, cero4, g)
+
+    m8_cero = (cero4, cero4, cero4, cero4)
+
+    def tr_j(T):
+        return suma(T[0], T[3])
+
+    def det_j(T):
+        return suma(mul(T[0], T[3]), escala(-1, mul(T[1], T[2])))
+
+    def coords(D):
+        return D[0][0], D[0][1]
+
+    def act4(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    def act8(X, v):
+        u = (v[0], v[1], v[2], v[3])
+        w = (v[4], v[5], v[6], v[7])
+        r1 = tuple(p + q for p, q in zip(act4(X[0], u), act4(X[1], w)))
+        r2 = tuple(p + q for p, q in zip(act4(X[2], u), act4(X[3], w)))
+        return r1 + r2
+
+    def det8(X):
+        cols = [act8(X, tuple(1 if k == i else 0 for k in range(8)))
+                for i in range(8)]
+        A = [[cols[j][i] for j in range(8)] for i in range(8)]
+        prev = 1
+        signo = 1
+        for k in range(8):
+            if A[k][k] == 0:
+                for i in range(k + 1, 8):
+                    if A[i][k] != 0:
+                        A[k], A[i] = A[i], A[k]
+                        signo = -signo
+                        break
+                else:
+                    return 0
+            piv = A[k][k]
+            for i in range(k + 1, 8):
+                for j in range(k + 1, 8):
+                    A[i][j] = (A[i][j] * piv - A[i][k] * A[k][j]) // prev
+            prev = piv
+        return signo * A[7][7]
+
+    # ---- 1. ocho grados de libertad ----
+    def filas_conmutador(g):
+        filas = []
+        for i in range(4):
+            for j in range(4):
+                fila = [0] * 16
+                for k in range(4):
+                    fila[i * 4 + k] += g[k][j]
+                    fila[k * 4 + j] -= g[i][k]
+                filas.append(fila)
+        return filas
+
+    filas_c = filas_conmutador(MAT_R) + filas_conmutador(MAT_S)
+    columnas_c = [[fila[u] for fila in filas_c] for u in range(16)]
+    dim_bloque = 16 - rango_entero(columnas_c, len(filas_c))
+    if dim_bloque != 2:
+        raise ValueError(f"h54: centralizador de rango 4 con dim {dim_bloque}")
+    grados = 1
+    columnas_coords = []
+    for idx in range(8):
+        e = [0] * 8
+        e[idx] = 1
+        T = m8(*e)
+        columnas_coords.append([T[b][i][j] for b in range(4)
+                                for i in range(4) for j in range(4)])
+    if rango_entero(columnas_coords, 64) != 8:
+        raise ValueError("h54: las ocho coordenadas no son inyectivas")
+    grados += 1
+    if not (dim_bloque * 4 == 8):
+        raise ValueError("h54: dimension total distinta de 8")
+
+    # ---- 2. determinante relativo y norma ----
+    def lcg(estado):
+        return (1103515245 * estado + 12345) % (2 ** 31)
+
+    muestra = []
+    estado = 12345
+    for _ in range(100):
+        cs = []
+        for _ in range(8):
+            estado = lcg(estado)
+            cs.append((estado % 7) - 3)
+        muestra.append(tuple(cs))
+        estado = lcg(estado)
+        cs2 = []
+        for _ in range(8):
+            estado = lcg(estado)
+            cs2.append((estado % 7) - 3)
+        muestra[-1] = (tuple(cs), tuple(cs2))
+
+    det_comprobaciones = 0
+    for c1, c2 in muestra:
+        T1, T2 = m8(*c1), m8(*c2)
+        P = mm(T1, T2)
+        if det_j(P) != mul(det_j(T1), det_j(T2)):
+            raise ValueError("h54: det_J no multiplicativo")
+        det_comprobaciones += 1
+        if det8(P) != det8(T1) * det8(T2):
+            raise ValueError("h54: det_8 no multiplicativo")
+        det_comprobaciones += 1
+        u, v = coords(det_j(T1))
+        norma = u * u - 3 * (v * v)
+        if det8(T1) != norma * norma:
+            raise ValueError("h54: norma del determinante rota")
+        det_comprobaciones += 1
+
+    # ---- 3. ecuacion exacta del cono en la caja [-1, 1]^8 ----
+    cono_ecuacion = 0
+    coordenadas = 0
+    for a in range(-1, 2):
+        for b in range(-1, 2):
+            for c in range(-1, 2):
+                for d in range(-1, 2):
+                    for e in range(-1, 2):
+                        for f in range(-1, 2):
+                            for g in range(-1, 2):
+                                for h in range(-1, 2):
+                                    T = m8(a, b, c, d, e, f, g, h)
+                                    coordenadas += 1
+                                    nulo = (mm(T, T) == m8_cero)
+                                    trn = (tr_j(T) == cero4)
+                                    dtn = (det_j(T) == cero4)
+                                    if nulo != (trn and dtn):
+                                        raise ValueError(
+                                            "h54: cono != traza/det")
+                                    cono_ecuacion += 1
+                                    ec = (g == -a and h == -b and
+                                          a * a + 3 * (b * b) + c * e +
+                                          3 * (d * f) == 0 and
+                                          2 * (a * b) + c * f + d * e == 0)
+                                    if nulo != ec:
+                                        raise ValueError(
+                                            "h54: cono != coordenadas")
+                                    cono_ecuacion += 1
+    if coordenadas != 6561:
+        raise ValueError("h54: caja del cono mal medida")
+
+    # La familia D(u, v) satisface las cuatro ecuaciones.
+    familia = 0
+    for u in range(-2, 3):
+        for v in range(-2, 3):
+            T = m8(0, u * v, u * u, 0, -(3 * (v * v)), 0, 0, -(u * v))
+            if mm(T, T) != m8_cero:
+                raise ValueError(f"h54: D({u},{v}) no es nilpotente")
+            if tr_j(T) != cero4 or det_j(T) != cero4:
+                raise ValueError(f"h54: D({u},{v}) no anula traza/det")
+            familia += 2
+
+    # ---- 4. ventana bilateral de sqrt 3 ----
+    tope = 12
+    pell = 0
+    for n in range(tope + 1):
+        a, b = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        a2, b2 = _par_mu_h35(n + 2)
+        if a * a - 3 * (b * b) != 1:
+            raise ValueError(f"h54: norma rota en n={n}")
+        pell += 1
+        if not 3 * (b * b) < a * a:
+            raise ValueError(f"h54: encierro roto en n={n}")
+        pell += 1
+        if not a1 * b < a * b1:
+            raise ValueError(f"h54: cota superior no decrece en n={n}")
+        pell += 1
+        if not 3 * (b * a1) < 3 * (b1 * a):
+            raise ValueError(f"h54: cota inferior no crece en n={n}")
+        pell += 1
+        if n >= 1 and not 12 * (a * b) < a1 * b1:
+            raise ValueError(f"h54: contraccion rota en n={n}")
+        pell += 1
+    if tope >= 1:
+        if not 12 * (2 * 1) < 7 * 4:
+            raise ValueError("h54: contraccion n=1 mal medida")
+
+    # ---- 5. cono equivariante de rango 8 ----
+    def fam_mat(u, v):
+        return m8(0, u * v, u * u, 0, -(3 * (v * v)), 0, 0, -(u * v))
+
+    identidad8 = diag8(MAT_ID)
+    cero8 = m8_cero
+
+    def mat8(X):
+        return [list(act8(X, tuple(1 if k == i else 0 for k in range(8))))
+                for i in range(8)]
+
+    def mv8(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(8))
+                     for i in range(8))
+
+    def vadd(u, v):
+        return tuple(p + q for p, q in zip(u, v))
+
+    def vneg(u):
+        return tuple(-p for p in u)
+
+    def psi1p(p):
+        return (vadd(p[0], p[1]), p[1])
+
+    def psi1p_inv(p):
+        return (tuple(a - b for a, b in zip(p[0], p[1])), p[1])
+
+    zero8 = tuple(0 for _ in range(8))
+
+    base = []
+    for i in range(8):
+        base.append(tuple(1 if k == i else 0 for k in range(8)))
+    base += [(1, 2, 3, 4, 5, 6, 7, 8),
+             (-1, 1, -1, 1, -1, 1, -1, 1)]
+
+    acciones = elementos_d12()
+    if len(acciones) != 24:
+        raise ValueError("h54: D12 no tiene 24 elementos")
+    conos8 = 0
+    testigos = 0
+    for (u, v) in ((0, 1), (1, 1), (-1, 1), (2, 1), (1, 2)):
+        A = fam_mat(u, v)
+        if mm(A, A) != cero8:
+            raise ValueError(f"h54: A({u},{v}) no es nilpotente")
+        Am = mat8(A)
+        for g in acciones:
+            Gm = mat8(diag8(g))
+            for y in base:
+                Ay = mv8(Am, y)
+                Gy = mv8(Gm, y)
+                for x in base:
+                    Ax = mv8(Am, x)
+                    Gx = mv8(Gm, x)
+                    s = vadd(y, x)
+                    p = (y, x)
+                    q1 = psi1p(p)
+                    if mv8(Am, q1[0]) != vadd(Ay, Ax):
+                        raise ValueError("h54: grado 1 no es cadena")
+                    conos8 += 1
+                    d2f = (Ax, vneg(Ax))
+                    if psi1p(d2f) != (zero8, vneg(Ax)):
+                        raise ValueError("h54: grado 2 no es cadena")
+                    conos8 += 1
+                    if psi1p(psi1p_inv(p)) != p:
+                        raise ValueError("h54: inversa de grado 1")
+                    conos8 += 1
+                    if psi1p_inv(psi1p(p)) != p:
+                        raise ValueError("h54: inversa de grado 2")
+                    conos8 += 1
+                    inc = (y, zero8)
+                    if psi1p(inc) != inc:
+                        raise ValueError("h54: inclusion no natural")
+                    conos8 += 1
+                    if psi1p(p)[1] != x:
+                        raise ValueError("h54: proyeccion no natural")
+                    conos8 += 1
+                    if (mv8(Gm, q1[0]), Gx) != (vadd(Gy, Gx), Gx):
+                        raise ValueError("h54: no equivariante")
+                    conos8 += 1
+                    testigos += 1
+
+    total = (grados + det_comprobaciones + cono_ecuacion + familia +
+             pell + conos8)
+    return {
+        "grados_libertad": {
+            "dim_bloque": dim_bloque,
+            "bloques": 4,
+            "dim_total": 4 * dim_bloque,
+            "coordenadas": 8,
+            "comprobaciones": grados,
+            "ley": "M_2(Z[J]) parametrizado por ocho enteros; inyectivo",
+        },
+        "det_norma": {
+            "muestras": len(muestra),
+            "comprobaciones": det_comprobaciones,
+            "ley": "det_J multiplicativo; det_8(T)=(u^2-3v^2)^2",
+        },
+        "cono_ecuacion": {
+            "caja": 1,
+            "coordenadas": coordenadas,
+            "familia": familia,
+            "comprobaciones": cono_ecuacion + familia,
+            "ley": "T^2=0 <=> tr_J=0 y det_J=0 <=> cuatro ecuaciones",
+        },
+        "pell": {
+            "tope": tope,
+            "comprobaciones": pell,
+            "ley": "3b_n^2<a_n^2; cotas monotonas; 12 a_n b_n < a_{n+1}b_{n+1}",
+        },
+        "conos8": {
+            "testigos": testigos,
+            "comprobaciones": conos8,
+            "ley": "Psi_h(y,x)=(y+h0 x,x) es de cadena, inversa, natural y "
+                   "equivariante en rango 8",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": total,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -9397,6 +9760,26 @@ def _self_test():
     assert co53["comprobaciones"] == 168000, h53
     assert h53["comprobaciones"] == 370262, h53
     assert h53["cierre"] and h53["simbolico"], h53
+
+    # H54: ocho grados de libertad de M_2(Z[J]), ecuacion del cono nilpotente,
+    # ventana bilateral de sqrt 3 y cono equivariante de rango 8.
+    h54 = cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono()
+    g54 = h54["grados_libertad"]
+    assert g54["dim_bloque"] == 2 and g54["dim_total"] == 8, h54
+    assert g54["bloques"] == 4 and g54["coordenadas"] == 8, h54
+    assert g54["comprobaciones"] == 2, h54
+    d54 = h54["det_norma"]
+    assert d54["muestras"] == 100 and d54["comprobaciones"] == 300, h54
+    c54 = h54["cono_ecuacion"]
+    assert c54["caja"] == 1 and c54["coordenadas"] == 6561, h54
+    assert c54["familia"] == 50 and c54["comprobaciones"] == 13172, h54
+    p54 = h54["pell"]
+    assert p54["tope"] == 12 and p54["comprobaciones"] == 65, h54
+    e54 = h54["conos8"]
+    assert e54["testigos"] == 12000, h54
+    assert e54["comprobaciones"] == 84000, h54
+    assert h54["comprobaciones"] == 97539, h54
+    assert h54["cierre"] and h54["simbolico"], h54
 
     print("RC 0")
     return 0

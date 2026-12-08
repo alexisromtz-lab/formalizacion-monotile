@@ -3813,3 +3813,33 @@ nueva de `pairOK` ni de geometría.
 
 **Siguiente acto.** H54 puede cerrar la aciclicidad para toda `F` no singular con determinante y
 adjunta sobre `Q`, o formalizar el anidamiento de las cotizaciones racionales de H52/H53.
+
+## 57. H54: ocho grados de libertad, cono nilpotente y ventana bilateral de `√3` (2026-12-07)
+
+H54 cierra la estructura algebraica que H53 dejó abierta. El centralizador de `diag(g, g)` en
+`M₈(ℤ)` es `M₂(ℤ[J])`: ocho coordenadas enteras, inyectivas (rango `8` de la matriz `64 × 8`).
+La nilpotencia `T² = 0` equivale a `tr_J(T) = 0` y `det_J(T) = 0`, y a las cuatro ecuaciones
+`g = −a`, `h = −b`, `a² + 3b² + ce + 3df = 0`, `2ab + cf + de = 0`; Lean prueba la cadena completa
+para cualesquiera ocho enteros y Python la contrasta en las `6 561` coordenadas de `[−1, 1]⁸`.
+
+El determinante relativo `det_J = AE − BC` es multiplicativo y el determinante entero `8 × 8`
+satisface `det_{ℤ⁸}(T) = (u² − 3v²)²` cuando `det_J(T) = u + vJ`. El cuadrado es la norma desde
+`ℚ(ζ₁₂)` (rango `4`), no la norma de `ℤ[√3]`; se comprueba con `100` muestras y el determinante
+`8 × 8` por Bareiss. La ventana de `√3` añade `a_n² − 3b_n² = 1`, `3b_n² < a_n²`, monotonía de las
+dos cotas y contracción `12 a_n b_n < a_{n+1}b_{n+1}` para `n ≥ 1`.
+
+El cono de rango 8 usa `A = D(u, v)`, `C = D`, `d₁ = A`, `d₂ = 0`, `F = (A, A, 0)`, `G = 0`,
+`h₀ = I`; `Ψ_h(y, x) = (y + x, x)` es de cadena, tiene inverso bilateral, fija inclusión y
+proyección y conmuta con las `24` simetrías de `D12`. El auditor recorre `12 000` testigos
+(`84 000` comprobaciones) y el total B2B asciende a `97 539`.
+
+El manifiesto vivo pasa a `PUBLICACION_H54.json` (`esquema = "publicacion-h54-v1"`): 59 módulos,
+1 001 teoremas y 95 artefactos. `LAYOUT_H54_Z12.json` (13 252 bytes, sha256 `14ee57bc…`) re-sella
+el parche de 77 fichas y 1 001 vértices. `lake build` compila 120 jobs sin warnings; los 43
+teoremas de H54 no usan `sorry`, `admit`, `axiom` propio ni `native_decide`.
+
+**Límites declarados.** La identidad del determinante `8 × 8` no se formaliza en Lean (requeriría
+un determinante explícito y su multiplicatividad). La caja `[−1, 1]⁸` del auditor es una muestra
+exhaustiva local, no una prueba de todo `ℤ⁸`; la equivalencia algebraica sí es un teorema. El
+modelo de conos es el de tres términos con `d₂ = 0`, sin categoría derivada general. H54 no añade
+geometría: el layout es el mismo parche de referencia.

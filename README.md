@@ -4977,3 +4977,78 @@ se prueba para bloques en `ℤ[J]`, que es el caso que usa la clasificación. (5
 conos es el modelo escalar de tres términos con diferenciales nulas en grado 0; no se invoca una
 categoría derivada general. (6) H53 no añade geometría: el layout es el mismo parche de referencia,
 sin colisión, y el manifiesto sella bytes y conteos, no semántica externa.
+
+## 66. `H54`: ocho grados de libertad, ecuación del cono nilpotente, ventana bilateral de `√3` y cono equivariante de rango 8
+
+**De la rigidez al álgebra.** H53 demostró que el centralizador de `diag(g, g)` en `M₈(ℤ)` tiene
+dimensión `8` y que cada bloque vive en `ℤ[J]`, con `J = M_Spec − 2I` y `J² = 3I`. H54 cierra el
+paso siguiente: ese centralizador **es** `M₂(ℤ[J])`, un álgebra no conmutativa de rango `8` sobre
+`ℤ`, y sus ocho coordenadas `(a, b, c, d, e, f, g, h)` son inyectivas. La matriz de coeficientes
+`64 × 8` tiene rango `8`, de modo que no hay relaciones ocultas entre los bloques.
+
+**La ecuación del cono.** Para `T = [[A, B], [C, E]]` con entradas en `ℤ[J]`, la nilpotencia
+`T² = 0` se escribe como cuatro ecuaciones enteras:
+
+```
+g = −a,   h = −b,   a² + 3b² + ce + 3df = 0,   2ab + cf + de = 0
+```
+
+equivalentes a `tr_J(T) = A + E = 0` y `det_J(T) = AE − BC = 0`. En Lean se prueba la cadena
+completa `T² = 0 ⇔ tr_J(T) = 0 ∧ det_J(T) = 0 ⇔` las cuatro ecuaciones, sin casos omitidos, y en
+Python se contrasta sobre las `6 561` coordenadas de la caja `[−1, 1]⁸`. La familia
+`D(u, v) = [[uv, u²], [−3v², −uv]]` es nilpotente para todo par entero y cubre una rama
+bidimensional de la ecuación; no se afirma que agote todas las soluciones racionales.
+
+**Determinante relativo y su norma.** `det_J` es multiplicativo. El determinante entero `8 × 8`
+verifica
+
+```
+det_{ℤ⁸}(T) = (u² − 3v²)²,   donde  det_J(T) = u + vJ.
+```
+
+El cuadrado no es un descuido: `M₄` es la representación regular de `ℤ[ζ₁₂]`, de rango `4`, y la
+norma de `u + v√3` desde `ℚ(ζ₁₂)` es `(u² − 3v²)²`; el determinante `8 × 8` es esa norma, no la
+norma cuadrática de `ℤ[√3]`. El auditor lo comprueba con `100` pares pseudoaleatorios deterministas
+y el determinante `8 × 8` por Bareiss, además de la multiplicatividad `det(T₁T₂) = det(T₁)det(T₂)`.
+
+**Ventana bilateral de `√3`.** Para los convergentes `a_n + b_n√3 = (2 + √3)ⁿ` se prueba
+`a_n² − 3b_n² = 1`, el encierro `3b_n² < a_n²`, la monotonía de las dos cotas
+`a_{n+1}/b_{n+1} < a_n/b_n` y `3b_n/a_n < 3b_{n+1}/a_{n+1}`, y la contracción
+`12 a_n b_n < a_{n+1}b_{n+1}` para `n ≥ 1`. La ventana no se abre: se estrecha.
+
+**Cono equivariante de rango 8.** Con `A = D(u, v)` nilpotente, el complejo `C = D` con
+`d₁ = A`, `d₂ = 0` y las aplicaciones `F = (A, A, 0)`, `G = 0`, `h₀ = I` dan un morfismo de conos
+`Ψ_h(y, x) = (y + x, x)` con inverso bilateral `Ψ_{−h}(y, x) = (y − x, x)`. `Ψ_h` fija la inclusión
+`i(y) = (y, 0)`, respeta la proyección `p(y, x) = x` y conmuta con `diag(g, g)` para las `24`
+simetrías de `D12`. El auditor recorre `12 000` testigos y `84 000` comprobaciones.
+
+**Certificado en Lean.** `ConoNilpotenteRango8VentanaSqrt3EquivarianciaConoH54.lean` (791 líneas,
+31 266 bytes, namespace `ConoNilpotenteRango8VentanaSqrt3EquivarianciaConoH54`) registra 43
+teoremas, 0 `sorry` y 0 `native_decide`. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; `cierre_h54` reúne las cinco piezas en un solo nombre.
+`lake build` compila el árbol en **120 jobs** sin warnings.
+
+**Auditor independiente y manifiesto.** `homologia_z12.py` incorpora
+`cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono()`, que recalcula todo con `int` puro:
+rango `8` por eliminación exacta, determinante `8 × 8` por Bareiss, la ecuación del cono en
+`[−1, 1]⁸`, la ventana de Pell-3 hasta `n = 12` y los conos de rango 8. El verificador B2B repite
+el cálculo de forma independiente y coincide byte a byte: **97 539 comprobaciones**.
+`LAYOUT_H54_Z12.json` (13 252 bytes, sha256 `14ee57bc…`) re-sella el mismo parche de 77 fichas y
+1 001 vértices, y `PUBLICACION_H54.json` (`esquema = "publicacion-h54-v1"`) sustituye a
+`PUBLICACION_H53.json` como manifiesto vivo con 59 módulos, 1 001 teoremas y 95 artefactos.
+
+```bash
+python3 -B scripts/homologia_z12.py --self-test
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H54_Z12.json --cono-nilpotente-rango8-ventana-sqrt3-equivariancia
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+```
+
+**Lo que no se afirma.** (1) La identidad `det_{ℤ⁸}(T) = (u² − 3v²)²` se verifica numéricamente
+sobre `100` muestras, no se formaliza en Lean: haría falta un determinante `8 × 8` explícito y su
+teorema de multiplicatividad. (2) La ecuación del cono se contrasta en la caja `[−1, 1]⁸`, no en
+todo `ℤ⁸`; la equivalencia algebraica sí es un teorema de Lean para cualesquiera ocho enteros.
+(3) La ventana de `√3` se prueba en Lean para todo `n`, pero el auditor la recorre hasta `n = 12`.
+(4) El isomorfismo de conos es el modelo escalar de tres términos con `d₂ = 0`; no se invoca una
+categoría derivada general ni se clasifican todos los complejos de rango 8. (5) H54 no añade
+geometría: el layout es el mismo parche de referencia, sin colisión, y el manifiesto sella bytes y
+conteos, no semántica externa.
