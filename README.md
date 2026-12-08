@@ -5289,3 +5289,117 @@ de cuatro términos sigue abierta. (iii) La cota `−K + 1` es correcta pero hol
 observado es 4—; sustituirla por `O(log(H/(−K)) / log μ)` exige aproximación diofántica real y no
 se intenta aquí. (iv) El manifiesto de `H56` es una instantánea: al avanzar el índice a 62 módulos,
 `ventana_pell3_h56.py --auditar-publicacion` rechaza por conteo (61 ≠ 62), como estaba documentado.
+
+## 70. `H58`: bisección exacta de `K`, cota exponencial de la profundidad y contracción del complejo de cuatro términos
+
+`H57` dejó dos deudas concretas: la cota de entrada `−K + 1` era correcta pero **lineal y holgada**
+(el máximo observado era 4), y el complejo de cuatro términos de `H55` no tenía una contracción
+explícita. `H58` cierra ambas con aritmética entera.
+
+**Bisección exacta del descenso.** En cuanto el paso sigue siendo negativo, `K` no sólo baja: se
+corta al menos a la mitad, con el redondeo entero que corresponde a una búsqueda binaria.
+
+```lean
+theorem biseccion_paso_negativo (H K : Int)
+    (hN : 0 < H*H - 3*(K*K)) (hH : 0 < H) (hK : K < 0)
+    (hK' : H + 2*K < 0) : 2 * (-(H + 2*K)) ≤ (-K) - 1
+```
+
+La prueba es puramente diofántica. Si `2H + 3K ≤ 0` entonces `2H ≤ 3(−K)`; elevando al cuadrado
+(ambos lados no negativos) sale `4H² ≤ 9K²`, mientras que la hipótesis del cono da `12K² < 4H²`.
+Contradicción con `(−K)² ≥ 1`. No hay división ni aproximación: la conclusión es la desigualdad
+entera `2H + 3K ≥ 1`.
+
+**La frontera del cero.** Si el paso se anula, `H = 2(−K)` y no hace falta bisección: dos pasos
+de `μ` ya dan el cuadrante positivo.
+
+```lean
+theorem caracterizacion_cero_orbita (H K : Int) ... (hcero : H + 2*K = 0) :
+    H = 2*(-K) ∧ muIter 2 (H,K) = (2*(-K), -K) ∧ 0 < (muIter 2 (H,K)).2
+```
+
+Este es exactamente el par `(2,−1)`: el único de la rejilla que necesita un paso más que la cota
+no negativa.
+
+**Cota exponencial de la profundidad.** Encadenando la bisección, `2^d > −K` fuerza la entrada en
+a lo sumo `d + 1` pasos:
+
+```lean
+theorem cota_exponencial_profundidad (H K : Int) (d : Nat)
+    (hN : 0 < H*H - 3*(K*K)) (hH : 0 < H) (hK : K < 0)
+    (hd : (2:Int)^d > -K) :
+    ∃ k : Nat, k ≤ d + 1 ∧ 0 < (muIter k (H,K)).2
+```
+
+La inducción sobre `d` consume un factor `2` por paso negativo (`biseccion_paso_negativo` más
+`eval_desplazamiento`), y trata aparte `K' = 0` (dos pasos, `caracterizacion_cero_orbita`) y
+`K' > 0` (un paso). El cambio de evaluaciones a coordenadas de la órbita es `signo_orbita` de `H57`.
+
+**Contracción explícita de la cadena.** Las tres diferenciales de `H55` coinciden,
+`d₁ = d₂ = d₃ = D(u,v)`, con
+
+```
+D(u,v) = [[ uv·J , u²·I ], [ −3v²·I , −uv·J ]],     J = J_Spec,  J² = 3I.
+```
+
+El endomorfismo `S = [[0, −I], [I, 0]]` en `M₂(ℤ[J_Spec])` satisface la identidad de contracción
+con el **mismo** escalar en los dos eslabones:
+
+```lean
+theorem contraccion_identidad_1 (u v : Int) :
+    sumaM8 (mulM8 (complejo4Nilpotente u v).d2 S1)
+           (mulM8 S0 (complejo4Nilpotente u v).d1)
+      = escalaM8 (u*u + 3*(v*v)) idM8
+theorem contraccion_identidad_2 (u v : Int) : ... d3 S2 + S1 d2 = escalaM8 (u*u + 3*(v*v)) idM8
+```
+
+Ambas se reducen a `D S + S D = (u² + 3v²) I₈` (`contraccion_D_S_suma`). El escalar
+`c = u² + 3v²` es estrictamente positivo fuera del origen (`contraccion_escalar_pos`), de modo que
+`S` es una homotopía genuina y no una contracción degenerada. Y `S` **no rompe simetrías**: conmuta
+con `diag(g,g)` para toda `g ∈ M₄` (`contraccion_conmuta_diag`), en particular con las 24
+simetrías de `D12` y con `diag(±M_Spec^{±n}, ±M_Spec^{±n})`.
+
+**Auditor exacto y sus números.** `scripts/biseccion_pell3_contraccion_h58.py --verificar` recorre
+los mismos `2 114` funcionales (`H ≤ 60`, `|K| ≤ 40`, `H² − 3K² > 0`) y, en paralelo, `48` pares
+`(u,v) ≠ (0,0)` en `[−3,3]²` para la contracción. Con enteros puros y sin `float`:
+
+| medida | valor |
+|---|---|
+| pares del cono | 2 114 |
+| pares con `K < 0` | 1 027 |
+| pasos tomados con `K < 0` | 1 161 |
+| pasos que **siguen** negativos (bisección no trivial) | 134 |
+| violaciones de `2|K_{k+1}| ≤ |K_k| − 1` | **0** |
+| profundidad del primer `K ≥ 0` (máx.) | **3**, testigo `(26,−15)` |
+| profundidad del primer `K > 0` (máx.) | **4**, testigo `(26,−15)` |
+| pares que necesitan el paso extra de la frontera | **1**, testigo `(2,−1)` |
+| pares en la frontera `H + 2K = 0` | 30, todos con `H = 2(−K)` y `μ²(H,K) = (2(−K),−K)` |
+| pares `(u,v)` de la contracción | 48 |
+| identidades de contracción + nilpotencia | 96 + 48 |
+| conmutaciones `D12` / espectro | 24 / 48 |
+| comprobaciones totales | **6 770**, 0 fallos, `CONFIRMADA` |
+
+La cota no negativa es `k ≤ ⌊log₂|K|⌋ + 1` con **0 violaciones**; la positiva es
+`k ≤ ⌊log₂|K|⌋ + 2`, y el único par que la satura con el término extra es la frontera `(2,−1)`,
+que `caracterizacion_cero_orbita` explica. La salida
+`EVIDENCIA_BISECCION_PELL3_H58.json` es determinista (dos corridas byte a byte iguales) y no
+contiene timestamps ni flotantes.
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/BiseccionProfundidadPell3ContraccionComplejo4H58.lean` (341
+líneas, 14 303 bytes, namespace `BiseccionProfundidadPell3ContraccionComplejo4H58`) registra 17
+teoremas, 0 `sorry`, 0 `native_decide`, sin warnings. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; ninguno arrastra `sorryAx`. `lake build` compila el
+árbol completo en **128 jobs**. `INDICE_PROGRESIVO.json` pasa a **63 módulos y 1 077 teoremas**;
+`EVIDENCIA_ESTADO.json` sella **102 artefactos**; `PUBLICACION_H58.json`
+(`esquema = "publicacion-h58-v1"`) cierra el hito con 7 archivos sellados.
+
+**Lo que `H58` NO cierra.** (i) La cohomología explícita del complejo (los cocientes
+`ker d₁ / im d₂` y `ker d₂ / im d₃`) sigue abierta; `H58` da la contracción, no la
+descomposición. (ii) La
+contracción se construye para el caso `d₁ = d₂ = d₃ = D`, que es el del complejo de `H55`; una
+cadena con diferenciales distintas exigiría tres endomorfismos `S_i` no iguales. (iii) La cota
+`⌊log₂|K|⌋ + 2` es la correcta para la rejilla, pero no se afirma óptima en general. (iv) El
+manifiesto de `H57` es una instantánea: al avanzar el índice a 63 módulos,
+`autodualidad_pell3_h57.py --auditar-publicacion` rechaza por conteo (62 ≠ 63), como estaba
+documentado.

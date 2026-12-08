@@ -3936,3 +3936,36 @@ El manifiesto vivo pasa a `PUBLICACION_H57.json` (`esquema = "publicacion-h57-v1
 cohomología explícita `H¹ = ker D₂ / im D₁`, `H² = ker D₃ / im D₂` sigue abierta; la cota `−K + 1`
 es correcta pero holgada. El manifiesto de H56 es una instantánea y su auditor de publicación
 rechaza al avanzar el índice a 62 módulos, como estaba documentado.
+
+## 61. H58: bisección exacta de `K`, cota exponencial y contracción del complejo (2026-12-08)
+
+H58 cierra dos deudas de H57 con aritmética entera. Primero, el descenso de `K` no sólo es
+monótono: mientras sigue negativo, se corta al menos a la mitad,
+`2|K_{k+1}| ≤ |K_k| − 1` (`biseccion_paso_negativo`), con una prueba diofántica de cuatro líneas
+(`4H² ≤ 9K²` contra `12K² < 4H²`). La frontera `H + 2K = 0` se caracteriza aparte: allí
+`H = 2(−K)` y `μ²(H,K) = (2(−K),−K)` ya es positivo (`caracterizacion_cero_orbita`). Encadenando
+la bisección sale la cota exponencial `2^d > −K ⇒ ∃k ≤ d+1, K_k > 0`
+(`cota_exponencial_profundidad`), muy por debajo del `−K + 1` de H55.
+
+Segundo, el complejo de cuatro términos de H55 admite una contracción explícita. Con
+`D = [[uvJ, u²I],[−3v²I, −uvJ]]` y `S = [[0,−I],[I,0]]` en `M₂(ℤ[J_Spec])`, se prueba
+`D S + S D = (u²+3v²) I₈`, que da los dos eslabones `D₂S₁+S₀D₁` y `D₃S₂+S₁D₂` con
+`S₀ = S₁ = S₂ = S`. El escalar `c = u²+3v²` es positivo fuera del origen, y `S` conmuta con
+`diag(g,g)` para toda `g`, en particular con `D12` y con `diag(±M_Spec^{±n}, ±M_Spec^{±n})`.
+
+El auditor `scripts/biseccion_pell3_contraccion_h58.py --verificar` recorre los `2 114`
+funcionales y `48` pares `(u,v)`: `6 770` comprobaciones, `0` fallos, `CONFIRMADA`. Bisección con
+`0` violaciones; profundidad no negativa máxima `3` y positiva máxima `4`, ambas en `(26,−15)`;
+un solo par (`(2,−1)`) necesita el paso extra de la frontera; `30` pares frontera verificados.
+La evidencia `EVIDENCIA_BISECCION_PELL3_H58.json` es determinista.
+
+El manifiesto vivo pasa a `PUBLICACION_H58.json` (`esquema = "publicacion-h58-v1"`): 63 módulos,
+`1 077` teoremas y `102` artefactos. El módulo
+`BiseccionProfundidadPell3ContraccionComplejo4H58.lean` registra 17 teoremas, 0 `sorry`, 0
+`native_decide`; `lake build` compila 128 jobs sin warnings.
+
+**Límites declarados.** La cohomología explícita del complejo sigue abierta: H58 da la contracción,
+no la descomposición. La contracción se construye para el caso `d₁ = d₂ = d₃ = D` propio de H55;
+una cadena con diferenciales distintas pediría tres `S_i` no iguales. El manifiesto de H57 es una
+instantánea y su auditor de publicación rechaza al avanzar el índice a 63 módulos, como estaba
+documentado.

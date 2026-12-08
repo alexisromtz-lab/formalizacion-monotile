@@ -95,6 +95,11 @@
    "lineas": 334,
    "sha256": "e28ee95a3df0439b144e39d91bd42f8a9abe3aabe8949a0980829a599d2d91d5"
   },
+  "FormalizacionMonotile/Topologia/BiseccionProfundidadPell3ContraccionComplejo4H58.lean": {
+   "bytes": 14303,
+   "lineas": 341,
+   "sha256": "5b82cd0de91b543378386022354b85c3f06dc761191161d6a3c498db4e8e1dd9"
+  },
   "FormalizacionMonotile/Topologia/CasimirTensorGaussBonnetA2H31.lean": {
    "bytes": 5176,
    "lineas": 131,
@@ -306,14 +311,19 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 291184,
+   "bytes": 295268,
    "lineas": 1,
-   "sha256": "34cee1df58a5af55675ba76c03924745dc573cfc431b29a65f2617c8fb403ea5"
+   "sha256": "8d8e3502829374c9f9f5f0812b447ffc7cc0632588d78f923e2904b14a793ba9"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
    "lineas": 339,
    "sha256": "11e78eaf80abd78e3b02bb986110deac8377f3c4548f566cdd4ff045e31e0a67"
+  },
+  "scripts/biseccion_pell3_contraccion_h58.py": {
+   "bytes": 19204,
+   "lineas": 558,
+   "sha256": "f8b0a56d69581324a8153f1b02b436ccf0af91dbc6aed53728d19d28d864562d"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -401,9 +411,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 86666,
-   "lineas": 1548,
-   "sha256": "5b51a00e93f8bf6feb245b6eab4531f8d2b7f8b5362a6072515dec9a126c64ad"
+   "bytes": 88180,
+   "lineas": 1567,
+   "sha256": "ad9dec64b294fce65e4058fb1d34df6b5b331df67d8cd85e135e56c97bb185cb"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
