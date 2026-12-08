@@ -5113,3 +5113,179 @@ con Bareiss sobre `40` muestras. El umbral `n ≥ −K + 1` es una condición su
 la ventana probada, no una clasificación de todos los pares `(H, K)`. El complejo de cuatro
 términos es el modelo mínimo con `D₂ ≠ 0`; no se construye categoría derivada. H55 no añade
 geometría nueva: reutiliza el parche de referencia de H54.
+
+## 68. `H56`: clasificación completa de la ventana `(H, K)` y equivariancia bajo la unidad fundamental
+
+H55 cerró la ventana de Pell-3 con un umbral **suficiente** y dejó escrito el límite:
+*«el umbral `n ≥ −K + 1` es una condición suficiente y exacta para la ventana probada, no una
+clasificación de todos los pares `(H, K)`»*. `H56` cierra ese límite sin Mathlib y sin añadir
+geometría: el contenido es aritmética entera sobre los convergentes `μ^n = a_n + b_n√3` de
+`μ = 2 + √3`.
+
+**La pieza estructural: `μ` desplaza el índice.** Multiplicar el funcional por la unidad
+fundamental no cambia el problema, sólo lo mueve un paso:
+
+```lean
+theorem eval_desplazamiento (H K : Int) (n : Nat) :
+    eval (muH H K) (muK H K) n = eval H K (n + 1)
+```
+
+donde `eval H K n = H b_n + K a_n` y `muH H K = 2H + 3K`, `muK H K = H + 2K`. Iterando,
+`eval (μ^k (H,K)) n = eval (H,K) (n + k)` y la norma `H² − 3K²` se conserva
+(`norma_muIter`). La clasificación es, por tanto, una sola órbita: el contraejemplo de H55 no es
+una excepción, es el borde `(1,0)` desplazado. `(2,−1)` es la **preimagen** de `(1,0)` bajo `μ`, y
+por eso se anula en `n = 1` (`contraejemplo_como_desplazamiento`, `contraejemplo_cero`).
+
+**El criterio exacto de signo, sin divisiones.** Para `K < 0`, evaluar es comparar el cociente de
+convergentes con el cociente del funcional:
+
+```
+0 < H b_n + K a_n   ⇔   (−K) a_n < H b_n          (eval_pos_iff_ratio)
+```
+
+**El cociente es estrictamente decreciente, y la diferencia es la norma.** No sólo baja: la
+diferencia entera vale exactamente `1`,
+
+```
+a_n b_{n+1} − a_{n+1} b_n = 1                     (ratio_diferencia)
+```
+
+de donde `a_{n+1} b_n < a_n b_{n+1}` (`ratio_decreciente`). Esto es lo que convierte el umbral en
+clasificación.
+
+**Tres afirmaciones que determinan el patrón de signos** (`clasificacion_ventana`): (i) la
+positividad se propaga hacia adelante; (ii) el umbral de H55 da un testigo positivo; (iii) el
+conjunto de índices malos es un prefijo inicial. Juntas implican que **no hay más que un cambio de
+régimen**, y que ocurre antes de `−K + 1`. Para `K ≥ 0` el régimen es trivial salvo el índice `0`
+cuando `K = 0` (`regimen_no_negativo`).
+
+La propagación no usa cocientes ni divisiones: sale de la identidad exacta
+
+```
+eval(n+1) = 2 · eval(n) + evalInf(n),      evalInf = H a_n + 3 K b_n,
+```
+
+con `evalInf > 0` por la cota inferior de H55. Así `eval_succ_pos_of_pos` se apoya en
+`separacion_inferior`, no en monotonía de cocientes; la monotonía se usa después, para el prefijo.
+
+**Auditor exacto y sus números.** `scripts/ventana_pell3_h56.py --verificar` recorre `2 114`
+funcionales con `H ≤ 60`, `|K| ≤ 40`, `H² − 3K² > 0`, `n ≤ 70`, y comprueba las seis cláusulas con
+enteros puros: `385 582` comprobaciones, `0` fallos, veredicto `CONFIRMADA`
+(`EVIDENCIA_VENTANA_PELL3_H56.json`, determinista). Dos observaciones medidas:
+
+| medida | valor |
+|---|---|
+| peor primer índice bueno en la rejilla | **4** (testigo `(H,K) = (26,−15)`) |
+| cota de H55 para ese mismo par | `−K + 1 = 16` |
+| menor `eval` en un índice malo | `−34` |
+| pares con prefijo malo no vacío | 1 087 de 2 114 |
+
+El umbral lineal de H55 es correcto pero muy conservador: en la rejilla, el régimen cambia como
+mucho en `n = 4`, no en `n = 41`. La cota formal `N ≤ −K + 1` se conserva porque es la que el
+kernel puede demostrar sin teoría de aproximación diofántica; el auditor mide la brecha.
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/VentanaPell3ClasificacionOrbitaUnidadH56.lean` (288 líneas, 11 818 bytes,
+namespace `VentanaPell3ClasificacionOrbitaUnidadH56`) registra 17 teoremas, 0 `sorry` y 0
+`native_decide`. `#print axioms` devuelve un subconjunto de `[propext, Classical.choice,
+Quot.sound]`; `eval_cero` sólo usa `propext`, y ninguno arrastra `sorryAx` ni
+`native_decide`. `lake build` compila el
+árbol completo en **124 jobs** (18.6 s incrementales, 2.1 s el módulo raíz), sin warnings.
+`INDICE_PROGRESIVO.json` pasa a 61 módulos y 1 044 teoremas con axiomas; `PUBLICACION_H56.json`
+(`esquema = "publicacion-h56-v1"`) sella el hito.
+
+**Lo que `H56` NO cierra, dicho sin adornos.** El determinante: la invariancia
+`det(Q⁻¹TQ) = det(T)` bajo cambio de base unimodular sigue sin formalizarse. En esta sesión se
+midió la pieza que falta —`detM4 (mulM4 A B) = detM4 A * detM4 B` por `grind` sobre `32`
+variables simbólicas— y **sí cierra**, pero cuesta `3m51s` de pared (`user 47.8 s`, `sys 64.9 s`,
+`maxRecDepth 2000000`) para un único teorema, así que no se compró: un módulo que multiplica por
+cuatro el tiempo del árbol para una identidad auxiliar no paga. Queda medido y disponible para
+H57. Tampoco se construye categoría derivada: el complejo de cuatro términos es el modelo mínimo,
+y su cohomología explícita `H¹ = ker D₂ / im D₁`, `H² = ker D₃ / im D₂` sigue abierta.
+
+## 69. `H57`: la órbita de `μ` *lee* las dos evaluaciones, fórmula de adición y descenso al cono
+
+`H56` cerró el patrón de signos de la ventana `(H, K)` y lo dejó escrito como una sola órbita bajo
+`μ = 2 + √3`. Quedaba una pregunta que el propio enunciado no respondía: **¿qué calcula la órbita?**
+`H57` la contesta: sus dos coordenadas son exactamente las dos evaluaciones del funcional original.
+
+```lean
+theorem orbita_lee_evaluaciones (H K : Int) (k : Nat) :
+    muIter k (H, K) = (evalInf H K k, eval H K k)
+```
+
+con `eval H K n = H b_n + K a_n` y `evalInf H K n = H a_n + 3 K b_n`. La órbita no aporta
+información nueva: *es* la evaluación. `H56` sólo había identificado la segunda coordenada
+(`eval_muIter`); la primera es lo que hace aparecer todo lo demás.
+
+**Fórmula de adición de Pell-3.** Emparejar el funcional descendido `k` pasos con el convergente
+`n` da la evaluación en `n + k`:
+
+```
+eval (n+k) = evalInf (k) · b_n + eval (k) · a_n      (formula_adicion)
+```
+
+Es la ley `μ^(n+k) = μ^n · μ^k` de `ℤ[√3]` escrita sin multiplicar unidades. Se demuestra en una
+línea: reescribir con `eval_muIter` y aplicar la identidad de la órbita; el resto es `rfl`.
+
+**Autodualidad.** El funcional avanza por `M = [[2,3],[1,2]]` y el convergente `v_n = (b_n, a_n)`
+por su traspuesta `Mᵀ = [[2,1],[3,2]]` (`vecConvergente_succ`). El emparejamiento es invariante:
+
+```lean
+theorem adjuncion (H K : Int) (v : Int × Int) :
+    emparejamiento (muH H K, muK H K) v = emparejamiento (H, K) (muAdj v)
+```
+
+Esto es la dualidad de Mordell de `H26` en su forma mínima: el transporte `M` sobre funcionales es
+el adjunto del transporte `Mᵀ` sobre convergentes, y por eso `eval` no cambia al desplazar. La
+evaluación es literalmente `emparejamiento (H,K) (vecConvergente n)`
+(`eval_como_emparejamiento`), así que la ventana de `H55`–`H56` es un caso del teorema de adjunción.
+
+**Descenso al cono.** El signo de `eval` es el signo de la coordenada `K` de la órbita
+(`signo_orbita`). Más fuerte: en cuanto `eval` es positivo, el funcional descendido tiene **ambas**
+coordenadas positivas — la órbita no sólo cambia de signo, entra en el cuadrante abierto:
+
+```lean
+theorem cono_descendido ... (h : 0 < eval H K k) :
+    0 < (muIter k (H, K)).1 ∧ 0 < (muIter k (H, K)).2
+```
+
+La segunda coordenada es la hipótesis; la primera es `evalInf > 0`, que sale de
+`separacion_inferior` de `H55`. Y como el umbral de `H55` da un testigo en `n = −K + 1`, el
+descenso **termina con cota explícita** (`entrada_al_cono`): todo funcional del cono con `K < 0`
+alcanza en a lo sumo `−K + 1` pasos un punto con ambas coordenadas positivas. Junto con
+`ya_en_el_cono` (si `K ≥ 0` no hay nada que hacer), ésta es la forma canónica del algoritmo de
+descenso euclídeo de `ℤ[√3]` sobre la ventana: el régimen trivial de `H56` es el punto fijo.
+
+**Auditor exacto y sus números.** `scripts/autodualidad_pell3_h57.py --verificar` recorre los
+mismos `2 114` funcionales de `H56` (`H ≤ 60`, `|K| ≤ 40`, `H² − 3K² > 0`) con `n ≤ 40` y comprueba
+las seis cláusulas con enteros puros: **1 271 367 comprobaciones, 0 fallos, veredicto
+`CONFIRMADA`** (`EVIDENCIA_AUTODUALIDAD_PELL3_H57.json`, determinista). Medidas nuevas:
+
+| medida | valor |
+|---|---|
+| profundidad máxima (primer índice bueno) | **4**, testigo `(H,K) = (26,−15)` |
+| cota formal de `H55` para ese testigo | `−K + 1 = 16` |
+| pares con prefijo malo no vacío | 1 087 de 2 114 |
+| profundidad media | 0.596 |
+| pares donde profundidad = primer `K > 0` de la órbita | 2 114 de 2 114 |
+
+La última fila es la cláusula 6: no es una coincidencia estadística, es `signo_orbita` verificado
+sobre toda la rejilla. El auditor también comprueba que la profundidad nunca excede `−K + 1`.
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/AutodualidadVentanaPell3DescensoConoH57.lean` (237 líneas,
+10 050 bytes, namespace `AutodualidadVentanaPell3DescensoConoH57`) registra 16 teoremas, 0 `sorry`,
+0 `native_decide`, sin warnings. `#print axioms` devuelve un subconjunto de `[propext,
+Classical.choice, Quot.sound]`; ninguno arrastra `sorryAx`. `lake build` compila el árbol completo
+en **126 jobs** (6.2 s el módulo raíz). `INDICE_PROGRESIVO.json` pasa a **62 módulos y 1 060
+teoremas**; `EVIDENCIA_ESTADO.json` sella **100 artefactos**; `PUBLICACION_H57.json`
+(`esquema = "publicacion-h57-v1"`) cierra el hito.
+
+**Lo que `H57` NO cierra.** (i) El determinante: `detM4 (mulM4 A B) = detM4 A · detM4 B` sigue
+medido pero no comprado (`grind` sobre 32 variables: 3m51s). `H57` no lo necesita: la adjunción es
+aritmética entera de `2×2`, no álgebra lineal de `8×8`. (ii) La cohomología explícita del complejo
+de cuatro términos sigue abierta. (iii) La cota `−K + 1` es correcta pero holgada —el máximo
+observado es 4—; sustituirla por `O(log(H/(−K)) / log μ)` exige aproximación diofántica real y no
+se intenta aquí. (iv) El manifiesto de `H56` es una instantánea: al avanzar el índice a 62 módulos,
+`ventana_pell3_h56.py --auditar-publicacion` rechaza por conteo (61 ≠ 62), como estaba documentado.

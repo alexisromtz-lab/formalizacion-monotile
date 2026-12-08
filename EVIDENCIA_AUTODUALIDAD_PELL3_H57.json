@@ -1,0 +1,1 @@
+{"comprobaciones":1271367,"esquema":"autodualidad-pell3-h57-v1","fallos":0,"iterados":84560,"pares":2114,"pares_con_prefijo":1087,"pares_con_profundidad":2114,"primeros_fallos":[],"profundidad_max":4,"profundidad_media_x1000":596,"rejilla":{"H":60,"K":40,"n":40},"testigo_profundo":[26,-15],"veredicto":"CONFIRMADA"}

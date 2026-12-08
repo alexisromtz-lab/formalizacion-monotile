@@ -85,6 +85,11 @@
    "lineas": 421,
    "sha256": "132699208b456f8b24b2ee2595696ce02a35d23729235da4932c1977a7bd0ad2"
   },
+  "FormalizacionMonotile/Topologia/AutodualidadVentanaPell3DescensoConoH57.lean": {
+   "bytes": 10050,
+   "lineas": 237,
+   "sha256": "cf50c58ca33f5db1227efe0b255dcea03e65a4e82f60b9683be9c4dcc33a8d98"
+  },
   "FormalizacionMonotile/Topologia/Base.lean": {
    "bytes": 13198,
    "lineas": 334,
@@ -285,6 +290,11 @@
    "lineas": 386,
    "sha256": "a8a4688258c0d863888f7d45864f774ecbb67b4c71df709f1c9c6d37d925f377"
   },
+  "FormalizacionMonotile/Topologia/VentanaPell3ClasificacionOrbitaUnidadH56.lean": {
+   "bytes": 11818,
+   "lineas": 288,
+   "sha256": "8943ce5baacf188bd02237ddb8d95d4d2d35495ab1dcab39fbe7ebf99ea250de"
+  },
   "FormalizacionMonotile/Topologia/WeylA2DihedroD12PoincareH33.lean": {
    "bytes": 14125,
    "lineas": 392,
@@ -296,9 +306,14 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 284219,
+   "bytes": 291184,
    "lineas": 1,
-   "sha256": "baae0afc69e0b0785ef8838728ac37982f1b6b9571232e95372d4cb5ddd0a346"
+   "sha256": "34cee1df58a5af55675ba76c03924745dc573cfc431b29a65f2617c8fb403ea5"
+  },
+  "scripts/autodualidad_pell3_h57.py": {
+   "bytes": 11915,
+   "lineas": 339,
+   "sha256": "11e78eaf80abd78e3b02bb986110deac8377f3c4548f566cdd4ff045e31e0a67"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -386,9 +401,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 84217,
-   "lineas": 1511,
-   "sha256": "4be9346fad1cddcf36d92ea94df71aefd2e78b3c9476d03cf9ab58c8480cd787"
+   "bytes": 86666,
+   "lineas": 1548,
+   "sha256": "5b51a00e93f8bf6feb245b6eab4531f8d2b7f8b5362a6072515dec9a126c64ad"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -469,6 +484,11 @@
    "bytes": 1315,
    "lineas": 35,
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
+  },
+  "scripts/ventana_pell3_h56.py": {
+   "bytes": 13406,
+   "lineas": 364,
+   "sha256": "8a6cabc0bdfe969d1390ae614337f27790d05f79edaf8f304d7295abb9f48b0d"
   },
   "scripts/verificar_geometria_b2b.py": {
    "bytes": 521767,

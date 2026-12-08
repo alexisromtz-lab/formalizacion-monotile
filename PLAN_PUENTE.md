@@ -3871,3 +3871,68 @@ los 26 teoremas de H55 no usan `sorry`, `admit`, `axiom` propio ni `native_decid
 de Lean (sin Mathlib no hay determinantes); se verifica en Python con Bareiss sobre `40` muestras.
 El umbral es suficiente y exacto para la ventana probada, no clasifica todos los `(H, K)`. El
 complejo es el modelo mínimo con `D₂ ≠ 0`, sin categoría derivada. H55 no añade geometría.
+
+## 59. H56: clasificación completa de la ventana `(H, K)` y equivariancia bajo la unidad fundamental (2026-12-08)
+
+H56 cierra el límite que H55 había declarado: el umbral `n ≥ −K + 1` era suficiente, no una
+clasificación. La pieza estructural es que `μ = 2 + √3` **desplaza el índice**:
+`eval (μ(H,K)) n = eval (H,K) (n+1)`, e iterando `eval (μ^k(H,K)) n = eval (H,K) (n+k)`, con la
+norma `H² − 3K²` conservada. La ventana entera es una sola órbita; el contraejemplo `(2,−1)` de
+H55 es la preimagen de `(1,0)`, no una excepción.
+
+El criterio exacto de signo es `0 < H b_n + K a_n ⇔ (−K) a_n < H b_n`, y el cociente de
+convergentes es estrictamente decreciente porque la diferencia entera vale exactamente la norma de
+Pell, `a_n b_{n+1} − a_{n+1} b_n = 1`. De ahí que los índices malos formen un prefijo inicial y
+que el cambio de régimen ocurra antes de `−K + 1`. La propagación se prueba sin divisiones con
+`eval(n+1) = 2·eval(n) + evalInf(n)` y `evalInf > 0` de `separacion_inferior` (H55).
+
+El auditor `scripts/ventana_pell3_h56.py --verificar` recorre `2 114` funcionales (`H ≤ 60`,
+`|K| ≤ 40`, `H² − 3K² > 0`, `n ≤ 70`) con enteros puros: `385 582` comprobaciones, `0` fallos,
+`CONFIRMADA`. El peor primer índice bueno en la rejilla es `4` en `(26,−15)`, frente al `16` que
+predice la cota lineal de H55; `1 087` de `2 114` pares tienen prefijo malo no vacío.
+
+El manifiesto vivo pasa a `PUBLICACION_H56.json` (`esquema = "publicacion-h56-v1"`): 61 módulos,
+`1 044` teoremas, `PUBLICACION_H56.json` sella el hito. El módulo
+`VentanaPell3ClasificacionOrbitaUnidadH56.lean` registra 17 teoremas, 0 `sorry`, 0
+`native_decide`; `lake build` compila 124 jobs sin warnings.
+
+**Límites declarados.** La invariancia del determinante bajo cambio de base sigue fuera de Lean
+(`grind` de 32 variables: 3m51s, medida y no comprada). La cota `−K + 1` es correcta pero holgada;
+no se sustituye por `O(log)` en este hito. El complejo de cuatro términos sigue siendo el modelo
+mínimo, sin cohomología explícita.
+
+## 60. H57: la órbita de `μ` lee las dos evaluaciones, fórmula de adición y descenso al cono (2026-12-08)
+
+H57 responde qué calcula la órbita de H56: sus dos coordenadas **son** las dos evaluaciones del
+funcional original, `muIter k (H,K) = (evalInf H K k, eval H K k)`. De ahí salen tres leyes sin
+álgebra lineal ni divisiones.
+
+**Fórmula de adición.** `eval (n+k) = evalInf k · b_n + eval k · a_n`: la ley `μ^(n+k) = μ^n μ^k`
+de `ℤ[√3]` escrita como emparejamiento, sin multiplicar unidades.
+
+**Autodualidad.** El funcional avanza por `M = [[2,3],[1,2]]` y el convergente por `Mᵀ`, y el
+emparejamiento es invariante: `emparejamiento (μ(H,K)) v = emparejamiento (H,K) (μAdj v)`. La
+evaluación es `emparejamiento (H,K) (vecConvergente n)`, así que la ventana de H55–H56 es un caso
+de la adjunción de Mordell.
+
+**Descenso al cono.** El signo de `eval` es el signo de la coordenada `K` de la órbita
+(`signo_orbita`); y en cuanto `eval` es positivo, la órbita tiene **ambas** coordenadas positivas
+(`cono_descendido`), porque `evalInf > 0` por `separacion_inferior`. Como el umbral de H55 da un
+testigo en `n = −K + 1`, el descenso termina con cota explícita (`entrada_al_cono`). Con
+`ya_en_el_cono` para `K ≥ 0`, ésta es la forma canónica del algoritmo de descenso euclídeo de
+`ℤ[√3]` sobre la ventana.
+
+El auditor `scripts/autodualidad_pell3_h57.py --verificar` recorre los mismos `2 114` funcionales
+con `n ≤ 40`: `1 271 367` comprobaciones, `0` fallos, `CONFIRMADA`. Profundidad máxima `4` en
+`(26,−15)`; profundidad media `0.596`; `2 114` de `2 114` pares donde la profundidad coincide con
+el primer `K > 0` de la órbita, y `1 087` con prefijo malo no vacío.
+
+El manifiesto vivo pasa a `PUBLICACION_H57.json` (`esquema = "publicacion-h57-v1"`): 62 módulos,
+`1 060` teoremas y `100` artefactos. El módulo
+`AutodualidadVentanaPell3DescensoConoH57.lean` registra 16 teoremas, 0 `sorry`, 0
+`native_decide`; `lake build` compila 126 jobs sin warnings.
+
+**Límites declarados.** El determinante bajo cambio de base unimodular sigue sin formalizarse; la
+cohomología explícita `H¹ = ker D₂ / im D₁`, `H² = ker D₃ / im D₂` sigue abierta; la cota `−K + 1`
+es correcta pero holgada. El manifiesto de H56 es una instantánea y su auditor de publicación
+rechaza al avanzar el índice a 62 módulos, como estaba documentado.
