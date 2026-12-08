@@ -150,6 +150,11 @@
    "lineas": 477,
    "sha256": "cab094b5d7bffbf4f739f9436506772ce20ac9e56e849957d67286c47f16bf93"
   },
+  "FormalizacionMonotile/Topologia/DeterminanteBloquesRango8Complejo4TerminosSeparacionH55.lean": {
+   "bytes": 21749,
+   "lineas": 491,
+   "sha256": "84685263b4170df1b4835fba8e842a1961fb4bbfe911a543cce10c7fd0c32f42"
+  },
   "FormalizacionMonotile/Topologia/DiedralD12ConectorConoAdicionSpectreH41.lean": {
    "bytes": 19814,
    "lineas": 543,
@@ -291,9 +296,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 277682,
+   "bytes": 284219,
    "lineas": 1,
-   "sha256": "af69ed38575af884415826fa68b7fe3f291934f20b709f57c6156b00e62961c5"
+   "sha256": "baae0afc69e0b0785ef8838728ac37982f1b6b9571232e95372d4cb5ddd0a346"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -376,14 +381,14 @@
    "sha256": "c1c54d19e2c2cb3f5fa4e310984c01f7af63a0bc844fbb2bcbc09dd8f95b14a5"
   },
   "scripts/homologia_z12.py": {
-   "bytes": 409944,
-   "lineas": 9789,
-   "sha256": "857ae499d08961a3bd90c7c1b85f505004e47dc7873559809e09fa45deccdf99"
+   "bytes": 425225,
+   "lineas": 10169,
+   "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 81856,
-   "lineas": 1483,
-   "sha256": "c43754ebae872aa6e216f6cbe0f3ed6e0157fa47fce6cba003caa147b811d71e"
+   "bytes": 84217,
+   "lineas": 1511,
+   "sha256": "4be9346fad1cddcf36d92ea94df71aefd2e78b3c9476d03cf9ab58c8480cd787"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -466,9 +471,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 506092,
-   "lineas": 12287,
-   "sha256": "33cfb2ae28810aa4e5602e2ae5daaebd3f872001f93e55239cfa7cd44286d0c1"
+   "bytes": 521767,
+   "lineas": 12694,
+   "sha256": "ac0f3d4564844a437316901772626cd1ea896da723603c280043e5a1b0e3e3c3"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

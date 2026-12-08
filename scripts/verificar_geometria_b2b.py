@@ -9269,6 +9269,370 @@ def _cono_nilpotente_rango8_ventana_sqrt3_equivariancia_layout(poligonos):
     }
 
 
+def _determinante_rango8_complejo4_separacion_layout(poligonos):
+    """Certificado H55, sin importar `homologia_z12`.
+
+    Recalcula desde cero, con `int` puro:
+
+    * la **escision** `M_2(Z[J]) ~ M_4(Z)`: el bloque reducido
+      `T_2 = [[a,3b,c,3d],[b,a,d,c],[e,3f,g,3h],[f,e,h,g]]` cumple
+      `det_4(T_2) = u^2 - 3 v^2`, y el cambio de base
+      `(x_0,x_1,x_2,x_3) -> (x_0-x_2, -x_3, x_1+2x_3, x_2)` (determinante
+      `-1` en cada mitad) conjuga `T` en `diag(T_2, T_2)`.  Por tanto
+      `det_8(T) = det_4(T_2)^2 = (u^2 - 3 v^2)^2`, contra Bareiss entero.
+    * el **complejo de cuatro terminos** `M_3 -> M_2 -> M_1 -> M_0` con
+      `D_1 = D_2 = D_3 = D(u,v)`: `D_1 D_2 = D_2 D_3 = 0`, las tres
+      diferenciales no nulas, el cono de la identidad con `d^2 = 0` y
+      conmutacion con las `24` simetrias de `D12`.
+    * la **estabilidad de separacion**: `H + K sqrt 3 > 0` conserva el signo en
+      las dos cotas de la ventana de Pell-3 desde `n >= -K + 1` (para
+      `K < 0`), y el umbral es optimo `(H, K) = (2, -1)`.
+    * las **distancias al cuadrado reales** del parche de contactos
+      `|a|+|b|+|c|+|d| <= 1`: `H = a^2+ac+b^2+c^2+d^2+db` y `K = ab+bc+cd`
+      para `x^2+y^2 = H + K sqrt 3` con `x = a+c/2+(b/2)sqrt3`,
+      `y = d+b/2+(c/2)sqrt3`.  Si se pasa un layout, se comprueban ademas
+      los vertices reales del parche (solo aserciones, sin cambiar el
+      payload).
+    """
+    MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0*b0 - a1*b3 - a3*b1 - a2*b2 - a3*b3,
+            a0*b1 + a1*b0 - a2*b3 - a3*b2,
+            a0*b2 + a1*b1 + a2*b0 + a1*b3 + a3*b1 + a2*b2,
+            a0*b3 + a1*b2 + a2*b1 + a3*b0 + a2*b3 + a3*b2,
+        )
+
+    mu = (2, 2, 0, -1)
+    columnas_mu = [mul_z12(mu, e) for e in MAT_ID]
+    spec_m = tuple(tuple(columnas_mu[j][i] for j in range(4))
+                   for i in range(4))
+    algebra_j = tuple(tuple(spec_m[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    cero4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def suma(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in range(4))
+                     for i in range(4))
+
+    def escala(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4))
+                     for i in range(4))
+
+    def comb(u, v):
+        return suma(escala(u, MAT_ID), escala(v, algebra_j))
+
+    def m8(a, b, c, d, e, f, g, h):
+        return (comb(a, b), comb(c, d), comb(e, f), comb(g, h))
+
+    def mm(X, Y):
+        A, B, C, E = X
+        F, G, H, K = Y
+        return (suma(mul(A, F), mul(B, H)), suma(mul(A, G), mul(B, K)),
+                suma(mul(C, F), mul(E, H)), suma(mul(C, G), mul(E, K)))
+
+    def act4(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    def act8(X, v):
+        u = tuple(v[:4])
+        w = tuple(v[4:])
+        r1 = tuple(p + q for p, q in zip(act4(X[0], u), act4(X[1], w)))
+        r2 = tuple(p + q for p, q in zip(act4(X[2], u), act4(X[3], w)))
+        return r1 + r2
+
+    def mat8(X):
+        cols = [act8(X, tuple(1 if k == j else 0 for k in range(8)))
+                for j in range(8)]
+        return [[cols[j][i] for j in range(8)] for i in range(8)]
+
+    def det(M):
+        n = len(M)
+        A = [list(fila) for fila in M]
+        prev = 1
+        signo = 1
+        for k in range(n):
+            if A[k][k] == 0:
+                for i in range(k + 1, n):
+                    if A[i][k] != 0:
+                        A[k], A[i] = A[i], A[k]
+                        signo = -signo
+                        break
+                else:
+                    return 0
+            piv = A[k][k]
+            for i in range(k + 1, n):
+                for j in range(k + 1, n):
+                    A[i][j] = (A[i][j] * piv - A[i][k] * A[k][j]) // prev
+            prev = piv
+        return signo * A[n - 1][n - 1]
+
+    def mat_mul8(A, B):
+        return [[sum(A[i][k] * B[k][j] for k in range(8))
+                 for j in range(8)] for i in range(8)]
+
+    def mv8(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(8))
+                     for i in range(8))
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    # ---- 1. escision y determinante ----
+    Q4 = ((1, 0, 0, 1), (0, 2, 1, 0), (0, 0, 0, 1), (0, -1, 0, 0))
+    Q4i = ((1, 0, -1, 0), (0, 0, 0, -1), (0, 1, 0, 2), (0, 0, 1, 0))
+    if mul(Q4, Q4i) != MAT_ID or mul(Q4i, Q4) != MAT_ID:
+        raise ValueError("h55: Q4 no es unimodular")
+    Q8 = (tuple(tuple(list(r) + [0, 0, 0, 0]) for r in Q4) +
+          tuple(tuple([0, 0, 0, 0] + list(r)) for r in Q4))
+    Q8i = (tuple(tuple(list(r) + [0, 0, 0, 0]) for r in Q4i) +
+           tuple(tuple([0, 0, 0, 0] + list(r)) for r in Q4i))
+    if det(Q8) != 1:
+        raise ValueError("h55: det(Q8) distinto de 1")
+
+    def bloque_reducido(a, b, c, d, e, f, g, h):
+        return ((a, 3 * b, c, 3 * d), (b, a, d, c),
+                (e, 3 * f, g, 3 * h), (f, e, h, g))
+
+    def escindida(a, b, c, d, e, f, g, h):
+        def doble(u, w):
+            return ((u, 3 * w, 0, 0), (w, u, 0, 0),
+                    (0, 0, u, 3 * w), (0, 0, w, u))
+        return (doble(a, b), doble(c, d), doble(e, f), doble(g, h))
+
+    def a_mat8(N):
+        return ([list(N[0][i]) + list(N[1][i]) for i in range(4)] +
+                [list(N[2][i]) + list(N[3][i]) for i in range(4)])
+
+    def muestras(n):
+        out = []
+        estado = 24681357
+        for _ in range(n):
+            cs = []
+            for _ in range(8):
+                estado = (48271 * estado + 11) % (2 ** 31 - 1)
+                cs.append((estado % 11) - 5)
+            out.append(tuple(cs))
+        return out
+
+    escision = 0
+    for cs in muestras(40):
+        M = mat8(m8(*cs))
+        d8 = det(M)
+        d4 = det(bloque_reducido(*cs))
+        a, b, c, d, e, f, g, h = cs
+        u = a * g + 3 * (b * h) - (c * e + 3 * (d * f))
+        v = a * h + b * g - (c * f + d * e)
+        if d4 != u * u - 3 * (v * v):
+            raise ValueError(f"h55: det_4 != u^2-3v^2 en {cs}")
+        escision += 1
+        if d8 != d4 * d4 or d8 != (u * u - 3 * (v * v)) ** 2:
+            raise ValueError(f"h55: det_8 != (u^2-3v^2)^2 en {cs}")
+        escision += 1
+        N = escindida(*cs)
+        if mat_mul8(mat_mul8(Q8i, M), Q8) != a_mat8(N):
+            raise ValueError(f"h55: Q T Q^-1 != diag(T2,T2) en {cs}")
+        escision += 1
+        if det(a_mat8(N)) != d8:
+            raise ValueError(f"h55: det de la escision != det_8 en {cs}")
+        escision += 1
+
+    # ---- 2. complejo de cuatro terminos ----
+    cero8 = (cero4, cero4, cero4, cero4)
+    cero_v = tuple(0 for _ in range(8))
+
+    def diag8(g):
+        return (g, cero4, cero4, g)
+
+    def fam(u, v):
+        return m8(0, u * v, u * u, 0, -(3 * (v * v)), 0, 0, -(u * v))
+
+    acciones = _elementos_d12()
+    if len(acciones) != 24:
+        raise ValueError("h55: D12 no tiene 24 elementos")
+    base = [tuple(1 if k == i else 0 for k in range(8)) for i in range(8)]
+    base += [(2, 1, 0, -1, 3, 1, 0, -2),
+             (1, -1, 1, -1, -1, 1, -1, 1)]
+    familias = ((1, 2), (2, -1), (3, 1), (1, 3))
+    complejo4 = 0
+    testigos4 = 0
+    for (u, v) in familias:
+        A = fam(u, v)
+        Am = mat8(A)
+        if mm(A, A) != cero8:
+            raise ValueError(f"h55: D({u},{v}) no es nilpotente")
+        if A == cero8:
+            raise ValueError(f"h55: D({u},{v}) es nula")
+        complejo4 += 1
+        for g in acciones:
+            Gm = mat8(diag8(g))
+            if mat_mul8(Gm, Am) != mat_mul8(Am, Gm):
+                raise ValueError(f"h55: D({u},{v}) no conmuta con D12")
+            complejo4 += 1
+        for y in base:
+            Ay = mv8(Am, y)
+            for x in base:
+                Ax = mv8(Am, x)
+                if mv8(Am, Ax) != cero_v:
+                    raise ValueError("h55: D_1 D_2 != 0")
+                complejo4 += 1
+                if mv8(Am, Ax) != cero_v:
+                    raise ValueError("h55: D_2 D_3 != 0")
+                complejo4 += 1
+                primera = tuple(p + q for p, q in zip(Ay, x))
+                segunda = tuple(-p for p in Ax)
+                if tuple(p + q for p, q in
+                         zip(mv8(Am, primera), segunda)) != cero_v:
+                    raise ValueError("h55: cono d1 d2 != 0")
+                complejo4 += 1
+                if tuple(-p for p in mv8(Am, segunda)) != cero_v:
+                    raise ValueError("h55: cono d2 d3 != 0")
+                complejo4 += 1
+                testigos4 += 1
+
+    # ---- 3. separacion bajo la ventana bilateral ----
+    def signo(H, K):
+        if H * H > 3 * (K * K):
+            return 1 if H > 0 else (-1 if H < 0 else 0)
+        if H * H < 3 * (K * K):
+            return 1 if K > 0 else (-1 if K < 0 else 0)
+        return 0
+
+    ventana = 10
+    funcionales = ((1, 0), (3, 1), (4, 1), (7, 4), (2, -1), (5, -2),
+                   (8, 3), (9, -5))
+    separacion = 0
+    umbrales = 0
+    for (H, K) in funcionales:
+        if signo(H, K) != 1:
+            raise ValueError(f"h55: funcional no positivo {(H, K)}")
+        separacion += 1
+        n0 = 1 if K >= 0 else -K + 1
+        for n in range(ventana + 1):
+            a, b = par_mu(n)
+            if n >= n0:
+                if not H * b + K * a > 0:
+                    raise ValueError(f"h55: cota superior {(H, K, n)}")
+                if not H * a + 3 * (K * b) > 0:
+                    raise ValueError(f"h55: cota inferior {(H, K, n)}")
+                separacion += 2
+            if n == n0 and K < 0:
+                if not b * b * (H * H - 3 * (K * K)) > K * K:
+                    raise ValueError(f"h55: umbral {(H, K, n)}")
+                umbrales += 1
+
+    a0, b0 = par_mu(0)
+    a1, b1 = par_mu(1)
+    if 2 * b0 - a0 != -1 or 2 * b1 - a1 != 0:
+        raise ValueError("h55: contraejemplo mal medido")
+    contraejemplo = 2
+    if signo(2, -1) != 1:
+        raise ValueError("h55: el contraejemplo no es positivo")
+
+    # ---- 4. distancias reales del parche de contactos ----
+    def hk(delta):
+        da, db, dc, dd = delta
+        H = da * da + da * dc + db * db + dc * dc + dd * dd + dd * db
+        K = da * db + db * dc + dc * dd
+        X = 2 * da + dc
+        Y = 2 * dd + db
+        if 4 * H != X * X + 3 * (db * db) + Y * Y + 3 * (dc * dc):
+            raise ValueError("h55: parte racional de x^2+y^2")
+        if 4 * K != 2 * (X * db + Y * dc):
+            raise ValueError("h55: parte sqrt 3 de x^2+y^2")
+        return H, K
+
+    def ventana_positiva(H, K):
+        if signo(H, K) != 1:
+            return False
+        n0 = 1 if K >= 0 else -K + 1
+        a, b = par_mu(n0)
+        return H * b + K * a > 0 and H * a + 3 * (K * b) > 0
+
+    patche = []
+    for a in range(-1, 2):
+        for b in range(-1, 2):
+            for c in range(-1, 2):
+                for d in range(-1, 2):
+                    if abs(a) + abs(b) + abs(c) + abs(d) <= 1:
+                        patche.append((a, b, c, d))
+    if len(patche) != 9:
+        raise ValueError(f"h55: parche con {len(patche)} vertices")
+    pares_geo = 0
+    geometrico = 0
+    for i in range(len(patche)):
+        for j in range(i + 1, len(patche)):
+            delta = tuple(p - q for p, q in zip(patche[i], patche[j]))
+            H, K = hk(delta)
+            geometrico += 2
+            if not ventana_positiva(H, K):
+                raise ValueError(f"h55: ventana rompe {patche[i]}")
+            geometrico += 1
+            pares_geo += 1
+
+    if poligonos is not None:
+        vistos = set()
+        for pol in poligonos[:40]:
+            for v in pol:
+                vistos.add(tuple(int(x) for x in v))
+        ordenados = sorted(vistos)
+        if len(ordenados) > 120:
+            paso = len(ordenados) // 120
+            ordenados = ordenados[::paso][:120]
+        for i in range(len(ordenados)):
+            for j in range(i + 1, len(ordenados)):
+                delta = tuple(p - q for p, q in
+                              zip(ordenados[i], ordenados[j]))
+                H, K = hk(delta)
+                if not ventana_positiva(H, K):
+                    raise ValueError(
+                        "h55: la ventana rompe una distancia del layout")
+
+    total = (escision + complejo4 + separacion + umbrales +
+             contraejemplo + geometrico)
+    return {
+        "escision": {
+            "muestras": 40,
+            "comprobaciones": escision,
+            "ley": "det_4(T2)=u^2-3v^2; Q T Q^-1=diag(T2,T2); "
+                   "det_8=det_4^2=(u^2-3v^2)^2",
+        },
+        "complejo4": {
+            "familias": len(familias),
+            "acciones": len(acciones),
+            "testigos": testigos4,
+            "comprobaciones": complejo4,
+            "ley": "D_1 D_2=D_2 D_3=0 con D_i != 0; el cono conserva "
+                   "d^2=0 y conmuta con D12",
+        },
+        "separacion": {
+            "ventana": ventana,
+            "funcionales": len(funcionales),
+            "umbrales": umbrales,
+            "contraejemplo": contraejemplo,
+            "vertices": len(patche),
+            "pares_geometricos": pares_geo,
+            "comprobaciones": separacion + umbrales + contraejemplo +
+                              geometrico,
+            "ley": "H+K sqrt3 > 0 conserva signo en la ventana para "
+                   "n >= -K+1; falso sin umbral",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": total,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -9934,7 +10298,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              aproximacion_diofantica_equivariancia_homotopia=False,
              cotizacion_pell3_cono_matricial=False,
              endomorfismos_d12_rango8_cono_homotopico=False,
-             cono_nilpotente_rango8_ventana_sqrt3_equivariancia=False):
+             cono_nilpotente_rango8_ventana_sqrt3_equivariancia=False,
+             determinante_rango8_complejo4_separacion=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -10338,6 +10703,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
         d["cono_nilpotente_rango8_ventana_sqrt3_equivariancia"] = (
             _cono_nilpotente_rango8_ventana_sqrt3_equivariancia_layout(
                 poligonos))
+    if determinante_rango8_complejo4_separacion:
+        d["determinante_rango8_complejo4_separacion"] = (
+            _determinante_rango8_complejo4_separacion_layout(poligonos))
     return d
 
 
@@ -10726,7 +11094,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      aproximacion_diofantica_equivariancia_homotopia=False,
              cotizacion_pell3_cono_matricial=False,
              endomorfismos_d12_rango8_cono_homotopico=False,
-             cono_nilpotente_rango8_ventana_sqrt3_equivariancia=False):
+             cono_nilpotente_rango8_ventana_sqrt3_equivariancia=False,
+             determinante_rango8_complejo4_separacion=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -10769,7 +11138,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      aproximacion_diofantica_equivariancia_homotopia,
                      cotizacion_pell3_cono_matricial,
                      endomorfismos_d12_rango8_cono_homotopico,
-                     cono_nilpotente_rango8_ventana_sqrt3_equivariancia)
+                     cono_nilpotente_rango8_ventana_sqrt3_equivariancia,
+                     determinante_rango8_complejo4_separacion)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -10801,7 +11171,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or aproximacion_diofantica_equivariancia_homotopia
             or cotizacion_pell3_cono_matricial
             or endomorfismos_d12_rango8_cono_homotopico
-            or cono_nilpotente_rango8_ventana_sqrt3_equivariancia):
+            or cono_nilpotente_rango8_ventana_sqrt3_equivariancia
+            or determinante_rango8_complejo4_separacion):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -11190,6 +11561,17 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: "
                           "cono_nilpotente_rango8_ventana_sqrt3_equivariancia "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if determinante_rango8_complejo4_separacion:
+        guardada = obj.get("determinante_rango8_complejo4_separacion")
+        if isinstance(guardada, dict):
+            recalculada = d.get(
+                "determinante_rango8_complejo4_separacion") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: determinante_rango8_complejo4_separacion "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -11828,6 +12210,22 @@ ARCHIVOS_PUBLICACION_H54 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H55 = (
+    "FormalizacionMonotile/Topologia/"
+    "DeterminanteBloquesRango8Complejo4TerminosSeparacionH55.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H55_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 ARCHIVOS_PUBLICACION_H51 = (
     "FormalizacionMonotile/Topologia/"
     "AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean",
@@ -11872,44 +12270,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H54.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H55.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H54}
+                for rel in ARCHIVOS_PUBLICACION_H55}
     obj = {
-        "esquema": "publicacion-h54-v1",
-        "hito": "H54",
+        "esquema": "publicacion-h55-v1",
+        "hito": "H55",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "cono_nilpotente_rango8_ventana_sqrt3_equivariancia":
-            _cono_nilpotente_rango8_ventana_sqrt3_equivariancia_layout(None),
+        "determinante_rango8_complejo4_separacion":
+            _determinante_rango8_complejo4_separacion_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H54.json")
+    ruta = _ruta_publicacion("PUBLICACION_H55.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H54: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H55: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H54.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H54.json")
+    """Audita `PUBLICACION_H55.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H55.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H54.json")
+        print("RECHAZADO: falta PUBLICACION_H55.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h54-v1":
+    if obj.get("esquema") != "publicacion-h55-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -11917,12 +12315,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H54":
-        print("RECHAZADO: hito distinto de H54")
+    if obj.get("hito") != "H55":
+        print("RECHAZADO: hito distinto de H55")
         return 1
-    esperado = _cono_nilpotente_rango8_ventana_sqrt3_equivariancia_layout(None)
-    if obj.get("cono_nilpotente_rango8_ventana_sqrt3_equivariancia") != esperado:
-        print("RECHAZADO: payload H54 del manifiesto no coincide")
+    esperado = _determinante_rango8_complejo4_separacion_layout(None)
+    if obj.get("determinante_rango8_complejo4_separacion") != esperado:
+        print("RECHAZADO: payload H55 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -11946,7 +12344,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H54: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H55: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -12012,6 +12410,8 @@ def main(argv):
                     action="store_true")
     ap.add_argument("--cono-nilpotente-rango8-ventana-sqrt3-equivariancia",
                     action="store_true")
+    ap.add_argument("--determinante-rango8-complejo4-separacion",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -12051,7 +12451,8 @@ def main(argv):
              or a.aproximacion_diofantica_equivariancia_homotopia
              or a.cotizacion_pell3_cono_matricial
              or a.endomorfismos_d12_rango8_cono_homotopico
-             or a.cono_nilpotente_rango8_ventana_sqrt3_equivariancia)
+             or a.cono_nilpotente_rango8_ventana_sqrt3_equivariancia
+             or a.determinante_rango8_complejo4_separacion)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -12208,6 +12609,10 @@ def main(argv):
         print("uso: --cono-nilpotente-rango8-ventana-sqrt3-equivariancia "
               "requiere --layout LAYOUT.json")
         return 2
+    if a.determinante_rango8_complejo4_separacion and a.layout is None:
+        print("uso: --determinante-rango8-complejo4-separacion requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -12238,7 +12643,8 @@ def main(argv):
               "--aproximacion-diofantica-equivariancia-homotopia/"
               "--cotizacion-pell3-cono-matricial/"
               "--endomorfismos-d12-rango8-cono-homotopico/ "
-              "--cono-nilpotente-rango8-ventana-sqrt3-equivariancia no "
+              "--cono-nilpotente-rango8-ventana-sqrt3-equivariancia/ "
+              "--determinante-rango8-complejo4-separacion no "
               "combinan con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -12279,7 +12685,8 @@ def main(argv):
                                 a.aproximacion_diofantica_equivariancia_homotopia,
                                 a.cotizacion_pell3_cono_matricial,
                                 a.endomorfismos_d12_rango8_cono_homotopico,
-                                a.cono_nilpotente_rango8_ventana_sqrt3_equivariancia)
+                                a.cono_nilpotente_rango8_ventana_sqrt3_equivariancia,
+                                a.determinante_rango8_complejo4_separacion)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

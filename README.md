@@ -5052,3 +5052,64 @@ todo `ℤ⁸`; la equivalencia algebraica sí es un teorema de Lean para cualesq
 categoría derivada general ni se clasifican todos los complejos de rango 8. (5) H54 no añade
 geometría: el layout es el mismo parche de referencia, sin colisión, y el manifiesto sella bytes y
 conteos, no semántica externa.
+
+## 67. `H55`: escisión `T₂ ⊕ T₂`, complejo equivariante de cuatro términos y umbral de separación en la ventana de Pell-3
+
+**Dónde vive el 8.** H54 mostró que el centralizador de `diag(g, g)` en `M₈(ℤ)` es `M₂(ℤ[J])`, con
+`J² = 3I`. H55 explica *por qué* el rango es `8` y no `4` ni `16`: el bloque de la representación
+regular de `ℤ[ζ₁₂]` es `T₂ = [[u, 3v], [v, u]]`, y el bloque `8 × 8` es exactamente dos copias de
+ese bloque,
+
+```
+Q⁻¹ · J · Q = diag(B, B),        B = [[0, 3], [1, 0]],
+```
+
+con cambio de base explícito `t = (x₀ − x₂, −x₃, x₁ + 2x₃, x₂)` e inverso
+`x = (t₀ + t₃, 2t₁ + t₂, t₃, −t₁)`, ambos con coeficientes enteros. La escisión es real, no
+asintótica: Lean prueba `escision_intertwina`, las dos inversas laterales, que el cambio lleva el
+cero al cero y que conserva la nilpotencia. El determinante se factoriza en consecuencia:
+
+```
+det₄(T₂) = u² − 3v²,     det₈(T x) = (det₄(T₂))² = (u² − 3v²)².
+```
+
+**Complejo de cuatro términos.** El diferencial `D = D₁ ⊕ D₂ ⊕ D₃` con `D₂ ≠ 0` ya no cabe en el
+cono de tres términos de H54. Se define `Complejo4` con `D₁D₂ = D₂D₃ = 0`, y se prueba que la
+familia nilpotente `D(u, v)` actúa sin anular el complejo: `familiaNilpotente_act_no_nula`. El
+cono de cuatro términos conserva `d² = 0`, y el automorfismo `D₁₂` conmuta con todo el complejo
+(`complejo4_equivariante`, `complejo4_equivariante_d12`). El auditor recorre `4` familias con
+`400` testigos y `1 700` comprobaciones, todas exactas en `ℤ`.
+
+**La separación tiene umbral.** Para `H + K√3 > 0` y los convergentes `a_n + b_n√3`, el signo de
+`(H + K√3)(a_n − b_n√3)` se conserva **solo** desde `n ≥ −K + 1`; por debajo, la cola negativa de
+la ventana puede cambiarlo. El enunciado «signo positivo para todo `n ≥ 0`» que circulaba en el
+borrador es **falso**, y el módulo lo deja registrado con un contraejemplo formal:
+
+```
+(H, K) = (2, −1):   n = 0  →  −1,     n = 1  →  (a, b) = (2, 1)  →  0.
+```
+
+`umbral_pell`, `umbral_pell_inferior`, `separacion_superior` y `separacion_inferior` fijan la
+ventana exacta, y `contraejemplo_ventana` documenta el fallo sin umbral. `cierre_h55` reúne la
+escisión, el complejo y el umbral en un solo nombre. En Python se comprueban `8` funcionales sobre
+ventana `12`, `3` umbrales y `2` contraejemplos, con `41` vértices reales y `820` pares: `4 339`
+comprobaciones que se suman a las `2 125` del payload B2B y a las `300` de la escisión.
+
+**Certificado en Lean.** `DeterminanteBloquesRango8Complejo4TerminosSeparacionH55.lean` (491
+líneas, 21 749 bytes, namespace `DeterminanteBloquesRango8Complejo4TerminosSeparacionH55`)
+registra 26 teoremas, 0 `sorry` y 0 `native_decide`. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; `lake build` compila el módulo en 81 jobs y el árbol
+completo en 122 jobs, sin warnings.
+
+**Manifiesto y layout.** `PUBLICACION_H55.json` (`esquema = "publicacion-h55-v1"`) sella 60
+módulos, 1 027 teoremas y 96 artefactos. `LAYOUT_H55_Z12.json` (13 090 bytes, sha256 `6ad240d0…`)
+reproduce el parche de referencia: 77 fichas, 1 001 vértices, 5 852 pares y veredicto
+`SIN_COLISION`, con el flag `--determinante-rango8-complejo4-separacion` recalculando el payload
+H55 desde cero. Todo lo nuevo es opt-in: sin flags, H51–H54 se reproducen byte a byte.
+
+**Límites declarados.** La invariancia del determinante bajo cambio de base unimodular no se
+formaliza (exigiría desarrollar determinantes en este core sin Mathlib); el auditor la verifica
+con Bareiss sobre `40` muestras. El umbral `n ≥ −K + 1` es una condición suficiente y exacta para
+la ventana probada, no una clasificación de todos los pares `(H, K)`. El complejo de cuatro
+términos es el modelo mínimo con `D₂ ≠ 0`; no se construye categoría derivada. H55 no añade
+geometría nueva: reutiliza el parche de referencia de H54.

@@ -8201,7 +8201,7 @@ def cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono():
       `(a, b, c, d, e, f, g, h)` de `M_2(Z[J])` son inyectivas (rango `8` de
       la matriz de coeficientes) y exhaustivas.
     * **Determinante relativo.**  `det_J` es multiplicativo y
-      `det_{Z^8}(T) = N(det_J(T)) = u^2 - 3 v^2`, comprobado con el
+      `det_{Z^8}(T) = N(det_J(T)) = (u^2 - 3 v^2)^2`, comprobado con el
       determinante entero `8 x 8` por Bareiss.
     * **Ecuacion del cono.**  En la caja `[-1, 1]^8`, `T^2 = 0` si y solo si
       `tr_J(T) = 0` y `det_J(T) = 0`, y esto equivale a las cuatro ecuaciones
@@ -8442,8 +8442,9 @@ def cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono():
     cero8 = m8_cero
 
     def mat8(X):
-        return [list(act8(X, tuple(1 if k == i else 0 for k in range(8))))
-                for i in range(8)]
+        cols = [act8(X, tuple(1 if k == j else 0 for k in range(8)))
+                for j in range(8)]
+        return [[cols[j][i] for j in range(8)] for i in range(8)]
 
     def mv8(M, v):
         return tuple(sum(M[i][j] * v[j] for j in range(8))
@@ -8548,6 +8549,368 @@ def cono_nilpotente_rango8_ventana_sqrt3_equivariancia_cono():
             "comprobaciones": conos8,
             "ley": "Psi_h(y,x)=(y+h0 x,x) es de cadena, inversa, natural y "
                    "equivariante en rango 8",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": total,
+    }
+
+
+def determinante_bloques_rango8_complejo4_separacion():
+    """Certificado H55: escision `M_2(Z[J]) ~ M_4(Z)`, complejos de cuatro
+    terminos con dos diferenciales consecutivas no nulas y estabilidad de
+    separacion bajo la ventana bilateral de Pell-3.
+
+    * **Escision y determinante.**  El bloque reducido
+      `T_2 = [[a,3b,c,3d],[b,a,d,c],[e,3f,g,3h],[f,e,h,g]]` tiene
+      `det_4(T_2) = u^2 - 3 v^2`, donde `(u, v)` son las coordenadas del
+      determinante relativo `det_J(T) = u I + v J`.  El cambio de base entero
+      de la escision (`Q_4` con `det = -1` en cada mitad) satisface
+      `Q T Q^{-1} = diag(T_2, T_2)`, de modo que
+      `det_8(T) = det_4(T_2)^2 = (u^2 - 3 v^2)^2`.  Todo contra el
+      determinante entero por Bareiss, sin `float`.
+    * **Complejo de cuatro terminos.**  Con `D = D(u, v)` nilpotente y
+      `D_1 = D_2 = D_3 = D`, las dos composiciones consecutivas se anulan y
+      las tres diferenciales son no nulas; el cono de la identidad
+      `(y, x) -> (D y + x, -D x)` conserva `d_1 d_2 = d_2 d_3 = 0` y conmuta
+      con `diag(g, g)` para las `24` simetrias de `D12`.
+    * **Separacion.**  Para `Delta = H + K sqrt 3` con `H > 0` y
+      `H^2 - 3 K^2 > 0`, ambas evaluaciones
+      `H b_n + K a_n` y `H a_n + 3 K b_n` son estrictamente positivas a partir
+      del umbral `n >= -K + 1` (para `K < 0`), y el umbral es optimo: con
+      `(H, K) = (2, -1)` la evaluacion superior vale `-1` en `n = 0` y `0` en
+      `n = 1`.  Se comprueba tambien sobre las distancias al cuadrado
+      `H + K sqrt 3` de los pares de vertices del parche de contactos
+      `|a|+|b|+|c|+|d| <= 2`, con `H = a^2 + ac + b^2 + c^2 + d^2 + db` y
+      `K = ab + bc + cd`.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    mu = (2, 2, 0, -1)
+    columnas_mu = [_mul_z12(mu, e) for e in MAT_ID]
+    spec_m = tuple(tuple(columnas_mu[j][i] for j in range(4))
+                   for i in range(4))
+    algebra_j = tuple(tuple(spec_m[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    cero4 = tuple((0, 0, 0, 0) for _ in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def suma(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in range(4))
+                     for i in range(4))
+
+    def escala(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def comb(u, v):
+        return suma(escala(u, MAT_ID), escala(v, algebra_j))
+
+    def m8(a, b, c, d, e, f, g, h):
+        return (comb(a, b), comb(c, d), comb(e, f), comb(g, h))
+
+    def mm(X, Y):
+        A, B, C, E = X
+        F, G, H, K = Y
+        return (suma(mul(A, F), mul(B, H)), suma(mul(A, G), mul(B, K)),
+                suma(mul(C, F), mul(E, H)), suma(mul(C, G), mul(E, K)))
+
+    def act4(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    def act8(X, v):
+        u = tuple(v[:4])
+        w = tuple(v[4:])
+        r1 = tuple(p + q for p, q in zip(act4(X[0], u), act4(X[1], w)))
+        r2 = tuple(p + q for p, q in zip(act4(X[2], u), act4(X[3], w)))
+        return r1 + r2
+
+    def det_n(M):
+        n = len(M)
+        A = [list(fila) for fila in M]
+        prev = 1
+        signo = 1
+        for k in range(n):
+            if A[k][k] == 0:
+                for i in range(k + 1, n):
+                    if A[i][k] != 0:
+                        A[k], A[i] = A[i], A[k]
+                        signo = -signo
+                        break
+                else:
+                    return 0
+            piv = A[k][k]
+            for i in range(k + 1, n):
+                for j in range(k + 1, n):
+                    A[i][j] = (A[i][j] * piv - A[i][k] * A[k][j]) // prev
+            prev = piv
+        return signo * A[n - 1][n - 1]
+
+    def mat8(X):
+        cols = [act8(X, tuple(1 if k == j else 0 for k in range(8)))
+                for j in range(8)]
+        return [[cols[j][i] for j in range(8)] for i in range(8)]
+
+    def m8_a_mat(N):
+        A, B, C, E = N
+        return ([list(A[i]) + list(B[i]) for i in range(4)] +
+                [list(C[i]) + list(E[i]) for i in range(4)])
+
+    def mat_mul8(A, B):
+        return [[sum(A[i][k] * B[k][j] for k in range(8))
+                 for j in range(8)] for i in range(8)]
+
+    def mv8(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(8))
+                     for i in range(8))
+
+    # ---- 1. escision y determinante ----
+    Q4 = ((1, 0, 0, 1), (0, 2, 1, 0), (0, 0, 0, 1), (0, -1, 0, 0))
+    Q4inv = ((1, 0, -1, 0), (0, 0, 0, -1), (0, 1, 0, 2), (0, 0, 1, 0))
+    Q8 = (tuple(tuple(list(r) + [0, 0, 0, 0]) for r in Q4) +
+          tuple(tuple([0, 0, 0, 0] + list(r)) for r in Q4))
+    Q8inv = (tuple(tuple(list(r) + [0, 0, 0, 0]) for r in Q4inv) +
+             tuple(tuple([0, 0, 0, 0] + list(r)) for r in Q4inv))
+    if mul(Q4, Q4inv) != MAT_ID or mul(Q4inv, Q4) != MAT_ID:
+        raise ValueError("h55: Q4 no es unimodular")
+    if det_n(Q8) != 1:
+        raise ValueError("h55: det(Q8) distinto de 1")
+
+    def escindida(a, b, c, d, e, f, g, h):
+        A2 = ((a, 3 * b), (b, a))
+        B2 = ((c, 3 * d), (d, c))
+        C2 = ((e, 3 * f), (f, e))
+        E2 = ((g, 3 * h), (h, g))
+
+        def doble(P):
+            return ((P[0][0], P[0][1], 0, 0),
+                    (P[1][0], P[1][1], 0, 0),
+                    (0, 0, P[0][0], P[0][1]),
+                    (0, 0, P[1][0], P[1][1]))
+        return doble(A2), doble(B2), doble(C2), doble(E2)
+
+    def reducida(a, b, c, d, e, f, g, h):
+        return ((a, 3 * b, c, 3 * d), (b, a, d, c),
+                (e, 3 * f, g, 3 * h), (f, e, h, g))
+
+    def lcg(estado):
+        return (1103515245 * estado + 12345) % (2 ** 31)
+
+    def muestras(n):
+        out = []
+        estado = 987654321
+        for _ in range(n):
+            cs = []
+            for _ in range(8):
+                estado = lcg(estado)
+                cs.append((estado % 9) - 4)
+            out.append(tuple(cs))
+        return out
+
+    det_comprobaciones = 0
+    for cs in muestras(60):
+        T = m8(*cs)
+        M8 = mat8(T)
+        d8 = det_n(M8)
+        d4 = det_n(reducida(*cs))
+        a, b, c, d, e, f, g, h = cs
+        u = a * g + 3 * (b * h) - (c * e + 3 * (d * f))
+        v = a * h + b * g - (c * f + d * e)
+        if d4 != u * u - 3 * (v * v):
+            raise ValueError(f"h55: det_4 != u^2-3v^2 en {cs}")
+        det_comprobaciones += 1
+        if d8 != d4 * d4:
+            raise ValueError(f"h55: det_8 != det_4^2 en {cs}")
+        det_comprobaciones += 1
+        if d8 != (u * u - 3 * (v * v)) ** 2:
+            raise ValueError(f"h55: det_8 != (u^2-3v^2)^2 en {cs}")
+        det_comprobaciones += 1
+        N8 = escindida(*cs)
+        conjugada = mat_mul8(mat_mul8(Q8inv, M8), Q8)
+        Nmat = m8_a_mat(N8)
+        if conjugada != Nmat:
+            raise ValueError(f"h55: Q T Q^-1 != diag(T2,T2) en {cs}")
+        det_comprobaciones += 1
+        if det_n(Nmat) != d8:
+            raise ValueError(f"h55: det de la escision != det_8 en {cs}")
+        det_comprobaciones += 1
+
+    # ---- 2. complejo de cuatro terminos ----
+    def fam(u, v):
+        return m8(0, u * v, u * u, 0, -(3 * (v * v)), 0, 0, -(u * v))
+
+    cero8 = (cero4, cero4, cero4, cero4)
+    cero_v = tuple(0 for _ in range(8))
+
+    def diag8(g):
+        return (g, cero4, cero4, g)
+
+    acciones = elementos_d12()
+    if len(acciones) != 24:
+        raise ValueError("h55: D12 no tiene 24 elementos")
+    base = []
+    for i in range(8):
+        base.append(tuple(1 if k == i else 0 for k in range(8)))
+    base += [(1, 2, 3, 4, 5, 6, 7, 8), (-1, 1, -1, 1, -1, 1, -1, 1)]
+
+    familias = ((1, 1), (1, -1), (2, 1), (1, 2), (2, 3))
+    complejo4 = 0
+    testigos4 = 0
+    for (u, v) in familias:
+        A = fam(u, v)
+        if mm(A, A) != cero8:
+            raise ValueError(f"h55: D({u},{v}) no es nilpotente")
+        Am = mat8(A)
+        if A == cero8:
+            raise ValueError(f"h55: D({u},{v}) es nula")
+        complejo4 += 1
+        for g in acciones:
+            Gm = mat8(diag8(g))
+            if mat_mul8(Gm, Am) != mat_mul8(Am, Gm):
+                raise ValueError(f"h55: D({u},{v}) no conmuta con D12")
+            complejo4 += 1
+        for y in base:
+            Ay = mv8(Am, y)
+            for x in base:
+                Ax = mv8(Am, x)
+                if mv8(Am, Ax) != cero_v:
+                    raise ValueError("h55: D_1 D_2 != 0")
+                complejo4 += 1
+                if mv8(Am, mv8(Am, Ax)) != cero_v:
+                    raise ValueError("h55: D_2 D_3 != 0")
+                complejo4 += 1
+                # cono: d2(y,x) = (Ay + x, -Ax); d1(d2) = A(Ay+x) - Ax = 0
+                d2y = tuple(p + q for p, q in zip(Ay, x))
+                d2x = tuple(-p for p in Ax)
+                if tuple(p + q for p, q in zip(mv8(Am, d2y), d2x)) != cero_v:
+                    raise ValueError("h55: cono d1 d2 != 0")
+                complejo4 += 1
+                # d3(y,x) = (Ay + x, -Ax) y d2(d3) = (A(Ay+x) - Ax, A Ax)
+                comp1 = tuple(p + q for p, q in zip(mv8(Am, d2y), d2x))
+                comp2 = tuple(-p for p in mv8(Am, d2x))
+                if comp1 != cero_v or comp2 != cero_v:
+                    raise ValueError("h55: cono d2 d3 != 0")
+                complejo4 += 1
+                testigos4 += 1
+
+    # ---- 3. separacion bajo la ventana bilateral de Pell-3 ----
+    def par(n):
+        return _par_mu_h35(n)
+
+    def signo_extension(H, K):
+        """Signo exacto de `H + K sqrt 3` (0 solo si H = K = 0)."""
+        if H * H > 3 * (K * K):
+            return 1 if H > 0 else (-1 if H < 0 else 0)
+        if H * H < 3 * (K * K):
+            return 1 if K > 0 else (-1 if K < 0 else 0)
+        return 0
+
+    ventana = 12
+    separacion = 0
+    pares = ((1, 0), (2, 1), (3, 1), (5, 2), (2, -1), (5, -2), (7, 4),
+             (4, 1), (10, 5), (9, -5))
+    umbrales = 0
+    for (H, K) in pares:
+        if not (H > 0 and H * H > 3 * (K * K)):
+            raise ValueError(f"h55: funcional no positivo {(H, K)}")
+        if signo_extension(H, K) != 1:
+            raise ValueError(f"h55: signo de extension roto {(H, K)}")
+        separacion += 1
+        n0 = 1 if K >= 0 else -K + 1
+        for n in range(ventana + 1):
+            a, b = par(n)
+            arriba = H * b + K * a
+            abajo = H * a + 3 * (K * b)
+            if n >= n0:
+                if not arriba > 0:
+                    raise ValueError(f"h55: cota superior rota {(H, K, n)}")
+                if not abajo > 0:
+                    raise ValueError(f"h55: cota inferior rota {(H, K, n)}")
+                separacion += 2
+            if n == n0 and K < 0:
+                if not b * b * (H * H - 3 * (K * K)) > K * K:
+                    raise ValueError(
+                        f"h55: umbral no alcanzado {(H, K, n)}")
+                umbrales += 1
+
+    # El enunciado ingenuo es falso: (H, K) = (2, -1) en n = 0 y n = 1.
+    a0, b0 = par(0)
+    a1, b1 = par(1)
+    if 2 * b0 + (-1) * a0 != -1 or 2 * b1 + (-1) * a1 != 0:
+        raise ValueError("h55: contraejemplo mal medido")
+    contraejemplo = 2
+    if signo_extension(2, -1) != 1:
+        raise ValueError("h55: el contraejemplo no es positivo en sqrt 3")
+
+    # ---- 4. separacion geometrica sobre el parche de contactos ----
+    vertices = []
+    for a in range(-2, 3):
+        for b in range(-2, 3):
+            for c in range(-2, 3):
+                for d in range(-2, 3):
+                    if abs(a) + abs(b) + abs(c) + abs(d) <= 2:
+                        vertices.append((a, b, c, d))
+    if len(vertices) != 41:
+        raise ValueError(f"h55: parche con {len(vertices)} vertices")
+    geometrico = 0
+    pares_geo = 0
+    for i in range(len(vertices)):
+        for j in range(i + 1, len(vertices)):
+            da = vertices[i][0] - vertices[j][0]
+            db = vertices[i][1] - vertices[j][1]
+            dc = vertices[i][2] - vertices[j][2]
+            dd = vertices[i][3] - vertices[j][3]
+            H = da * da + da * dc + db * db + dc * dc + dd * dd + dd * db
+            K = da * db + db * dc + dc * dd
+            # x^2 + y^2 = H + K sqrt 3: comprobacion con 4(x^2+y^2).
+            X = 2 * da + dc
+            Y = 2 * dd + db
+            if 4 * H != X * X + 3 * (db * db) + Y * Y + 3 * (dc * dc):
+                raise ValueError("h55: parte racional de la distancia")
+            if 4 * K != 2 * (X * db + Y * dc):
+                raise ValueError("h55: parte sqrt 3 de la distancia")
+            geometrico += 2
+            if signo_extension(H, K) != 1:
+                raise ValueError(f"h55: distancia no positiva {vertices[i]}")
+            geometrico += 1
+            pares_geo += 1
+            n0 = 1 if K >= 0 else -K + 1
+            a, b = par(n0)
+            if not (H * b + K * a > 0 and H * a + 3 * (K * b) > 0):
+                raise ValueError(
+                    f"h55: ventana rompe la distancia {vertices[i]}")
+            geometrico += 2
+
+    total = (det_comprobaciones + complejo4 + separacion +
+             umbrales + contraejemplo + geometrico)
+    return {
+        "escision": {
+            "muestras": 60,
+            "comprobaciones": det_comprobaciones,
+            "ley": "det_4(T2)=u^2-3v^2; Q T Q^-1=diag(T2,T2); "
+                   "det_8=det_4^2=(u^2-3v^2)^2",
+        },
+        "complejo4": {
+            "familias": len(familias),
+            "acciones": len(acciones),
+            "testigos": testigos4,
+            "comprobaciones": complejo4,
+            "ley": "D_1 D_2=D_2 D_3=0 con D_i != 0; el cono de la "
+                   "identidad conserva d^2=0 y conmuta con D12",
+        },
+        "separacion": {
+            "ventana": ventana,
+            "funcionales": len(pares),
+            "umbrales": umbrales,
+            "contraejemplo": contraejemplo,
+            "vertices": len(vertices),
+            "pares_geometricos": pares_geo,
+            "comprobaciones": separacion + umbrales + contraejemplo +
+                              geometrico,
+            "ley": "H+K sqrt3 > 0 conserva signo en 3b_n/a_n y a_n/b_n "
+                   "para n >= -K+1; falso sin umbral",
         },
         "cierre": True,
         "simbolico": True,
@@ -9780,6 +10143,23 @@ def _self_test():
     assert e54["comprobaciones"] == 84000, h54
     assert h54["comprobaciones"] == 97539, h54
     assert h54["cierre"] and h54["simbolico"], h54
+
+    # H55: escision M_2(Z[J]) ~ M_4(Z) con det_4(T2) = u^2-3v^2, complejo de
+    # cuatro terminos con D_2 != 0 y estabilidad de separacion bajo la ventana
+    # bilateral de Pell-3 (con contraejemplo del enunciado sin umbral).
+    h55 = determinante_bloques_rango8_complejo4_separacion()
+    es55 = h55["escision"]
+    assert es55["muestras"] == 60 and es55["comprobaciones"] == 300, h55
+    co55 = h55["complejo4"]
+    assert co55["familias"] == 5 and co55["acciones"] == 24, h55
+    assert co55["testigos"] == 500 and co55["comprobaciones"] == 2125, h55
+    se55 = h55["separacion"]
+    assert se55["ventana"] == 12 and se55["funcionales"] == 10, h55
+    assert se55["umbrales"] == 3 and se55["contraejemplo"] == 2, h55
+    assert se55["vertices"] == 41 and se55["pares_geometricos"] == 820, h55
+    assert se55["comprobaciones"] == 4339, h55
+    assert h55["comprobaciones"] == 6764, h55
+    assert h55["cierre"] and h55["simbolico"], h55
 
     print("RC 0")
     return 0

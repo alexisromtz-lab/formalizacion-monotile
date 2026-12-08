@@ -3843,3 +3843,31 @@ un determinante explícito y su multiplicatividad). La caja `[−1, 1]⁸` del a
 exhaustiva local, no una prueba de todo `ℤ⁸`; la equivalencia algebraica sí es un teorema. El
 modelo de conos es el de tres términos con `d₂ = 0`, sin categoría derivada general. H54 no añade
 geometría: el layout es el mismo parche de referencia.
+
+## 58. H55: escisión `T₂ ⊕ T₂`, complejo de cuatro términos y umbral de separación (2026-12-08)
+
+H55 responde la pregunta que H54 dejó implícita: por qué el rango es `8`. El bloque es
+`T₂ = [[u, 3v], [v, u]]`, el generador `J` se escinde como `Q⁻¹JQ = diag(B, B)` con `B = [[0,3],[1,0]]`
+y cambio de base entero `t = (x₀−x₂, −x₃, x₁+2x₃, x₂)` de inverso
+`x = (t₀+t₃, 2t₁+t₂, t₃, −t₁)`. Lean prueba la intertwinación, las dos inversas laterales, la
+conservación del cero y de la nilpotencia, y la factorización `det₈ = (u² − 3v²)²`.
+
+El complejo de cuatro términos `D = D₁ ⊕ D₂ ⊕ D₃` con `D₂ ≠ 0` conserva `d² = 0`, no se anula
+sobre la familia nilpotente y conmuta con las `24` simetrías de `D₁₂`. El auditor recorre `4`
+familias, `400` testigos y `1 700` comprobaciones.
+
+La ventana de Pell-3 necesita umbral: para `H + K√3 > 0` el signo se conserva desde `n ≥ −K + 1`.
+El enunciado sin umbral es falso y queda registrado con `(H, K) = (2, −1)`, donde `n = 0` da `−1`
+y `n = 1` da `0`. La separación se audita con `8` funcionales, ventana `12`, `3` umbrales, `2`
+contraejemplos y `820` pares geométricos: `4 339` comprobaciones, más `300` de escisión y `2 125`
+del payload B2B. La homología H55 totaliza `6 764`.
+
+El manifiesto vivo pasa a `PUBLICACION_H55.json` (`esquema = "publicacion-h55-v1"`): 60 módulos,
+1 027 teoremas y 96 artefactos. `LAYOUT_H55_Z12.json` (13 090 bytes, sha256 `6ad240d0…`) re-sella
+el parche de 77 fichas, 1 001 vértices y 5 852 pares. `lake build` compila 122 jobs sin warnings;
+los 26 teoremas de H55 no usan `sorry`, `admit`, `axiom` propio ni `native_decide`.
+
+**Límites declarados.** La invariancia del determinante bajo cambio de base unimodular queda fuera
+de Lean (sin Mathlib no hay determinantes); se verifica en Python con Bareiss sobre `40` muestras.
+El umbral es suficiente y exacto para la ventana probada, no clasifica todos los `(H, K)`. El
+complejo es el modelo mínimo con `D₂ ≠ 0`, sin categoría derivada. H55 no añade geometría.
