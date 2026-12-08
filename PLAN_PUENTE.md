@@ -4049,3 +4049,44 @@ clasificación de todos los funcionales que saturan hasta `N`. La identificació
 algebraica: no se construye el anillo de enteros de Eisenstein ni se prueba su número de clase.
 Los manifiestos H56–H59 son instantáneas y sus auditores rechazan por conteo al avanzar el índice,
 como estaba documentado.
+
+**Corrección (H61).** La norma `u² + 3v²` es la del orden de conductor 2 `Z[√−3]`, no la de los
+enteros de Eisenstein `Z[ω]` (`a² + ac + c²`); el puente es `4(a² + ac + c²) = (2a + c)² + 3c²`.
+Las dos unidades y los seis elementos de norma `4` son los del orden: `Z[ω]` tiene seis unidades.
+La frase «la norma de un entero de Eisenstein» del párrafo anterior debe leerse como «la norma de
+un elemento de `Z[√−3]`».
+
+## 64. H61: teoría efectiva de la profundidad — cruce único, escala logarítmica y totalidad (2026-12-08)
+
+H61 cierra los dos huecos que H60 dejó abiertos, uno declarado (`n = 0`) y otro no: la escala de
+la profundidad. El tramo A prueba que el signo de la evaluación tiene un solo cruce
+(`eval_nonneg_de_menores`, `eval_neg_de_menores`), de donde salen la ley local de dos evaluaciones
+(`profundidad_local_succ`), la ley de paso por `mu` (`profundidad_paso`) y la dicotomía total
+`n = 0 ⟺ 0 ≤ K` (`profundidad_cero`, `profundidad_dicotomia`). El tramo B cambia la escala: como
+`a_{n+1} = 2a_n + 3b_n ≥ 2a_n`, vale `2^n ≤ a_n` (`parMu_a_ge_dos_pow`) y por la caja de H60
+`2^n ≤ H` (`profundidad_dos_pow_le`). La cota lineal `n ≤ H` de H60 era exponencialmente holgada:
+en la raya `N = 24`, `H = 26 650 854 921 601` para profundidad `24`, un factor `1 110 452 288 400`.
+El factor `3` es la constante entera óptima: `3(2|K| − H) ≤ |K|` se prueba sólo con `H > 0` y
+`H² > 3K²` (`factor_tres_universal`) y toda `c ≥ 4` falla con el mismo testigo `(26, −15)`
+(`factor_grande_no_universal`). El tramo C prueba la existencia bajo el cono por inducción fuerte
+sobre el umbral de Pell (`existe_profundidad_acotada`, `existe_profundidad`), la necesidad del cono
+(fuera de él la evaluación tiende a `−∞`), y que saturar la rejilla es saturar en el último índice
+(`saturacion_iff_extremo`). El testigo `(8, −4)` separa saturación de profundidad
+(`saturacion_no_implica_profundidad`).
+
+El auditor `scripts/profundidad_efectiva_pell3_h61.py --verificar` recorre `103 797` pares del cono
+(`1 ≤ H ≤ 600`, `−600 ≤ K ≤ −1`), todos con profundidad, distribución
+`{1: 90 000, 2: 12 771, 3: 960, 4: 63, 5: 3}` y máximo `5` en `(362, −209)`; `518 985` cruces,
+`430 080` leyes locales, `430 080` leyes de paso, `9 720` dicotomías, `103 797` cotas
+logarítmicas, `23 210` factor `3`, `8 384` existencias y `10 268` no existencias fuera del cono,
+`87 480` saturaciones y `24` rayas; `1 840 660` comprobaciones, `0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H61.json` (`esquema = "publicacion-h61-v1"`): 66 módulos,
+`1 142` teoremas y `108` artefactos. El módulo `ProfundidadEfectivaPell3H61.lean` registra 17
+teoremas, 0 `sorry`, 0 `native_decide`; `lake build` compila 134 jobs, con el único warning
+preexistente de `CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** La búsqueda binaria en `O(log log H)` no se formaliza como programa: se
+prueban las leyes, no el algoritmo. No hay asintótica de la profundidad máxima en `H`. `Z[√−3]`
+sigue sin construirse como anillo. El cruce único se prueba con `K < 0`; para `K ≥ 0` la
+profundidad es `0`.

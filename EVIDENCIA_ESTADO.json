@@ -250,6 +250,11 @@
    "lineas": 437,
    "sha256": "98dfdac6e1f87966c0342e77d6ca7308bacd4514ba878887673b030d764cb168"
   },
+  "FormalizacionMonotile/Topologia/ProfundidadEfectivaPell3H61.lean": {
+   "bytes": 13147,
+   "lineas": 317,
+   "sha256": "2e7f010713780936f79396b1baf2dc683281eeaf925c938d916941e49553b6f4"
+  },
   "FormalizacionMonotile/Topologia/RapidezPell3TorsionMediaCierreNilpotenteH59.lean": {
    "bytes": 21102,
    "lineas": 505,
@@ -321,9 +326,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 306216,
+   "bytes": 309148,
    "lineas": 1,
-   "sha256": "0334025774d4c6a80f34bc0d15e38f26b97d6e113b9a6bed0678addc904d3f27"
+   "sha256": "1fc42ae622767086169b7bea001a89b7a3e78fbee0d5bebd54e13475f0e21a13"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -361,9 +366,9 @@
    "sha256": "e107a58560103434d20ffb03252f07d68586ad585fbc77b714b9709cd7f79302"
   },
   "scripts/fraccion_continua_pell3_eisenstein_h60.py": {
-   "bytes": 20403,
-   "lineas": 585,
-   "sha256": "199098515278733474841c34e0955b67e19c9cd8a0583e5645edc254191da67d"
+   "bytes": 20349,
+   "lineas": 583,
+   "sha256": "951c3267b68378d638b136b59218468ae69f22e6793f64961d78c06b893a03d8"
   },
   "scripts/generar_corona_z12.py": {
    "bytes": 15242,
@@ -426,9 +431,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 91817,
-   "lineas": 1619,
-   "sha256": "fa4492a1e80e9902a33e8a9df217ebe4e2ce8a67616af2ae9231edf74938e4d2"
+   "bytes": 92930,
+   "lineas": 1638,
+   "sha256": "4606e7dbd1c3d06f85d9637227ce1c0f3aa39e7ecb35ab33dec6b007fc0cfddc"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -464,6 +469,11 @@
    "bytes": 12721,
    "lineas": 407,
    "sha256": "b68642e8df8bf670077ff691f1cbd0d2633d30fd43a0259ab940b5a692f1a068"
+  },
+  "scripts/profundidad_efectiva_pell3_h61.py": {
+   "bytes": 21270,
+   "lineas": 568,
+   "sha256": "db8366b36d059261820897b4ec6dc7308ba49fa115c961a21e743eaa049d329b"
   },
   "scripts/q3.py": {
    "bytes": 6701,

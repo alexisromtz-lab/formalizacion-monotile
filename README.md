@@ -5624,3 +5624,136 @@ los funcionales que saturan hasta `N`. (iii) La identificación con `ℤ[√−3
 construye el anillo de enteros de Eisenstein ni se prueba su número de clase. (iv) Al avanzar el
 índice, los manifiestos de `H56`, `H57`, `H58` y `H59` son instantáneas y sus auditores de
 publicación rechazan por conteo, como estaba documentado.
+
+**Corrección (H61).** La norma `u² + 3v²` es la del **orden de conductor 2** `ℤ[√−3]`, no la de
+los enteros de Eisenstein `ℤ[ω]`: aquélla es `a² + a c + c²` y éste es un subanillo de índice `2`.
+El puente entre ambas es la identidad exacta `4(a² + a c + c²) = (2a + c)² + 3c²`. Por eso `u² + 3v²`
+tiene **dos** unidades (`±1`) y **seis** elementos de norma `4`, y por eso nunca vale `2 (mod 4)`:
+son las unidades del orden, no las seis raíces sextas de `ℤ[ω]`. La frase «la norma de un entero de
+Eisenstein» de arriba debe leerse «la norma de un elemento del orden `ℤ[√−3]`».
+
+## 73. `H61`: teoría efectiva de la profundidad — cruce único, escala logarítmica y totalidad
+
+`H60` describió la profundidad con una caja y una ley extremal, pero dejó dos cosas fuera de foco.
+La primera, declarada: la ley valía sólo para `n > 0`. La segunda, no declarada: sus dos cotas
+(`n ≤ H` y `n ≤ −K`) son **lineales**, cuando la escala real de la profundidad es logarítmica.
+`H61` cierra las dos y convierte la profundidad en una teoría efectiva: decidible con dos
+evaluaciones, acotada por el tamaño binario de `H` y total en el cono.
+
+**Tramo A: el signo tiene un solo cruce.** El cociente `a_n / b_n` de convergentes es estrictamente
+decreciente (`det_raza`, de `H60`); con `−K > 0` eso impide que la evaluación vuelva a ser negativa
+después de haber sido no negativa:
+
+```lean
+theorem eval_neg_de_menores (H K : Int) (hK : K < 0) (m k : Nat)
+    (hk : k < m) (hprev : eval H K m < 0) (hge : 0 ≤ eval H K k) : False
+theorem eval_nonneg_de_menores (H K : Int) (hK : K < 0) (m k : Nat)
+    (hk : k < m) (h : 0 ≤ eval H K k) : 0 ≤ eval H K m
+```
+
+De ahí sale la **ley local**: la profundidad `m + 1` se decide mirando sólo `m + 1` y `m`, sin
+recorrer el pasado.
+
+```lean
+theorem profundidad_local_succ (H K : Int) (hK : K < 0) (m : Nat) :
+    EsProfundidad H K (m + 1) ↔ 0 ≤ eval H K (m + 1) ∧ eval H K m < 0
+```
+
+La ley de paso reduce el índice aplicando `μ = 2 + √3`
+(`EsProfundidad H K (n+1) ↔ EsProfundidad (μH) (μK) n`, `profundidad_paso`), y el caso `n = 0`
+que `H60` dejaba fuera no es un hueco sino una dicotomía exacta: `EsProfundidad H K 0 ↔ 0 ≤ K`
+(`profundidad_cero`). Juntas, la ley extremal pasa a ser total:
+
+```lean
+theorem profundidad_dicotomia (H K : Int) (n : Nat) (h : EsProfundidad H K n) :
+    (n = 0 ∧ 0 ≤ K) ∨
+      (0 < n ∧ (parMu n).1 ≤ H ∧ (parMu n).2 ≤ -K)
+```
+
+**Tramo B: la profundidad es `O(log H)`, no `O(H)`.** Como `a_{n+1} = 2a_n + 3b_n ≥ 2a_n` y
+`b_n ≥ 0`, el numerador de Pell crece al menos como `2^n`:
+
+```lean
+theorem parMu_a_ge_dos_pow (n : Nat) : (2 : Int) ^ n ≤ (parMu n).1
+theorem profundidad_dos_pow_le (H K : Int) (hH : 0 < H) (n : Nat)
+    (h : EsProfundidad H K n) : (2 : Int) ^ n ≤ H
+```
+
+Esto no es una mejora de constante: es un cambio de escala. La cota lineal de `H60` es
+exponencialmente holgada. En la raya `N = 24` la profundidad es `24` y `H = 26 650 854 921 601`:
+la cota `n ≤ H` sobra por un factor entero de `1 110 452 288 400`. Cualquier búsqueda lineal en `H`
+es, por tanto, un error de modelo; la cota útil es `n ≤ log₂ H`.
+
+La constante `3` de `H60` tampoco era decorativa: es la **óptima entera**. `3 (2|K| − H) ≤ |K|` se
+prueba sólo con `H > 0` y `H² > 3K²` —sin `K < 0` y sin la hipótesis `H + 2K < 0` que usaba `H59`—
+y ninguna `c ≥ 4` es universal:
+
+```lean
+theorem factor_tres_universal (H K : Int) (hH : 0 < H)
+    (hn : 0 < H * H - 3 * (K * K)) : 3 * (-(H + 2 * K)) ≤ -K
+theorem factor_grande_no_universal (c : Int) (hc : 4 ≤ c) :
+    ¬ (∀ H K : Int, 0 < H → 0 < H * H - 3 * (K * K) →
+        c * (-(H + 2 * K)) ≤ -K)
+```
+
+El testigo `(26, −15)` refuta todas las constantes a la vez: `26² − 3·15² = 1 > 0` y `4c > 15` para
+todo `c ≥ 4`. No hay que buscar un contraejemplo por constante: hay uno que las mata todas.
+
+**Tramo C: la profundidad existe, y saturar no es profundizar.** La búsqueda termina porque el
+umbral de Pell de `H55` da `eval H K k > 0` en cuanto `b_k > |K|`, y `b_k ≥ k`. La extracción del
+primer índice no negativo se hace por inducción fuerte sobre el umbral (`existe_profundidad_acotada`),
+porque en este entorno no hay `Nat.find`:
+
+```lean
+theorem existe_profundidad (H K : Int) (hH : 0 < H)
+    (hn : 0 < H * H - 3 * (K * K)) : ∃ n : Nat, EsProfundidad H K n
+```
+
+La hipótesis del cono no es adorno: fuera de él (`H² < 3K²` con `K < 0`) la evaluación tiende a
+`−∞` y la profundidad **no existe**; el auditor lo comprueba en `10 268` pares. Dentro del cono
+existe siempre (`8 384` pares). La rejilla es monótona en `k`, así que saturar hasta `N` es saturar
+en `N`:
+
+```lean
+theorem saturacion_iff_extremo (H K : Int) (N : Nat) :
+    (∀ k : Nat, k ≤ N → EnRejilla H K k) ↔ EnRejilla H K N
+```
+
+El testigo `(8, −4)` separa las dos nociones: tiene profundidad `1` (`eval_testigo_uno`,
+`profundidad_testigo`) y satura la rejilla hasta `k = 2` (`rejilla_testigo`), luego
+`saturacion_no_implica_profundidad`. La saturación es estrictamente más débil que la ley extremal.
+
+**Evidencia.** `scripts/profundidad_efectiva_pell3_h61.py --verificar` recalcula todo con enteros
+de Python, sin `float` y sin red:
+
+| comprobación | valor |
+|---|---|
+| pares `(H, K)` en el cono, `1 ≤ H ≤ 600`, `−600 ≤ K ≤ −1` | 103 797 |
+| pares con profundidad | 103 797 |
+| distribución de profundidades | `{1: 90 000, 2: 12 771, 3: 960, 4: 63, 5: 3}` |
+| profundidad máxima / testigo | **5** / `(362, −209)` |
+| cruces únicos verificados | 518 985 |
+| leyes locales / leyes de paso | 430 080 / 430 080 |
+| dicotomía `n = 0 ⟺ 0 ≤ K` | 9 720 |
+| cotas `2^n ≤ H` | 103 797 |
+| factor `3` universal | 23 210 |
+| existencia en el cono / no existencia fuera | 8 384 / 10 268 |
+| saturaciones de la rejilla | 87 480 |
+| rayas `N ≤ 24` con profundidad `N` | 24 |
+| comprobaciones totales | **1 840 660**, 0 fallos, `CONFIRMADA` |
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/ProfundidadEfectivaPell3H61.lean` (317 líneas, 13 147 bytes,
+namespace `ProfundidadEfectivaPell3H61`) registra 17 teoremas, 0 `sorry`, 0 `native_decide`, sin
+warnings propios. `#print axioms` devuelve un subconjunto de `[propext, Classical.choice,
+Quot.sound]`. `lake build` compila el árbol completo en **134 jobs**, con el único warning
+preexistente de `CotizacionPell3ConoMatricialH52.lean:502`. `INDICE_PROGRESIVO.json` pasa a
+**66 módulos y 1 142 teoremas**; `EVIDENCIA_ESTADO.json` sella **108 artefactos**;
+`PUBLICACION_H61.json` (`esquema = "publicacion-h61-v1"`) sella 7 archivos.
+
+**Lo que `H61` NO cierra.** (i) La ley local y la cota logarítmica implican una búsqueda binaria en
+`O(log log H)` evaluaciones, pero el algoritmo no se formaliza: se prueban las leyes, no el
+programa. (ii) No hay ley asintótica de la profundidad máxima como función de `H`; sólo la cota
+`2^n ≤ H` y la distribución exacta en la caja auditada. (iii) `ℤ[√−3]` sigue sin construirse como
+anillo: la corrección de arriba es documental, no estructural. (iv) El cruce único se prueba con
+`K < 0`; para `K ≥ 0` la profundidad es `0` y el enunciado es trivial.
