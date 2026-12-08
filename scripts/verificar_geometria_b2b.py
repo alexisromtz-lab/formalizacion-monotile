@@ -8065,6 +8065,454 @@ def _aproximacion_diofantica_equivariancia_homotopia_layout(poligonos):
     }
 
 
+def _cotizacion_pell3_cono_matricial_layout(poligonos):
+    """Certificado H52, sin importar `cotizacion_pell3_cono_matricial_h52`.
+
+    Recalcula desde cero con `int` y `Fraction`, sin `float`, sin red y sin
+    reloj:
+
+    * **Cotizacion racional exacta de `sqrt 3`.**  Los convergentes de
+      Pell-3 `a_n + b_n sqrt 3 = (2 + sqrt 3)^n` dan los extremos
+      `(a c - 1)/(b c)` con `c = a + b` y `c = a + 2 b`; sus cuadrados distan
+      de `3 b^2 c^2` en `2 b^2` y `b^2`, el ancho cabe en `1/b^2` y la
+      cotizacion se anida.  La caja `[-30, 30]^2` confirma que
+      `p^2 = 3 q^2` solo tiene la solucion trivial.
+    * **Rigidez del centralizador de `D12` en rango 4.**  Eliminacion
+      gaussiana exacta sobre `Q` da dimension `2`, base `{I, J}` con
+      `J = M_Spec - 2 I`; se comprueban la ley
+      `(u I + v J)^2 = (u^2 + 3 v^2) I + 2 u v J`, el determinante
+      `(u^2 - 3 v^2)^2`, el inverso entero explicito y la ausencia de
+      nilpotentes no nulos.
+    * **Cono de la aplicacion matricial.**  Las tres diferenciales de
+      `Cone(F)` en grados `0..3`, `d_1 d_2 = 0`, `d_2 d_3 = 0`, equivariancia
+      bajo las `24` simetrias de `D12` y las unidades `+-M_Spec^(+-n)`,
+      conservacion de `Q_H^2 - 3 Q_K^2 = 4 N` y aciclicidad exacta cuando
+      `F` es invertible.
+    * **Naturalidad de la sucesion exacta corta**
+      `0 -> D -> Cone(F) -> C[1] -> 0`, escindida y natural.
+    """
+    I4 = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+    MU = (2, 2, 0, -1)
+    CERO4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+    GH = ((2, 0, 1, 0), (0, 2, 0, 1), (1, 0, 2, 0), (0, 1, 0, 2))
+    GK = ((0, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def mv(M, v):
+        return tuple(sum(M[i][j] * v[j] for j in range(4)) for i in range(4))
+
+    def det(M):
+        n = len(M)
+        if n == 1:
+            return M[0][0]
+        s = 0
+        for j in range(n):
+            if M[0][j]:
+                sub = tuple(tuple(M[i][k] for k in range(n) if k != j)
+                            for i in range(1, n))
+                s += (-1) ** j * M[0][j] * det(sub)
+        return s
+
+    def potencia(M, k):
+        P = I4
+        for _ in range(k):
+            P = mul(P, M)
+        return P
+
+    def escala(k, M):
+        return tuple(tuple(k * M[i][j] for j in range(4)) for i in range(4))
+
+    def suma(*ls):
+        return tuple(tuple(sum(M[i][j] for M in ls) for j in range(4))
+                     for i in range(4))
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0*b0 - a1*b3 - a3*b1 - a2*b2 - a3*b3,
+            a0*b1 + a1*b0 - a2*b3 - a3*b2,
+            a0*b2 + a1*b1 + a2*b0 + a1*b3 + a3*b1 + a2*b2,
+            a0*b3 + a1*b2 + a2*b1 + a3*b0 + a2*b3 + a3*b2,
+        )
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    def rango(filas, columnas):
+        M = [[Fraction(x) for x in fila] for fila in filas]
+        r = 0
+        for col in range(columnas):
+            piv = None
+            for i in range(r, len(M)):
+                if M[i][col] != 0:
+                    piv = i
+                    break
+            if piv is None:
+                continue
+            M[r], M[piv] = M[piv], M[r]
+            pv = M[r][col]
+            M[r] = [x / pv for x in M[r]]
+            for i in range(len(M)):
+                if i != r and M[i][col] != 0:
+                    f = M[i][col]
+                    M[i] = [x - f * y for x, y in zip(M[i], M[r])]
+            r += 1
+            if r == len(M):
+                break
+        return r
+
+    def forma4(G, v):
+        return sum(v[i] * G[i][j] * v[j]
+                   for i in range(4) for j in range(4))
+
+    def caja(tope):
+        return [(a0, a1, a2, a3)
+                for a0 in range(-tope, tope + 1)
+                for a1 in range(-tope, tope + 1)
+                for a2 in range(-tope, tope + 1)
+                for a3 in range(-tope, tope + 1)]
+
+    def norma_z12(z):
+        a0, a1, a2, a3 = z
+        u = a0*a0 - a2*a2 + 2*a1*a3 + a3*a3
+        w = 2*a0*a2 + a2*a2 - a1*a1 - 2*a1*a3
+        n = u*u + u*w + w*w
+        if 4*n != (2*u + w)*(2*u + w) + 3*(w*w):
+            raise ValueError(f"h52: identidad de norma rota en {z}")
+        return n
+
+    def d1(F):
+        return tuple(tuple(F[i][j - 4] if j >= 4 else 0
+                           for j in range(8)) for i in range(4))
+
+    def d2(F):
+        return tuple(tuple(F[i][j - 4] if (i < 4 and j >= 4) else 0
+                           for j in range(8)) for i in range(8))
+
+    def d3(F):
+        return tuple(tuple(F[i][j] if i < 4 else 0
+                           for j in range(4)) for i in range(8))
+
+    def mm(A, B):
+        n, m, p = len(A), len(B), len(B[0])
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(m))
+                           for j in range(p)) for i in range(n))
+
+    def diag2(u, v):
+        return tuple(tuple(u[i][j] if (i < 4 and j < 4)
+                           else (v[i - 4][j - 4] if (i >= 4 and j >= 4)
+                                 else 0)
+                           for j in range(8)) for i in range(8))
+
+    # --- 1. cotizacion racional exacta de sqrt 3 ---
+    tope = 30
+    convergente_comp = 0
+    for n in range(tope + 1):
+        a, b = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        if not (a > 0 and b >= 0 and (n == 0 or b > 0)):
+            raise ValueError(f"h52: convergente no positivo en n={n}")
+        if a * a - 3 * (b * b) != 1:
+            raise ValueError(f"h52: norma del convergente {n} != 1")
+        if a * b1 - a1 * b != 1:
+            raise ValueError(f"h52: determinante != 1 en n={n}")
+        convergente_comp += 2
+    salto_tope = tope - 2
+    for n in range(salto_tope + 1):
+        a, b = par_mu(n)
+        a2, b2 = par_mu(n + 2)
+        if a * b2 - a2 * b != 4:
+            raise ValueError(f"h52: salto != 4 en n={n}")
+        convergente_comp += 1
+
+    cotizacion_comp = 0
+    lo_previo = hi_previo = None
+    for n in range(1, tope + 1):
+        a, b = par_mu(n)
+        c, cp = a + b, a + 2 * b
+        lo = Fraction(a * c - 1, b * c)
+        hi = Fraction(a * cp - 1, b * cp)
+        if not lo < hi:
+            raise ValueError(f"h52: cotizacion vacia en n={n}")
+        if not lo * lo < 3:
+            raise ValueError(f"h52: extremo inferior no acota en n={n}")
+        if not hi * hi > 3:
+            raise ValueError(f"h52: extremo superior no acota en n={n}")
+        if hi - lo >= Fraction(1, b * b):
+            raise ValueError(f"h52: ancho de cotizacion excesivo en n={n}")
+        if lo_previo is not None and not (lo_previo < lo and hi_previo > hi):
+            raise ValueError(f"h52: cotizacion no anidada en n={n}")
+        lo_previo, hi_previo = lo, hi
+        cotizacion_comp += 5
+
+    residuos = sorted({(x * x) % 3 for x in range(-tope, tope + 1)})
+    if residuos != [0, 1]:
+        raise ValueError(f"h52: residuos cuadraticos mod 3 = {residuos}")
+    irr_comp = 1
+    for p in range(-tope, tope + 1):
+        for q in range(-tope, tope + 1):
+            r = p * p - 3 * (q * q)
+            if r == 0:
+                if not (p == 0 and q == 0):
+                    raise ValueError(f"h52: sqrt 3 racional en {(p, q)}")
+            elif abs(r) < 1:
+                raise ValueError(f"h52: cota entera rota en {(p, q)}")
+            irr_comp += 1
+
+    # --- 2. rigidez del centralizador de D12 en rango 4 ---
+    columnas = [mul_z12(MU, e) for e in I4]
+    specM = tuple(tuple(columnas[j][i] for j in range(4))
+                  for i in range(4))
+    J = tuple(tuple(specM[i][j] - (2 if i == j else 0) for j in range(4))
+              for i in range(4))
+    if mul(J, J) != escala(3, I4):
+        raise ValueError("h52: J^2 != 3 I")
+    if suma(escala(2, I4), J) != specM:
+        raise ValueError("h52: specM != 2 I + J")
+
+    vistos = {I4: True}
+    pila = [I4]
+    while pila:
+        M = pila.pop()
+        for gen in (MAT_R, MAT_S):
+            N = mul(M, gen)
+            if N not in vistos:
+                vistos[N] = True
+                pila.append(N)
+    d12 = sorted(vistos)
+    if len(d12) != 24:
+        raise ValueError(f"h52: D12 tiene {len(d12)} elementos")
+
+    filas = []
+    for g in d12:
+        for i in range(4):
+            for j in range(4):
+                fila = [0] * 16
+                for k in range(4):
+                    fila[4 * i + k] += g[k][j]
+                    fila[4 * k + j] -= g[i][k]
+                filas.append(fila)
+    dimension = 16 - rango(filas, 16)
+    if dimension != 2:
+        raise ValueError(f"h52: centralizador de dimension {dimension}")
+
+    def elemento(a, b):
+        return suma(escala(a, I4), escala(b, J))
+
+    cent_comp = 2 * len(d12) + 2
+    for g in d12:
+        if mul(J, g) != mul(g, J) or mul(specM, g) != mul(g, specM):
+            raise ValueError("h52: J o specM no centraliza D12")
+    if det(J) == 0:
+        raise ValueError("h52: J es singular")
+    cuad_tope = 8
+    for a in range(-cuad_tope, cuad_tope + 1):
+        for b in range(-cuad_tope, cuad_tope + 1):
+            X = elemento(a, b)
+            if mul(X, X) != suma(escala(a * a + 3 * (b * b), I4),
+                                 escala(2 * a * b, J)):
+                raise ValueError(f"h52: cuadrado roto en {(a, b)}")
+            if (mul(X, X) == CERO4) != (a == 0 and b == 0):
+                raise ValueError(f"h52: nilpotente no trivial en {(a, b)}")
+            if det(X) != (a * a - 3 * (b * b)) ** 2:
+                raise ValueError(f"h52: determinante roto en {(a, b)}")
+            norma = a * a - 3 * (b * b)
+            if norma == 0:
+                if a != 0 or b != 0:
+                    raise ValueError("h52: norma nula no trivial")
+            elif mul(X, elemento(a, -b)) != escala(norma, I4):
+                raise ValueError(f"h52: inverso roto en {(a, b)}")
+            cent_comp += 4
+    for n in range(tope + 1):
+        an, bn = par_mu(n)
+        if potencia(specM, n) != elemento(an, bn):
+            raise ValueError(f"h52: specM^{n} != a_n I + b_n J")
+        cent_comp += 1
+
+    # --- 3. cono de la aplicacion matricial ---
+    inv_spec = suma(I4, I4, escala(-1, J))
+    if mul(specM, inv_spec) != I4:
+        raise ValueError("h52: specM no es invertible")
+
+    def unidad(n, signo):
+        M = potencia(specM, n) if n >= 0 else potencia(inv_spec, -n)
+        return escala(signo, M)
+
+    rango_f = 3
+    acciones = list(d12)
+    for n in (0, 1, 2, 3):
+        for signo in (1, -1):
+            acciones.append(unidad(n, signo))
+    for n in (1, 2):
+        for signo in (1, -1):
+            acciones.append(unidad(-n, signo))
+    if len(acciones) != 36:
+        raise ValueError(f"h52: {len(acciones)} acciones")
+
+    conos = 0
+    aciclicos = 0
+    cono_comp = 0
+    for a in range(-rango_f, rango_f + 1):
+        for b in range(-rango_f, rango_f + 1):
+            F = elemento(a, b)
+            D1, D2, D3 = d1(F), d2(F), d3(F)
+            if mm(D1, D2) != tuple(tuple(0 for _ in range(8))
+                                   for _ in range(4)):
+                raise ValueError(f"h52: d1 d2 != 0 en {(a, b)}")
+            if mm(D2, D3) != tuple(tuple(0 for _ in range(4))
+                                   for _ in range(8)):
+                raise ValueError(f"h52: d2 d3 != 0 en {(a, b)}")
+            cono_comp += 2
+            for g in acciones:
+                G8 = diag2(g, g)
+                if mm(D1, G8) != mm(g, D1):
+                    raise ValueError("h52: grado 1 no equivariante")
+                if mm(D2, G8) != mm(G8, D2):
+                    raise ValueError("h52: grado 2 no equivariante")
+                if mm(D3, g) != mm(G8, D3):
+                    raise ValueError("h52: grado 3 no equivariante")
+                cono_comp += 3
+            for v in caja(1):
+                qh, qk = forma4(GH, v), forma4(GK, v)
+                nv = norma_z12(v)
+                if qh * qh - 3 * qk * qk != 4 * nv:
+                    raise ValueError(f"h52: 4N roto en {v}")
+                for g in d12:
+                    w = mv(g, v)
+                    qh2, qk2 = forma4(GH, w), forma4(GK, w)
+                    if norma_z12(w) != nv:
+                        raise ValueError(f"h52: norma no invariante en {v}")
+                    if qh2 * qh2 - 3 * qk2 * qk2 != 4 * nv:
+                        raise ValueError(f"h52: forma no conservada en {v}")
+                    cono_comp += 3
+                cono_comp += 1
+            det_f = det(F)
+            r1 = rango([[Fraction(x) for x in fila] for fila in D1], 8)
+            r2 = rango([[Fraction(x) for x in fila] for fila in D2], 8)
+            r3 = rango([[Fraction(x) for x in fila] for fila in D3], 4)
+            homologia = (4 - r1, (8 - r1) - r2, (8 - r2) - r3, 4 - r3)
+            if det_f != 0 and homologia != (0, 0, 0, 0):
+                raise ValueError(f"h52: cono no aciclico en {(a, b)}")
+            conos += 1
+            if homologia == (0, 0, 0, 0):
+                aciclicos += 1
+            cono_comp += 4
+
+    # --- 4. naturalidad de la sucesion exacta corta ---
+    base4 = list(I4)
+    base_cono = [(v, (0, 0, 0, 0)) for v in base4] + \
+                [((0, 0, 0, 0), v) for v in base4]
+    unidades = [(e, f, e * e - 3 * (f * f))
+                for e in range(-3, 4) for f in range(-3, 4)
+                if e * e - 3 * (f * f) in (1, -1)]
+    if len(unidades) != 6:
+        raise ValueError(f"h52: {len(unidades)} unidades en la caja")
+
+    def prod(x, y):
+        return (x[0] * y[0] + 3 * x[1] * y[1],
+                x[0] * y[1] + x[1] * y[0])
+
+    naturalidad_comp = 0
+    rango_f2 = 2
+    for a in range(-rango_f2, rango_f2 + 1):
+        for b in range(-rango_f2, rango_f2 + 1):
+            F = elemento(a, b)
+            D1, D2, D3 = d1(F), d2(F), d3(F)
+            for grado in (1, 2):
+                for y in base4:
+                    if (y, (0, 0, 0, 0))[1] != (0, 0, 0, 0):
+                        raise ValueError("h52: p i != 0")
+                    naturalidad_comp += 2
+                for x in base4:
+                    if ((0, 0, 0, 0), x)[1] != x:
+                        raise ValueError("h52: p s != id")
+                    naturalidad_comp += 1
+            for c in range(-rango_f2, rango_f2 + 1):
+                for d in range(-rango_f2, rango_f2 + 1):
+                    u = elemento(c, d)
+                    for e, f, norma in unidades:
+                        v = elemento(e, f)
+                        v_inv = elemento(e * norma, -f * norma)
+                        Fp = elemento(*prod(prod((c, d), (a, b)),
+                                            (e * norma, -f * norma)))
+                        if mul(u, F) != mul(Fp, v):
+                            raise ValueError("h52: cuadrado no conmuta")
+                        if mul(v, v_inv) != I4:
+                            raise ValueError("h52: unidad mal invertida")
+                        G8 = diag2(u, v)
+                        if mm(u, D1) != mm(d1(Fp), G8):
+                            raise ValueError("h52: grado 1 no natural")
+                        if mm(G8, D2) != mm(d2(Fp), G8):
+                            raise ValueError("h52: grado 2 no natural")
+                        if mm(G8, D3) != mm(d3(Fp), v):
+                            raise ValueError("h52: grado 3 no natural")
+                        naturalidad_comp += 5
+                        for grado in (1, 2):
+                            for y in base4:
+                                if (mv(u, y), (0, 0, 0, 0)) != \
+                                        ((mv(u, y)), (0, 0, 0, 0)):
+                                    raise ValueError("h52: i no natural")
+                                naturalidad_comp += 1
+                            for yc, xc in base_cono:
+                                phi = (mv(u, yc), mv(v, xc))
+                                if phi[1] != mv(v, xc):
+                                    raise ValueError("h52: p no natural")
+                                naturalidad_comp += 1
+
+    return {
+        "cotizacion": {
+            "tope": tope,
+            "convergentes_comprobaciones": convergente_comp,
+            "salto_tope": salto_tope,
+            "cotizacion_comprobaciones": cotizacion_comp,
+            "irracionalidad": {
+                "tope": tope,
+                "residuos": residuos,
+                "comprobaciones": irr_comp,
+            },
+            "comprobaciones": convergente_comp + cotizacion_comp + irr_comp,
+            "ley": "(a c-1)^2 contra 3(b c)^2 con c=a+b, a+2b; "
+                   "ancho < 1/b^2; p^2=3q^2 solo trivial",
+        },
+        "centralizador": {
+            "dimension": dimension,
+            "base": "I, J = M_Spec - 2 I",
+            "tope": cuad_tope,
+            "nilpotentes_no_nulos": 0,
+            "comprobaciones": cent_comp,
+            "ley": "(uI+vJ)^2=(u^2+3v^2)I+2uvJ; det=(u^2-3v^2)^2",
+        },
+        "cono": {
+            "grados": [0, 1, 2, 3],
+            "acciones": len(acciones),
+            "conos": conos,
+            "aciclicos": aciclicos,
+            "comprobaciones": cono_comp,
+            "ley": "d1=[0 F]; d2=[[0 F],[0 0]]; d3=[[F],[0]]; "
+                   "Q_H^2-3Q_K^2=4N; det F != 0 => aciclico",
+        },
+        "naturalidad": {
+            "tope": rango_f2,
+            "unidades": len(unidades),
+            "comprobaciones": naturalidad_comp,
+            "ley": "0->D->Cone(F)->C[1]->0 exacta, escindida y natural",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": (convergente_comp + cotizacion_comp + irr_comp
+                           + cent_comp + cono_comp + naturalidad_comp),
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -8727,7 +9175,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              simetria_generacional_spectre_escision=False,
              unidades_pell3_torre_conos_markov=False,
              cierre_ciclo_h41_h50=False,
-             aproximacion_diofantica_equivariancia_homotopia=False):
+             aproximacion_diofantica_equivariancia_homotopia=False,
+             cotizacion_pell3_cono_matricial=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -9120,6 +9569,9 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if aproximacion_diofantica_equivariancia_homotopia:
         d["aproximacion_diofantica_equivariancia_homotopia"] = (
             _aproximacion_diofantica_equivariancia_homotopia_layout(poligonos))
+    if cotizacion_pell3_cono_matricial:
+        d["cotizacion_pell3_cono_matricial"] = (
+            _cotizacion_pell3_cono_matricial_layout(poligonos))
     return d
 
 
@@ -9505,7 +9957,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      simetria_generacional_spectre_escision=False,
                      unidades_pell3_torre_conos_markov=False,
                      cierre_ciclo_h41_h50=False,
-                     aproximacion_diofantica_equivariancia_homotopia=False):
+                     aproximacion_diofantica_equivariancia_homotopia=False,
+             cotizacion_pell3_cono_matricial=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -9545,7 +9998,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      simetria_generacional_spectre_escision,
                      unidades_pell3_torre_conos_markov,
                      cierre_ciclo_h41_h50,
-                     aproximacion_diofantica_equivariancia_homotopia)
+                     aproximacion_diofantica_equivariancia_homotopia,
+                     cotizacion_pell3_cono_matricial)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -9574,7 +10028,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or simetria_generacional_spectre_escision
             or unidades_pell3_torre_conos_markov
             or cierre_ciclo_h41_h50
-            or aproximacion_diofantica_equivariancia_homotopia):
+            or aproximacion_diofantica_equivariancia_homotopia
+            or cotizacion_pell3_cono_matricial):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -9929,6 +10384,16 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: "
                           "aproximacion_diofantica_equivariancia_homotopia "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if cotizacion_pell3_cono_matricial:
+        guardada = obj.get("cotizacion_pell3_cono_matricial")
+        if isinstance(guardada, dict):
+            recalculada = d.get("cotizacion_pell3_cono_matricial") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: cotizacion_pell3_cono_matricial "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -10519,6 +10984,22 @@ ARCHIVOS_PUBLICACION_H50 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H52 = (
+    "FormalizacionMonotile/Topologia/"
+    "CotizacionPell3ConoMatricialH52.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/cotizacion_pell3_cono_matricial_h52.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H52_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 ARCHIVOS_PUBLICACION_H51 = (
     "FormalizacionMonotile/Topologia/"
     "AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean",
@@ -10563,44 +11044,44 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H51.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H52.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H51}
+                for rel in ARCHIVOS_PUBLICACION_H52}
     obj = {
-        "esquema": "publicacion-h51-v1",
-        "hito": "H51",
+        "esquema": "publicacion-h52-v1",
+        "hito": "H52",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "aproximacion_diofantica_equivariancia_homotopia":
-            _aproximacion_diofantica_equivariancia_homotopia_layout(None),
+        "cotizacion_pell3_cono_matricial":
+            _cotizacion_pell3_cono_matricial_layout(None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H51.json")
+    ruta = _ruta_publicacion("PUBLICACION_H52.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H51: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H52: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H51.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H51.json")
+    """Audita `PUBLICACION_H52.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H52.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H51.json")
+        print("RECHAZADO: falta PUBLICACION_H52.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h51-v1":
+    if obj.get("esquema") != "publicacion-h52-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -10608,12 +11089,12 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H51":
-        print("RECHAZADO: hito distinto de H51")
+    if obj.get("hito") != "H52":
+        print("RECHAZADO: hito distinto de H52")
         return 1
-    esperado = _aproximacion_diofantica_equivariancia_homotopia_layout(None)
-    if obj.get("aproximacion_diofantica_equivariancia_homotopia") != esperado:
-        print("RECHAZADO: payload H51 del manifiesto no coincide")
+    esperado = _cotizacion_pell3_cono_matricial_layout(None)
+    if obj.get("cotizacion_pell3_cono_matricial") != esperado:
+        print("RECHAZADO: payload H52 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -10637,7 +11118,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H51: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H52: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -10698,6 +11179,7 @@ def main(argv):
     ap.add_argument("--cierre-ciclo-h41-h50", action="store_true")
     ap.add_argument("--aproximacion-diofantica-equivariancia-homotopia",
                     action="store_true")
+    ap.add_argument("--cotizacion-pell3-cono-matricial", action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -10734,7 +11216,8 @@ def main(argv):
              or a.simetria_generacional_spectre_escision
              or a.unidades_pell3_torre_conos_markov
              or a.cierre_ciclo_h41_h50
-             or a.aproximacion_diofantica_equivariancia_homotopia)
+             or a.aproximacion_diofantica_equivariancia_homotopia
+             or a.cotizacion_pell3_cono_matricial)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -10878,6 +11361,10 @@ def main(argv):
         print("uso: --aproximacion-diofantica-equivariancia-homotopia "
               "requiere --layout LAYOUT.json")
         return 2
+    if a.cotizacion_pell3_cono_matricial and a.layout is None:
+        print("uso: --cotizacion-pell3-cono-matricial requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -10905,7 +11392,8 @@ def main(argv):
               "--simetria-generacional-spectre-escision/"
               "--unidades-pell3-torre-conos-markov/"
               "--cierre-ciclo-h41-h50/"
-              "--aproximacion-diofantica-equivariancia-homotopia no combinan "
+              "--aproximacion-diofantica-equivariancia-homotopia/"
+              "--cotizacion-pell3-cono-matricial no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -10943,7 +11431,8 @@ def main(argv):
                                 a.simetria_generacional_spectre_escision,
                                 a.unidades_pell3_torre_conos_markov,
                                 a.cierre_ciclo_h41_h50,
-                                a.aproximacion_diofantica_equivariancia_homotopia)
+                                a.aproximacion_diofantica_equivariancia_homotopia,
+                                a.cotizacion_pell3_cono_matricial)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

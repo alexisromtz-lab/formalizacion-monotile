@@ -130,6 +130,11 @@
    "lineas": 3522,
    "sha256": "81e454734861afa59ebb2dad282549b44e743d98fce0c9f53129cb5c2aa81cb4"
   },
+  "FormalizacionMonotile/Topologia/CotizacionPell3ConoMatricialH52.lean": {
+   "bytes": 22967,
+   "lineas": 556,
+   "sha256": "1e7c521ec5c493a836063b6d425405a0a51bdc638527d5bf3388774b3839a54a"
+  },
   "FormalizacionMonotile/Topologia/CoxeterInvariantesA2H25.lean": {
    "bytes": 8150,
    "lineas": 197,
@@ -276,9 +281,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 253078,
+   "bytes": 259317,
    "lineas": 1,
-   "sha256": "9cb26bd5668af4870393eb96846ae160b110fe8d8393a9081a6e33744ec75ff6"
+   "sha256": "ef4c37296f5622590e634fd8963005d5d8d507c07d48a0c5d11bc1a8d548ca28"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -294,6 +299,11 @@
    "bytes": 5030,
    "lineas": 134,
    "sha256": "4c0cd21fef3887388200ac589cd79239a5dc161aa52c65929afae3c1a5db48d3"
+  },
+  "scripts/cotizacion_pell3_cono_matricial_h52.py": {
+   "bytes": 30852,
+   "lineas": 795,
+   "sha256": "3fb826bc5af3522724e14080c05175c083d0fb5ce1205ad4d77a2a029e62f811"
   },
   "scripts/estado.py": {
    "bytes": 9447,
@@ -361,9 +371,9 @@
    "sha256": "08b46a4c6b630ae5a4595557db10c1e3386a70d19f1ce6049121fcb0766c922c"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 73183,
-   "lineas": 1367,
-   "sha256": "ead642fd2fa5d2959f1c4ca56528f0c3cc339c07f355a85085152db55df0f80c"
+   "bytes": 75451,
+   "lineas": 1405,
+   "sha256": "77448e3c260e1e8a2aa378bd567d58b274355116a013208a3210ca9cf2685a74"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -446,9 +456,9 @@
    "sha256": "ea490fc16e1cafd05885b57e1e098b57d6c36b91808cbda9e813303c11f7ccaf"
   },
   "scripts/verificar_geometria_b2b.py": {
-   "bytes": 453198,
-   "lineas": 10951,
-   "sha256": "89429121e82e74f0ce577757af8f953f9b28121633d3f3edfbf54286d0852c59"
+   "bytes": 472890,
+   "lineas": 11440,
+   "sha256": "3300143af8a0c5f8d93e48b8cb9f4ffd2273597cae795bb6861b2817e4733d38"
   },
   "scripts/verificar_p0.py": {
    "bytes": 2917,

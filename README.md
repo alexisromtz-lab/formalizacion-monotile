@@ -4812,3 +4812,87 @@ arquimediana de `|p/q − √3|` ni un teorema de aproximación uniforme. El com
 finito de tres términos sobre `ℤ[ζ₁₂]`; no se invoca una categoría derivada general ni un espectro
 estable. La homotopía se formula para complejos escalares de tres términos sobre `ℤ`. El manifiesto
 sella bytes y conteos, no semántica externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 64. `H52`: cotización racional exacta de `√3`, rigidez del centralizador y cono matricial
+
+H51 abrió el ciclo H51–H60 con la optimalidad entera de los convergentes de Pell-3. H52 añade
+cuatro piezas encadenadas, todas exactas y sin Mathlib: la **cotización racional** de `√3`, la
+**rigidez del centralizador** de `D12` en rango 4, el **cono de aplicación matricial** y la
+**naturalidad de la sucesión exacta corta**.
+
+**Cotización racional exacta.** Con `a_n + b_n √3 = (2+√3)^n`, los dos extremos
+
+```
+lo_n = a_n/b_n − 1/(b_n (a_n+b_n))        hi_n = a_n/b_n − 1/(b_n (a_n+2b_n))
+```
+
+encierran `√3`. La prueba no usa `√3` flotante: el hueco es una identidad entera. Para
+`c = a+b`, `3(bc)² − (ac−1)² = 2b²`; para `c = a+2b`, `(ac−1)² − 3(bc)² = b²`. De ahí
+`lo_n² < 3 < hi_n²` y el ancho `1/((a+b)(a+2b)) < 1/b_n²`. El módulo Lean prueba las tres
+desigualdades para todo `n`; la caja `[−30,30]²` confirma en paralelo que `p² = 3q²` sólo tiene
+la solución trivial.
+
+**Rigidez del centralizador.** Toda matriz `4×4` que conmuta con los dos generadores `rotM` y
+`conjM` de `D12` es `u I + v J` con `J = M_Spec − 2 I`, y la representación es única. La prueba
+extrae las 16 entradas y resuelve el sistema lineal con `omega`: no invoca dimensiones ni espacios
+vectoriales. Con `(u I + v J)² = (u²+3v²) I + 2uv J` y `det = (u²−3v²)²`, el único nilpotente es
+`0`; por tanto **toda diferencial equivariante de rango 4 con `d² = 0` es nula**. Es el teorema
+`obstruccion_diferencial`, y es lo que el auditor Python confirma con eliminación gaussiana exacta
+sobre `Q`: el centralizador tiene dimensión `2`.
+
+**Cono matricial.** Para `F = u I + v J` se definen `d₁ = [0 F]`, `d₂ = [[0 F],[0 0]]` y
+`d₃ = [[F],[0]]` sobre `Z^4 → Z^4⊕Z^4 → Z^4⊕Z^4 → Z^4`. Se prueba `d₁d₂ = 0`, `d₂d₃ = 0`, la
+equivariancia bajo toda `g` que conmute con `F` —las 24 simetrías de `D12` y las unidades
+`±M_Spec^{±n}`—, y la aciclicidad con inversa entera explícita: si `G F = I = F G`, los cuatro
+grupos de homología se anulan (`d₁` sobre, `ker d₁ = im d₂`, `ker d₂ = im d₃`, `d₃` inyectiva). El
+caso concreto `F = M_Spec`, `G = 2I − J` queda cerrado como `cono_espectre_aciclico`.
+
+**Naturalidad de la sucesión exacta corta.** Para `0 → D → Cone(F) → C[1] → 0`, la inclusión
+`i(y) = (y,0)`, la proyección `p(y,x) = x` y la sección `s(x) = (0,x)` son mapas de cadenas, la
+sucesión es exacta y escindida, y todo cuadrado conmutativo `u F = F' v` induce un mapa de conos
+que conmuta con `i`, con `p` y con las tres diferenciales.
+
+**Certificado en Lean.** `CotizacionPell3ConoMatricialH52.lean` (556 líneas, 22 967 bytes,
+namespace `CotizacionPell3ConoMatricialH52`) registra 36 teoremas, 0 `sorry` y 0 `native_decide`.
+`#print axioms` de los 36 devuelve un subconjunto de `[propext, Classical.choice, Quot.sound]`;
+`cierre_h52` reúne las cuatro piezas en un solo nombre. `lake build` compila el árbol en 116 jobs
+sin warnings.
+
+**Auditor independiente y manifiesto.** `scripts/cotizacion_pell3_cono_matricial_h52.py` (795
+líneas, sólo `argparse`, `hashlib`, `json`, `os`, `subprocess`, `sys`, `tempfile`, `Fraction`)
+recalcula todo desde cero sin importar `homologia_z12` ni el módulo Lean:
+
+```
+COTIZACION-PELL3-CONO-MATRICIAL-H52: convergentes=(30,241) salto=(28) irracionalidad=(30,3722)
+  centralizador: dim=2 nilpotentes_no_nulos=0 comprobaciones=1237
+  cono: grados=[0,1,2,3] acciones=36 conos=49 aciclicos=48
+  naturalidad: tope=2 comprobaciones=109350
+  total comprobaciones=409873 sha256=d9e28d06…
+```
+
+`--self-test` exige que el fuente intacto pase y que tres mutaciones —`MU` en la rigidez, la
+recurrencia de Pell-3 y el bloque `d₂` del cono— devuelvan RC distinto de 0 con un mensaje `h52:`.
+El verificador B2B incorpora el mismo cálculo de forma independiente
+(`_cotizacion_pell3_cono_matricial_layout`) y coincide bloque a bloque: 3 963 de cotización,
+1 237 de centralizador, 295 323 de cono y 109 350 de naturalidad, es decir **409 873**
+comprobaciones. `LAYOUT_H52_Z12.json` (14 182 bytes, sha256 `41a9e788…`) guarda el payload
+re-sellado sobre los mismos 77 polígonos y 1 001 vértices, y `PUBLICACION_H52.json`
+(`esquema = "publicacion-h52-v1"`) sustituye a `PUBLICACION_H51.json` como manifiesto vivo y sella
+hito, conteos, axiomas, payload H52 y los hashes de los 12 archivos que lo sostienen, incluido el
+auditor nuevo.
+
+```bash
+python3 -B scripts/cotizacion_pell3_cono_matricial_h52.py --self-test
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H52_Z12.json --cotizacion-pell3-cono-matricial
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+```
+
+**Lo que no se afirma.** (1) La rigidez se formaliza entrada a entrada sobre `M₄(ℤ)`; la lectura
+«dimensión 2 sobre `Q`» es la que audita la eliminación gaussiana en Python, no una noción de
+dimensión formalizada en Lean. (2) La aciclicidad del cono se prueba para `F` con **inversa
+entera** explícita; `det F ≠ 0` sobre `Q` sólo se decide en el auditor. (3) La naturalidad se
+prueba para complejos triviales (diferencial nula), que es el modelo que usa el certificado; no se
+invoca una categoría derivada general. (4) La cotización prueba las cotas y el ancho; el
+anidamiento de los intervalos se comprueba en Python. (5) H52 no añade geometría: el layout es el
+mismo parche de referencia de 77 fichas, sin colisión, y el manifiesto sella bytes y conteos, no
+semántica externa.

@@ -2245,3 +2245,4 @@ misma corrida.
 Las dos ofertas comparten la misma frontera de confianza: lo que está probado se cita con su
 nombre y sus axiomas; lo que no, se declara como hueco y tiene falsador. Esa separación es el
 producto, no un detalle de presentación.
+| **A'''''''''''''''''''''. Cotización exacta de `√3` y rigidez del centralizador** | auditoría aritmética y algebraica: ¿qué racionales exactos encierran `√3` y por qué no hay diferencial equivariante no nula en rango 4? | intervalo `(ac−1)/(bc)` con huecos exactos `2b²` y `b²`, ancho `<1/b²`; centralizador `dim 2 = {I,J}`; `d²=0 ⇒ d=0`; cono acíclico con inversa entera | 36 teoremas, `409 873` chequeos B2B; 57 módulos / 928 teoremas; 0 `sorry`, 0 `native_decide` |

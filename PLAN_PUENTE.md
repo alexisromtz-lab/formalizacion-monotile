@@ -3725,3 +3725,47 @@ arquimediana de `|p/q − √3|`. El complejo es un modelo finito de tres térmi
 se invoca una categoría derivada general ni un espectro estable. La homotopía se formula para
 complejos escalares de tres términos sobre `ℤ`. El manifiesto sella bytes y conteos, no semántica
 externa; nada decide fabricabilidad, física ni periodicidad.
+
+## 55. H52: la cotización racional de `√3` y la obstrucción de rango 4 (2026-12-07)
+
+**Lo que se cerró.** `CotizacionPell3ConoMatricialH52.lean` (556 líneas, 36 teoremas) prueba:
+
+1. **Cotización racional exacta.** `lo_n = (a c−1)/(b c)` con `c = a+b` y
+   `hi_n = (a c'−1)/(b c')` con `c' = a+2b` cumplen `lo_n² < 3 < hi_n²` porque
+   `3(bc)² − (ac−1)² = 2b²` y `(ac'−1)² − 3(bc')² = b²`; el ancho es
+   `1/((a+b)(a+2b)) < 1/b²`. La prueba es entera y usa la recurrencia de Pell-3, no una
+   aproximación.
+2. **Rigidez del centralizador.** `centralizador_forma`: toda `M` que conmuta con `rotM` y `conjM`
+   es `u I + v J`; `centralizador_libre` da unicidad. Con `cuadrado_forma` y `det_forma` se sigue
+   `nilpotente_forma` (el único nilpotente es `0`) y `obstruccion_diferencial`: **no hay
+   diferencial equivariante no nula de rango 4**.
+3. **Cono matricial.** `dc1_dc2`, `dc2_dc3`, `dc_equivariantes` (para toda `g` que conmute con
+   `F`), `dc_equivariantes_d12`, `dc_equivariantes_espectre`, y `cono_aciclico`: con inversa
+   entera `G` de `F`, `d₁` es sobre, `ker d₁ = im d₂`, `ker d₂ = im d₃` y `d₃` es inyectiva.
+   `cono_espectre_aciclico` lo instancia en `M_Spec` con `2I − J`.
+4. **Naturalidad de la SES.** `ses_exacta_y_natural`: inclusión, proyección y sección son mapas de
+   cadenas; el cuadrado `u F = F' v` conmuta con las tres diferenciales y con `i` y `p`.
+
+**Lo que se midió y no se copió de H51.** La cotización de H51 era la optimalidad entera
+`|a²−3b²|=1`; aquí se añade el **intervalo racional** con sus dos extremos y su ancho. El
+centralizador de H42 probaba que `J` centraliza `D12`; aquí se prueba que **no hay nada más** y
+que eso obstruye toda diferencial equivariante. El cono de H42/H47 era un modelo escalar de tres
+términos; aquí es la **aplicación matricial** `F = uI+vJ` con sus diferenciales de bloques y su
+aciclicidad por inversa explícita.
+
+**Lo que se auditó fuera de Lean.** `scripts/cotizacion_pell3_cono_matricial_h52.py` recalcula
+409 873 comprobaciones con `int` y `Fraction` (3 963 / 1 237 / 295 323 / 109 350) y `--self-test`
+exige tres mutaciones detectadas. El verificador B2B reproduce el mismo payload de forma
+independiente y coincide bloque a bloque; `LAYOUT_H52_Z12.json` (sha256 `41a9e788…`) lo sella.
+
+**Lo que queda abierto, dicho sin maquillar.** (a) La dimensión `2` sobre `Q` se decide con
+eliminación gaussiana en Python; en Lean la rigidez es entrada a entrada sobre `ℤ`. (b) La
+aciclicidad requiere inversa entera; `det ≠ 0` racional no se formaliza. (c) El anidamiento de las
+cotizaciones se comprueba en Python, no en Lean. (d) El cono es de complejos triviales: no se
+invoca una categoría derivada. Ninguna de las cuatro es deuda nueva de `pairOK` ni de geometría;
+son los límites del modelo, y están escritos en el módulo.
+
+**Siguiente acto.** H53 puede atacar el paso que H52 deja medido: sustituir la inversa entera por
+un criterio de invertibilidad sobre `Q` (determinante y adjunta), o llevar la cotización racional
+al anidamiento formalizado. La primera cierra la aciclicidad para toda `F` no singular; la segunda
+es la que un analista numérico reconoce como «intervalo certificado».
