@@ -8513,6 +8513,347 @@ def _cotizacion_pell3_cono_matricial_layout(poligonos):
     }
 
 
+def _endomorfismos_d12_rango8_aproximacion_cono_homotopico_layout(poligonos):
+    """Certificado H53, sin importar `homologia_z12`.
+
+    Recalcula desde cero con `int` exacto:
+
+    * **Rango 8.**  El centralizador de `diag(g, g)` descompone en cuatro
+      bloques; cada bloque tiene la rigidez de rango 4 de H52 (dimension `2`,
+      base `{I, J}`), luego la dimension total es `8`.  Para bloques en `Z[J]`
+      se comprueba Cayley--Hamilton `T^2 - (A+E)T + (AE-BC)I = 0`.
+    * **Nilpotentes.**  `D(u, v)^2 = 0`, no nula fuera del origen y
+      equivariante bajo `D12` y las potencias `M_Spec^{+-n}`.
+    * **Pell-3.**  Crecimiento `3 b_{n+1} < b_{n+2} < 4 b_{n+1}` (superior
+      solo desde `n >= 1`), separacion del determinante salvo multiplos,
+      identidad exacta del residuo y censo de multiplos que lo anulan.
+    * **Conos.**  `Psi_h(y, x) = (y + h_0 x, x)` con inverso bilateral exacto
+      que fija la inclusion y la proyeccion.
+    """
+    MAT_ID = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    MAT_R = ((0, 0, 0, -1), (1, 0, 0, 0), (0, 1, 0, 1), (0, 0, 1, 0))
+    MAT_S = ((1, 0, 1, 0), (0, 1, 0, 0), (0, 0, -1, 0), (0, -1, 0, -1))
+    MU = (2, 2, 0, -1)
+    CERO4 = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))
+
+    def mul_z12(a, b):
+        a0, a1, a2, a3 = a
+        b0, b1, b2, b3 = b
+        return (
+            a0*b0 - a1*b3 - a3*b1 - a2*b2 - a3*b3,
+            a0*b1 + a1*b0 - a2*b3 - a3*b2,
+            a0*b2 + a1*b1 + a2*b0 + a1*b3 + a3*b1 + a2*b2,
+            a0*b3 + a1*b2 + a2*b1 + a3*b0 + a2*b3 + a3*b2,
+        )
+
+    columnas_mu = [mul_z12(MU, e) for e in MAT_ID]
+    spec_m = tuple(tuple(columnas_mu[j][i] for j in range(4))
+                   for i in range(4))
+    algebra_j = tuple(tuple(spec_m[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    inversa = tuple(tuple((4 if i == j else 0) - spec_m[i][j]
+                          for j in range(4)) for i in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def suma(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in range(4))
+                     for i in range(4))
+
+    def escala(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def combinacion(u, v):
+        return suma(escala(u, MAT_ID), escala(v, algebra_j))
+
+    def potencia(M, n):
+        P = MAT_ID
+        for _ in range(n):
+            P = mul(P, M)
+        return P
+
+    def m8_mul(X, Y):
+        A, B, C, E = X
+        F, G, H, J = Y
+        return (suma(mul(A, F), mul(B, H)), suma(mul(A, G), mul(B, J)),
+                suma(mul(C, F), mul(E, H)), suma(mul(C, G), mul(E, J)))
+
+    def m8_suma(X, Y):
+        return tuple(suma(X[k], Y[k]) for k in range(4))
+
+    def m8_escala(k, X):
+        return tuple(escala(k, X[j]) for j in range(4))
+
+    def m8_diag(g):
+        return (g, CERO4, CERO4, g)
+
+    m8_cero = (CERO4, CERO4, CERO4, CERO4)
+
+    def filas_conmutador(g):
+        filas = []
+        for i in range(4):
+            for j in range(4):
+                fila = [0] * 16
+                for k in range(4):
+                    fila[i * 4 + k] += g[k][j]
+                    fila[k * 4 + j] -= g[i][k]
+                filas.append(fila)
+        return filas
+
+    def rango(columnas, nfilas):
+        filas = [[columnas[j][i] for j in range(len(columnas))]
+                 for i in range(nfilas)]
+        R = len(filas)
+        C = len(columnas)
+        r = 0
+        prev = 1
+        for col in range(C):
+            piv = None
+            for i in range(r, R):
+                if filas[i][col]:
+                    piv = i
+                    break
+            if piv is None:
+                continue
+            filas[r], filas[piv] = filas[piv], filas[r]
+            pv = filas[r][col]
+            for i in range(r + 1, R):
+                if not filas[i][col]:
+                    continue
+                factor = filas[i][col]
+                for j in range(col, C):
+                    filas[i][j] = ((filas[i][j] * pv - filas[r][j] * factor)
+                                   // prev)
+            prev = pv
+            r += 1
+            if r == R:
+                break
+        return r
+
+    filas_c = filas_conmutador(MAT_R) + filas_conmutador(MAT_S)
+    columnas_c = [[fila[u] for fila in filas_c] for u in range(16)]
+    dim_bloque = 16 - rango(columnas_c, len(filas_c))
+    if dim_bloque != 2:
+        raise ValueError(f"h53: centralizador de rango 4 con dim {dim_bloque}")
+    if mul(MAT_ID, MAT_R) != mul(MAT_R, MAT_ID):
+        raise ValueError("h53: I no centraliza D12")
+    if mul(algebra_j, MAT_R) != mul(MAT_R, algebra_j):
+        raise ValueError("h53: J no centraliza D12")
+    if mul(algebra_j, MAT_S) != mul(MAT_S, algebra_j):
+        raise ValueError("h53: J no centraliza D12")
+
+    pares = [(u, v) for u in range(-1, 2) for v in range(-1, 2)]
+    muestra = [(0, 0), (1, 0), (0, 1), (1, 1), (-1, 1)]
+    ch_comprobaciones = 0
+    for (a1, b1) in pares:
+        A = combinacion(a1, b1)
+        for (a2, b2) in pares:
+            B = combinacion(a2, b2)
+            for (a3, b3) in muestra:
+                C = combinacion(a3, b3)
+                for (a4, b4) in muestra:
+                    E = combinacion(a4, b4)
+                    X = (A, B, C, E)
+                    traza = suma(A, E)
+                    det = suma(mul(A, E), escala(-1, mul(B, C)))
+                    rhs = m8_suma(m8_mul(m8_diag(traza), X),
+                                  m8_escala(-1, m8_diag(det)))
+                    if m8_mul(X, X) != rhs:
+                        raise ValueError("h53: Cayley-Hamilton por bloques")
+                    ch_comprobaciones += 1
+
+    acciones = _elementos_d12()
+    if len(acciones) != 24:
+        raise ValueError("h53: D12 no tiene 24 elementos")
+    rango8_comprobaciones = 5 + ch_comprobaciones
+    for g in acciones:
+        X = (combinacion(1, 0), combinacion(0, 1),
+             combinacion(-2, 3), combinacion(4, -1))
+        if m8_mul(X, m8_diag(g)) != m8_mul(m8_diag(g), X):
+            raise ValueError("h53: bloque generico no conmuta con D12")
+        rango8_comprobaciones += 1
+
+    caja = 3
+    pares_nil = [(u, v) for u in range(-caja, caja + 1)
+                 for v in range(-caja, caja + 1)]
+    nil_comprobaciones = 0
+    for (u, v) in pares_nil:
+        X = (combinacion(0, u * v), escala(u * u, MAT_ID),
+             escala(-(3 * (v * v)), MAT_ID), combinacion(0, -(u * v)))
+        if m8_mul(X, X) != m8_cero:
+            raise ValueError(f"h53: D({u},{v})^2 != 0")
+        nil_comprobaciones += 1
+        if (u, v) != (0, 0) and X == m8_cero:
+            raise ValueError(f"h53: D({u},{v}) se anula fuera del origen")
+        nil_comprobaciones += 1
+        for g in acciones:
+            if m8_mul(X, m8_diag(g)) != m8_mul(m8_diag(g), X):
+                raise ValueError(f"h53: D({u},{v}) no conmuta con D12")
+            nil_comprobaciones += 1
+        for n in range(4):
+            for P in (potencia(spec_m, n), potencia(inversa, n)):
+                if m8_mul(X, m8_diag(P)) != m8_mul(m8_diag(P), X):
+                    raise ValueError(f"h53: D({u},{v}) no conmuta con M^{n}")
+                nil_comprobaciones += 1
+
+    def par_mu(n):
+        a, b = 1, 0
+        for _ in range(n):
+            a, b = 2 * a + 3 * b, a + 2 * b
+        return (a, b)
+
+    tope = 30
+    crecimiento = 0
+    for n in range(tope + 1):
+        a, b = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        a2, b2 = par_mu(n + 2)
+        if not (a < a1 and b < b1):
+            raise ValueError(f"h53: crecimiento roto en n={n}")
+        crecimiento += 1
+        if not 3 * b1 < b2:
+            raise ValueError(f"h53: cota inferior rota en n={n}")
+        crecimiento += 1
+        if n >= 1:
+            if not b2 < 4 * b1:
+                raise ValueError(f"h53: cota superior rota en n={n}")
+            crecimiento += 1
+        elif b2 != 4 * b1:
+            raise ValueError("h53: excepcion n=0 mal medida")
+
+    sep_tope = 6
+    sep_rango = 12
+    sep_comprobaciones = 0
+    multiplos_nulos = 0
+    for n in range(1, sep_tope + 1):
+        a, b = par_mu(n)
+        a1, b1 = par_mu(n + 1)
+        for k in (1, 2, 3, 4):
+            if k * b < b1:
+                d = (k * a) * b - (k * b) * a
+                if d != 0:
+                    raise ValueError(f"h53: multiplo {k} no anula")
+                multiplos_nulos += 1
+        for q in range(1, b1):
+            multiplo = (q % b == 0)
+            for p in range(-sep_rango, sep_rango + 1):
+                d = p * b - q * a
+                if (p * p - 3 * (q * q) !=
+                        (p * a - 3 * q * b) ** 2 - 3 * d * d):
+                    raise ValueError("h53: identidad del residuo")
+                sep_comprobaciones += 1
+                if multiplo:
+                    k = q // b
+                    if (d == 0) != (p == k * a):
+                        raise ValueError("h53: multiplo mal clasificado")
+                elif abs(d) < 1:
+                    raise ValueError("h53: separacion rota")
+                sep_comprobaciones += 1
+
+    def cono1(e1, f0, p):
+        return e1 * p[0] + f0 * p[1]
+
+    def cono2(c1, f1, p):
+        return (f1 * p[1], -(c1 * p[1]))
+
+    def cono3(f2, w):
+        return (f2 * w, 0)
+
+    def psi(h, p):
+        return (p[0] + h * p[1], p[1])
+
+    testigos = 0
+    cono_comprobaciones = 0
+    for c1 in range(1, 5):
+        for e1 in range(1, 5):
+            for k in range(-2, 3):
+                f0, f1, f2 = e1 * k, c1 * k, 1
+                for h0 in range(-2, 3):
+                    for h1 in range(-2, 3):
+                        g0 = f0 - e1 * h0
+                        g1 = f1 - h0 * c1
+                        g2 = f2
+                        testigos += 1
+                        if f0 * c1 != e1 * f1 or g0 * c1 != e1 * g1:
+                            raise ValueError("h53: aplicacion de cadena rota")
+                        cono_comprobaciones += 2
+                        if cono3(f2, 1) != cono3(g2, 1):
+                            raise ValueError("h53: grado 0 no natural")
+                        cono_comprobaciones += 1
+                        for y in (-1, 0, 1):
+                            for x in (-1, 0, 1):
+                                p = (y, x)
+                                if cono1(e1, f0, cono2(c1, f1, p)) != 0:
+                                    raise ValueError("h53: cono f no es complejo")
+                                if cono1(e1, g0, cono2(c1, g1, p)) != 0:
+                                    raise ValueError("h53: cono g no es complejo")
+                                cono_comprobaciones += 2
+                                if psi(h0, cono2(c1, f1, p))[0] != \
+                                        cono2(c1, g1, psi(h1, p))[0]:
+                                    raise ValueError("h53: grado 2 no natural")
+                                cono_comprobaciones += 1
+                                if cono1(e1, g0, psi(h0, p)) != \
+                                        cono1(e1, f0, p):
+                                    raise ValueError("h53: grado 1 no natural")
+                                cono_comprobaciones += 1
+                                if psi(h0, (p[0] - h0 * p[1], p[1])) != p:
+                                    raise ValueError("h53: inversa bilateral 1")
+                                if psi(h1, (p[0] - h1 * p[1], p[1])) != p:
+                                    raise ValueError("h53: inversa bilateral 2")
+                                cono_comprobaciones += 2
+                                if (psi(h0, (p[0], 0)) != (p[0], 0) or
+                                        psi(h1, (p[0], 0)) != (p[0], 0)):
+                                    raise ValueError("h53: inclusion no natural")
+                                cono_comprobaciones += 2
+                                if psi(h0, p)[1] != p[1]:
+                                    raise ValueError("h53: proyeccion no natural")
+                                cono_comprobaciones += 1
+
+    total = (rango8_comprobaciones + nil_comprobaciones + crecimiento
+             + sep_comprobaciones + cono_comprobaciones)
+    return {
+        "rango8": {
+            "dim_bloque": dim_bloque,
+            "bloques": 4,
+            "dim_total": 4 * dim_bloque,
+            "acciones": len(acciones),
+            "cayley_hamilton": ch_comprobaciones,
+            "comprobaciones": rango8_comprobaciones,
+            "ley": "bloques en Z[J]; dim 2 por bloque; "
+                   "T^2-(A+E)T+(AE-BC)I=0",
+        },
+        "nilpotentes": {
+            "caja": caja,
+            "pares": len(pares_nil),
+            "no_nulas": len(pares_nil) - 1,
+            "potencias": 4,
+            "comprobaciones": nil_comprobaciones,
+            "ley": "D(u,v)^2=0; D!=0 fuera del origen; conmuta con D12 y "
+                   "M_Spec^{+-n}",
+        },
+        "pell": {
+            "tope": tope,
+            "crecimiento": crecimiento,
+            "separacion_tope": sep_tope,
+            "separacion_rango": sep_rango,
+            "multiplos_nulos": multiplos_nulos,
+            "comprobaciones": crecimiento + sep_comprobaciones,
+            "ley": "3b_{n+1}<b_{n+2}<4b_{n+1} (n>=1); |p b_n-q a_n|>=1 "
+                   "salvo multiplos; identidad del residuo",
+        },
+        "conos": {
+            "testigos": testigos,
+            "comprobaciones": cono_comprobaciones,
+            "ley": "Psi_h(y,x)=(y+h0 x,x) e inversa bilateral; i y p naturales",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": total,
+    }
+
+
 def _potencia_z12_h37(z, n):
     """`z^n` en `Z[zeta12]`, con `z^0 = 1` (copia local de H35)."""
     out = (1, 0, 0, 0)
@@ -9176,7 +9517,8 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
              unidades_pell3_torre_conos_markov=False,
              cierre_ciclo_h41_h50=False,
              aproximacion_diofantica_equivariancia_homotopia=False,
-             cotizacion_pell3_cono_matricial=False):
+             cotizacion_pell3_cono_matricial=False,
+             endomorfismos_d12_rango8_cono_homotopico=False):
     """Payload canonico completo de un layout, recalculado desde cero.
 
     Con `holgura_minima = [num, den]` (unidades de diseno) anade `holgura2`
@@ -9572,6 +9914,10 @@ def calcular(poligonos, escala, caso, testigo=None, holgura_minima=None,
     if cotizacion_pell3_cono_matricial:
         d["cotizacion_pell3_cono_matricial"] = (
             _cotizacion_pell3_cono_matricial_layout(poligonos))
+    if endomorfismos_d12_rango8_cono_homotopico:
+        d["endomorfismos_d12_rango8_cono_homotopico"] = (
+            _endomorfismos_d12_rango8_aproximacion_cono_homotopico_layout(
+                poligonos))
     return d
 
 
@@ -9958,7 +10304,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      unidades_pell3_torre_conos_markov=False,
                      cierre_ciclo_h41_h50=False,
                      aproximacion_diofantica_equivariancia_homotopia=False,
-             cotizacion_pell3_cono_matricial=False):
+             cotizacion_pell3_cono_matricial=False,
+             endomorfismos_d12_rango8_cono_homotopico=False):
     try:
         obj = json.loads(_leer_una_linea(ruta))
         sha = obj.get("sha256")
@@ -9999,7 +10346,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
                      unidades_pell3_torre_conos_markov,
                      cierre_ciclo_h41_h50,
                      aproximacion_diofantica_equivariancia_homotopia,
-                     cotizacion_pell3_cono_matricial)
+                     cotizacion_pell3_cono_matricial,
+                     endomorfismos_d12_rango8_cono_homotopico)
     except (ValueError, KeyError, TypeError) as e:
         print(f"RECHAZADO: layout invalido ({e})")
         return 1
@@ -10029,7 +10377,8 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             or unidades_pell3_torre_conos_markov
             or cierre_ciclo_h41_h50
             or aproximacion_diofantica_equivariancia_homotopia
-            or cotizacion_pell3_cono_matricial):
+            or cotizacion_pell3_cono_matricial
+            or endomorfismos_d12_rango8_cono_homotopico):
         if d["veredicto"] != "SIN_COLISION":
             print("RECHAZADO: la homologia exige un layout sin colisiones")
             return 1
@@ -10394,6 +10743,18 @@ def verificar_layout(ruta, holgura_minima=None, topologia=False,
             for clave in sorted(guardada):
                 if recalculada.get(clave) != guardada[clave]:
                     print("RECHAZADO: cotizacion_pell3_cono_matricial "
+                          f"no coincide en '{clave}': {guardada[clave]!r} != "
+                          f"{recalculada.get(clave)!r}")
+                    return 1
+    if endomorfismos_d12_rango8_cono_homotopico:
+        guardada = obj.get("endomorfismos_d12_rango8_cono_homotopico")
+        if isinstance(guardada, dict):
+            recalculada = d.get(
+                "endomorfismos_d12_rango8_cono_homotopico") or {}
+            for clave in sorted(guardada):
+                if recalculada.get(clave) != guardada[clave]:
+                    print("RECHAZADO: "
+                          "endomorfismos_d12_rango8_cono_homotopico "
                           f"no coincide en '{clave}': {guardada[clave]!r} != "
                           f"{recalculada.get(clave)!r}")
                     return 1
@@ -11000,6 +11361,22 @@ ARCHIVOS_PUBLICACION_H52 = (
     "APLICACIONES_EXTERNAS.md",
 )
 
+ARCHIVOS_PUBLICACION_H53 = (
+    "FormalizacionMonotile/Topologia/"
+    "EndomorfismosD12Rango8AproximacionConoHomotopicoH53.lean",
+    "FormalizacionMonotile.lean",
+    "scripts/homologia_z12.py",
+    "scripts/verificar_geometria_b2b.py",
+    "scripts/indice_progresivo.py",
+    "scripts/estado.py",
+    "LAYOUT_H53_Z12.json",
+    "INDICE_PROGRESIVO.json",
+    "EVIDENCIA_ESTADO.json",
+    "README.md",
+    "PLAN_PUENTE.md",
+    "APLICACIONES_EXTERNAS.md",
+)
+
 ARCHIVOS_PUBLICACION_H51 = (
     "FormalizacionMonotile/Topologia/"
     "AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean",
@@ -11044,44 +11421,45 @@ def _conteos_publicacion():
 
 
 def emitir_publicacion():
-    """Emite `PUBLICACION_H52.json`, el manifiesto reproducible del hito."""
+    """Emite `PUBLICACION_H53.json`, el manifiesto reproducible del hito."""
     conteos = _conteos_publicacion()
     archivos = {rel: _hash_publicacion(_ruta_publicacion(rel))
-                for rel in ARCHIVOS_PUBLICACION_H52}
+                for rel in ARCHIVOS_PUBLICACION_H53}
     obj = {
-        "esquema": "publicacion-h52-v1",
-        "hito": "H52",
+        "esquema": "publicacion-h53-v1",
+        "hito": "H53",
         "modulos": conteos["modulos"],
         "teoremas": conteos["teoremas"],
         "artefactos": conteos["artefactos"],
         "axiomas": ["propext", "Classical.choice", "Quot.sound"],
-        "cotizacion_pell3_cono_matricial":
-            _cotizacion_pell3_cono_matricial_layout(None),
+        "endomorfismos_d12_rango8_cono_homotopico":
+            _endomorfismos_d12_rango8_aproximacion_cono_homotopico_layout(
+                None),
         "archivos": archivos,
     }
     obj["sha256"] = hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
-    ruta = _ruta_publicacion("PUBLICACION_H52.json")
+    ruta = _ruta_publicacion("PUBLICACION_H53.json")
     with open(ruta, "w", encoding="utf-8") as fh:
         fh.write(canonico(obj) + "\n")
-    print(f"PUBLICACION-H52: emitida ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H53: emitida ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
 
 
 def auditar_publicacion():
-    """Audita `PUBLICACION_H52.json`: sello, conteos, payload y hashes."""
-    ruta = _ruta_publicacion("PUBLICACION_H52.json")
+    """Audita `PUBLICACION_H53.json`: sello, conteos, payload y hashes."""
+    ruta = _ruta_publicacion("PUBLICACION_H53.json")
     try:
         with open(ruta, encoding="utf-8") as fh:
             obj = json.load(fh)
     except OSError:
-        print("RECHAZADO: falta PUBLICACION_H52.json")
+        print("RECHAZADO: falta PUBLICACION_H53.json")
         return 1
     if not isinstance(obj, dict):
         print("RECHAZADO: el manifiesto debe ser un objeto JSON")
         return 1
-    if obj.get("esquema") != "publicacion-h52-v1":
+    if obj.get("esquema") != "publicacion-h53-v1":
         print("RECHAZADO: esquema de publicacion invalido")
         return 1
     sha = obj.pop("sha256", None)
@@ -11089,12 +11467,13 @@ def auditar_publicacion():
             canonico(obj).encode("utf-8")).hexdigest():
         print("RECHAZADO: sha256 del manifiesto no coincide")
         return 1
-    if obj.get("hito") != "H52":
-        print("RECHAZADO: hito distinto de H52")
+    if obj.get("hito") != "H53":
+        print("RECHAZADO: hito distinto de H53")
         return 1
-    esperado = _cotizacion_pell3_cono_matricial_layout(None)
-    if obj.get("cotizacion_pell3_cono_matricial") != esperado:
-        print("RECHAZADO: payload H52 del manifiesto no coincide")
+    esperado = _endomorfismos_d12_rango8_aproximacion_cono_homotopico_layout(
+        None)
+    if obj.get("endomorfismos_d12_rango8_cono_homotopico") != esperado:
+        print("RECHAZADO: payload H53 del manifiesto no coincide")
         return 1
     conteos = _conteos_publicacion()
     for clave in ("modulos", "teoremas", "artefactos"):
@@ -11118,7 +11497,7 @@ def auditar_publicacion():
         if actual != esperado_hash:
             print(f"RECHAZADO: hash distinto en {rel}")
             return 1
-    print(f"PUBLICACION-H52: OK ({conteos['modulos']} modulos, "
+    print(f"PUBLICACION-H53: OK ({conteos['modulos']} modulos, "
           f"{conteos['teoremas']} teoremas, {conteos['artefactos']} "
           f"artefactos, {len(archivos)} archivos sellados)")
     return 0
@@ -11180,6 +11559,8 @@ def main(argv):
     ap.add_argument("--aproximacion-diofantica-equivariancia-homotopia",
                     action="store_true")
     ap.add_argument("--cotizacion-pell3-cono-matricial", action="store_true")
+    ap.add_argument("--endomorfismos-d12-rango8-cono-homotopico",
+                    action="store_true")
     ap.add_argument("--auditar-publicacion", action="store_true")
     ap.add_argument("--emitir-publicacion", action="store_true")
     a = ap.parse_args(argv[1:])
@@ -11217,7 +11598,8 @@ def main(argv):
              or a.unidades_pell3_torre_conos_markov
              or a.cierre_ciclo_h41_h50
              or a.aproximacion_diofantica_equivariancia_homotopia
-             or a.cotizacion_pell3_cono_matricial)
+             or a.cotizacion_pell3_cono_matricial
+             or a.endomorfismos_d12_rango8_cono_homotopico)
     if a.auditar_publicacion or a.emitir_publicacion:
         if (a.recibo is not None or a.layout is not None
                 or a.comparar_contra is not None
@@ -11365,6 +11747,10 @@ def main(argv):
         print("uso: --cotizacion-pell3-cono-matricial requiere "
               "--layout LAYOUT.json")
         return 2
+    if a.endomorfismos_d12_rango8_cono_homotopico and a.layout is None:
+        print("uso: --endomorfismos-d12-rango8-cono-homotopico requiere "
+              "--layout LAYOUT.json")
+        return 2
     if flags and a.comparar_contra is not None:
         print("uso: --topologia/--homologia/--ciclos-homologia/--area-green/"
               "--simetria-modular/--galois-isometria/--giro-eisenstein/"
@@ -11393,7 +11779,8 @@ def main(argv):
               "--unidades-pell3-torre-conos-markov/"
               "--cierre-ciclo-h41-h50/"
               "--aproximacion-diofantica-equivariancia-homotopia/"
-              "--cotizacion-pell3-cono-matricial no combinan "
+              "--cotizacion-pell3-cono-matricial/"
+              "--endomorfismos-d12-rango8-cono-homotopico no combinan "
               "con --comparar-contra")
         return 2
     if a.comparar_contra is not None:
@@ -11432,7 +11819,8 @@ def main(argv):
                                 a.unidades_pell3_torre_conos_markov,
                                 a.cierre_ciclo_h41_h50,
                                 a.aproximacion_diofantica_equivariancia_homotopia,
-                                a.cotizacion_pell3_cono_matricial)
+                                a.cotizacion_pell3_cono_matricial,
+                                a.endomorfismos_d12_rango8_cono_homotopico)
     return verificar(a.recibo or "RECIBO_B2B.json")
 
 

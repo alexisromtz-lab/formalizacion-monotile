@@ -4896,3 +4896,84 @@ invoca una categoría derivada general. (4) La cotización prueba las cotas y el
 anidamiento de los intervalos se comprueba en Python. (5) H52 no añade geometría: el layout es el
 mismo parche de referencia de 77 fichas, sin colisión, y el manifiesto sella bytes y conteos, no
 semántica externa.
+
+## 65. `H53`: endomorfismos `D12` en rango 8, variedad nilpotente, Pell-3 y conos homotópicos
+
+H52 cerró la obstrucción de rango 4: toda diferencial equivariante con `d² = 0` es nula. H53
+sube un escalón y mide exactamente lo que cambia en rango 8. Añade cuatro piezas encadenadas,
+todas exactas y sin Mathlib.
+
+**Endomorfismos `D12` en rango 8.** Una matriz por bloques `T = [[A, B], [C, E]]` conmuta con
+`diag(g, g)` —los dos generadores `rotM` y `conjM`— si y sólo si cada bloque conmuta con `g`. La
+rigidez de H52 se aplica bloque a bloque: `A, B, C, E ∈ ℤ[J]` con coeficientes únicos. El anillo
+de bloques es conmutativo, así que `T` satisface **Cayley–Hamilton por bloques**:
+
+```
+T² − (A + E) T + (A E − B C) I₈ = 0
+```
+
+La prueba reescribe cada producto con `combinacionJ_mul`; no hay `ring` ni espacios vectoriales.
+
+**La variedad de diferenciales nilpotentes.** En rango 4 la obstrucción era total. En rango 8 la
+familia
+
+```
+D(u, v) = [[u v J, u² I], [−3 v² I, −u v J]]
+```
+
+cumple `D(u, v)² = 0` para todo `(u, v) ∈ ℤ²` y es **no nula fuera del origen**. El único
+ingrediente es `J² = 3I`. Además `D(u, v)` conmuta con `diag(g, g)` para toda `g` que centralice
+`J`: las `24` simetrías de `D12`, las potencias `M_Spec^{±n}` y las de su inversa. Es la respuesta
+exacta a «¿dónde empieza a haber complejos equivariantes no triviales?»: en rango 8.
+
+**Crecimiento y separación de Pell-3.** Los denominadores crecen al menos por factor `3`:
+`3 b_{n+1} < b_{n+2}` para todo `n`, y `b_{n+2} < 4 b_{n+1}` desde `n ≥ 1`. En `n = 0` la cota
+superior falla por **igualdad** (`b₂ = 4 = 4 b₁`), y el módulo lo dice en el nombre del teorema
+(`crecimiento_exponencial_pell3_superior` exige `1 ≤ n`). Para `1 ≤ q < b_{n+1}`, el determinante
+`p b_n − q a_n` es no nulo y vale al menos `1` en valor absoluto **salvo cuando `q` es múltiplo de
+`b_n`**: ahí el par `(k a_n, k b_n)` anula el determinante y `2 b_n < b_{n+1}` demuestra que la
+excepción es real, no un tecnicismo. La identidad exacta
+
+```
+p² − 3 q² = (p a_n − 3 q b_n)² − 3 (p b_n − q a_n)²
+```
+
+muestra que ningún par con `1 ≤ q` anula el residuo (`p² = 3q² ⇒ p = q = 0`), de modo que el
+residuo unitario de los convergentes no se puede mejorar.
+
+**Conos de aplicaciones homotópicas.** Si `h : f ~ g`, el operador triangular
+`Ψ_h(y, x) = (y + h₀ x, x)` (y su análogo `h₁` en grado 2) es un morfismo de conos
+`Cone(f) → Cone(g)`; `Ψ_{−h}` es su inverso bilateral exacto y ambos fijan la inclusión `i(y) = (y, 0)`
+y la proyección `p(y, x) = x`.
+
+**Certificado en Lean.** `EndomorfismosD12Rango8AproximacionConoHomotopicoH53.lean` (546 líneas,
+23 180 bytes, namespace `EndomorfismosD12Rango8AproximacionConoHomotopicoH53`) registra 30
+teoremas, 0 `sorry` y 0 `native_decide`. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; `cierre_h53` reúne las cuatro piezas en un solo nombre.
+`lake build` compila el árbol en **118 jobs** sin warnings.
+
+**Auditor independiente y manifiesto.** `homologia_z12.py` incorpora
+`endomorfismos_d12_rango8_aproximacion_cono_homotopico()`, que recalcula todo con `int` puro:
+centralizador de dimensión `2` por bloque (`8` en total) por eliminación exacta, Cayley–Hamilton
+en `9 × 9 × 5 × 5` bloques, la caja nilpotente `[−3, 3]²`, el crecimiento hasta `n = 30`, la
+separación con `1 ≤ q < b_{n+1}`, `|p| ≤ 12`, y `2 000` testigos de conos. El verificador B2B
+repite el cálculo de forma independiente y coincide byte a byte: **370 262 comprobaciones**.
+`LAYOUT_H53_Z12.json` (13 266 bytes, sha256 `7c88d651…`) re-sella el mismo parche de 77 fichas y
+1 001 vértices, y `PUBLICACION_H53.json` (`esquema = "publicacion-h53-v1"`) sustituye a
+`PUBLICACION_H52.json` como manifiesto vivo con 58 módulos, 958 teoremas y 94 artefactos.
+
+```bash
+python3 -B scripts/homologia_z12.py --self-test
+python3 -B scripts/verificar_geometria_b2b.py --layout LAYOUT_H53_Z12.json --endomorfismos-d12-rango8-cono-homotopico
+python3 -B scripts/verificar_geometria_b2b.py --auditar-publicacion
+```
+
+**Lo que no se afirma.** (1) La separación del determinante se formaliza **excluyendo todos los
+múltiplos** de `b_n`, no sólo el convergente: el enunciado literal «`(p,q) ≠ (a_n,b_n)`» es falso
+para `(2a_n, 2b_n)`, y el auditor verifica que ese par anula el determinante. (2) La cota superior
+de crecimiento es estricta sólo desde `n ≥ 1`; en `n = 0` vale la igualdad. (3) La dimensión `8`
+es `4 × 2` sobre `Q` medida en Python; en Lean la rigidez es entrada a entrada. (4) Cayley–Hamilton
+se prueba para bloques en `ℤ[J]`, que es el caso que usa la clasificación. (5) El isomorfismo de
+conos es el modelo escalar de tres términos con diferenciales nulas en grado 0; no se invoca una
+categoría derivada general. (6) H53 no añade geometría: el layout es el mismo parche de referencia,
+sin colisión, y el manifiesto sella bytes y conteos, no semántica externa.

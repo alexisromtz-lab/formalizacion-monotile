@@ -3769,3 +3769,47 @@ son los límites del modelo, y están escritos en el módulo.
 un criterio de invertibilidad sobre `Q` (determinante y adjunta), o llevar la cotización racional
 al anidamiento formalizado. La primera cierra la aciclicidad para toda `F` no singular; la segunda
 es la que un analista numérico reconoce como «intervalo certificado».
+
+## 56. H53: rango 8, variedad nilpotente y conos homotópicos (2026-12-07)
+
+**Lo que se cerró.** `EndomorfismosD12Rango8AproximacionConoHomotopicoH53.lean` (546 líneas, 30
+teoremas) prueba cuatro bloques encadenados:
+
+* `clasificacion_centralizador_rango8`: toda `T = [[A,B],[C,E]]` que conmuta con `diag(g,g)`
+  para `rotM` y `conjM` tiene sus cuatro bloques en `ℤ[J]`, con coeficientes únicos
+  (`coeficientes_unicos`). La prueba descompone la conmutación bloque a bloque y reutiliza la
+  rigidez de rango 4 de H52.
+* `identidad_cayley_hamilton_rango8`: para bloques en `ℤ[J]`, `T² − (A+E)T + (AE−BC)I₈ = 0`. La
+  identidad se reduce a coeficientes con `combinacionJ_mul`; no se invoca `ring` ni dimensión.
+* `familiaNilpotente_cuadrado` y `familiaNilpotente_no_nula`: `D(u,v)² = 0` para todo `(u,v)` y
+  `D(u,v) ≠ 0` fuera del origen. `familiaNilpotente_conmuta_d12` y
+  `familiaNilpotente_conmuta_espectre` dan la equivariancia bajo `D12`, `M_Spec^{±n}` y su inversa.
+  Es la contraprueba exacta de la obstrucción de rango 4: el fenómeno nilpotente empieza en rango 8.
+* `ventana_crecimiento_pell3`, `determinante_nulo_multiplo` y `separacion_denominadores_menores`:
+  `3 b_{n+1} < b_{n+2} < 4 b_{n+1}` desde `n ≥ 1`; `p b_n − q a_n = 0` si y sólo si `(p,q)` es un
+  múltiplo entero de `(a_n,b_n)`; para `1 ≤ q < b_{n+1}` y `q` no múltiplo de `b_n`, el valor
+  absoluto del determinante es al menos `1`. `identidad_residuo_pell3` y `no_mejora_residuo_pell3`
+  cierran la no-mejora del residuo unitario.
+* `PsiCono_inverso_bilateral`, `PsiCono_conserva_inclusion` y `PsiCono_conserva_proyeccion`: la
+  homotopía `h : f ~ g` induce `Ψ_h(y,x) = (y + h₀x, x)`, con inverso bilateral `Ψ_{−h}` que fija
+  la inclusión y la proyección del cono.
+
+**Una corrección explícita al enunciado.** La separación no puede exigir sólo
+`(p,q) ≠ (a_n,b_n)`: `(2a_n, 2b_n)` también anula el determinante y `2 b_n < b_{n+1}`. El teorema
+formalizado excluye **todos** los múltiplos, y el auditor comprueba el contraejemplo; la versión
+literal habría sido falsa.
+
+**Lo que se auditó fuera de Lean.** `homologia_z12.py` recalcula 370 262 comprobaciones con `int`
+puro (2 054 de rango 8, 1 666 de la variedad nilpotente, 198 542 de Pell-3 y 168 000 de conos) y
+`--self-test` exige el payload exacto. El verificador B2B reproduce el mismo payload de forma
+independiente y coincide byte a byte; `LAYOUT_H53_Z12.json` (sha256 `7c88d651…`) lo sella.
+
+**Lo que queda abierto, dicho sin maquillar.** (a) La cota superior de crecimiento falla por
+igualdad en `n = 0`; el teorema lo declara con `1 ≤ n`. (b) La dimensión `8` es `4 × 2` sobre `Q`
+medida en Python, no una noción formalizada. (c) Cayley–Hamilton se prueba para bloques en `ℤ[J]`,
+que es el caso de la clasificación, no para bloques arbitrarios. (d) El isomorfismo de conos usa
+complejos escalares de tres términos; no se invoca una categoría derivada. Ninguna es deuda
+nueva de `pairOK` ni de geometría.
+
+**Siguiente acto.** H54 puede cerrar la aciclicidad para toda `F` no singular con determinante y
+adjunta sobre `Q`, o formalizar el anidamiento de las cotizaciones racionales de H52/H53.

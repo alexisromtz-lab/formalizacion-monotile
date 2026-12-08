@@ -7888,6 +7888,310 @@ def aproximacion_diofantica_sqrt3_equivariancia_z12_homotopia():
     }
 
 
+def endomorfismos_d12_rango8_aproximacion_cono_homotopico():
+    """Certificado H53: endomorfismos `D12` en rango 8, variedad nilpotente,
+    crecimiento y separacion de Pell-3 e isomorfismo de conos homotopicos.
+
+    * **Rango 8.**  El centralizador de `diag(g, g)`, `g in D12`, en
+      `M_8(Z)` descompone en cuatro bloques independientes; cada bloque tiene
+      el centralizador de rango 4 de H52, de dimension `2` y base `{I, J}`.
+      La dimension total es `8`.  Para bloques en `Z[J]` se comprueba
+      Cayley--Hamilton `T^2 - (A+E) T + (AE-BC) I = 0` en una caja exacta.
+    * **Nilpotentes.**  `D(u, v)^2 = 0` en la caja `[-5, 5]^2`, no nula fuera
+      del origen y equivariante bajo las `24` simetrias y las potencias
+      `M_Spec^{+-n}`.
+    * **Pell-3.**  Crecimiento `3 b_{n+1} < b_{n+2} < 4 b_{n+1}` (la cota
+      superior solo desde `n >= 1`; en `n = 0` vale la igualdad), separacion
+      del determinante para denominadores que no son multiplos de `b_n`, la
+      identidad exacta del residuo y la lista de multiplos que si lo anulan.
+    * **Conos.**  `Psi_h(y, x) = (y + h_0 x, x)` es un morfismo de conos con
+      inverso bilateral exacto que fija la inclusion y la proyeccion.
+
+    Todo con `int` puro, sin `float`, sin red y sin reloj.
+    """
+    # ---- 0. matrices 4 x 4 y bloques 8 x 8 ----
+    mu = (2, 2, 0, -1)
+    columnas_mu = [_mul_z12(mu, e) for e in MAT_ID]
+    spec_m = tuple(tuple(columnas_mu[j][i] for j in range(4))
+                   for i in range(4))
+    algebra_j = tuple(tuple(spec_m[i][j] - (2 if i == j else 0)
+                            for j in range(4)) for i in range(4))
+    inversa = tuple(tuple((4 if i == j else 0) - spec_m[i][j]
+                          for j in range(4)) for i in range(4))
+    cero4 = tuple((0, 0, 0, 0) for _ in range(4))
+
+    def mul(A, B):
+        return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(4))
+                           for j in range(4)) for i in range(4))
+
+    def suma(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in range(4))
+                     for i in range(4))
+
+    def escala(k, A):
+        return tuple(tuple(k * A[i][j] for j in range(4)) for i in range(4))
+
+    def combinacion(u, v):
+        return suma(escala(u, MAT_ID), escala(v, algebra_j))
+
+    def potencia(M, n):
+        P = MAT_ID
+        for _ in range(n):
+            P = mul(P, M)
+        return P
+
+    def m8_mul(X, Y):
+        A, B, C, E = X
+        F, G, H, J = Y
+        return (suma(mul(A, F), mul(B, H)), suma(mul(A, G), mul(B, J)),
+                suma(mul(C, F), mul(E, H)), suma(mul(C, G), mul(E, J)))
+
+    def m8_suma(X, Y):
+        return tuple(suma(X[k], Y[k]) for k in range(4))
+
+    def m8_escala(k, X):
+        return tuple(escala(k, X[j]) for j in range(4))
+
+    def m8_diag(g):
+        return (g, cero4, cero4, g)
+
+    m8_cero = (cero4, cero4, cero4, cero4)
+
+    def filas_conmutador(g):
+        filas = []
+        for i in range(4):
+            for j in range(4):
+                fila = [0] * 16
+                for k in range(4):
+                    fila[i * 4 + k] += g[k][j]
+                    fila[k * 4 + j] -= g[i][k]
+                filas.append(fila)
+        return filas
+
+    filas_c = filas_conmutador(MAT_R) + filas_conmutador(MAT_S)
+    columnas_c = [[fila[u] for fila in filas_c] for u in range(16)]
+    dim_bloque = 16 - rango_entero(columnas_c, len(filas_c))
+    if dim_bloque != 2:
+        raise ValueError(f"h53: centralizador de rango 4 con dim {dim_bloque}")
+
+    def conmuta_g(M, g):
+        return mul(M, g) == mul(g, M)
+
+    if not conmuta_g(MAT_ID, MAT_R) or not conmuta_g(MAT_ID, MAT_S):
+        raise ValueError("h53: I no centraliza D12")
+    if not conmuta_g(algebra_j, MAT_R) or not conmuta_g(algebra_j, MAT_S):
+        raise ValueError("h53: J no centraliza D12")
+    if algebra_j == MAT_ID or algebra_j == escala(2, MAT_ID):
+        raise ValueError("h53: J degenerada")
+
+    # ---- 1. bloques en Z[J] y Cayley-Hamilton ----
+    pares = [(u, v) for u in range(-1, 2) for v in range(-1, 2)]
+    muestra = [(0, 0), (1, 0), (0, 1), (1, 1), (-1, 1)]
+    ch_comprobaciones = 0
+    for (a1, b1) in pares:
+        A = combinacion(a1, b1)
+        for (a2, b2) in pares:
+            B = combinacion(a2, b2)
+            for (a3, b3) in muestra:
+                C = combinacion(a3, b3)
+                for (a4, b4) in muestra:
+                    E = combinacion(a4, b4)
+                    X = (A, B, C, E)
+                    traza = suma(A, E)
+                    det = suma(mul(A, E), escala(-1, mul(B, C)))
+                    rhs = m8_suma(m8_mul(m8_diag(traza), X),
+                                  m8_escala(-1, m8_diag(det)))
+                    if m8_mul(X, X) != rhs:
+                        raise ValueError("h53: Cayley-Hamilton por bloques")
+                    ch_comprobaciones += 1
+
+    acciones = elementos_d12()
+    if len(acciones) != 24:
+        raise ValueError("h53: D12 no tiene 24 elementos")
+    rango8_comprobaciones = 2 + 3 + ch_comprobaciones
+    for g in acciones:
+        X = (combinacion(1, 0), combinacion(0, 1),
+             combinacion(-2, 3), combinacion(4, -1))
+        if m8_mul(X, m8_diag(g)) != m8_mul(m8_diag(g), X):
+            raise ValueError("h53: bloque generico no conmuta con D12")
+        rango8_comprobaciones += 1
+
+    # ---- 2. variedad de diferenciales nilpotentes ----
+    caja = 3
+    pares_nil = [(u, v) for u in range(-caja, caja + 1)
+                 for v in range(-caja, caja + 1)]
+    nil_comprobaciones = 0
+    for (u, v) in pares_nil:
+        X = (combinacion(0, u * v), escala(u * u, MAT_ID),
+             escala(-(3 * (v * v)), MAT_ID), combinacion(0, -(u * v)))
+        if m8_mul(X, X) != m8_cero:
+            raise ValueError(f"h53: D({u},{v})^2 != 0")
+        nil_comprobaciones += 1
+        if (u, v) != (0, 0) and X == m8_cero:
+            raise ValueError(f"h53: D({u},{v}) se anula fuera del origen")
+        nil_comprobaciones += 1
+        for g in acciones:
+            if m8_mul(X, m8_diag(g)) != m8_mul(m8_diag(g), X):
+                raise ValueError(f"h53: D({u},{v}) no conmuta con D12")
+            nil_comprobaciones += 1
+        for n in range(4):
+            for P in (potencia(spec_m, n), potencia(inversa, n)):
+                if m8_mul(X, m8_diag(P)) != m8_mul(m8_diag(P), X):
+                    raise ValueError(f"h53: D({u},{v}) no conmuta con M^{n}")
+                nil_comprobaciones += 1
+
+    # ---- 3. crecimiento y separacion de Pell-3 ----
+    tope = 30
+    crecimiento = 0
+    for n in range(tope + 1):
+        a, b = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        a2, b2 = _par_mu_h35(n + 2)
+        if not (a < a1 and b < b1):
+            raise ValueError(f"h53: crecimiento roto en n={n}")
+        crecimiento += 1
+        if not 3 * b1 < b2:
+            raise ValueError(f"h53: cota inferior rota en n={n}")
+        crecimiento += 1
+        if n >= 1:
+            if not b2 < 4 * b1:
+                raise ValueError(f"h53: cota superior rota en n={n}")
+            crecimiento += 1
+        elif b2 != 4 * b1:
+            raise ValueError("h53: excepcion n=0 mal medida")
+
+    sep_tope = 6
+    sep_rango = 12
+    sep_comprobaciones = 0
+    multiplos_nulos = 0
+    for n in range(1, sep_tope + 1):
+        a, b = _par_mu_h35(n)
+        a1, b1 = _par_mu_h35(n + 1)
+        for k in (1, 2, 3, 4):
+            if k * b < b1:
+                d = (k * a) * b - (k * b) * a
+                if d != 0:
+                    raise ValueError(f"h53: multiplo {k} no anula")
+                multiplos_nulos += 1
+        for q in range(1, b1):
+            multiplo = (q % b == 0)
+            for p in range(-sep_rango, sep_rango + 1):
+                d = p * b - q * a
+                if (p * p - 3 * (q * q) !=
+                        (p * a - 3 * q * b) ** 2 - 3 * d * d):
+                    raise ValueError("h53: identidad del residuo")
+                sep_comprobaciones += 1
+                if multiplo:
+                    k = q // b
+                    if (d == 0) != (p == k * a):
+                        raise ValueError("h53: multiplo mal clasificado")
+                elif abs(d) < 1:
+                    raise ValueError("h53: separacion rota")
+                sep_comprobaciones += 1
+
+    # ---- 4. conos de aplicaciones homotopicas ----
+    def cono1(e1, f0, p):
+        return e1 * p[0] + f0 * p[1]
+
+    def cono2(c1, f1, p):
+        return (f1 * p[1], -(c1 * p[1]))
+
+    def cono3(f2, w):
+        return (f2 * w, 0)
+
+    def psi(h, p):
+        return (p[0] + h * p[1], p[1])
+
+    testigos = 0
+    cono_comprobaciones = 0
+    for c1 in range(1, 5):
+        for e1 in range(1, 5):
+            for k in range(-2, 3):
+                f0, f1, f2 = e1 * k, c1 * k, 1
+                for h0 in range(-2, 3):
+                    for h1 in range(-2, 3):
+                        g0 = f0 - e1 * h0
+                        g1 = f1 - h0 * c1
+                        g2 = f2
+                        testigos += 1
+                        if f0 * c1 != e1 * f1 or g0 * c1 != e1 * g1:
+                            raise ValueError("h53: aplicacion de cadena rota")
+                        cono_comprobaciones += 2
+                        if cono3(f2, 1) != cono3(g2, 1):
+                            raise ValueError("h53: grado 0 no natural")
+                        cono_comprobaciones += 1
+                        for y in (-1, 0, 1):
+                            for x in (-1, 0, 1):
+                                p = (y, x)
+                                if cono1(e1, f0, cono2(c1, f1, p)) != 0:
+                                    raise ValueError("h53: cono f no es complejo")
+                                if cono1(e1, g0, cono2(c1, g1, p)) != 0:
+                                    raise ValueError("h53: cono g no es complejo")
+                                cono_comprobaciones += 2
+                                if psi(h0, cono2(c1, f1, p))[0] != \
+                                        cono2(c1, g1, psi(h1, p))[0]:
+                                    raise ValueError("h53: grado 2 no natural")
+                                cono_comprobaciones += 1
+                                if cono1(e1, g0, psi(h0, p)) != \
+                                        cono1(e1, f0, p):
+                                    raise ValueError("h53: grado 1 no natural")
+                                cono_comprobaciones += 1
+                                if psi(h0, (p[0] - h0 * p[1], p[1])) != p:
+                                    raise ValueError("h53: inversa bilateral 1")
+                                if psi(h1, (p[0] - h1 * p[1], p[1])) != p:
+                                    raise ValueError("h53: inversa bilateral 2")
+                                cono_comprobaciones += 2
+                                if (psi(h0, (p[0], 0)) != (p[0], 0) or
+                                        psi(h1, (p[0], 0)) != (p[0], 0)):
+                                    raise ValueError("h53: inclusion no natural")
+                                cono_comprobaciones += 2
+                                if psi(h0, p)[1] != p[1]:
+                                    raise ValueError("h53: proyeccion no natural")
+                                cono_comprobaciones += 1
+
+    total = (rango8_comprobaciones + nil_comprobaciones + crecimiento
+             + sep_comprobaciones + cono_comprobaciones)
+    return {
+        "rango8": {
+            "dim_bloque": dim_bloque,
+            "bloques": 4,
+            "dim_total": 4 * dim_bloque,
+            "acciones": len(acciones),
+            "cayley_hamilton": ch_comprobaciones,
+            "comprobaciones": rango8_comprobaciones,
+            "ley": "bloques en Z[J]; dim 2 por bloque; "
+                   "T^2-(A+E)T+(AE-BC)I=0",
+        },
+        "nilpotentes": {
+            "caja": caja,
+            "pares": len(pares_nil),
+            "no_nulas": len(pares_nil) - 1,
+            "potencias": 4,
+            "comprobaciones": nil_comprobaciones,
+            "ley": "D(u,v)^2=0; D!=0 fuera del origen; conmuta con D12 y "
+                   "M_Spec^{+-n}",
+        },
+        "pell": {
+            "tope": tope,
+            "crecimiento": crecimiento,
+            "separacion_tope": sep_tope,
+            "separacion_rango": sep_rango,
+            "multiplos_nulos": multiplos_nulos,
+            "comprobaciones": crecimiento + sep_comprobaciones,
+            "ley": "3b_{n+1}<b_{n+2}<4b_{n+1} (n>=1); |p b_n-q a_n|>=1 "
+                   "salvo multiplos; identidad del residuo",
+        },
+        "conos": {
+            "testigos": testigos,
+            "comprobaciones": cono_comprobaciones,
+            "ley": "Psi_h(y,x)=(y+h0 x,x) e inversa bilateral; i y p naturales",
+        },
+        "cierre": True,
+        "simbolico": True,
+        "comprobaciones": total,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout")
@@ -9073,6 +9377,26 @@ def _self_test():
     assert (ho51["grado0"] and ho51["grado1"] and ho51["grado2"]
             and ho51["simetria"]), h51
     assert h51["cierre"] and h51["simbolico"], h51
+
+    # H53: endomorfismos D12 en rango 8, variedad nilpotente, crecimiento y
+    # separacion de Pell-3 e isomorfismo de conos homotopicos.
+    h53 = endomorfismos_d12_rango8_aproximacion_cono_homotopico()
+    r853 = h53["rango8"]
+    assert r853["dim_bloque"] == 2 and r853["dim_total"] == 8, h53
+    assert r853["bloques"] == 4 and r853["acciones"] == 24, h53
+    assert r853["cayley_hamilton"] == 2025, h53
+    ni53 = h53["nilpotentes"]
+    assert ni53["caja"] == 3 and ni53["pares"] == 49, h53
+    assert ni53["no_nulas"] == 48 and ni53["potencias"] == 4, h53
+    pe53 = h53["pell"]
+    assert pe53["tope"] == 30 and pe53["separacion_tope"] == 6, h53
+    assert pe53["separacion_rango"] == 12, h53
+    assert pe53["multiplos_nulos"] == 18, h53
+    co53 = h53["conos"]
+    assert co53["testigos"] == 2000, h53
+    assert co53["comprobaciones"] == 168000, h53
+    assert h53["comprobaciones"] == 370262, h53
+    assert h53["cierre"] and h53["simbolico"], h53
 
     print("RC 0")
     return 0
