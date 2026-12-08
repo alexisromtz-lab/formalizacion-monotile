@@ -245,6 +245,11 @@
    "lineas": 437,
    "sha256": "98dfdac6e1f87966c0342e77d6ca7308bacd4514ba878887673b030d764cb168"
   },
+  "FormalizacionMonotile/Topologia/RapidezPell3TorsionMediaCierreNilpotenteH59.lean": {
+   "bytes": 21102,
+   "lineas": 505,
+   "sha256": "1acc0bcb91a1a63ff88f44f30e146a40d5e26a9bc5057064a5e296bc3a178b70"
+  },
   "FormalizacionMonotile/Topologia/ReticuloHermiticoConoDiferencialH39.lean": {
    "bytes": 15911,
    "lineas": 425,
@@ -311,9 +316,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 295268,
+   "bytes": 301511,
    "lineas": 1,
-   "sha256": "8d8e3502829374c9f9f5f0812b447ffc7cc0632588d78f923e2904b14a793ba9"
+   "sha256": "bfe718ddcfe6c5d3170ab0dc213d5075fbe354613a552842ff0d06d4d249a3d2"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -321,9 +326,9 @@
    "sha256": "11e78eaf80abd78e3b02bb986110deac8377f3c4548f566cdd4ff045e31e0a67"
   },
   "scripts/biseccion_pell3_contraccion_h58.py": {
-   "bytes": 19204,
-   "lineas": 558,
-   "sha256": "f8b0a56d69581324a8153f1b02b436ccf0af91dbc6aed53728d19d28d864562d"
+   "bytes": 19671,
+   "lineas": 569,
+   "sha256": "76f8d75821805bed3b9e16fad6f53863c2249df21cd608c2e781cc6d982a7b8d"
   },
   "scripts/buscar_encaje_arista_t57.py": {
    "bytes": 18671,
@@ -411,9 +416,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 88180,
-   "lineas": 1567,
-   "sha256": "ad9dec64b294fce65e4058fb1d34df6b5b331df67d8cd85e135e56c97bb185cb"
+   "bytes": 90550,
+   "lineas": 1600,
+   "sha256": "f877a281ddd3566921f2519597fc6006e50149bcbd2112ce2d338dfe0e3082eb"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -454,6 +459,11 @@
    "bytes": 6701,
    "lineas": 266,
    "sha256": "ad07ef2829b68aad10266df459df09f48b88b672019ac228389b5e3e537464b4"
+  },
+  "scripts/rapidez_pell3_torsion_h59.py": {
+   "bytes": 21839,
+   "lineas": 615,
+   "sha256": "9351c8d3f05bcb7a2daf02a68006a9c1d85880e28998d547e9192ea3984757ae"
   },
   "scripts/resolver_hueco_t57.py": {
    "bytes": 14851,

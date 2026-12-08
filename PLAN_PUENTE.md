@@ -3969,3 +3969,42 @@ no la descomposición. La contracción se construye para el caso `d₁ = d₂ = 
 una cadena con diferenciales distintas pediría tres `S_i` no iguales. El manifiesto de H57 es una
 instantánea y su auditor de publicación rechaza al avanzar el índice a 63 módulos, como estaba
 documentado.
+
+## 62. H59: rapidez entera de Pell-3, factor tres y cierre nilpotente de la homología media (2026-12-08)
+
+H59 cierra en un solo enunciado las tres deudas de H56–H58. Primero, el signo de la evaluación ya
+no necesita cocientes ni logaritmos: con `K < 0` y el funcional en el cono,
+`0 ≤ eval H K k ⇔ K² ≤ (H²−3K²) b_k²`, y lo análogo estricto (`rapidez_no_negativa`,
+`rapidez_positiva`). La prueba es `(−K)a_k ≤ H b_k`, ambos lados no negativos, y `a_k²−3b_k²=1`.
+
+Segundo, mientras el paso sigue negativo el descenso se acelera de factor `2` a factor `3`:
+`K_{k+1} < 0 ⇒ 3|K_{k+1}| ≤ |K_k| − 1` (`factor_tres_paso_negativo`), sin casos pequeños
+(`9H² > 25K²`). La raya extremal `(a_n,−b_n)` prueba que la cota es exacta: vale `−1`, `0`, `+1`
+en `n−1`, `n`, `n+1` (`ley_raya_unidades`), y satura la caja `H ≤ a_n ⇒ K_n ≥ 0`
+(`caja_no_negativa`, `caja_positiva`, `caja_siguiente_positivo`).
+
+Tercero, la contracción `S` de H58 aniquila la homología media: si `D X = 0` entonces
+`D(S X) = (u²+3v²) X` (`aniquilacion_ciclo_por_c`), que en `c = 1` es la exactitud entera
+`D(S X) = X` (`exactitud_entera_c_uno`). La rotación de Wick `T = D + cS` cierra nilpotente,
+`T² = 0` (`cierre_nilpotente_rotacion_wick`), porque `S² = −I₈` (`rotacion_cuadrado`),
+`D² = 0` y `{D,S} = cI`; y conmuta con `diag(g,g)` para las `24` simetrías de `D12`
+(`rotacion_wick_conmuta_d12`). Las identidades de `mulM8` que faltaban (asociatividad,
+distributividad, escalado, identidad y cero) se prueban por bloques.
+
+El auditor `scripts/rapidez_pell3_torsion_h59.py --verificar` recorre los `2 114` funcionales
+(`1 027` con `K < 0`), los `134` pasos que siguen negativos y los `48` pares `(u,v)`;
+`139 975` comprobaciones, `0` fallos, `CONFIRMADA`. La profundidad no negativa máxima es `3` en
+la rejilla `H ≤ 60` (testigo `(26,−15)`) y `4` en la extendida `H ≤ 100` (testigo
+`(97,−56) = μ⁴(1,0)`). La evidencia `EVIDENCIA_RAPIDEZ_PELL3_H59.json` es determinista.
+
+El manifiesto vivo pasa a `PUBLICACION_H59.json` (`esquema = "publicacion-h59-v1"`): 64 módulos,
+`1 108` teoremas y `104` artefactos. El módulo
+`RapidezPell3TorsionMediaCierreNilpotenteH59.lean` registra 31 teoremas, 0 `sorry`, 0
+`native_decide`; `lake build` compila 130 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** La cohomología explícita del complejo sigue abierta: H59 anula la
+homología media sobre ciclos de la familia, no descompone el complejo. El factor `3` es una cota
+inferior, no la velocidad óptima. La rotación de Wick se prueba para `familiaNilpotente u v` con
+`c = u²+3v²`. Los manifiestos H56–H58 son instantáneas y sus auditores rechazan por conteo al
+avanzar el índice, como estaba documentado.

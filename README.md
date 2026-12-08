@@ -5403,3 +5403,130 @@ cadena con diferenciales distintas exigiría tres endomorfismos `S_i` no iguales
 manifiesto de `H57` es una instantánea: al avanzar el índice a 63 módulos,
 `autodualidad_pell3_h57.py --auditar-publicacion` rechaza por conteo (62 ≠ 63), como estaba
 documentado.
+
+## 71. `H59`: rapidez entera de Pell-3, factor tres y cierre nilpotente de la homología media
+
+`H58` dejó dos piezas sueltas: la cota de la ventana decía *cuántos* pasos cuesta entrar al
+cono, pero no *por qué* el signo de la evaluación se decide sin cocientes; y la contracción `S`
+del complejo de cuatro términos se probaba, pero no se cerraba sobre los ciclos. `H59` une ambas
+cosas en un solo enunciado, con aritmética entera y sin análisis.
+
+**Rapidez entera de Pell-3.** En el cono `H² − 3K² > 0`, con `H > 0` y `K < 0`, el signo de
+`eval H K k = H b_k + K a_k` se decide comparando dos cuadrados:
+
+```lean
+theorem rapidez_no_negativa (H K : Int) (hH : 0 < H) (hK : K < 0)
+    (hN : 0 < H*H - 3*(K*K)) (k : Nat) :
+    0 ≤ eval H K k ↔ K*K ≤ (H*H - 3*(K*K)) * ((parMu k).2 * (parMu k).2)
+
+theorem rapidez_positiva (H K : Int) ... :
+    0 < eval H K k ↔ K*K < (H*H - 3*(K*K)) * ((parMu k).2 * (parMu k).2)
+```
+
+La prueba no usa logaritmos ni raíces: `K < 0` convierte `0 ≤ H b_k + K a_k` en
+`(−K) a_k ≤ H b_k`; ambos lados son no negativos, y elevar al cuadrado sólo necesita
+`a_k² − 3 b_k² = 1` (`pell3_invariante_inflacion`). Los lemas de comparación
+`sq_le_sq_iff_nonneg` / `sq_lt_sq_iff_nonneg` se prueban a mano, porque el núcleo de Lean no
+trae el `iff` recíproco.
+
+**Factor tres en los pasos negativos.** Mientras el paso siguiente sigue negativo, `H58` daba
+`2|K_{k+1}| ≤ |K_k| − 1`; `H59` lo aprieta a un factor `3`:
+
+```lean
+theorem factor_tres_paso_negativo (H K : Int)
+    (hN : 0 < H*H - 3*(K*K)) (hH : 0 < H) (hK : K < 0)
+    (hK' : H + 2*K < 0) : 3 * (-(H + 2*K)) ≤ (-K) - 1
+```
+
+No hay casos pequeños: de `H² − 3K² > 0` sale `9H² > 27K² + 9 > 25K²`, luego `5|K| < 3H`;
+como ambos son enteros, `5|K| + 1 ≤ 3H`, y despejando `K' = H + 2K` aparece el factor `3`.
+
+**Ley de la raya de unidades.** La raya extremal `(a_n, −b_n)` satura la cota de caja: vale
+`−1`, `0`, `+1` en tres pasos consecutivos:
+
+```lean
+theorem ley_raya_unidades (n : Nat) :
+    eval (parMu (n+1)).1 (-(parMu (n+1)).2) n = -1 ∧
+    eval (parMu (n+1)).1 (-(parMu (n+1)).2) (n+1) = 0 ∧
+    eval (parMu (n+1)).1 (-(parMu (n+1)).2) (n+2) = 1
+```
+
+**Caja de la ventana.** Si `H ≤ a_n`, el funcional ya está en `K_n ≥ 0`; si `H < a_n`, está
+estrictamente en `K_n > 0`; y el paso siguiente `K_{n+1}` es siempre positivo en la caja:
+
+```lean
+theorem caja_no_negativa (H K : Int) ... (hbox : H ≤ (parMu n).1) : 0 ≤ eval H K n
+theorem caja_positiva  (H K : Int) ... (hbox : H < (parMu n).1) : 0 < eval H K n
+theorem caja_siguiente_positivo (H K : Int) ... (hbox : H ≤ (parMu n).1) :
+    0 < eval H K (n + 1)
+```
+
+El paso clave es `3K² < H² ≤ a_n² = 3b_n² + 1`, que da `K² ≤ b_n²` y deja el factor
+`H² − 3K² ≥ 1` que necesita la rapidez entera.
+
+**Aniquilación de la homología media.** Si `X` es un ciclo, la contracción `S` lo manda a un
+borde escalado por `c = u² + 3v²`:
+
+```lean
+theorem aniquilacion_ciclo_por_c (u v : Int) (X : M8)
+    (hX : mulM8 (familiaNilpotente u v) X = ceroM8) :
+    mulM8 (familiaNilpotente u v) (mulM8 SContraccion X) =
+      escalaM8 (u*u + 3*(v*v)) X
+```
+
+Todo el contenido algebraico es `D S + S D = c I₈` (`contraccion_D_S_suma` de `H58`), más la
+asociatividad de `mulM8`, que el árbol no tenía y `H59` prueba por expansión de bloques. En
+`c = 1` (`(u,v) = (±1,0)`) esto es la exactitud `D(S X) = X` (`exactitud_entera_c_uno`).
+
+**Cierre nilpotente de la rotación de Wick.** Con `T = D + c S`,
+
+```lean
+theorem rotacion_cuadrado : mulM8 SContraccion SContraccion = escalaM8 (-1) idM8
+theorem cierre_nilpotente_rotacion_wick (u v : Int) :
+    mulM8 (rotacionWick u v) (rotacionWick u v) = ceroM8
+```
+
+porque `D² = 0`, `{D,S} = cI` y `S² = −I₈` dan
+`(D + cS)² = D² + c{D,S} + c²S² = 0`. La rotación hereda la equivariancia de `D` y de `S`:
+conmuta con `diag(g,g)` para las `24` simetrías de `D12` (`rotacion_wick_conmuta_d12`). El
+enunciado global `cierre_h59` reúne rapidez, factor tres, raya, caja, aniquilación y cierre.
+
+**Evidencia numérica.** El auditor `scripts/rapidez_pell3_torsion_h59.py --verificar` recorre
+la rejilla del cono y los pares `(u,v)` de la contracción:
+
+| medida | valor |
+|---|---|
+| pares del cono | 2 114 |
+| pares con `K < 0` | 1 027 |
+| pasos que siguen negativos | 134 |
+| violaciones de `3|K_{k+1}| ≤ |K_k| − 1` | **0** (holgura mínima 0) |
+| profundidad del primer `K ≥ 0` (máx.) | **3**, testigo `(26,−15)` |
+| profundidad extendida `H ≤ 100, |K| ≤ 60` | **4**, testigo `(97,−56) = μ⁴(1,0)` |
+| leyes de raya y cajas verificadas | 13 351 + 13 351 |
+| pares `(u,v)` de la contracción | 48 |
+| aniquilaciones `D(SX) = cX` sobre ciclos `X = DY` | 48, `0` fallos |
+| exactitudes `D(SX) = X` en `c = 1` | 2 (`(±1,0)`) |
+| conmutaciones de la rotación de Wick con `D12` | 1 152 |
+| comprobaciones totales | **139 975**, 0 fallos, `CONFIRMADA` |
+
+La salida `EVIDENCIA_RAPIDEZ_PELL3_H59.json` es determinista (dos corridas byte a byte iguales) y
+no contiene timestamps ni flotantes.
+
+**Certificado en Lean.**
+`FormalizacionMonotile/Topologia/RapidezPell3TorsionMediaCierreNilpotenteH59.lean` (505 líneas,
+21 102 bytes, namespace `RapidezPell3TorsionMediaCierreNilpotenteH59`) registra 31 teoremas, 0
+`sorry`, 0 `native_decide`, sin warnings propios. `#print axioms` devuelve un subconjunto de
+`[propext, Classical.choice, Quot.sound]`; ninguno arrastra `sorryAx`. `lake build` compila el
+árbol completo en **130 jobs**. `INDICE_PROGRESIVO.json` pasa a **64 módulos y 1 108 teoremas**;
+`EVIDENCIA_ESTADO.json` sella **104 artefactos** (63 `.lean` + 40 scripts + 1 índice);
+`PUBLICACION_H59.json` (`esquema = "publicacion-h59-v1"`) cierra el hito con 7 archivos sellados.
+
+**Lo que `H59` NO cierra.** (i) La cohomología explícita del complejo (`ker d₁ / im d₂`,
+`ker d₂ / im d₃`) sigue abierta: se prueba que la homología *media* se anula sobre ciclos de la
+familia, no se descompone el complejo. (ii) El factor `3` es una cota inferior, no la velocidad
+óptima; `μ` es hiperbólica y la cota asintótica real la da el logaritmo del autovalor, que aquí
+no se formaliza. (iii) La rotación de Wick se prueba para diferenciales de la familia
+`familiaNilpotente u v` y `c = u² + 3v²`; una cadena con diferenciales distintos exigiría un
+álgebra más general. (iv) Los manifiestos de `H56`, `H57` y `H58` son instantáneas: al avanzar el
+índice a 64 módulos y 104 artefactos, sus auditores de publicación rechazan por conteo, como
+estaba documentado.
