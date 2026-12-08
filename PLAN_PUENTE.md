@@ -4090,3 +4090,37 @@ preexistente de `CotizacionPell3ConoMatricialH52.lean:502`.
 prueban las leyes, no el algoritmo. No hay asintótica de la profundidad máxima en `H`. `Z[√−3]`
 sigue sin construirse como anillo. El cruce único se prueba con `K < 0`; para `K ≥ 0` la
 profundidad es `0`.
+
+## 65. H62: anillo de conductor 2 y profundidad en `O(log log H)` (2026-12-08)
+
+H62 cierra las dos tareas que H61 declaró abiertas: el algoritmo y el anillo. El tramo A construye
+`Z[√−3]` como subanillo de índice 2 de `Z[ω]` (`ω² = ω − 1`): producto `mulO`, norma
+`normaO = u² + 3v²`, el producto de Eisenstein `mulE` —con `(a,c)(a',c') = (aa'−cc', ac'+ca'+cc')`,
+el último término con signo `+`— y el embebimiento `iota (u,v) = (u−v, 2v)`. Se prueba que `iota`
+es homomorfismo inyectivo (`iota_mul`, `iota_inyectiva`), que su imagen es exactamente `{c par}`
+(`iota_imagen_iff`) y no `{a ≡ c (mod 2)}`, que lleva `u² + 3v²` a `Q` (`iota_norma`), que las
+unidades de `Z[ω]` son las seis raíces sextas (`Q_unidades`) y que dentro de la imagen sólo quedan
+`±1` (`unidad_imagen_paridad`), de donde el cociente de orden 3. La rotación de Wick de H60 es
+`iota` seguida de la unidad `ω² = (1,−1)` (`iota_wick`, `Q_mulE_wick`). El tramo B prueba la
+duplicación `a_{2n} = 2a_n² − 1`, `b_{2n} = 2a_nb_n` (`parMu_doble`), define `pellFast` y prueba
+`pellFast = parMu` (`pellFast_eq`), de donde `evalRapida = eval` (`evalRapida_eq`). El tramo C
+formaliza la búsqueda binaria genérica certificada (`buscarAux_spec_log`, `buscarAux_es_primero`),
+la cota `n ≤ log₂ H` (`profundidad_le_log2`) y la corrección `profundidadRapida = profundidad`
+(`profundidadRapida_eq_profundidad`).
+
+El auditor `scripts/anillo_conductor2_log_pell_h62.py --verificar` recorre `289` pares del anillo
+(`±8`) con `83 521` productos de norma, `83 521` de `Q`, `83 521` de homomorfía, `49` unidades y
+`200` recuentos `r_Q`; `2 001` evaluaciones de `pellFast` hasta `n = 2 000` (coste máximo `11`
+productos en `n = 1024`); y `25 918` búsquedas certificadas y `25 918` profundidades rápidas con
+`1 ≤ H, |K| ≤ 300`, combustible máximo `4` y peor caso `4` pasos en `(256, −128)`. Total:
+`436 787` comprobaciones, `0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H62.json` (`esquema = "publicacion-h62-v1"`): 67 módulos,
+`1 160` teoremas y `110` artefactos. El módulo `AnilloConductor2EisensteinYLogPellH62.lean`
+registra 19 teoremas, 9 definiciones, 0 `sorry`, 0 `native_decide`; `lake build` compila 136 jobs,
+con el único warning preexistente de `CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** `r_Q = r` (par) y `r_Q = 3r` (impar) se verifican numéricamente, no se
+demuestran. `pellFast` se prueba correcto pero su cota de coste sólo se audita. La asintótica de la
+profundidad máxima en `H` sigue abierta. `Z[ω]` y `Z[√−3]` son pares de enteros con producto
+explícito, no `Subring` ni `Ring`.

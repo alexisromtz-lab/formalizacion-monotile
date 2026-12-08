@@ -5757,3 +5757,125 @@ programa. (ii) No hay ley asintótica de la profundidad máxima como función de
 `2^n ≤ H` y la distribución exacta en la caja auditada. (iii) `ℤ[√−3]` sigue sin construirse como
 anillo: la corrección de arriba es documental, no estructural. (iv) El cruce único se prueba con
 `K < 0`; para `K ≥ 0` la profundidad es `0` y el enunciado es trivial.
+
+## 74. `H62`: el anillo de conductor 2 y la profundidad en tiempo `O(log log H)`
+
+`H61` dejó dos tareas abiertas en su cierre. La primera, el algoritmo: las leyes implicaban una
+búsqueda binaria en `O(log log H)`, pero no se formalizaba el programa. La segunda, el anillo:
+`ℤ[√−3]` seguía sin construirse y su relación con la forma de Eisenstein era sólo documental.
+`H62` cierra ambas con un único módulo `AnilloConductor2EisensteinYLogPellH62.lean`: 19 teoremas,
+9 definiciones, 459 líneas.
+
+**Tramo A: `Z[√−3]` es un subanillo de índice 2 de `Z[ω]`.**
+Con la convención `ω² = ω − 1` de `H60`, el producto de Eisenstein es
+`(a, c)(a', c') = (aa' − cc', ac' + ca' + cc')` (el último término con signo `+`) y su norma es la
+forma `Q a c = a² + ac + c²`. El anillo de enteros de `√−3` es el subanillo generado por
+`√−3 = 2ω − 1`, y en coordenadas `u + v√−3` tiene producto `mulO` y norma `normaO`:
+
+```lean
+def mulO (p q : Int × Int) : Int × Int :=
+  (p.1 * q.1 - 3 * (p.2 * q.2), p.1 * q.2 + p.2 * q.1)
+def normaO (p : Int × Int) : Int := p.1 * p.1 + 3 * (p.2 * p.2)
+def mulE (p q : Int × Int) : Int × Int :=
+  (p.1 * q.1 - p.2 * q.2, p.1 * q.2 + p.2 * q.1 + p.2 * q.2)
+def iota (p : Int × Int) : Int × Int := (p.1 - p.2, 2 * p.2)
+```
+
+El embebimiento es `iota (u, v) = (u − v, 2v)`: manda `u + v√−3` a `(u − v) + 2v ω`. Su imagen es
+exactamente `{c par}`, el subgrupo de índice 2, y **no** `{a ≡ c (mod 2)}`: el par `(u−v, 2v)`
+siempre tiene segunda coordenada par. El conjunto `{a ≡ c (mod 2)}` es la imagen de la **rotación de
+Wick** de `H60`, que es `iota` seguida de multiplicar por la unidad `ω² = (1, −1)`:
+
+```lean
+theorem iota_mul (p q : Int × Int) : iota (mulO p q) = mulE (iota p) (iota q)
+theorem iota_inyectiva (p q : Int × Int) (h : iota p = iota q) : p = q
+theorem iota_imagen_iff (a c : Int) :
+    (∃ u v : Int, iota (u, v) = (a, c)) ↔ ∃ v : Int, c = 2 * v
+theorem iota_norma (u v : Int) : Q (u - v) (2 * v) = u * u + 3 * (v * v)
+theorem iota_wick (u v : Int) : mulE (iota (u, v)) (1, -1) = (u + v, v - u)
+```
+
+Las unidades de `Z[ω]` son las seis raíces sextas de la unidad (`Q a c = 1`). De ellas, sólo `±1`
+caen en la imagen de `iota`, de donde el cociente tiene orden `6/2 = 3`; es el contenido aritmético
+del conductor `2`:
+
+```lean
+theorem Q_unidades (a c : Int) :
+    Q a c = 1 ↔ (a = 1 ∧ c = 0) ∨ (a = -1 ∧ c = 0) ∨ (a = 0 ∧ c = 1) ∨
+                 (a = -1 ∧ c = 1) ∨ (a = 1 ∧ c = -1) ∨ (a = 0 ∧ c = -1)
+theorem unidad_imagen_paridad (a c : Int) (h : Q a c = 1) :
+    (∃ v : Int, c = 2 * v) ↔ c = 0
+```
+
+Que `iota` sea biyección sobre `{c par}` da, contando representaciones, la relación exacta entre
+`r_Q(n) = #{(a, c) : a² + ac + c² = n}` y `r(n) = #{(u, v) : u² + 3v² = n}`: `r_Q = r` para `n` par y
+`r_Q = 3r` para `n` impar. El auditor lo confirma para `n = 0 … 199`; en Lean no se formaliza el
+recuento, sólo la biyección que lo explica.
+
+**Tramo B: duplicación de Pell.** La evaluación `eval H K n = H·b_n + K·a_n` necesita `a_n, b_n`
+para `n` grande, pero `parMu` crece linealmente en `n`. La identidad de duplicación la reduce a
+`O(log n)` productos:
+
+```lean
+theorem parMu_doble (m : Nat) :
+    parMu (2 * m) = (2 * (parMu m).1 * (parMu m).1 - 1,
+                     2 * (parMu m).1 * (parMu m).2)
+```
+
+Con la mitad impar (`parMu_succ`) se define `pellFast`, que calcula `(a_n, b_n)` por duplicación y
+se prueba igual a `parMu`, de donde `evalRapida = eval`:
+
+```lean
+def pellFast (n : Nat) : Int × Int :=
+  if n = 0 then (1, 0)
+  else
+    let p := pellFast (n / 2)
+    let a2 := 2 * (p.1 * p.1) - 1
+    let b2 := 2 * (p.1 * p.2)
+    if n % 2 = 0 then (a2, b2) else (2 * a2 + 3 * b2, a2 + 2 * b2)
+theorem pellFast_eq (n : Nat) : pellFast n = parMu n
+theorem evalRapida_eq (H K : Int) (n : Nat) : evalRapida H K n = eval H K n
+```
+
+Para `n = 1024` el auditor cuenta `11` productos recursivos, exactamente `bit_length(1024)`.
+
+**Tramo C: profundidad en `O(log log H)`.** `H61` dio `2^n ≤ a_n ≤ H`, luego la profundidad vive en
+`[0, log₂ H]`. La búsqueda binaria sobre ese intervalo necesita `log₂(log₂ H) + 1` evaluaciones, y
+se certifica genéricamente: `buscarAux P fuel lo hi` devuelve el **primer** índice con `P`,
+supuesto `P` monótono y `hi − lo < 2^fuel`.
+
+```lean
+theorem buscarAux_spec_log (P : Nat → Prop) [DecidablePred P]
+    (hm : ∀ a b : Nat, a ≤ b → P a → P b) :
+    ∀ fuel lo hi, hi - lo < 2 ^ fuel → lo ≤ hi → P hi →
+      let r := buscarAux P fuel lo hi
+      lo ≤ r ∧ r ≤ hi ∧ P r ∧ ∀ k : Nat, lo ≤ k → k < r → ¬ P k
+theorem profundidad_le_log2 (H K : Int) (hH : 0 < H) (n : Nat)
+    (hd : EsProfundidad H K n) : n ≤ H.toNat.log2
+theorem profundidadRapida_eq_profundidad (H K : Int) (n : Nat)
+    (hH : 0 < H) (hK : K < 0) (hd : EsProfundidad H K n) :
+    profundidadRapida H K = n
+```
+
+`profundidadRapida` es exactamente `buscarAux` sobre `[0, log₂ H]` con combustible
+`log₂(log₂ H) + 1`; el teorema dice que devuelve **el mismo** índice que la profundidad de `H60`, no
+sólo uno equivalente.
+
+**Auditoría.** `scripts/anillo_conductor2_log_pell_h62.py --verificar` recalcula todo con enteros
+exactos: `289` pares del anillo en coordenadas `±8`, con `83 521` productos de norma
+multiplicativa, `83 521` de `Q`, `83 521` de homomorfía de `iota`, `289` imágenes, `49` unidades,
+`200` relaciones de recuento `r_Q`; `2 001` evaluaciones de `pellFast` hasta `n = 2 000`;
+`25 918` búsquedas certificadas y `25 918` profundidades rápidas en `1 ≤ H, |K| ≤ 300`, con
+combustible máximo `4` y peor caso `4` pasos en `(256, −128)`. Total: `436 787` comprobaciones,
+`0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H62.json` (`esquema = "publicacion-h62-v1"`): 67 módulos,
+`1 160` teoremas y `110` artefactos. El módulo registra 19 teoremas, 0 `sorry`, 0 `native_decide`;
+`lake build` compila 136 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Lo que `H62` NO cierra.** (i) `r_Q = r` (par) y `r_Q = 3r` (impar) se verifican numéricamente,
+no se demuestran en Lean: falta el recuento de representaciones como teorema. (ii) `pellFast` se
+prueba correcto, pero no se formaliza su cota de coste como función (sólo se audita). (iii) La
+asintótica de la profundidad máxima en `H` sigue abierta. (iv) `Z[ω]` y `Z[√−3]` se modelan como
+pares de enteros con producto explícito, no como `Subring` ni `Ring` de un álgebra de Lean.

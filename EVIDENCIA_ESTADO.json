@@ -75,6 +75,11 @@
    "lineas": 401,
    "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
+  "FormalizacionMonotile/Topologia/AnilloConductor2EisensteinYLogPellH62.lean": {
+   "bytes": 18841,
+   "lineas": 459,
+   "sha256": "651d34c4a89c8ed528653e9ce42d882392c7e8103f0c368b0cc6f94a46833a78"
+  },
   "FormalizacionMonotile/Topologia/AnomaliaCubicaHodgeNormaZ12H32.lean": {
    "bytes": 13624,
    "lineas": 338,
@@ -326,9 +331,14 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 309148,
+   "bytes": 312930,
    "lineas": 1,
-   "sha256": "1fc42ae622767086169b7bea001a89b7a3e78fbee0d5bebd54e13475f0e21a13"
+   "sha256": "b0675749f0a017bdafec24c3af8b33f67828bf540d7b2a9cb53781bac7c8f95d"
+  },
+  "scripts/anillo_conductor2_log_pell_h62.py": {
+   "bytes": 23645,
+   "lineas": 697,
+   "sha256": "6be6490800651f6cd69718400d1c561359c266ab2e401baee4e5d9085b2ff0eb"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -431,9 +441,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 92930,
-   "lineas": 1638,
-   "sha256": "4606e7dbd1c3d06f85d9637227ce1c0f3aa39e7ecb35ab33dec6b007fc0cfddc"
+   "bytes": 94171,
+   "lineas": 1658,
+   "sha256": "552659d964a52cee5af26f47ee4ad63610fb4586365e3dfe7905491e1ef3d53f"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
