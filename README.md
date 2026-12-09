@@ -6307,3 +6307,69 @@ verifica hasta `n = 64`, no como teorema general. (iii) La lista de resonancias 
 pregunta de reciprocidad cuadrática en `Q(√3)`. (iv) `τ(A_n) = 2n·F₂ₙ²` se verifica hasta
 `n = 40`; no se enuncia como teorema general del antiprisma. (v) La lectura por subcuerpos de
 `Q(ζ₁₂)` y la analogía con `Q(√5)` son interpretación estructural, no teoremas.
+
+## 79. `H67`: la clase cero de la escalera, las resonancias y la reciprocidad que falla
+
+`H66` dejó explícita una deuda: su última sección dice que «no se caracterizan los primos `p` para
+los que `p | cₘ` y `p | 2m+1`, que es una pregunta de reciprocidad cuadrática en `Q(√3)`». `H67`
+cierra la parte algebraica exacta de esa deuda y, de paso, refuta la respuesta fácil. El módulo
+`ReciprocidadResonanciasH67.lean` tiene 37 teoremas, 1 definición, 370 líneas, 0 `sorry`,
+0 `native_decide`.
+
+**Tramo A: un cero es un periodo impar.** Con `M = [[2,3],[1,2]]`, `Mⁿ = [[aₙ, 3bₙ],[bₙ, aₙ]]` y
+`cₘ = bₘ₊₁ + bₘ`, la identidad que lo une todo es
+
+```lean
+theorem b_impar_eq (m : Nat) :
+    (parMu (2 * m + 1)).2 = escalera m * ((parMu m).1 + (parMu m).2)
+```
+
+Junto con `a₂ₘ₊₁ − 1 = cₘ²` (ya en `H65`) da el puente: si `p | cₘ`, entonces `p | a₂ₘ₊₁ − 1` y
+`p | b₂ₘ₊₁`, es decir, `2m+1` es un periodo de `μ = 2 + √3` módulo `p`
+(`cero_es_periodo`). Un cero de la escalera **es** un periodo impar. Esto explica por qué la
+paridad del periodo es el invariante correcto: un periodo impar no se parte en dos.
+
+**Tramo B: reducción al periodo y ley de resonancia.** Si `T` es periodo (`p | a_T − 1` y
+`p | b_T`), la escalera es `T`-periódica módulo `p` (`escalera_suma`), de modo que la clase cero
+solo depende de `m mod T`:
+
+```lean
+theorem periodo_reduce (p T m : Nat) (hp : EsPeriodo p T) :
+    ((p : Int) ∣ escalera m ↔ (p : Int) ∣ escalera (m % T))
+theorem cero_clase (p T r : Nat) (hp : EsPeriodo p T) (hT : 0 < T)
+    (h : ∀ j : Fin T, ((p : Int) ∣ escalera j.val ↔ j.val = r)) :
+    ∀ m, ((p : Int) ∣ escalera m ↔ m % T = r)
+```
+
+Con la clase cero única en `m = (T−1)/2 (mod T)`, escribir `m = (T−1)/2 + kT` da
+`n = 2m+1 = T(1+2k)`, y `p | n` fuerza `n = pT(1+2j)`, o sea `n = pT (mod 2pT)`. La dirección
+universal sube al kernel (`resonancia_familia`: la progresión entera `m + Tpj` vuelve a resonar);
+la exhaustividad se certifica en el JSON.
+
+**Tramo C: la reciprocidad que falla.** El lema tentador «`T` impar ⟺ `(6/p) = +1`» es **falso**.
+La implicación necesaria sí vale: los 266 primos `< 6000` con periodo impar cumplen `(6/p) = +1`
+y por tanto `p ≡ 1, 5, 19, 23 (mod 24)`; pero hay 124 primos `< 6000` con `(6/p) = +1` y periodo
+par (`67, 73, 97, 139, 193, …`). La paridad de `T` no es un carácter cuadrático: es una condición
+2-ádica superior (el orden de `μ = β²`, `β = (√2+√6)/2`), y los tres subcuerpos de `Q(ζ₂₄)`
+controlan solo el «mod 2». La refutación queda como dato exacto, no como teorema: `H67` no
+demuestra lo que es falso.
+
+**Tramo D: certificados `decide`.** Ocho primos con periodo impar y clase cero única
+(`5: 3, r=1`; `19: 5, r=2`; `23: 11, r=5`; `29: 15, r=7`; `43: 11, r=5`; `47: 23, r=11`;
+`53: 9, r=4`; `71: 7, r=3`) y tres inertes de periodo par sin cero (`7: 8`; `11: 10`; `13: 12`)
+son `decide` sobre enteros exactos. El `2` nunca divide a la escalera porque `cₘ` es impar
+(`dos_no_divide`).
+
+**Auditoría.** `scripts/resonancias_h67.py --verificar` recalcula con enteros exactos, sin `float`
+y sin red: orden exacto de `M` en `GL₂(F_p)` para los 781 primos `5 ≤ p < 6000` —con certificado
+de minimalidad `M^(T/q) ≠ 1` para cada primo `q | T`—, clase cero por periodo completo, los 266
+periodos impares, los 124 contraejemplos, la ley mod 24 y 48, las 4 247 resonancias impares hasta
+`n = 100 000` contra la progresión `n = pT (mod 2pT)`, y la tabla de primos `≤ 100`. Total:
+**53 453 comprobaciones, 0 fallos, `CONFIRMADA`**, en `EVIDENCIA_RESONANCIAS_H67.json`.
+
+**Lo que `H67` NO cierra.** (i) La minimalidad del orden se certifica primo a primo, no como
+teorema de reciprocidad cuadrática. (ii) La exhaustividad de la progresión se verifica hasta
+`n = 100 000`. (iii) La ley `T` impar ⟹ `(6/p) = +1` es necesaria pero no suficiente; no se
+caracteriza la paridad de `T` por un carácter, y el auditor demuestra que esa caracterización no
+puede existir con los tres caracteres cuadráticos. (iv) `p | cₘ² ⟹ p | cₘ` requiere primalidad y
+no está en el kernel: se certifica por primo.

@@ -4325,3 +4325,43 @@ grupos se certifica en el JSON. La ley de tres sumandos se verifica hasta `n = 6
 certifica hasta `n = 201` y no caracteriza los primos comunes, que es una pregunta de reciprocidad
 cuadrática en `Q(√3)`. La lectura por subcuerpos y la analogía `Q(√3)`/`Q(√5)` son interpretación
 estructural, no teoremas.
+
+## Cierre `H67`: clase cero, resonancias y la reciprocidad que falla
+
+`H67` (`FormalizacionMonotile/Topologia/ReciprocidadResonanciasH67.lean`) cierra la deuda que
+`H66` declaraba: caracterizar los primos que dividen a la escalera `cₘ` y con qué periodo
+resuenan. Son 37 teoremas y 1 definición en el kernel, sin `sorry` ni `native_decide`.
+
+El puente es la identidad `b₂ₘ₊₁ = cₘ(aₘ + bₘ)` (`b_impar_eq`) junto con `a₂ₘ₊₁ − 1 = cₘ²`
+(`H65`): si `p | cₘ`, entonces `2m+1` es un periodo de `μ = 2 + √3` módulo `p`
+(`cero_es_periodo`). Un cero de la escalera es un periodo impar, y por eso la paridad del periodo
+es el invariante correcto.
+
+Si `T` es periodo, la escalera es `T`-periódica (`escalera_suma`), así que la clase cero depende
+solo de `m mod T` (`periodo_reduce`). Cuando en un periodo completo hay un único residuo `r`, la
+clase es exactamente `m = r (mod T)` (`cero_clase`); si no hay ninguno, `p` nunca divide a la
+escalera (`cero_nunca`). Escribir `m = (T−1)/2 + kT` y `p | 2m+1` da `n = pT(1+2j)`, esto es,
+`n = pT (mod 2pT)`; la dirección universal sube al kernel (`resonancia_familia`).
+
+La reciprocidad tentadora es falsa y se refuta con datos exactos. `T` impar implica `(6/p) = +1`
+(266/266 primos `< 6000`), y de ahí la ley necesaria `p ≡ 1, 5, 19, 23 (mod 24)`; pero el
+recíproco falla en 124 primos `< 6000` con `(6/p) = +1` y periodo par (`67, 73, 97, …`). La
+paridad de `T` es una condición 2-ádica superior, no un carácter cuadrático: los tres subcuerpos
+de `Q(ζ₂₄)` controlan el «mod 2» pero no el «2-ádico». `H67` no demuestra lo falso; lo deja como
+contraejemplo certificado.
+
+Ocho primos con periodo impar y clase cero (`5, 19, 23, 29, 43, 47, 53, 71`) y tres inertes de
+periodo par (`7, 11, 13`) son `decide` sobre enteros exactos.
+
+El auditor `scripts/resonancias_h67.py --verificar` recalcula todo: orden exacto de `M` en
+`GL₂(F_p)` para los 781 primos `5 ≤ p < 6000` con certificado de minimalidad, clase cero por
+periodo completo, los 266 periodos impares, los 124 contraejemplos, las leyes mod 24 y 48, las
+4 247 resonancias hasta `n = 100 000` contra la progresión `n = pT (mod 2pT)`, y la tabla de
+primos `≤ 100`. Total: `53 453` comprobaciones, `0` fallos, `CONFIRMADA`, en
+`EVIDENCIA_RESONANCIAS_H67.json`; el manifiesto vivo es `PUBLICACION_H67.json`.
+
+**Límites declarados.** La minimalidad del orden y la exhaustividad de la progresión se certifican
+hasta `n = 100 000`, no como teoremas de reciprocidad cuadrática. La ley `T` impar ⟹ `(6/p) = +1`
+es necesaria pero no suficiente; no existe caracterización por los tres caracteres cuadráticos, y
+eso es justamente el resultado negativo. `p | cₘ² ⟹ p | cₘ` requiere primalidad fuera del kernel
+y se certifica primo a primo.
