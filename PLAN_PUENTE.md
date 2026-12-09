@@ -4170,3 +4170,53 @@ El manifiesto vivo pasa a `PUBLICACION_H63.json` (`esquema = "publicacion-h63-v1
 cardinales finitos. `pasosPellFast` cuenta niveles de recursión, no operaciones atómicas. La cota
 `O(log log H)` presupone `H ≤ 2^(2^k)`; no hay asintótica uniforme de la profundidad máxima en `H`.
 `Z[ω]` y `Z[√−3]` siguen siendo pares de enteros con producto explícito.
+
+## 67. H64: cota `7/2`, dominio fundamental de `μ = 2 + √3` y obstrucción mod 3 (2026-12-08)
+
+H64 cierra la cota asintótica aguda que H61 dejó abierta (`2ⁿ ≤ H` sólo daba una cota gruesa) y
+explicita la dinámica de `μ = 2 + √3` sobre el cono de Pell. El módulo
+`AsintoticaProfundidadYDominioFundamentalH64.lean` tiene 28 teoremas, 3 definiciones y 447 líneas.
+
+El tramo A usa la holgura `razon n = 2bₙ − aₙ`. Con `aₙ`, `bₙ` la sucesión de `parMu`, cumple la
+recurrencia de dos pasos `razon (n+2) = 4·razon (n+1) − razon n` (`parMu_dos_pasos`, `razon_paso`),
+es no negativa y no decreciente desde `n = 1` (`razon_desde_uno`, `razon_no_negativa`,
+`razon_creciente`) y equivale a `aₙ ≤ 2bₙ`, es decir, a `7aₙ ≤ 2aₙ₊₁`
+(`parMu_razon_siete_medios`). Induciendo sale `2·7^(n−1) ≤ 2^(n−1)·aₙ`
+(`parMu_cota_siete_medios`) y, con `aₙ ≤ H`, la cota `2·7^(n−1) ≤ 2^(n−1)·H`
+(`profundidad_cota_siete_medios`). La desigualdad `600·2^(m+5) < 2·7^(m+5)`
+(`seiscientos_dos_pow_menor`) descarta `n ≥ 6`, de modo que `profundidad H K ≤ 5` para
+`0 < H ≤ 600` (`profundidad_le_cinco_de_H_le_600`), cota saturada en `(362, −209)`
+(`profundidad_saturada`, `profundidad_cinco_alcanzada`).
+
+El tramo B identifica `reducirPaso (H, K) = (2H + 3K, H + 2K)` con la multiplicación por `μ`:
+conserva `H² − 3K²` (`reducirPaso_conserva_forma`) y se invierte con `2 − √3`
+(`reducirPaso_inversa_paso`). La iteración `reducirIter` tiene fórmula cerrada
+`(H·aₖ + 3K·bₖ, eval H K k)` (`reducirIter_formula`, `reducirIter_snd`) y conserva la forma
+(`reducirIter_conserva_forma`). Si `EsProfundidad H K n`, el par `μ^(n−1)(H, K)` es el único de la
+órbita en el dominio `H > 0`, `K < 0`, `H + 2K ≥ 0` (`orbita_fundamental_dominio`,
+`orbita_fundamental_unica`, `dominio_fundamental_unico`); la unicidad hacia delante usa
+`eval_nonneg_de_menores` de H61.
+
+El tramo C prueba la identidad de Euler–Brahmagupta en `Z[√−3]` a través del embebimiento `iota` en
+`Z[ω]` (`normaO_iota`, `normaO_mul`) y la obstrucción mod 3: ningún cuadrado es `2 (mod 3)`
+(`sq_mod_tres_ne_dos`), luego ninguna norma `u² + 3v²` lo es (`normaO_mod_tres_ne_dos`).
+
+El auditor `scripts/asintotica_profundidad_dominio_fundamental_h64.py --verificar` recalcula con
+enteros exactos los `103 797` pares del cono `1 ≤ H ≤ 600`, `−600 ≤ K ≤ −1`, `H² − 3K² > 0`:
+distribución de profundidades `{1: 90 000, 2: 12 771, 3: 960, 4: 63, 5: 3}`, máximo `5` en
+`(362, −209)`, y `H_min(n) = aₙ` para `n = 1..12` (hasta `3 650 401`). La reducción al dominio da
+`90 000` representantes con órbitas `{1: 77 229, 2: 11 811, 3: 897, 4: 60, 5: 3}`, `103 797`
+comprobaciones de dominio, forma y unicidad; la norma es multiplicativa en `400` pares, `6 001`
+cuadrados evitan el residuo `2` y `1 000` enteros `m ≡ 2 (mod 3)` hasta `3 000` no son normas.
+Total: `4 280 698` comprobaciones, `0` fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H64.json` (`esquema = "publicacion-h64-v1"`): 69 módulos,
+`1 214` teoremas y `114` artefactos. El módulo registra 28 teoremas, 3 definiciones, 0 `sorry`,
+0 `native_decide`; `lake build` compila 140 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Límites declarados.** La cota `5` es uniforme sólo en `H ≤ 600`; fuera de esa caja se certifica el
+extremo `H_min(n) = aₙ` pero no una fórmula `⌈log₂ log_φ H⌉` general. El dominio fundamental se
+prueba para pares con `EsProfundidad` finita, no para toda la órbita en el retículo completo. La
+obstrucción mod 3 es sobre la norma, no sobre la factorización de `Z[√−3]` (que no es DFU).
+`Z[√−3]` sigue siendo pares de enteros con producto explícito.

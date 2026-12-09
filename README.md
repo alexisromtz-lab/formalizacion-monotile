@@ -5985,3 +5985,100 @@ con el único warning preexistente de `CotizacionPell3ConoMatricialH52.lean:502`
 atómicas: el coste `O(log n)` es en llamadas, no en tiempo de máquina. (iii) La cota
 `O(log log H)` presupone `H ≤ 2^(2^k)`; no se prueba una cota asintótica uniforme en `H` para la
 profundidad máxima. (iv) `Z[ω]` sigue modelado como pares de enteros con producto explícito.
+
+## 76. `H64`: la cota `7/2`, el dominio fundamental de `μ = 2 + √3` y la obstrucción mod 3
+
+`H61` cerró la efectividad de la profundidad con la cota gruesa `2ⁿ ≤ H`, y `H62` dejó el anillo de
+conductor 2 como aritmética de pares. `H64` cierra tres piezas algebraicas en
+`AsintoticaProfundidadYDominioFundamentalH64.lean`: 28 teoremas, 3 definiciones, 447 líneas, 0
+`sorry`, 0 `native_decide`.
+
+**Tramo A: la razón `7/2` es aguda.** Con `aₙ = (parMu n).1` y `bₙ = (parMu n).2`, la holgura
+`razon n = 2bₙ − aₙ` satisface la recurrencia de dos pasos `razon (n+2) = 4·razon (n+1) − razon n`
+(`parMu_dos_pasos`, `razon_paso`), es no negativa y no decreciente desde `n = 1`
+(`razon_desde_uno`, `razon_no_negativa`, `razon_creciente`) y equivale a la razón:
+
+```lean
+theorem parMu_razon_siete_medios (n : Nat) (hn : 1 ≤ n) :
+    7 * (parMu n).1 ≤ 2 * (parMu (n + 1)).1
+theorem parMu_cota_siete_medios (n : Nat) (hn : 1 ≤ n) :
+    2 * (7 : Int) ^ (n - 1) ≤ (2 : Int) ^ (n - 1) * (parMu n).1
+```
+
+Combinada con `aₙ ≤ H` (`caja_extrema_a` de H61) da la cota de la profundidad
+`2·7^(n−1) ≤ 2^(n−1)·H` (`profundidad_cota_siete_medios`). Contra
+`600·2^(m+5) < 2·7^(m+5)` (`seiscientos_dos_pow_menor`) se descarta `n ≥ 6`:
+
+```lean
+theorem profundidad_le_cinco_de_H_le_600 (H K : Int) (hH : 0 < H)
+    (hH600 : H ≤ 600) (n : Nat) (h : EsProfundidad H K n) : n ≤ 5
+theorem profundidad_saturada : EsProfundidad 362 (-209) 5
+theorem profundidad_cinco_alcanzada :
+    ∃ H K : Int, 0 < H ∧ H ≤ 600 ∧ EsProfundidad H K 5
+```
+
+La cota no es holgada: `(362, −209)` la satura (es `(a₅, −b₅)`).
+
+**Tramo B: el dominio fundamental de `μ = 2 + √3`.** `reducirPaso (H, K) = (2H + 3K, H + 2K)` es la
+multiplicación por `μ`; conserva la forma `H² − 3K²` y es invertible por `2 − √3`:
+
+```lean
+theorem reducirPaso_conserva_forma (H K : Int) :
+    normaPar (reducirPaso H K).1 (reducirPaso H K).2 = normaPar H K
+theorem reducirPaso_inversa_paso (H K : Int) :
+    (2 * (reducirPaso H K).1 - 3 * (reducirPaso H K).2,
+      2 * (reducirPaso H K).2 - (reducirPaso H K).1) = (H, K)
+```
+
+La iteración tiene fórmula cerrada `μᵏ (H, K) = (H·aₖ + 3K·bₖ, eval H K k)`
+(`reducirIter_formula`, `reducirIter_snd`) y conserva la forma (`reducirIter_conserva_forma`). Con
+`EsProfundidad H K n`, el representante `μ^(n−1) (H, K)` es el primero con `K ≥ 0` leído hacia atrás,
+es decir, el único del dominio `H > 0`, `K < 0`, `H + 2K ≥ 0`:
+
+```lean
+theorem orbita_fundamental_dominio (H K : Int) (n : Nat) (hn : 1 ≤ n)
+    (h : EsProfundidad H K n) :
+    0 < (reducirIter (n - 1) (H, K)).1 ∧ (reducirIter (n - 1) (H, K)).2 < 0 ∧
+    0 ≤ (reducirIter (n - 1) (H, K)).1 + 2 * (reducirIter (n - 1) (H, K)).2 ∧
+    normaPar (reducirIter (n - 1) (H, K)).1 (reducirIter (n - 1) (H, K)).2 = normaPar H K
+theorem orbita_fundamental_unica ... : m = n - 1
+theorem dominio_fundamental_unico (H K : Int) (n : Nat) (hn : 1 ≤ n)
+    (h : EsProfundidad H K n) : ∃ m, ... ∧ ∀ m', ... → m' = m
+```
+
+La unicidad usa `eval_nonneg_de_menores` (H61) hacia delante: si `m ≥ n` la evaluación ya es no
+negativa, y si `m + 1 < n` todavía es negativa; sólo `m = n − 1` cae en el dominio.
+
+**Tramo C: norma multiplicativa y obstrucción mod 3.** `normaO (u, v) = u² + 3v²` es la forma de
+Eisenstein de `iota (u, v) = (u − v, 2v)` en `Z[ω]`, de donde la identidad de Euler–Brahmagupta:
+
+```lean
+theorem normaO_iota (p : Int × Int) : normaO p = Q (iota p).1 (iota p).2
+theorem normaO_mul (p q : Int × Int) : normaO (mulO p q) = normaO p * normaO q
+theorem sq_mod_tres_ne_dos (u : Int) : u * u % 3 ≠ 2
+theorem normaO_mod_tres_ne_dos (z : Int × Int) : normaO z % 3 ≠ 2
+```
+
+`normaO` no toma nunca el valor `2 (mod 3)`: los primos `p ≡ 2 (mod 3)` son inertes en `Z[√−3]`.
+
+**Auditoría.** `scripts/asintotica_profundidad_dominio_fundamental_h64.py --verificar` recalcula
+todo con enteros exactos en el cono `1 ≤ H ≤ 600`, `−600 ≤ K ≤ −1`, `H²−3K² > 0`: `103 797` pares,
+profundidades `{1: 90 000, 2: 12 771, 3: 960, 4: 63, 5: 3}`, máximo `5` en `(362, −209)`, y
+`H_min(n) = aₙ` para `n = 1..12` (`2, 7, 26, 97, 362, 1 351, 5 042, 18 817, 70 226, 262 087,
+978 122, 3 650 401`). La reducción al dominio produce `90 000` representantes con tamaños de órbita
+`{1: 77 229, 2: 11 811, 3: 897, 4: 60, 5: 3}`, `103 797` dominios, formas y unicidades exactas. La
+norma es multiplicativa en `400` pares, `6 001` cuadrados evitan el residuo `2` y `1 000` enteros
+`m ≡ 2 (mod 3)` hasta `3 000` no tienen representación. Total: `4 280 698` comprobaciones, `0`
+fallos, `CONFIRMADA`.
+
+El manifiesto vivo pasa a `PUBLICACION_H64.json` (`esquema = "publicacion-h64-v1"`): 69 módulos,
+`1 214` teoremas y `114` artefactos. El módulo registra 28 teoremas, 3 definiciones, 0 `sorry`,
+0 `native_decide`; `lake build` compila 140 jobs, con el único warning preexistente de
+`CotizacionPell3ConoMatricialH52.lean:502`.
+
+**Lo que `H64` NO cierra.** (i) La cota `5` es uniforme sólo en la caja `H ≤ 600`; para `H` mayor el
+auditor certifica `H_min(n) = aₙ`, pero no se enuncia una cota `⌈log₂ log_φ H⌉` general. (ii) El
+dominio fundamental se prueba para pares con `EsProfundidad` finita, no para toda la órbita de
+`(H, K)` en el retículo completo. (iii) La obstrucción mod 3 se demuestra para la norma, no para la
+factorización única de `Z[√−3]` (que no es un DFU). (iv) `Z[√−3]` sigue modelado como pares de
+enteros con producto explícito.

@@ -90,6 +90,11 @@
    "lineas": 421,
    "sha256": "132699208b456f8b24b2ee2595696ce02a35d23729235da4932c1977a7bd0ad2"
   },
+  "FormalizacionMonotile/Topologia/AsintoticaProfundidadYDominioFundamentalH64.lean": {
+   "bytes": 19520,
+   "lineas": 447,
+   "sha256": "d2baa71fe1d6995daae376b7b6ebba86cd084c5d0484c5411f04595760cf38a8"
+  },
   "FormalizacionMonotile/Topologia/AutodualidadVentanaPell3DescensoConoH57.lean": {
    "bytes": 10050,
    "lineas": 237,
@@ -336,14 +341,19 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 320536,
+   "bytes": 326286,
    "lineas": 1,
-   "sha256": "554a7b756f203d7b2a8de6986a0eb0d1c8594315f9d2b497b6f8493ec7cee7fa"
+   "sha256": "4943ca40bc627e8a4f6696896fb9ae1d8e1946c8c26e5472e28362d9087b89bc"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
    "lineas": 697,
    "sha256": "6be6490800651f6cd69718400d1c561359c266ab2e401baee4e5d9085b2ff0eb"
+  },
+  "scripts/asintotica_profundidad_dominio_fundamental_h64.py": {
+   "bytes": 20485,
+   "lineas": 591,
+   "sha256": "82393c1f369c9cfc403838c0005efa2d88e3dc6bf7eb5ce7ed7c06ddc5cffd2b"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -446,9 +456,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 96059,
-   "lineas": 1686,
-   "sha256": "6c4ba9d982a1bb991de337711c00e21ea24d5038d3e043f181480e6067d298ec"
+   "bytes": 98284,
+   "lineas": 1716,
+   "sha256": "7cba98b36b29d090506b730e182ef756cc15e56b034b8cf3790420ba51c6492f"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
