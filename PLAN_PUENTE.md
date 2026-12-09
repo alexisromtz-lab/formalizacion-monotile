@@ -4416,3 +4416,55 @@ manifiesto vivo es `PUBLICACION_H68.json`.
 verificada hasta `10⁶`, no como teorema del kernel; la suma a `1/3` sí es rigurosa por dominación de
 la cola `Σ_{s>S} 2^{−s} = 2^{−S} → 0`. La media vuelta universal se certifica hasta `3·10⁵`. Lo que
 es teorema: `R² = 2M`, el cierre de periodos, `periodo_dvd`, el criterio 2-ádico y su caso `s = 1`.
+
+## Cierre `H69`: la torre de Kummer 2-ádica y la transparencia impar
+
+`H69` (`FormalizacionMonotile/Topologia/TorreKummerH69.lean`) sube un piso sobre `H68`: no la
+paridad, sino la valuación `v₂(T_p)` completa, separada de la parte impar. Son 12 teoremas en el
+kernel, 336 líneas, sin `sorry` ni `native_decide`.
+
+**La cota y la saturación, ya como teoremas.** `H68` las certificaba con tabla; `H69` las demuestra
+con la minimalidad como única hipótesis. Si `χ₆ = +1` (`n/2` es periodo) entonces `2^s ∤ T_p`
+(`cota_chi6_mas`): si `T = 2^s k` con `k | u` impar y `u = k v`, `v = 2m+1`, la identidad
+`n/2 = T·m + 2^(s−1)·k` exhibe un periodo menor que `T`. Si `χ₆ = −1`, `2^s | T_p` y `2^(s+1) ∤ T_p`
+(`valuacion_dos_saturada`): `dvd_half_of_odd` baja de `T | 2^(s+1) u` a `T | 2^s u` por inducción
+sobre `s`, y `pow_succ_not_dvd` impide subir. `coprime_mul_dvd_iff` separa la parte 2-ádica de
+cualquier factor coprimo.
+
+**La ley del elemento uniforme.** En la capa `χ₆ = +1`, `P(v₂ = 0) = 2^{−(s−1)}` y
+`P(v₂ = j) = 2^{j−s}` (`1 ≤ j ≤ s−1`) es exactamente la ley de un elemento uniforme del 2-grupo
+cíclico de orden `2^s` condicionada a `j ≤ s−1`: en un cíclico de orden `2^s` la masa de `j = s` es
+`1/2`, que es la capa `χ₆ = −1`. Condicionar renormaliza por `2`. El modelo cierra en `1` en las 15
+capas con `χ₆ = +1`; 37 celdas probadas, `max z² = 338/147` (`|z| ≈ 1,52`). Los 39 285 primos con
+`χ₆ = −1` están todos saturados; `P(T_p impar) = 26 216/78 496 = 1/3` reproduce `H68`.
+
+**Transparencia impar.** Para `ℓ` impar, `P(ℓ | T_p) = ℓ/(ℓ²−1)` y `P(v_ℓ = r) = ℓ^{1−r}/(ℓ+1)`;
+condicionando a `ℓ | n`, `P(ℓ | T_p) = ℓ/(ℓ+1)` y `P(v_ℓ = r) = (ℓ−1) ℓ^{1−r}/(ℓ+1)`. La derivación
+es la misma ley uniforme en la parte `ℓ`: `v_ℓ(n)` geométrica de parámetro `(ℓ−1)ℓ^{−a}` y `T`
+uniforme entre los divisores. Contraste con `z²` exacto:
+
+    ℓ = 3:  3 673/9 812 vs 3/8 (z² = 5 408/36 795);  29 384/39 175 vs 3/4 (z² = 121/117 525)
+    ℓ = 5: 16 355/78 496 vs 5/24 (z² = 10/46 607);   16 355/19 588 vs 5/6 (z² = 1 805/4 897)
+    ℓ = 7: 11 462/78 496 vs 7/48 (z² = 1 408/64 001); 11 462/13 004 vs 7/8 (z² = 111 556/22 757)
+
+La ley de niveles de los borradores, `(ℓ−1)/ℓ^{2r}`, suma `1/(ℓ+1)` y no `ℓ/(ℓ²−1)`: `1/4, 1/6, 1/8`
+frente a `3/8, 5/24, 7/48`. El certificado guarda las dos sumas con `Fraction`.
+
+**La celda no es una clase mod 24.** Para `s ≥ 2` la celda `(s, χ₆)` fija `p mod 24`; para `s = 1`
+deja dos clases (`{5, 23}` con `+1`, `{11, 17}` con `−1`). Con `m` clases de `k` que cumplen `3 | n`,
+`P(3 | T_p | s, χ₆) = (3/4)(m/k)`: en las clases con `3 | n` vale `3/4`, y en las demás `3 ∤ T` porque
+`T | n`. Así `s = 1` da `3/8` en ambas celdas, `s = 2` da `0` (`p ≡ 19`) y `3/4` (`p ≡ 13`), y `s ≥ 3`
+da `3/4` (`p ≡ 1`) y `0` (`p ≡ 7`). La dependencia aparente de `ℓ = 3` era la clase mod 3; para
+`ℓ = 5, 7` la independencia es genuina. 50 celdas, 15 deterministas, `max z² = 338/63` (`|z| ≈ 2,32`).
+
+**Certificados y auditoría.** Cinco `decide` (`73, 97, 17, 11, 7`) instancian las dos capas sobre la
+minimalidad finita. `scripts/torre_kummer_h69.py --verificar` recalcula todo con enteros exactos y sin
+red —78 496 primos `< 10⁶`, orden exacto con certificado de minimalidad, histograma de `v₂`, ley
+`ℓ`-ádica, clases mod 24—: **78 638 comprobaciones, 0 fallos, `CONFIRMADA`**, `max z² = 338/63`, en
+`EVIDENCIA_TORRE_KUMMER_H69.json`; el manifiesto vivo es `PUBLICACION_H69.json`. Dos ejecuciones
+seguidas coinciden en `sha256 = 9837aed2…eebb22c`.
+
+**Límites declarados.** Las leyes de densidad son de tipo Artin–Hooley: se contrastan hasta `10⁶`, no
+se demuestran. La ley uniforme es una hipótesis estructural sobre la 2-parte de `T_p`, no
+equidistribución. Lo que sí es teorema: la cota (`χ₆ = +1 ⟹ v₂ ≤ s−1`), la saturación
+(`χ₆ = −1 ⟹ v₂ = s`), la descomposición coprima de la divisibilidad y los cinco `decide`.

@@ -335,6 +335,11 @@
    "lineas": 182,
    "sha256": "9d1b0eddd781176a1b43f7ff22fc593ca37593da5d230b7d14d127e372aa4ec0"
   },
+  "FormalizacionMonotile/Topologia/TorreKummerH69.lean": {
+   "bytes": 13676,
+   "lineas": 336,
+   "sha256": "08f004bf4c87953c55866f89ac79d50237316207710d7a7afae110373f3b12d0"
+  },
   "FormalizacionMonotile/Topologia/UnidadesPell3TorreConosMarkovH49.lean": {
    "bytes": 17160,
    "lineas": 482,
@@ -361,9 +366,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 348800,
+   "bytes": 350515,
    "lineas": 1,
-   "sha256": "18da0c5ad921d8888d0be5a7b931d7169c93e8bc99b81c4376267edfd45550ba"
+   "sha256": "6b652870c1eaaf3efe5bd838ca6c9f3065735702cbe2ba79d2261a89d07566d1"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -476,9 +481,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 106565,
-   "lineas": 1880,
-   "sha256": "6d4d865cc2b45689b428a1f6797c29394222758ac8b5a0f1368e8c4df44bf643"
+   "bytes": 107123,
+   "lineas": 1894,
+   "sha256": "eadc59e968cad2300462c8fc06edc9cff65bba5d1c0a7eba1fa6094eac091b0f"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -574,6 +579,11 @@
    "bytes": 10249,
    "lineas": 307,
    "sha256": "87ce65181742f54b0beed7493c22ccf36cf0ce37e055035aa33c8a85f94f90e9"
+  },
+  "scripts/torre_kummer_h69.py": {
+   "bytes": 26843,
+   "lineas": 755,
+   "sha256": "788a3972f2fc90dd71afa77f2ecbf759fdb38eb0bbf561df4a3f8290ff1ee8ec"
   },
   "scripts/v_base.py": {
    "bytes": 1593,

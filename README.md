@@ -6465,3 +6465,116 @@ certifica hasta `3·10⁵`, no como teorema de reciprocidad. (iii) `periodo_dvd`
 como hipótesis; su instanciación es finita y `decide`. Lo que sí es teorema: la raíz escalada
 `R² = 2M`, el cierre de periodos (suma, múltiplo, resta), `periodo_dvd`, el criterio 2-ádico y su
 caso `s = 1`, todos en el kernel sin `sorry`.
+
+## 81. `H69`: la torre de Kummer 2-ádica y la transparencia impar
+
+`H68` dejó la paridad como una ley por capas y el signo de la media vuelta como carácter. `H69` sube
+un piso: determina la **valuación** `v₂(T_p)` completa, la desacopla de la parte impar y encuentra que
+la coordenada 2-ádica y la `ℓ`-ádica no se hablan. El módulo `TorreKummerH69.lean` tiene 12 teoremas,
+336 líneas, 0 `sorry`, 0 `native_decide`.
+
+**Tramo A: la cota y la saturación, ahora en el kernel.** `H68` certificaba las dos capas con una
+tabla y nueve `decide`. `H69` las demuestra para todo primo con la única hipótesis de minimalidad:
+
+```lean
+theorem cota_chi6_mas ... (hperH : EsPeriodo p (2 ^ (s - 1) * u)) : ¬ 2 ^ s ∣ T
+theorem valuacion_dos_saturada ... (hno : ¬ EsPeriodo p (2 ^ (s - 1) * u)) :
+    2 ^ s ∣ T ∧ ¬ 2 ^ (s + 1) ∣ T
+```
+
+La cota es un argumento de **diferencia de periodos**: si `2^s | T`, entonces `T = 2^s k` con `k | u`
+impar y `u = k v` con `v` impar. Escribiendo `v = 2m + 1`, la identidad
+
+    n/2 = 2^(s−1) u = T·m + 2^(s−1)·k
+
+exhibe `2^(s−1) k` como diferencia de dos periodos, positivo y estrictamente menor que `T`; contra la
+minimalidad. La saturación va por el otro lado con `dvd_half_of_odd`: si `T | 2^(s+1) u` con `u`
+impar y `2^(s+1) ∤ T`, induciendo sobre `s` y partiendo `T` en par/impar se baja a `T | 2^s u`, y de
+ahí `n/2` sería periodo. Juntas: `χ₆ = −1 ⟹ v₂(T_p) = s` **es teorema**, no tabla. El lema
+`coprime_mul_dvd_iff` (`a b | T ⟺ a | T ∧ b | T` para `a, b` coprimos) transporta la dicotomía a
+cualquier factorización coprima de `n`.
+
+**Tramo B: la ley del elemento uniforme.** Dentro de una capa `s` con `χ₆ = +1` el modelo es
+
+    P(v₂(T_p) = 0) = 2^{−(s−1)},   P(v₂(T_p) = j) = 2^{j−s}   (1 ≤ j ≤ s−1),
+
+y no es un ajuste: es la ley de un **elemento uniforme del 2-grupo cíclico de orden `2^s`**,
+condicionada a `j ≤ s−1`. En un cíclico de orden `2^s` hay `φ(2^j) = 2^{j−1}` elementos de orden
+exacto `2^j` (`j ≥ 1`) y uno de orden `1`, luego `P(j) = 2^{j−1−s}` y `P(j=0) = 2^{−s}`; la masa de
+`j = s` vale exactamente `2^{s−1−s} = 1/2`, que **es** la capa `χ₆ = −1`. Condicionar a `χ₆ = +1`
+renormaliza por `1/(1 − 1/2) = 2` y produce la ley de arriba. El modelo cierra en `1` exactamente en
+las 15 capas con `χ₆ = +1` (`s = 1..14, 18`). El contraste, celda a celda y con `z²` exacto, da 37
+celdas probadas y `max z² = 338/147` (`|z| ≈ 1,52`). Ilustración:
+
+| `s` | primos | `j = 0` | `j = 1` | `j = 2` | `j = s−1` |
+|---|---|---|---|---|---|
+| 3 | 4 888 | 0,2494 (1/4) | 0,2529 (1/4) | 0,4977 (1/2) | — |
+| 4 | 2 411 | 0,1294 (1/8) | 0,1261 (1/8) | 0,2476 (1/4) | 0,4969 (1/2) |
+| 5 | 1 191 | 0,0672 (1/16) | 0,0705 (1/16) | 0,1184 (1/8) | 0,4962 (1/2) |
+
+Los 39 285 primos con `χ₆ = −1` están **todos** saturados (`v₂(T_p) = s`, 0 excepciones); los 39 211
+con `χ₆ = +1` caen siempre en `j ≤ s−1`. La media `P(T_p impar) = 26 216/78 496 = 3277/9812` reproduce
+el `1/3` de `H68`.
+
+**Tramo C: transparencia impar.** Para `ℓ` impar la 2-torre no ve a `ℓ`:
+
+    P(ℓ | T_p) = ℓ/(ℓ² − 1),        P(v_ℓ(T_p) = r) = ℓ^{1−r}/(ℓ + 1),
+    P(ℓ | T_p | ℓ | n) = ℓ/(ℓ + 1),  P(v_ℓ(T_p) = r | ℓ | n) = (ℓ−1) ℓ^{1−r}/(ℓ + 1).
+
+La derivación es la misma ley uniforme, ahora en la parte `ℓ`: condicionando a `ℓ | n`, la valuación
+`a = v_ℓ(n)` es geométrica, `P(a) = (ℓ−1) ℓ^{−a}`; si `T` es uniforme entre los divisores de `n`,
+`P(v_ℓ(T) = r | a) = (ℓ−1) ℓ^{r−1}/ℓ^a`; promediar sobre `a` da la ley de niveles, y sumar sobre `r`
+da `ℓ/(ℓ+1)`. Como `P(ℓ | n) = 1/(ℓ−1)`, se recupera la marginal `ℓ/(ℓ²−1)`. El contraste:
+
+| `ℓ` | `P(ℓ \| T)` | modelo | `z²` | `P(ℓ \| T \| ℓ \| n)` | modelo | `z²` |
+|---|---|---|---|---|---|---|
+| 3 | 3 673/9 812 | 3/8 | 5 408/36 795 | 29 384/39 175 | 3/4 | 121/117 525 |
+| 5 | 16 355/78 496 | 5/24 | 10/46 607 | 16 355/19 588 | 5/6 | 1 805/4 897 |
+| 7 | 11 462/78 496 | 7/48 | 1 408/64 001 | 11 462/13 004 | 7/8 | 111 556/22 757 |
+
+Los niveles de `ℓ = 3` (`r = 1..5`: 0,2498, 0,0827, 0,0281, 0,0093, 0,0029) siguen `1/4, 1/12, 1/36,
+1/108, 1/324`. La ley de niveles de los borradores, `(ℓ−1)/ℓ^{2r}`, **no normaliza**: suma `1/(ℓ+1)`
+—`1/4, 1/6, 1/8` para `ℓ = 3, 5, 7`— y no `ℓ/(ℓ²−1)` —`3/8, 5/24, 7/48`—. El certificado deja las dos
+sumas exactas: `96 855 122/387 420 489 = 1/4`, `1 017 252 604/6 103 515 625 = 1/6`,
+`35 309 406/282 475 249 = 1/8`. La truncación del modelo correcto en `r ≤ 9, 7, 5` da
+`9 841/26 244`, `19 531/93 750`, `2 801/19 208`, todas por debajo de su límite.
+
+**Tramo D: la celda no es una clase mod 24.** Para `s ≥ 2` la celda `(s, χ₆)` fija `p mod 24` —una
+clase— y con ello `p mod 3`; para `s = 1` deja **dos** clases. Si `m` de las `k` clases cumplen
+`3 | n`, el modelo exacto es `P(3 | T_p | s, χ₆) = (3/4)(m/k)`, porque en las clases con `3 | n` vale
+`P(3 | T | 3 | n) = 3/4` y en las otras `3 ∤ T` (pues `T | n`). Así:
+
+| celda | clases mod 24 | `m/k` | modelo | medido |
+|---|---|---|---|---|
+| `(1, +1)` | `{5, 23}` | 1/2 | 3/8 | 1 829/4 909 |
+| `(1, −1)` | `{11, 17}` | 1/2 | 3/8 | 7 366/19 629 |
+| `(2, +1)` | `{19}` | 0 | 0 | 0 |
+| `(2, −1)` | `{13}` | 1 | 3/4 | 1 845/2 458 |
+| `(s ≥ 3, +1)` | `{1}` | 1 | 3/4 | 3 667/4 888 (`s = 3`) |
+| `(s ≥ 3, −1)` | `{7}` | 0 | 0 | 0 |
+
+La supuesta dependencia de `ℓ = 3` con la coordenada 2-ádica era solo la clase mod 3: en `s = 1` la
+celda mezcla una clase con `3 | n` y otra sin él. Para `ℓ = 5, 7` (`ℓ ∤ 24`) la celda no fija nada
+mod `ℓ` y la independencia es genuina. El auditor comprueba 50 celdas, 15 de ellas deterministas
+(modelo `0` o `1`, 0 fallos), con `max z² = 338/63` (`|z| ≈ 2,32`).
+
+**Tramo E: certificados `decide`.** Cinco instancias cruzan las dos capas: `cota_73` (`s = 3`,
+`v₂ = 2`), `cota_97` (`s = 5`, `v₂ = 4`), `saturacion_17` (`s = 1`), `saturacion_11` (`s = 1`) y
+`saturacion_7` (`s = 3`, `v₂ = 3`), todas sobre la minimalidad finita `min_bounded_of_fin`.
+
+**Auditoría.** `scripts/torre_kummer_h69.py --verificar` recalcula desde cero, con enteros exactos,
+sin `float` y sin red: los 78 496 primos `< 10⁶` con orden exacto y certificado de minimalidad, la
+cota y la saturación deterministas (78 496 comprobaciones, 0 fallos), el histograma completo de `v₂`
+por celda, la ley `ℓ`-ádica marginal y condicional para `ℓ = 3, 5, 7`, las clases mod 24 y el modelo
+`(3/4)(m/k)`. Total: **78 638 comprobaciones, 0 fallos, `CONFIRMADA`**, con `max z² = 338/63`
+(`|z| ≈ 2,32`) bajo el umbral `25`; en `EVIDENCIA_TORRE_KUMMER_H69.json`, manifiesto vivo
+`PUBLICACION_H69.json`. Dos ejecuciones seguidas dan el mismo `sha256`
+(`9837aed2db2bade4e3ca140d0e3fad662320324113cf9438735a9242feebb22c`).
+
+**Lo que `H69` NO cierra.** (i) Las leyes de densidad —elemento uniforme 2-ádico y transparencia
+`ℓ`-ádica— son de tipo Artin–Hooley: se contrastan con `z²` exacto hasta `10⁶`, no se demuestran. Lo
+que sí es teorema es la **cota** y la **saturación** 2-ádicas. (ii) La ley uniforme supone que la
+2-parte de `T_p` se distribuye como la de un elemento uniforme del 2-Sylow; es una hipótesis
+estructural, no un teorema de equidistribución. (iii) `periodo_dvd` y la minimalidad siguen siendo
+hipótesis del kernel, instanciadas finitamente por `decide`. (iv) La clasificación de celdas mod 24 se
+certifica por enumeración de las 8 clases, no por reciprocidad.
