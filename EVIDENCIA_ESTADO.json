@@ -175,6 +175,11 @@
    "lineas": 218,
    "sha256": "5d6cea5d1020cbc376a71b4693d55a924a14722decd54f1849b9bd12f5fedbb8"
   },
+  "FormalizacionMonotile/Topologia/DefectoIndependenciaH75.lean": {
+   "bytes": 6224,
+   "lineas": 153,
+   "sha256": "470e7c4282d6002360c193c62e241166eee1268f5808b4eb7652005541845be1"
+  },
   "FormalizacionMonotile/Topologia/DeflacionSpectreHomotopiaConoBezoutPellH44.lean": {
    "bytes": 18717,
    "lineas": 477,
@@ -391,9 +396,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 368733,
+   "bytes": 371223,
    "lineas": 1,
-   "sha256": "6f8d957847728976d4a2e5b849bb8ebe84d0df7c4e039f3c91ba1f189ab15ed9"
+   "sha256": "89e75c97d4353b2901ce0bb28ece93edcee0d2e5bdf4f965773eb49a3c8dd07a"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -444,6 +449,11 @@
    "bytes": 23209,
    "lineas": 637,
    "sha256": "65adfb1dbaf49d92d3865b0805847f47dd14574cc534c0f5782bb7ad2987b1c1"
+  },
+  "scripts/defecto_independencia_h75.py": {
+   "bytes": 25610,
+   "lineas": 730,
+   "sha256": "e3ca8d4a0d01e15360640735c85827de281527f943b7b831c9d8ca8e0ccdddd7"
   },
   "scripts/estado.py": {
    "bytes": 9447,
@@ -516,9 +526,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 113096,
-   "lineas": 2017,
-   "sha256": "b29ba6c4c70124f2f9c1b5e8ecbaed6ad28a5dfd34f9361751e3b22660cdfbe0"
+   "bytes": 114092,
+   "lineas": 2036,
+   "sha256": "3032e84a2be1b8eb7792500e935e87510a08756ea97c431ffebcdde05bfdea86"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,

@@ -4724,3 +4724,42 @@ que el conjunto sea `M({m_p})` y no `M({α_p})`.
 **Límites declarados.** El criterio es un teorema general; el contraste modular se hace en `p < 2000` y
 el `gcd` directo hasta `n ≤ 20 000`, mientras que el censo hasta `10⁶` aplica el teorema. La densidad de
 Sanna–Tron es literatura contrastada, no un teorema del árbol: se mide la suma parcial, no el límite.
+
+## Cierre `H75`: el defecto de independencia es el `gcd` y el grafo de colisiones es conexo
+
+**El defecto por pares (kernel).** `defecto_par` demuestra `a·b / lcm(a,b) = gcd(a,b)` despejando
+`gcd·lcm = a·b`; `independencia_iff_coprime` da la dicotomía `a·b/lcm = 1 ↔ Coprime a b`. La base
+`{5,6}` de `H74` es el caso limpio (`base_sin_defecto`) y `{m_2,m_3} = {6,6}` el maximamente defectuoso
+(`defecto_dos_tres`, cociente `6`). Colisiones fuera de `{2,3}`: `gcd(5,55)=5`, `gcd(28,91)=7`,
+`gcd(6,153)=3`, `gcd(6,28)=2`.
+
+**La base módulo 30.** `treinta_iff` identifica `M(5)∩M(6)` con `M(30)`; `resuena_base30` levanta la
+unión al kernel; el censo de `n ≤ 100` se parte en `33` (base) + `3` residuales `[28,56,91]` =
+`36` (`censo_cien_descompone`). Es exacto, pero no explica la densidad: separa lo ya separado.
+
+**La identidad finita.** Para los primeros `k` primos el auditor enumera `2^k` subconjuntos y comprueba
+con `Fraction` que `Σ_T μ(T)/m_T − ∏(1−1/m_p) = Σ_T μ(T)(D(T)−1)/P_T`. A `k = 12` (`4096`
+subconjuntos) vale exactamente; el defecto va de `5/36 = 0,138 889` (`k=2`) a `0,126 175` (`k=12`) y
+converge a `0,1297`, no a cero.
+
+**El grafo de colisiones.** Sobre los `669` primos `≤ 5000`, el grafo `gcd(m_p,m_q) > 1` es **una sola
+componente conexa, 0 aislados**: `69 620` aristas, `68 841` sin tocar `{2,3}`. No hay grados de libertad
+que factorizar: la hipótesis falla en la estructura entera.
+
+**La serie.** `S(5000) = 0,627 382 524` (denominador de `2057` dígitos); su defecto frente a
+`Σ μ/P_d` es `0,129 806 093`. El par `{2,3}` aporta `5/36 = 0,138 889` y el resto `−0,009 083`:
+corregir solo `{2,3}` sobrecorrige. `1485/3042` libres `d ≤ 5000` tienen `D(d) > 1` (máximo `504` en
+`d = 3486`); `1484` de esos `1485` contienen un primo `≥ 5`.
+
+**El censo.** `10⁶: 372 588 = 333 333 + 39 255`; la base tiene densidad exacta `1/3` y el residuo
+`0,039 255`. `ω(n)` de los resonantes `n ≤ 2000` reproduce `H73`: `4/194/464/81`.
+
+**Auditoría.** `scripts/defecto_independencia_h75.py --verificar`: **91 263 comprobaciones, 0 fallos,
+`CONFIRMADA`** (`EVIDENCIA_DEFECTO_INDEPENDENCIA_H75.json`, manifiesto `PUBLICACION_H75.json`,
+esquema `defecto-independencia-h75-v1`).
+
+**Límites declarados.** `defecto_par` es teorema para todo `a,b`; el grafo se mide hasta `5000` y **no**
+se demuestra conexo para todo primo; la serie se trunca en `d ≤ 5000`; Sanna–Tron sigue siendo
+literatura contrastada. El «puente» con `exact-lattice-quantiles` (`H_ELQ_91`, `L₅ = 85 085`) **no
+existe en este árbol** y no se adopta; el único contacto geométrico es `6 = m_2 = m_3`, sin teorema que
+lo ligue a `Z12`.

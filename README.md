@@ -7049,3 +7049,68 @@ el contraste numérico con la aritmética modular se hace en `p < 2000` y con el
 **literatura**, no un teorema de este árbol: aquí se mide su suma parcial y se contrasta con el censo;
 la convergencia y el valor límite no se certifican. El producto de independencia y la condición sin
 `p ∣ n` se refutan con conteos exactos, no se adoptan.
+
+## 87. `H75`: el defecto de independencia es el `gcd` y el grafo de colisiones no tiene grados de libertad
+
+`H74` midió que el producto `∏(1−1/m_p)` falla por `0,129714`, pero dejó la causa en una frase:
+«`m_2 = m_3 = 6`». `H75` la convierte en una identidad por pares y mide su alcance real.
+
+**El defecto por pares (kernel).** `DefectoIndependenciaH75.lean` (153 líneas, 17 teoremas, sin
+`sorry` ni `native_decide`) demuestra `defecto_par`:
+
+    a · b / lcm(a,b) = gcd(a,b),
+
+que es `gcd·lcm = a·b` despejado. El factor que el producto independiente sobrecuenta en cada
+intersección es exactamente el `gcd`; no es una cola ni un redondeo. `independencia_iff_coprime` da la
+dicotomía exacta:
+
+    a·b / lcm(a,b) = 1  ⟺  Coprime a b.
+
+La base `{5,6}` de `H74` es el caso limpio (`base_sin_defecto`, `lcm 5 6 = 30`); el par
+`{m_2,m_3} = {6,6}` es el caso maximamente defectuoso (`defecto_dos_tres`: el cociente es `6`). Las
+colisiones no se agotan ahí: `colision_cinco_once` (`gcd(5,55)=5`), `colision_siete_trece`
+(`gcd(28,91)=7`), `colision_dos_diecisiete` (`gcd(6,153)=3`), `colision_dos_siete` (`gcd(6,28)=2`).
+
+**La base módulo 30, exacta y trivial.** `M({5,6}) = M(5) ∪ M(6)` porque `M` conmuta con la unión, y
+`treinta_iff`/`lcm 5 6 = 30` identifican la intersección con `M(30)`. `resuena_base30` levanta la unión
+al kernel. El censo de `n ≤ 100` se parte en `censo_cien_base30` (33) y `censo_cien_residual` (3), y
+`residual_cien` identifica los tres: `28`, `56`, `91`; `censo_cien_descompone` cierra `33 + 3 = 36`, el
+total de `H74`. Es una partición exacta, pero **no explica la densidad**: solo separa lo que ya estaba
+separado.
+
+**La identidad finita.** Para los primeros `k` primos el auditor enumera los `2^k` subconjuntos y
+comprueba, con `Fraction`, que
+
+    Σ_T μ(T)/m_T − ∏_{p≤p_k}(1−1/m_p) = Σ_T μ(T)(D(T)−1)/P_T,
+    D(T) = ∏_{p∈T} m_p / lcm_{p∈T} m_p.
+
+A `k = 12` son `4096` subconjuntos y la identidad vale exactamente. El defecto no baja: `k=2` da
+`5/36 = 0,138889`; `k=12`, `0,126175`. Converge a `0,1297`, no a cero.
+
+**El grafo de colisiones.** Sobre los `669` primos `≤ 5000`, el grafo con arista `gcd(m_p,m_q) > 1`
+tiene **una sola componente conexa y cero vértices aislados**: `69 620` aristas, de las cuales `68 841`
+no tocan ni a `2` ni a `3`. No hay «grados de libertad» que factorizar: la hipótesis de independencia
+no falla en un par, falla en la estructura entera.
+
+**La serie.** `S(5000) = Σ_{d≤5000} μ(d)/m_d = 0,627 382 524` (denominador de `2057` dígitos), y su
+defecto frente a `Σ μ(d)/P_d` es `0,129 806 093`, exactamente la suma `Σ μ(d)(D(d)−1)/P_d`. De ese
+defecto total, el par `{2,3}` aporta `5/36 = 0,138 889` y **el resto aporta `−0,009 083`**: una
+corrección que solo toque `{2,3}` no cierra la identidad, sobrecorrige. Hay `1485` libres de cuadrados
+`d ≤ 5000` con `D(d) > 1` (de `3042`), el máximo es `D = 504` en `d = 3486`, y `1484` de esos `1485`
+contienen un primo `≥ 5`.
+
+**El censo.** `10^6: 372 588 = 333 333 + 39 255`; la base `M({5,6})` tiene densidad exacta
+`1/5 + 1/6 − 1/30 = 1/3` y el residuo `0,039 255`. La tabla por clase módulo 30 está en la evidencia:
+las diez clases de la base dan `33 333`/`33 334` cada una; las veinte residuales van de `712` (clase 29)
+a `3 153` (clase 2). `ω(n)` de los resonantes `n ≤ 2000` reproduce `H73`: `4 / 194 / 464 / 81`.
+
+**Auditoría.** `python3 -B scripts/defecto_independencia_h75.py --verificar`: **91 263 comprobaciones,
+0 fallos, `CONFIRMADA`**, en `EVIDENCIA_DEFECTO_INDEPENDENCIA_H75.json`; manifiesto
+`PUBLICACION_H75.json`, esquema `defecto-independencia-h75-v1`.
+
+**Lo que no se prueba.** `defecto_par` es teorema para todo `a,b`; el grafo se mide hasta `5000` y **no**
+se demuestra que sea conexo para todo primo; la serie se trunca en `d ≤ 5000`; la densidad de
+Sanna–Tron sigue siendo literatura contrastada. La conexión con `exact-lattice-quantiles`
+(`H_ELQ_91`, `L₅ = 85 085`) que se propuso como «puente» **no existe en este árbol** —la única mención
+de `exact-lattice-quantiles` es la prosa de §18— y no se adopta. El único contacto con la parte
+geométrica es el factor `6 = m_2 = m_3`; no hay aquí un teorema que lo conecte con `Z12`, y no se afirma.
