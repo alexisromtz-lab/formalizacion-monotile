@@ -265,6 +265,11 @@
    "lineas": 842,
    "sha256": "89f28ed461fa104f6b084c65c4092b0a979af531a284efbd77b74021d5333a31"
   },
+  "FormalizacionMonotile/Topologia/Paridad2AdicaH68.lean": {
+   "bytes": 15378,
+   "lineas": 358,
+   "sha256": "5af15516c82f5469af6eacab6e6d6f884dfa2ecd6c20fce491ac236ca850ffc8"
+  },
   "FormalizacionMonotile/Topologia/Pell3CartanKillingSpectreH36.lean": {
    "bytes": 16858,
    "lineas": 437,
@@ -356,9 +361,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 336488,
+   "bytes": 348800,
    "lineas": 1,
-   "sha256": "f3ea2ede4dbd74c2ccd410d12fd7f67cfb2659d1d65b00ce2a7af0bafafc409e"
+   "sha256": "18da0c5ad921d8888d0be5a7b931d7169c93e8bc99b81c4376267edfd45550ba"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -471,9 +476,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 103899,
-   "lineas": 1822,
-   "sha256": "cae630d50c2bcc43fa26dd514d7a9a7db7839ef6ceec0fc2f841e2ab0852709c"
+   "bytes": 106565,
+   "lineas": 1880,
+   "sha256": "6d4d865cc2b45689b428a1f6797c29394222758ac8b5a0f1368e8c4df44bf643"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -504,6 +509,11 @@
    "bytes": 21506,
    "lineas": 630,
    "sha256": "653797a2d660394281098f482e2cb84424368fed5c4f5244429e044713d70592"
+  },
+  "scripts/paridad_2adica_h68.py": {
+   "bytes": 22888,
+   "lineas": 704,
+   "sha256": "d411b1703d32bff57ac4e30950de91733a88dc78e2ba5d740496ff2608b659a2"
   },
   "scripts/poda_aristas.py": {
    "bytes": 6839,

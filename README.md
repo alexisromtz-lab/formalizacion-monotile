@@ -6373,3 +6373,95 @@ teorema de reciprocidad cuadrática. (ii) La exhaustividad de la progresión se 
 caracteriza la paridad de `T` por un carácter, y el auditor demuestra que esa caracterización no
 puede existir con los tres caracteres cuadráticos. (iv) `p | cₘ² ⟹ p | cₘ` requiere primalidad y
 no está en el kernel: se certifica por primo.
+
+## 80. `H68`: la ley 2-ádica de la paridad y la media vuelta universal
+
+`H67` cerró con un resultado negativo: la paridad de `T_p` no es un carácter cuadrático, porque los
+tres subcuerpos de `Q(ζ₂₄)` solo controlan el «mod 2». `H68` convierte ese «no» en una ley positiva
+y por capas, y encuentra su origen estructural. El módulo `Paridad2AdicaH68.lean` tiene 55 teoremas,
+1 definición, 358 líneas, 0 `sorry`, 0 `native_decide`.
+
+**Tramo A: la raíz escalada de `μ`.** La matriz `R = [[1,3],[1,1]]` representa `1 + √3` y cumple,
+en `M₂(Z)`,
+
+```lean
+theorem parR_cuadrado :
+    mulPar parR parR = (2 * (parMu 1).1, 2 * (parMu 1).2)
+theorem potR_doble (n : Nat) :
+    potPar parR (2 * n) = (2 ^ n * (parMu n).1, 2 ^ n * (parMu n).2)
+```
+
+esto es, `R² = 2M` y `R^(2k) = 2^k μ^k`, con `norma(R) = −2`. La raíz escalada duplica el exponente
+y saca un factor `2^k`: ahí está el origen del carácter `(6/p)`, que es el signo del cuadrado de
+`1 + √3` módulo `p`.
+
+**Tramo B: la media vuelta universal.** Con `n = p − (3/p)` (la ventana de orden), la media vuelta
+de `μ` es exactamente el carácter `(6/p)`:
+
+    M^(n/2) ≡ (6/p) · I   (mod p).
+
+El auditor lo verifica sin fallos para los 25 995 primos `5 ≤ p < 3·10⁵`: 12 965 con `+I` y 13 030
+con `−I`. El signo de la media vuelta **es** `(6/p)`; no hay más información de signo.
+
+**Tramo C: el criterio 2-ádico (en el kernel).** Si `n = 2^s u` con `u` impar y `T` es el periodo
+mínimo de `M` módulo `p`, la paridad de `T` la decide la parte impar de la ventana:
+
+```lean
+theorem periodo_dvd (p T n : Nat) (hT : 0 < T) (hper : EsPeriodo p T)
+    (hmin : ∀ d : Nat, 0 < d → d < T → ¬ EsPeriodo p d) (hn : EsPeriodo p n) : T ∣ n
+theorem periodo_impar_iff ... : T % 2 = 1 ↔ EsPeriodo p u
+```
+
+El primero es el algoritmo de la división: si el resto `n % T` no fuera cero, sería un periodo
+`0 < n % T < T`, contra la minimalidad. El segundo combina eso con la coprimalidad `Nat.Coprime T 2`
+(`gcd_two_of_odd`, vía `Nat.gcd_rec`) para bajar de `T | 2^s u` a `T | u`. El caso `s = 1` se
+especializa en `periodo_impar_iff_doble`. **Criterio:** `T` impar ⟺ `M^u = I (mod p)`; verificado en
+25 995 / 25 995 primos `< 3·10⁵`, con 8 662 periodos impares y 17 333 pares.
+
+**Tramo D: las capas.** La ley fina escinde la paridad por la valuación `s = v₂(n)`:
+
+* `(6/p) = −1` ⟹ `v₂(T_p) = s` (13 030 casos, 0 fallos);
+* `(6/p) = +1` ⟹ `v₂(T_p) ≤ s − 1` (12 965 casos, 0 fallos);
+* en la capa `s = 1` es exacto: `T_p` impar ⟺ `(6/p) = +1`.
+
+La ley refinada, falsable y de tipo Chebotarev, es `P(T_p impar | s, (6/p)=+1) = 2^{−(s−1)}`. La
+tabla de capas hasta `10⁶` (78 496 primos, 26 216 de periodo impar) la confirma con nitidez:
+
+| `s` | primos | `T_p` impar | `P(T impar \| s)` | modelo `2^{−s}` | `χ₆=+1` | impar con `χ₆=+1` | modelo `2^{−(s−1)}` |
+|---|---|---|---|---|---|---|---|
+| 1 | 39 265 | 19 636 | 0,5000 | 1/2 | 19 636 | 19 636 | 1 |
+| 2 | 19 675 | 4 940 | 0,2511 | 1/4 | 9 843 | 4 940 | 1/2 |
+| 3 | 9 798 | 1 219 | 0,1244 | 1/8 | 4 888 | 1 219 | 1/4 |
+| 4 | 4 873 | 312 | 0,0640 | 1/16 | 2 411 | 312 | 1/8 |
+| 5 | 2 400 | 80 | 0,0333 | 1/32 | 1 191 | 80 | 1/16 |
+| 6 | 1 254 | 22 | 0,0175 | 1/64 | 621 | 22 | 1/32 |
+| 7 | 614 | 5 | 0,0081 | 1/128 | 319 | 5 | 1/64 |
+| 8 | 305 | 1 | 0,0033 | 1/256 | 153 | 1 | 1/128 |
+
+Como `P((6/p)=+1 | s) = 1/2`, se sigue `P(T_p impar | s) = 2^{−s}`, y sumando capas
+`Σ_{s≥1} 4^{−s} = 1/3`. La distribución completa de `v₂(T_p)` es
+`P(v₂(T)=0) = 1/3`, `P(v₂(T)=j) = (2/3)·2^{−j}` (`j ≥ 1`): medidas 0,3340, 0,3335, 0,1663, 0,0829,
+0,0414 para `j = 0..4`, frente a 1/3, 1/3, 1/6, 1/12, 1/24. El auditor cierra **exactamente** las
+dos series con `Fraction`, sin `float`: el modelo de distribución suma
+`786 431/786 432 + 1/786 432 = 1`, y la suma de capas `4^{−s}` da
+`91 625 968 981/274 877 906 944 + 1/824 633 720 832 = 1/3`.
+
+**Tramo E: certificados `decide`.** Nueve `decide` sobre enteros exactos cruzan las dos paridades y
+las primeras capas: `(5, 23)` con `s = 1` y `T` impar; `(19, 43)` con `s = 2` y `T` impar —donde la
+ley refinada permite período impar en `s ≥ 2`—; `(11, 17)` y `(7)` con `T` par; y `(73, 97)` con
+`s = 3, 5` y `T` par. Todos aplican `periodo_impar_iff` / `periodo_impar_iff_doble` sobre la
+minimalidad finita `∀ d : Fin T, 0 < d → ¬ EsPeriodo p d` (`min_bounded_of_fin`).
+
+**Auditoría.** `scripts/paridad_2adica_h68.py --verificar` recalcula desde cero, con enteros exactos
+y sin red: la identidad `R² = 2M` y `R^(2k) = 2^k μ^k`; la media vuelta universal para 25 995
+primos `< 3·10⁵`; el criterio 2-ádico; la tabla de capas y la distribución hasta `10⁶` (78 496
+primos); y el contraste con los 9 `decide`. Total: **209 008 comprobaciones, 0 fallos,
+`CONFIRMADA`**, en `EVIDENCIA_PARIDAD_2ADICA_H68.json`; el manifiesto vivo es `PUBLICACION_H68.json`.
+
+**Lo que `H68` NO cierra.** (i) La ley de densidad `P(v₂(T)=j)` es de tipo Artin–Hooley y se presenta
+como **entrada falsable** verificada hasta `10⁶`, no como teorema del kernel; la suma a `1/3` sí es
+rigurosa por dominación de la cola `Σ_{s>S} 2^{−s} = 2^{−S} → 0`. (ii) La media vuelta universal se
+certifica hasta `3·10⁵`, no como teorema de reciprocidad. (iii) `periodo_dvd` supone la minimalidad
+como hipótesis; su instanciación es finita y `decide`. Lo que sí es teorema: la raíz escalada
+`R² = 2M`, el cierre de periodos (suma, múltiplo, resta), `periodo_dvd`, el criterio 2-ádico y su
+caso `s = 1`, todos en el kernel sin `sorry`.

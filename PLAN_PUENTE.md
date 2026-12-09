@@ -4365,3 +4365,54 @@ hasta `n = 100 000`, no como teoremas de reciprocidad cuadrática. La ley `T` im
 es necesaria pero no suficiente; no existe caracterización por los tres caracteres cuadráticos, y
 eso es justamente el resultado negativo. `p | cₘ² ⟹ p | cₘ` requiere primalidad fuera del kernel
 y se certifica primo a primo.
+
+## Cierre `H68`: la ley 2-ádica de la paridad y la media vuelta universal
+
+`H68` (`FormalizacionMonotile/Topologia/Paridad2AdicaH68.lean`) convierte el resultado negativo de
+`H67` —la paridad de `T_p` no es un carácter cuadrático— en una ley positiva, por capas y con origen
+estructural. Son 55 teoremas y 1 definición en el kernel, sin `sorry` ni `native_decide`.
+
+**La raíz escalada.** `R = [[1,3],[1,1]]` representa `1 + √3` y cumple `R² = 2M` en `M₂(Z)`, con
+`norma(R) = −2` (`parR_cuadrado`); de ahí `R^(2k) = 2^k μ^k` (`potR_doble`). La raíz escalada
+duplica el exponente y saca un `2^k`: es el origen del carácter `(6/p)`, el signo del cuadrado de
+`1 + √3` módulo `p`.
+
+**La media vuelta universal.** Con `n = p − (3/p)`, la media vuelta de `μ` es el carácter:
+`M^(n/2) ≡ (6/p)·I (mod p)`. Verificado en 25 995 primos `5 ≤ p < 3·10⁵` (12 965 con `+I`, 13 030
+con `−I`), 0 fallos. El signo de la media vuelta **es** `(6/p)`.
+
+**El criterio 2-ádico (kernel).** El conjunto de periodos es cerrado por suma, múltiplo y resta
+(`esPeriodo_suma`, `esPeriodo_multiplo`, `esPeriodo_resta`). Con eso, el periodo mínimo divide a todo
+periodo (`periodo_dvd`): si el resto `n % T` no fuera cero sería un periodo `0 < n % T < T`, contra
+la minimalidad —algoritmo de la división, sin GCD—. La coprimalidad `Nat.Coprime T 2` para `T` impar
+(`gcd_two_of_odd`, por `Nat.gcd_rec`) permite bajar de `T | 2^s u` a `T | u`. De ahí el criterio:
+con `n = 2^s u`, `u` impar y `T` mínimo,
+
+    T impar  ⟺  EsPeriodo p u     (`periodo_impar_iff`),
+
+y su caso `s = 1` (`periodo_impar_iff_doble`). Verificado en 25 995 / 25 995 primos `< 3·10⁵`.
+
+**Las capas.** Si `(6/p) = −1` entonces `v₂(T_p) = s`; si `(6/p) = +1` entonces `v₂(T_p) ≤ s − 1`
+(13 030 y 12 965 casos, 0 fallos). En `s = 1` la ley es exacta: `T_p` impar ⟺ `(6/p) = +1`. La ley
+refinada falsable es `P(T_p impar | s, (6/p)=+1) = 2^{−(s−1)}`; la tabla hasta `10⁶` (78 496 primos)
+la confirma (s = 1: 1; s = 2: 4 940/9 843; s = 3: 1 219/4 888; s = 4: 312/2 411; …). Como
+`P((6/p)=+1 | s) = 1/2`, resulta `P(T_p impar | s) = 2^{−s}` y, sumando, `P(T_p impar) = 1/3`. La
+distribución es `P(v₂(T)=0) = 1/3`, `P(v₂(T)=j) = (2/3)·2^{−j}` (`j ≥ 1`). El auditor cierra ambas
+series con `Fraction`: `786 431/786 432 + 1/786 432 = 1` y
+`91 625 968 981/274 877 906 944 + 1/824 633 720 832 = 1/3`.
+
+**Certificados `decide`.** Nueve casos cruzan las dos paridades y las primeras capas: `(5, 23)` con
+`s = 1` y `T` impar; `(19, 43)` con `s = 2` y `T` impar; `(11, 17)` y `(7)` con `T` par; y `(73, 97)`
+con `s = 3, 5` y `T` par. La minimalidad finita se inyecta como `∀ d : Fin T, 0 < d → ¬ EsPeriodo p d`
+(`min_bounded_of_fin`).
+
+El auditor `scripts/paridad_2adica_h68.py --verificar` recalcula todo con enteros exactos y sin red:
+`R² = 2M` y `R^(2k) = 2^k μ^k`, la media vuelta universal (25 995 primos), el criterio, la tabla de
+capas y la distribución (78 496 primos `< 10⁶`) y el contraste con los 9 `decide`. Total:
+**209 008 comprobaciones, 0 fallos, `CONFIRMADA`**, en `EVIDENCIA_PARIDAD_2ADICA_H68.json`; el
+manifiesto vivo es `PUBLICACION_H68.json`.
+
+**Límites declarados.** La ley de densidad se presenta como entrada falsable (tipo Artin–Hooley)
+verificada hasta `10⁶`, no como teorema del kernel; la suma a `1/3` sí es rigurosa por dominación de
+la cola `Σ_{s>S} 2^{−s} = 2^{−S} → 0`. La media vuelta universal se certifica hasta `3·10⁵`. Lo que
+es teorema: `R² = 2M`, el cierre de periodos, `periodo_dvd`, el criterio 2-ádico y su caso `s = 1`.
