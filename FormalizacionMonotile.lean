@@ -73,3 +73,4 @@ import FormalizacionMonotile.Topologia.Paridad2AdicaH68
 import FormalizacionMonotile.Topologia.TorreKummerH69
 import FormalizacionMonotile.Topologia.LeyConjuntaH70
 import FormalizacionMonotile.Topologia.Antiprisma2AdicoH71
+import FormalizacionMonotile.Topologia.RangoAparicionH72

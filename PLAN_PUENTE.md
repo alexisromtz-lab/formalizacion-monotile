@@ -4582,3 +4582,53 @@ implicación del periodo y los testigos `decide`. La densidad `1/6` es dependien
 Tonelli–Shanks y así se enuncia. El censo de resonancias es finito y refuta una afirmación, no prueba
 una ley. `periodoPhi_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas
 finitamente.
+
+## Cierre `H72`: el rango de aparición proyectivo y la ley geométrica del orden
+
+`H72` (`FormalizacionMonotile/Topologia/RangoAparicionH72.lean`, 33 teoremas, 2 definiciones, 357
+líneas, sin `sorry` ni `native_decide`) separa dos nociones que `H71` usaba como una sola: el periodo
+**matricial** `T_p` (`N^T = I`) y el **proyectivo** `α_p` (`N^α = ±I`), que es el índice de
+aparición `p ∣ F₂ₐ`. `proyectivo_iff_fib` tiende el puente, `esProyectivo_suma`/`_multiplo` dan la
+clausura y `proyectivo_dvd` la minimalidad, con una cancelación que solo necesita `gcd(p, a_α) = 1`
+—y eso sale de la capa, no de que `p` sea primo—. `periodo_eq_o_doble` demuestra `T ∈ {α, 2α}` por
+`N^{2α} = I`; `dos_mul_of_menos` cierra el caso `N^α = −I` (si `T = α`, `p ∣ 2`, imposible), y
+`valuacion_dos_proyectivo_menos` traduce eso en `v₂(α) = s − 1` para la ventana inerte `p + 1 = 2^s u`.
+
+**Lo medido.** 78 495 primos `7 ≤ p < 10⁶`: los 39 285 inertes cumplen `N^α = −I`, `T = 2α` y
+`v₂(α) = s − 1` con **0 fallos**; los 39 210 escindidos cumplen `α = ord_p(φ⁴)` y
+`T = 2α ⟺ v₂(ord_p(φ)) ≥ 2`, también con 0 fallos. Testigos `decide`: `(7, 4, 8)`, `(13, 7, 14)` y
+la fila nueva `(17, 9, 18)`, los tres con `N^α = −I`.
+
+**La ley que sí tiene masa.** `α` es un cambio de variable determinista de `m = ord_p(φ)`, y se
+reparte por miles de valores: a 10⁶ solo deja una celda con esperado `≥ 5`. El contenido estadístico
+está en las marginales de `m`, que bajo el modelo del elemento aleatorio —recuento exacto
+`Σ_{d|n} φ(d) = n`, comprobado primo a primo— son geométricas truncadas e independientes:
+
+    P(v₂(m) = 0) = 2^{−s},  P(v₂(m) = j) = 2^{j−1−s},  P(3^a ∣ m) = 3^{−a}.
+
+Contraste a 10⁶: 50 celdas (13 de `v₂(m)`, 3 de `v₃(m)`, 33 conjuntas y 1 de `α`), `max z² = 4,32`
+en `j = 8` (77 observados frente a 97,54 esperados), umbral `25`. El `1/3` y el `2/3` de `v₂` no son
+una corrección empírica: son la masa exacta `1/2 + 1/4 + 1/8 + …` del reparto 2-ádico de un elemento
+aleatorio de `F_p^*`.
+
+**La resonancia en una línea.** Con `D(q) = z(q)/gcd(z(q), 2)` (`D(2) = 3`, `D(3) = 2`, `D(5) = 5`
+y `D(q) = α_q` para `q ≥ 7`), resulta `q ∣ F₂ₙ ⟺ D(q) ∣ n`, luego
+
+    gcd(F₂ₙ, n) > 1  ⟺  existe q ∣ n con α_q ∣ n  ⟺  existe q ∣ n con lcm(q, α_q) ∣ n.
+
+Comparado con `gcd(F₂ₙ, n)` exacto para `n ≤ 2000`: **0 discordancias**. El censo de `H71` se
+reproduce exacto (`n ≤ 1000`, `q ≥ 5`: 254 `n`, 291 factores = 200 `q = 5` + 58 inertes + 33
+escindidos) y se amplía con el testigo `n = 153, q = 17` (`17 ∣ F₃₀₆`, `α₁₇ = 9 ∣ 153`). Sin la
+exclusión de `q = 2, 3` el censo es 369 para `n ≤ 1000` y 743 para `n ≤ 2000`: dos alcances, ambos
+certificados por separado.
+
+**Auditoría.** `scripts/rango_aparicion_h72.py --verificar` recalcula desde cero con `int` —sin
+`float`, sin red, sin imports internos—, acumula las esperanzas en punto fijo entero con intervalo
+racional riguroso y cierra en **1 059 966 comprobaciones, 0 fallos, `CONFIRMADA`**
+(`EVIDENCIA_RANGO_APARICION_H72.json`, manifiesto `PUBLICACION_H72.json`, esquema
+`rango-aparicion-h72-v1`).
+
+**Límites declarados.** `P(m = d) = φ(d)/n` es un modelo contrastado hasta `10⁶`, no un teorema; lo
+demostrado es su normalización, la dicotomía `T ∈ {α, 2α}` y `v₂(α) = s − 1` en la capa `−I`. La
+minimalidad de `T` y `α` sigue entrando como hipótesis finitas y `α = ord_p(φ⁴)` depende de la rama
+de Tonelli–Shanks, convención declarada.

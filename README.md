@@ -6796,3 +6796,95 @@ la escalera (`parNu_form`, `normaNu_parNu`), el soporte `T | n`, la dicotomía 2
 como densidad intrínseca. (iv) El censo de resonancias es finito (`n ≤ 1000`) y su papel es refutar
 una afirmación del plan, no probar una ley de resonancia. (v) `periodoPhi_dvd` y la minimalidad
 siguen siendo hipótesis del kernel, instanciadas finitamente.
+
+## 84. `H72`: el rango de aparición proyectivo, la dicotomía `T = α ∨ T = 2α` y la ley geométrica de `ord_p(φ)`
+
+`H71` midió el periodo **matricial** `T_p` de `N = [[2,1],[1,1]] = M_φ²`, el menor `k > 0` con
+`N^k = I` en `Z/p`. Pero la geometría del antiprisma no pide la identidad: pide la **media vuelta**
+`N^k = ±I`, que es el momento en que la escalera `F₂ₖ` vuelve al eje. Ese es el **periodo proyectivo**
+`α_p`, y `H71` ya lo había rozado sin nombrarlo: `min_siete` y `no_periodo_siete_cuatro` certifican
+`p = 7` con `T = 8` y `N⁴ = −I`, es decir `α₇ = 4`. `H72`
+(`FormalizacionMonotile/Topologia/RangoAparicionH72.lean`) demuestra que eso no es una anécdota
+aritmética sino una dicotomía con dos capas: **33 teoremas, 2 definiciones, 357 líneas, sin `sorry`
+ni `native_decide`**.
+
+**Kernel.** `EsProyectivoPhi p n := p ∣ (parNu n).2` — la coordenada `F₂ₙ` de `Nⁿ` se anula — y su
+puente exacto `proyectivo_iff_fib`: `EsProyectivoPhi p n ↔ p ∣ F₂ₙ`. La suma de periodos
+proyectivos lo es (`esProyectivo_suma`, la identidad de `F_{m+n}` leída en `mulPhi`) y los múltiplos
+también (`esProyectivo_multiplo`), de modo que `proyectivo_dvd` cierra la minimalidad: el mínimo
+divide a todo periodo proyectivo. La cancelación necesaria no pide `p` primo, solo
+`gcd(p, a_α) = 1`, y eso sale de la propia capa: si `p ∣ b_α` entonces
+`p ∣ a_α² − 1` (`normaNu_parNu` da `a² − ab − b² = 1`, y con `b ≡ 0` queda `a² ≡ 1`), luego `a_α` es
+invertible (`gcd_one_of_dvd_sq_sub_one` + `dvd_of_dvd_mul_gcd_one`).
+
+**La dicotomía, y por qué la capa `−I` la cierra.** `esPeriodo_dos_mul_of_esProyectivo` da
+`N^{2α} = I` con las dos identidades de `mulPhi`
+(`a² + b² − 1 = b(a + 2b)`, `2ab − b² = b(2a − b)`); junto con `α ∣ T` resulta
+`periodo_eq_o_doble: T = α ∨ T = 2α`. La capa `N^α = −I` (`EsMenosPhi p α`, es decir
+`p ∣ a_α + 1`) **excluye** `T = α`: restar `a + 1` y `a − 1` da `p ∣ 2`, imposible para `p > 2`; luego
+`dos_mul_of_menos: T = 2α`. El corolario 2-ádico `valuacion_dos_proyectivo_menos` convierte
+`T = 2α` y `2^s ‖ T` en **`v₂(α) = s − 1`**: en la ventana inerte `p + 1 = 2^s u`, la mitad de la
+2-parte se la queda el periodo proyectivo y la otra mitad el signo, que es exactamente el reparto que
+`H71` veía como `v₂(T) = s` sin poder descomponerlo.
+
+**Testigos del kernel.** `p = 7` (`α = 4`, `T = 8`), `p = 13` (`α = 7`, `T = 14`) y la fila nueva
+`p = 17` (`α = 9`, `T = 18`), los tres con `N^α = −I`, cerrados por `decide` sobre enteros exactos.
+`p = 17` es además el testigo de resonancia nuevo del censo: `17 ∣ F₃₀₆` y `α₁₇ = 9 ∣ 153`.
+
+**Las dos capas, primo a primo.** `scripts/rango_aparicion_h72.py --verificar` recorre los 78 495
+primos `7 ≤ p < 10⁶` con orden exacto certificado por minimalidad:
+
+- **39 285 inertes** `(5/p) = −1`: `N^α = −I`, `T = 2α` y **`v₂(α) = s − 1` con 0 fallos**.
+- **39 210 escindidos** `(5/p) = +1`: **`α = ord_p(φ⁴)` con 0 fallos**, y la dicotomía es
+  `T = 2α ⟺ v₂(ord_p(φ)) ≥ 2`, también con 0 fallos. La cuarta potencia es el precio del signo:
+  `φ^{2α} = ±1` obliga a `ord_p(φ) ∣ 4α` y `α` es lo mínimo que lo cumple.
+
+**La ley geométrica de `ord_p(φ)`.** El objeto con contenido estadístico no es `α` sino
+`m = ord_p(φ)`, que bajo el modelo del elemento aleatorio cumple `P(m = d) = φ(d)/n` con
+`n = p − 1`. Ese modelo **no es una hipótesis nueva**: es el recuento exacto `Σ_{d|n} φ(d) = n`,
+que el auditor comprueba primo a primo. Sus marginales son geométricas truncadas y llevan toda la
+masa:
+
+    P(v₂(m) = 0) = 2^{−s},   P(v₂(m) = j) = 2^{j−1−s}  (1 ≤ j ≤ s),   P(3^a ∣ m) = 3^{−a},
+
+y son independientes entre sí. A 10⁶, con `s = v₂(n)`:
+
+| `j = v₂(m)` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| observado | 13 139 | 13 058 | 6 496 | 3 263 | 1 600 | 865 | 405 | 199 | 77 | 61 | 21 | 14 | 8 |
+| esperado | 13 105,04 | 13 105,04 | 6 514,07 | 3 243,14 | 1 611,28 | 823,57 | 413,13 | 203,27 | 97,54 | 49,07 | 21,14 | 10,28 | 8,56 |
+
+y `v₃(m)`: `24 491 / 24 517,13`, `9 831 / 9 804,26` y `4 888 / 4 888,61` para `a = 0, 1, ≥2`. En
+total **50 celdas** con esperado `≥ 5` (13 de `v₂`, 3 de `v₃`, 33 conjuntas `(v₂, v₃)` y 1 de `α`),
+**`max z² = 4,32`** en la celda `j = 8` (77 frente a 97,54), bajo el umbral `25`. La distribución de
+`α` misma es un cambio de variable determinista (`α = m/gcd(m,4)`) que se reparte por miles de
+valores y solo deja **una** celda con masa `≥ 5` (`α = 5`, 1 frente a 5,04, `z² = 3,24`); por eso el
+contraste se hace donde hay masa, y se declara así en vez de fingir 50 celdas de `α`.
+
+**La resonancia, ahora en una línea.** Con `z(q)` el índice de aparición de Fibonacci y
+`D(q) = z(q)/gcd(z(q), 2)` —que es `α_q` y vale `D(2) = 3`, `D(3) = 2`, `D(5) = 5`—, la condición
+`q ∣ F₂ₙ` equivale a `D(q) ∣ n`, porque `q ∣ F_t ⟺ z(q) ∣ t` y `z ∣ 2n ⟺ z/gcd(z,2) ∣ n`. Luego
+
+    gcd(F₂ₙ, n) > 1  ⟺  existe q ∣ n con α_q ∣ n  ⟺  existe q ∣ n con lcm(q, α_q) ∣ n.
+
+El auditor compara esa predicción con `gcd(F₂ₙ, n)` calculado con enteros exactos para `n ≤ 2000`:
+**0 discordancias**. El censo de `H71` se reproduce exacto (`n ≤ 1000`, `q ≥ 5`: **254** valores de
+`n`, **291** factores —**58** inertes, **33** escindidos, **200** con `q = 5`—), con los testigos
+`n = 28, q = 7`; `n = 91, q = 13`; `n = 153, q = 17` **exigidos presentes**. La extensión honesta es
+que `H71` excluía `q = 2, 3` por paridad trivial: sin exclusión el censo sube a **369** para
+`n ≤ 1000` y a **743** para `n ≤ 2000`. Son dos alcances distintos y se certifican por separado.
+
+**Auditoría.** `python3 -B scripts/rango_aparicion_h72.py --verificar` recalcula todo desde cero con
+`int`, sin `float`, sin red y sin imports internos: las leyes exactas (carácter, ventana, orden con
+certificado de minimalidad, simetría de `N^α`, `±I`, `α ∣ T`, dicotomía, valuación inerte,
+`α = ord_p(φ⁴)`, dicotomía 2-ádica), la normalización `Σ_{d|n} φ(d) = n` primo a primo y los cuatro
+bloques de distribución. Las esperanzas se acumulan en **punto fijo entero** con intervalo racional
+riguroso (`piso/E ≤ E[·] < (piso+terminos)/E`), no en coma flotante. Total: **1 059 966
+comprobaciones, 0 fallos, `CONFIRMADA`**, en `EVIDENCIA_RANGO_APARICION_H72.json`; manifiesto vivo
+`PUBLICACION_H72.json`, esquema `rango-aparicion-h72-v1`.
+
+**Lo que queda fuera, dicho.** La ley `P(m = d) = φ(d)/n` es un modelo estadístico contrastado, no un
+teorema; lo que es teorema es su normalización, la dicotomía `T ∈ {α, 2α}` y la descomposición
+`v₂(α) = s − 1` en la capa `−I`. La minimalidad de `T` y de `α` entra al kernel como hipótesis
+finitas, instanciadas por los tres testigos `decide`, igual que en `H68`–`H71`. Y `α = ord_p(φ⁴)`
+fija la rama de `√5` por Tonelli–Shanks, convención declarada, no una propiedad del cuerpo.
