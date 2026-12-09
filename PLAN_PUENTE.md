@@ -4220,3 +4220,56 @@ extremo `H_min(n) = aₙ` pero no una fórmula `⌈log₂ log_φ H⌉` general. 
 prueba para pares con `EsProfundidad` finita, no para toda la órbita en el retículo completo. La
 obstrucción mod 3 es sobre la norma, no sobre la factorización de `Z[√−3]` (que no es DFU).
 `Z[√−3]` sigue siendo pares de enteros con producto explícito.
+
+---
+
+## Cierre `H65`: prismas, escalera de Pell y dodecágono
+
+`H65` (`FormalizacionMonotile/Topologia/PrismasDodecagonalH65.lean`) reúne tres objetos que
+estaban separados: los prismas `Cₙ □ K₂`, la escalera `cₘ` y el laplaciano de `C₁₂`. Son 34
+teoremas y 22 definiciones, todos decidibles en el kernel.
+
+La matriz de transferencia `T = [[2,3],[1,2]]` es la multiplicación por `μ = 2 + √3`. Sus
+potencias son `Tⁿ = [[aₙ, 3bₙ],[bₙ, aₙ]]` (`potM_eq`), con `det T = 1` (`TM_det`), `traza T = 4`
+(`TM_traza`) y `T² = 4T − 1` (`TM_cayley`); la recurrencia de dos pasos coincide con la de
+`parMu` (`potM_dos_pasos`) y `μ` anula `x² − 4x + 1` (`mu_raiz_cuadratica`). Con esto se prueba
+la escalera `cₘ = bₘ₊₁ + bₘ = aₘ₊₁ − aₘ` (`escalera_eq_salto`) y las tres identidades de Pell
+`a₂ₘ − 1 = 6bₘ²` (`a_doble_menos_uno`), `b₂ₘ = 2aₘbₘ` (`b_doble`) y `a₂ₘ₊₁ − 1 = cₘ²`
+(`a_impar_menos_uno`).
+
+El orden del grupo crítico del prisma es `τ(n) = n(aₙ − 1)`, con las formas cerradas
+`τ(2m) = 12m·bₘ²` (`ordenPrisma_par`) y `τ(2m+1) = (2m+1)cₘ²` (`ordenPrisma_impar`). Se deciden
+`τ(3) = 75`, `τ(4) = 384`, `τ(5) = 1805`. El caso `n = 2` es degenerado (`C₂ □ K₂ = C₄`,
+`τ = 4`).
+
+La contribución más importante es negativa: las fórmulas de grupo propuestas para el prisma
+**no valen en general**, y el módulo lo demuestra con el rango de torsión prima
+`cuentaDivisores d xs` en vez de teoría de grupos abstracta. La forma impar `Z/cₘ ⊕ Z/(n·cₘ)`
+sólo vale si `gcd(cₘ, n) = 1`, y falla en `n = 15` (`c₇ = 13 775 = 5·2 755`):
+`contraejemplo_quince`. La forma par `Z/m ⊕ Z/(2bₘ) ⊕ Z/(6bₘ)` sólo vale si `4 | n`, y falla en
+`n = 6` (`contraejemplo_seis`) y `n = 10` (`contraejemplo_diez`).
+
+El dodecágono: `L(C₁₂)` tiene característico `x(x−4)(x−3)²(x−2)²(x−1)²(x²−4x+1)²`
+(`espectro_dodecagono`, `dodecagono_factor`), el factor de `μ` con multiplicidad 2; la adyacencia
+anula `x⁷ − 8x⁵ + 19x³ − 12x` (`adyacencia_minimal`) y componer con `x = 2 − y` recupera el
+mínimo del laplaciano salvo signo (`sustitucion_adyacencia`, `caracteristico_por_minimo`). La
+escisión de `−3` se decide en los primos pequeños (`escision_pequenos`, `escision_clase_uno`,
+`inertes_clase_dos`): residuo si `p ≡ 1 (mod 3)`, inerte si `p ≡ 2 (mod 3)`, rama en `p = 3`.
+
+El auditor `scripts/prismas_dodecagonal_h65.py --verificar` recalcula con enteros exactos la
+forma normal de Smith del laplaciano reducido para `n = 3..32` (control cruzado por dos SNF
+independientes hasta `n = 12` y por el determinante de Bareiss en los 30 prismas), los órdenes
+hasta `n = 96`, las identidades de Pell hasta `96`, la factorización del dodecágono y la escisión
+de `−3` en los `302` primos hasta `2000`. Total: `1 174` comprobaciones, `0` fallos,
+`CONFIRMADA`; los grupos exactos y los contraejemplos quedan en
+`EVIDENCIA_PRISMAS_DODECAGONAL_H65.json`.
+
+El manifiesto vivo pasa a `PUBLICACION_H65.json` (`esquema = "publicacion-h65-v1"`): 70 módulos,
+`1 248` teoremas y `116` artefactos; `lake build` compila 142 jobs.
+
+**Límites declarados.** La SNF completa y el teorema del árbol siguen fuera del kernel: las leyes
+de orden y los contraejemplos se demuestran por `decide`, pero la igualdad de grupos se certifica
+en el JSON. Las leyes `4 | n` y `gcd(cₘ, n) = 1` se verifican hasta `n = 32`, no como teorema
+general. La reciprocidad cuadrática para `−3` queda como certificado finito. La lectura de
+`Q(ζ₁₂)` con sus tres subcuerpos cuadráticos `Q(√3)`, `Q(i)`, `Q(√−3)` es analogía estructural,
+no teorema.

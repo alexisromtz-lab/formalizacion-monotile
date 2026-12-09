@@ -6082,3 +6082,105 @@ dominio fundamental se prueba para pares con `EsProfundidad` finita, no para tod
 `(H, K)` en el retículo completo. (iii) La obstrucción mod 3 se demuestra para la norma, no para la
 factorización única de `Z[√−3]` (que no es un DFU). (iv) `Z[√−3]` sigue modelado como pares de
 enteros con producto explícito.
+
+## 77. `H65`: prismas `Cₙ □ K₂`, la escalera de Pell y el dodecágono
+
+`H64` cerró la cota `7/2`, el dominio fundamental de `μ = 2 + √3` y la obstrucción mod 3.
+`H65` cierra la aritmética que comparten tres objetos que hasta ahora vivían separados —los
+prismas `Cₙ □ K₂`, la escalera de Pell `cₘ` y el laplaciano del dodecágono— y, de paso, **refuta
+las fórmulas de grupo que Gemini había propuesto**: no como conjetura, sino como teorema con
+contraejemplo exacto. El módulo `PrismasDodecagonalH65.lean` tiene 34 teoremas, 22 definiciones,
+420 líneas, 0 `sorry`, 0 `native_decide`.
+
+**Tramo A: la matriz de transferencia es una unidad de Pell.** Con `T = [[2,3],[1,2]]`:
+
+```lean
+theorem potM_eq (n : Nat) :
+    potM n = ((parMu n).1, 3 * (parMu n).2, (parMu n).2, (parMu n).1)
+theorem TM_det : detM TM = 1
+theorem TM_traza : trazaM TM = 4
+theorem TM_cayley : subM (mulM TM TM) (escM 4 TM) = (-1, 0, 0, -1)
+theorem detM_mul (A B : Int × Int × Int × Int) :
+    detM (mulM A B) = detM A * detM B
+```
+`T` es la multiplicación por `μ = 2 + √3`; sus valores propios son `μ` y `μ⁻¹`, la misma
+cuadrática `x² − 4x + 1` de `H64` (`mu_raiz_cuadratica`). Junto con `potM_dos_pasos` esto da la
+forma cerrada `Tᵏ = [[aₖ, 3bₖ],[bₖ, aₖ]]` y las identidades de Pell:
+
+```lean
+theorem escalera_eq_salto (m : Nat) :
+    escalera m = (parMu (m + 1)).1 - (parMu m).1
+theorem a_doble_menos_uno (m : Nat) :
+    (parMu (2 * m)).1 - 1 = 6 * ((parMu m).2 * (parMu m).2)
+theorem a_impar_menos_uno (m : Nat) :
+    (parMu (2 * m + 1)).1 - 1 = escalera m * escalera m
+theorem b_doble (m : Nat) :
+    (parMu (2 * m)).2 = 2 * (parMu m).1 * (parMu m).2
+```
+
+**Tramo B: el orden del grupo crítico del prisma.** El número de árboles generadores de
+`Cₙ □ K₂` es `τ(n) = n·(aₙ − 1)`, y las dos leyes de paridad lo hacen computable en `O(log n)`:
+
+```lean
+theorem ordenPrisma_par (m : Nat) :
+    ordenPrisma (2 * m) = 12 * (m : Int) * ((parMu m).2 * (parMu m).2)
+theorem ordenPrisma_impar (m : Nat) :
+    ordenPrisma (2 * m + 1) =
+      (2 * (m : Int) + 1) * (escalera m * escalera m)
+```
+
+Casos decididos en el kernel: `τ(3) = 75`, `τ(4) = 384`, `τ(5) = 1805 = 5·19²`,
+`τ(6) = 8 100`, `τ(7) = 35 287`. El caso `n = 2` es degenerado: `C₂ □ K₂ = C₄` y `τ(2) = 4 ≠ 12`
+(la arista doble colapsa); el auditor lo registra como anomalía explícita.
+
+**Tramo C: las formas de Gemini son falsas, y se demuestra cuándo.** La forma impar
+`Z/cₘ ⊕ Z/(n·cₘ)` vale **si y solo si** `gcd(cₘ, n) = 1`; falla en `n = 15` porque
+`c₇ = 13 775` es múltiplo de `5`. La forma par `Z/m ⊕ Z/(2bₘ) ⊕ Z/(6bₘ)` vale **si y solo si**
+`4 | n`; falla en `n = 6, 10, 14, 18, 22, 26, 30` y acierta en `4, 8, 12, 16, 20, 24, 28, 32`.
+En vez de invocar teoría de grupos abstracta, el módulo usa el **rango de torsión prima**
+`cuentaDivisores d xs` (cuántas entradas son divisibles por `d`), que distingue grupos sin
+necesidad de isomorfismo:
+
+```lean
+theorem contraejemplo_quince :
+    cuentaDivisores 5 [5, 13775, 41325] = 3 ∧
+    cuentaDivisores 5 [13775, 15 * 13775 / 5] = 2
+theorem contraejemplo_seis :
+    cuentaDivisores 2 [3, 15, 180] = 1 ∧
+    cuentaDivisores 2 [3, 2 * (parMu 3).2, 6 * (parMu 3).2] = 2
+theorem contraejemplo_diez :
+    ¬ ((5 : Int) ∣ 2 * (parMu 5).2) ∧
+    ordenPrisma 10 = (parMu 5).2 * (12 * 5 * (parMu 5).2)
+```
+
+**Tramo D: el dodecágono.** El polinomio característico entero de `L(C₁₂)` se factoriza
+exactamente como `x (x−4) (x−3)² (x−2)² (x−1)² (x²−4x+1)²`; el factor `x² − 4x + 1` de `μ`
+aparece con multiplicidad 2 (`dodecagono_factor`, `dodecagono_cociente`). La adyacencia anula
+`x⁷ − 8x⁵ + 19x³ − 12x`, y componer con `x = 2 − y` recupera el mínimo del laplaciano salvo signo:
+el factor de `μ` reaparece porque `2 − μ = μ⁻¹` es la otra raíz de la misma cuadrática
+(`sustitucion_adyacencia`, `caracteristico_por_minimo`).
+
+**Tramo E: escisión de `−3`.** `x² + 3 = 0` tiene dos rayos isótropos mod `p` si `p ≡ 1 (mod 3)`,
+ninguno si `p ≡ 2 (mod 3)`, y uno solo en la rama `p = 3` (`escision_pequenos`,
+`escision_clase_uno`, `inertes_clase_dos`). `H64` sólo tenía el caso inerte; `H65` demuestra el
+caso escindido para los primos pequeños y el auditor lo certifica hasta `p = 2000`.
+
+**Auditoría.** `scripts/prismas_dodecagonal_h65.py --verificar` recalcula todo con enteros
+exactos y `Fraction` (sin `float`, sin red): forma normal de Smith exacta del laplaciano reducido
+para `n = 3..32` (con control cruzado por dos implementaciones independientes en `n ≤ 12` y por el
+determinante de Bareiss en los 30 prismas), órdenes `τ` para `n ≤ 96`, la escalera de Pell hasta
+`96`, la factorización del dodecágono y la escisión de `−3` en los `302` primos hasta `2000`.
+Resultado: `1 174` comprobaciones, `0` fallos, `CONFIRMADA`. Los grupos exactos quedan en
+`EVIDENCIA_PRISMAS_DODECAGONAL_H65.json`; los contraejemplos de Gemini son `n = 6, 10, 14, 18,
+22, 26, 30` (par) y `n = 15` (impar).
+
+El manifiesto vivo pasa a `PUBLICACION_H65.json` (`esquema = "publicacion-h65-v1"`): 70 módulos,
+`1 248` teoremas y `116` artefactos. `lake build` compila 142 jobs sin warnings nuevos.
+
+**Lo que `H65` NO cierra.** (i) La forma normal de Smith completa y el teorema del árbol siguen
+fuera del kernel: el módulo demuestra las leyes de orden y los contraejemplos por `decide`, pero
+la igualdad de grupos se certifica en el JSON, no en Lean. (ii) La ley `4 | n` para la forma par y
+`gcd(cₘ, n) = 1` para la impar se verifican hasta `n = 32`; no se enuncian como teorema general.
+(iii) La reciprocidad cuadrática (la ley `−3 ≡ □` para todo primo) queda como certificado
+computacional finito. (iv) El análisis de «geometría sagrada» —`Q(ζ₁₂)` con sus tres subcuerpos
+cuadráticos `Q(√3)`, `Q(i)`, `Q(√−3)`— se documenta como analogía estructural, no como teorema.
