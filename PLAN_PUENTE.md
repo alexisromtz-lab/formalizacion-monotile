@@ -4273,3 +4273,55 @@ en el JSON. Las leyes `4 | n` y `gcd(cₘ, n) = 1` se verifican hasta `n = 32`, 
 general. La reciprocidad cuadrática para `−3` queda como certificado finito. La lectura de
 `Q(ζ₁₂)` con sus tres subcuerpos cuadráticos `Q(√3)`, `Q(i)`, `Q(√−3)` es analogía estructural,
 no teorema.
+
+---
+
+## Cierre `H66`: ley de tres sumandos, paridades y escalera dorada
+
+`H66` (`FormalizacionMonotile/Topologia/LeyTresSumandosAntiprismaH66.lean`) cierra la deuda
+negativa de `H65`. Aquel módulo refutaba dos formas de grupo con dos contraejemplos (`n = 15`,
+`n = 6`); `H66` demuestra la obstrucción general, generaliza la refutación par a todo
+`n ≡ 2 (mod 4)` y abre el frente del antiprisma. Son 38 teoremas y 3 definiciones decidibles en el
+kernel.
+
+La obstrucción es un rango: si `p` divide a `c` y a `n`, `Z/c ⊕ Z/c ⊕ Z/n` tiene `p`-rango 3 y
+`Z/c ⊕ Z/(n·c)` tiene `p`-rango 2 (`rango_primo_comun`). De ahí salen `refuta_quince` y, en el
+régimen par, `dos_rango_par`: para `n = 2m` con `m` impar, `[bₘ, bₘ, 12m]` tiene 2-rango 1 y
+`[m, 2bₘ, 6bₘ]` tiene 2-rango 2. La refutación de `n = 6` era el primer caso de una familia
+infinita.
+
+Las paridades suben al kernel: `bₘ ≡ m (mod 2)`, `aₘ ≡ 1 − m (mod 2)`, `cₘ` siempre impar y
+`3 | a₂ₘ − 1` (`paridad_parMu`, `escalera_impar`, `tres_dvide_par`). Con eso se decide el filtro
+`4 | n` (`cuatro_dv_filtro`) y el factor `3` del orden par.
+
+La ley de tres sumandos queda como `Z/g ⊕ Z/c ⊕ Z/l` con `g = gcd(c, n)`, `l = lcm(c, n)` y
+`g·c·l = c²·n` (`tres_sumandos_orden`, `tres_sumandos_cadena`). La lista de resonancias propuesta
+era falsa: hasta `n = 201` resuenan `15, 45, 75, 95, 105, 135, 165, 195`; `21, 33, 35, 51, 55, 63`
+son coprimos. `n = 75` es cuadrática (`g = 25`, porque `25 | c₃₇`) y `n = 95` estrena el primo
+`19`. Las ocho quedan como `decide` en el módulo y como certificado en el JSON.
+
+El antiprisma `A_n` (`2n` vértices, `4n` aristas, 4-regular) tiene `τ(A_n) = 2n·F₂ₙ²`; el auditor
+lo verifica por Bareiss para `n = 3..40` y calcula la SNF exacta para `n = 3..12`. La escalera
+`Gₙ = F₂ₙ` obedece a `x² − 3x + 1` (`dorado_rec`), la cuadrática de `φ²`, con traza 3 en lugar de la
+traza 4 de `μ`. Pero esa cuadrática es de la sucesión, no del espectro: `x² − 3x + 1` no divide al
+característico de `L(A_n)` para `n = 3..8` (restos no nulos; `L(A₅)` da
+`x(x−5)⁴(x−4)(x²−8x+11)²`). La lectura espectral de `φ` queda refutada como mecanismo.
+
+La lectura por subcuerpos se mantiene como analogía: `Q(ζ₁₂)` tiene tres subcuerpos cuadráticos
+—`Q(√3)` (rango de unidades 1, dirección hiperbólica), `Q(i)` (filtro 2-ádico, `4 | n`) y
+`Q(√−3)` (filtro 3-ádico, factor 3)—; el antiprisma apunta a `Q(√5)`, otro cuerpo real con rango
+de unidades 1. Las dos leyes tienen la misma forma —factor lineal por cuadrado de una escalera—
+pero las escaleras viven en cuerpos distintos.
+
+El auditor `scripts/prismas_h66.py --verificar` recalcula todo: SNF del prisma `n = 3..64`,
+resonancias `n ≤ 201`, paridades `m ≤ 300`, `τ(A_n)` por Bareiss `n ≤ 40`, SNF del antiprisma
+`n ≤ 12` y característico `n ≤ 8`. Total: `1 540` comprobaciones, `0` fallos, `CONFIRMADA`, en
+`EVIDENCIA_PRISMAS_H66.json`; el manifiesto vivo es `PUBLICACION_H66.json`.
+
+**Límites declarados.** La SNF general, el isomorfismo de grupos y el teorema del árbol siguen
+fuera del kernel: se demuestra la obstrucción por rango y los casos `decide`, pero la igualdad de
+grupos se certifica en el JSON. La ley de tres sumandos se verifica hasta `n = 64` y `τ(A_n) =
+2n·F₂ₙ²` hasta `n = 40`; no se enuncian como teoremas generales. La lista de resonancias se
+certifica hasta `n = 201` y no caracteriza los primos comunes, que es una pregunta de reciprocidad
+cuadrática en `Q(√3)`. La lectura por subcuerpos y la analogía `Q(√3)`/`Q(√5)` son interpretación
+estructural, no teoremas.

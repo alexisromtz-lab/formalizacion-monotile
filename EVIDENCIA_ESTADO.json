@@ -245,6 +245,11 @@
    "lineas": 554,
    "sha256": "f70e1ada2b16c5a5aff015db55eb83008f6d27ef86234034ad5533e0ddb55977"
   },
+  "FormalizacionMonotile/Topologia/LeyTresSumandosAntiprismaH66.lean": {
+   "bytes": 12113,
+   "lineas": 288,
+   "sha256": "857ef43996dabdcb60086effc14222520c9d8ed6bfce3e04dac2ec7fd21be117"
+  },
   "FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean": {
    "bytes": 22937,
    "lineas": 581,
@@ -346,9 +351,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 331539,
+   "bytes": 336488,
    "lineas": 1,
-   "sha256": "e97895b3157e19d63345ae5d42ea5cc1a875d9a3afa84af0f7af5e8173ae8312"
+   "sha256": "acf70b0729aa16aa0256583a5fd5b45932ef5c66a20fb7aa56bfb6db8156e5fe"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -461,9 +466,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 100051,
-   "lineas": 1752,
-   "sha256": "af6dbe9f2703a1c1356635670612fbf1789bab4d4d85cdfffb327613102612af"
+   "bytes": 101907,
+   "lineas": 1785,
+   "sha256": "782e479cf4d595a31e04523b4d30ee78402c99a7ebf2cb1a55b666f59048dc6a"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -509,6 +514,11 @@
    "bytes": 33992,
    "lineas": 1023,
    "sha256": "a97fb7a29999202068fcb5d7201623ead362b99ce047ae89c979d1d5c35ba770"
+  },
+  "scripts/prismas_h66.py": {
+   "bytes": 26333,
+   "lineas": 807,
+   "sha256": "98bf1a8ee4393630b1fdc86d70f874ff1ca24ae7cba9f648620034605e009b28"
   },
   "scripts/profundidad_efectiva_pell3_h61.py": {
    "bytes": 21270,
