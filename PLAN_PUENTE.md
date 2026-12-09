@@ -4632,3 +4632,49 @@ racional riguroso y cierra en **1 059 966 comprobaciones, 0 fallos, `CONFIRMADA`
 demostrado es su normalización, la dicotomía `T ∈ {α, 2α}` y `v₂(α) = s − 1` en la capa `−I`. La
 minimalidad de `T` y `α` sigue entrando como hipótesis finitas y `α = ord_p(φ⁴)` depende de la rama
 de Tonelli–Shanks, convención declarada.
+
+
+## Cierre `H73`: la fibración `α = m/gcd(m,4)`, el bloqueo `q^k` y la refutación de `v₅ + 1`
+
+`H73` (`FormalizacionMonotile/Topologia/ResonanciaCompuestaH73.lean`, 152 líneas, 17 teoremas, sin
+`sorry` ni `native_decide`) cierra la línea abierta por `H72` en dos frentes: unifica las dos leyes
+que `H72` midió por separado y extrae de la ley de resonancia su consecuencia estructural sobre las
+potencias de primo.
+
+**La fibración.** Con `m = ord_p(M_φ) = π(p)`, la proyección `SL₂ → PSL₂` da, para todo primo impar y
+sin separar por carácter, `α_p = m/gcd(m,4)` y `T_p = m/gcd(m,2)`; por tanto `T_p/α_p ∈ {1,2}` y
+`T_p = α_p ⟺ v₂(m) ≤ 1`, `α_p impar ⟺ v₂(m) ≤ 2`. A 10⁶ y sobre 78 495 primos, **0 fallos**. La ley
+inerte `v₂(α) = s−1` de `H72` es el caso particular de la capa `−I`, no una segunda ley.
+
+**Las densidades.** En la capa escindida, `d = ord_p(φ)` cumple `m = d` si `d` es par y `m = 2d` si es
+impar, es decir `v₂(m) = max(v₂(d),1)`. Transportar la ley geométrica de `H72` por ese `max(·,1)` da
+`P(v₂(m)=1) = P(v₂(m)=2) = 2^{1−s}` y `P(v₂(m)=j) = 2^{j−s−1}` para `3 ≤ j ≤ s`, de donde
+`P(α impar | escindido) = 5/6`, `P(T impar | escindido) = 2/3` y, promediando con la capa inerte,
+`P(α impar) = 1/4 + 5/12 = 2/3`, `P(T impar) = 1/3`. Medido: 52 353 y 26 197 sobre 78 495 (esperados
+52 384,14 y 26 210,07; `z² = 0,019` y `0,007`), con 37 celdas `(s, v₂(m))` de masa `≥ 5`, `z²` total
+20,90 y máximo 4,44. El `1/3` es el de `H71`: se reencuentra, no se postula. El contraste no se hace
+celda a celda en `α`: en `10⁶` primos solo una celda (`α = 5`) llega a masa `5` (obs `1`, esp `5,04`),
+de modo que el test fino vive en `(s, v₂(m))` y la masa de `α` se deduce de la fibración.
+
+**El bloqueo.** `no_proy_potencia` demuestra que si `α` es el mínimo periodo proyectivo de `p`,
+`α ≥ 2` y `Nat.Coprime p α`, entonces `α ∤ p^k` para todo `k > 0`: `proyectivo_dvd` da `α ∣ p^k` y la
+coprimalidad lo reduce a `α ∣ 1`. La coprimalidad es el contenido `α_q ∣ q ∓ 1`, medido hasta 10⁶ e
+hipótesis del kernel. En la capa ramificada `α₅ = 5` y `esProyectivo_multiplo` da `5^k` proyectivo
+para todo `k > 0`. Testigos `decide`: `¬ EsProyectivoPhi 7 7`, `¬ EsProyectivoPhi 7 343`,
+`v₅(F₁₀) = 1`, `v₅(F₅₀) = 2`, `v₅(F₂₅₀) = 3` y los cinco negativos `q = 2, 3, 7, 13, 17`.
+
+**Solo `5^k`.** Entre las 711 potencias de primo `≤ 5000` las únicas resonantes son `5, 25, 125, 625,
+3125`, con **0 excepciones**. `v₅(F₂ₙ) = v₅(n)` en las 1000 `n` con `5 ∣ n` (**0 fallos**); la
+variante `v₅(F₂ₙ) = v₅(n) + 1` **se refuta con 1000 contraejemplos** y el auditor los cuenta.
+Censo: 743 resonantes para `n ≤ 2000` (`ω` = `{1: 4, 2: 194, 3: 464, 4: 81}`), 1863 para `n ≤ 5000`,
+mínimo fuera de `5^k` `n = 6` y mínimo con `q > 5` `n = 28`. Los alcances 254 (`H71`, `q ≥ 5`) y 369
+(sin exclusión) siguen separados; el 369 se reproduce aquí con reparto `{1: 4, 2: 123, 3: 219, 4: 23}`.
+
+**Auditoría.** `scripts/resonancia_compuesta_h73.py --verificar` recalcula todo con `int` y
+`Fraction`, sin `float`, sin red y sin imports internos: **46 comprobaciones, 0 fallos,
+`CONFIRMADA`** (`EVIDENCIA_RESONANCIA_COMPUESTA_H73.json`, manifiesto `PUBLICACION_H73.json`, esquema
+`resonancia-compuesta-h73-v1`).
+
+**Límites declarados.** El teorema de potencias de primo depende de `Nat.Coprime p α`, medido y no
+demostrado. Las densidades son el transporte de un modelo contrastado, no un teorema. La ley `v₅` y
+la refutación de `+1` son enunciados finitos. Índice: 78 módulos, 1470 teoremas, 132 artefactos.

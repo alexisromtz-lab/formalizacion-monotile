@@ -6888,3 +6888,86 @@ teorema; lo que es teorema es su normalización, la dicotomía `T ∈ {α, 2α}`
 `v₂(α) = s − 1` en la capa `−I`. La minimalidad de `T` y de `α` entra al kernel como hipótesis
 finitas, instanciadas por los tres testigos `decide`, igual que en `H68`–`H71`. Y `α = ord_p(φ⁴)`
 fija la rama de `√5` por Tonelli–Shanks, convención declarada, no una propiedad del cuerpo.
+
+
+## 85. `H73`: la resonancia compuesta, el bloqueo de las potencias de primo y la fibración `α = m/gcd(m,4)`
+
+`H72` midió el rango proyectivo `α_p` y el matricial `T_p` con **dos leyes separadas**, una para
+inertes (`v₂(α) = s − 1`) y otra para escindidos (`α = ord_p(φ⁴)`), como si la dicotomía `±I` partiera
+el problema en dos. `H73` muestra que no: ambas son la misma **fibración** `SL₂ → PSL₂` leída en el
+orden de `M_φ = [[1,1],[1,0]]`.
+
+**La fibración.** Con `m = ord_p(M_φ) = π(p)` el periodo de Pisano, la proyección al cociente
+proyectivo mata exactamente el signo y da, para todo primo impar y sin separar por carácter,
+
+    α_p = m / gcd(m, 4),      T_p = m / gcd(m, 2),
+
+de donde `T_p/α_p = gcd(m,4)/gcd(m,2) ∈ {1,2}` y
+
+    T_p = α_p ⟺ v₂(m) ≤ 1,   T_p = 2α_p ⟺ v₂(m) ≥ 2,   α_p impar ⟺ v₂(m) ≤ 2.
+
+El auditor recorre los **78 495 primos** `7 ≤ p < 10⁶` (39 285 inertes, 39 210 escindidos) con orden
+exacto certificado por minimalidad y **0 fallos** en todas las identidades (las dos fórmulas, `α ∣ T`,
+`T/α ∈ {1,2}` y las dos equivalencias de paridad). `H72` queda como el caso `v₂(α) = s−1` de la capa
+inerte, no como una ley aparte.
+
+**Las densidades, heredadas de `H72`.** En la capa inerte `v₂(m) = s+1` y `m = 4α` son deterministas:
+`α` impar syss `s = 1` (19 660 de 39 285, `1/2`) y `T = 2α` siempre. En la escindida, con
+`d = ord_p(φ)` el orden del elemento, `M_φ^d = ±I` según la paridad de `d`, luego
+
+    m = d (d par),   m = 2d (d impar),   equivalentemente  v₂(m) = max(v₂(d), 1).
+
+Transportando la ley geométrica de `H72` (`P(v₂(d)=0) = 2^{−s}`, `P(v₂(d)=j) = 2^{j−1−s}`) por ese
+`max(·,1)` sale la ley escindida
+
+    P(v₂(m) = 1) = P(v₂(m) = 2) = 2^{1−s},   P(v₂(m) = j) = 2^{j−s−1} (3 ≤ j ≤ s),
+
+y de ahí, sin parámetros libres,
+
+    P(α impar | escindido) = 3/4 + Σ_{k≥3} 2^{−k}·2^{2−k} = 5/6,
+    P(T impar | escindido) = Σ_{k≥1} 2^{−2k+1} = 2/3,
+    P(α impar) = 1/4 + 5/12 = 2/3,   P(T impar) = 0 + 1/3 = 1/3.
+
+Lo medido: `52 353/78 495` (esperado `52 384,14`, `z² = 0,019`) y `26 197/78 495` (esperado
+`26 210,07`, `z² = 0,007`); las 37 celdas `(s, v₂(m))` con masa esperada `≥ 5` cierran con `z²` total
+`20,90` y máximo `4,44`. El contraste no se hace celda a celda en `α`: su distribución predicha está
+tan repartida que en `10⁶` primos solo una celda (`α = 5`) alcanza masa `5` (obs `1`, esp `5,04`),
+así que el test fino vive en la capa 2-ádica y la masa de `α` se deduce de la fibración. El `1/3` de
+`T` es exactamente la densidad que `H71` publicó para el prisma:
+la fibración la reencuentra, no la postula.
+
+**El bloqueo de las potencias de primo (kernel).** `ResonanciaCompuestaH73.lean` (152 líneas, 17
+teoremas, sin `sorry` ni `native_decide`) formaliza la obstrucción: si `α` es el mínimo periodo
+proyectivo de `p`, `α ≥ 2` y `Nat.Coprime p α` —que el auditor mide como `α_q ∣ q ∓ 1` para todo
+primo—, entonces `proyectivo_dvd` obliga a `α ∣ p^k`, la coprimalidad a `α ∣ 1` y se llega a
+contradicción. En la capa ramificada `α₅ = 5` y `esProyectivo_multiplo` da `EsProyectivoPhi 5 (5^k)`
+para todo `k > 0`, sin necesidad de divisibilidad de Fibonacci. Los testigos `decide` sobre enteros
+exactos son `¬ EsProyectivoPhi 7 7`, `¬ EsProyectivoPhi 7 343` y las valuaciones `v₅(F₁₀) = 1`,
+`v₅(F₅₀) = 2`, `v₅(F₂₅₀) = 3`; a ellos se suman los cinco negativos `q = 2, 3, 7, 13, 17` con `k = 1`.
+
+**Solo `5^k` resuena.** De `gcd(F₂ₙ, n) > 1 ⟺ ∃q∣n con α_q ∣ n` y de `gcd(q, α_q) = 1`, una potencia
+`q^k` solo puede resonar si `q = 5`. El censo exacto lo confirma: entre las **711** potencias de primo
+`≤ 5000` las únicas resonantes son `5, 25, 125, 625, 3125`, **0 excepciones** fuera de `5`. La
+valoración fina es `v₅(F₂ₙ) = v₅(n)` (**0 fallos** en las 1000 `n` con `5 ∣ n`); la variante
+`v₅(F₂ₙ) = v₅(n) + 1` que circulaba en la propuesta **se refuta con 1000 contraejemplos**, y el
+auditor los cuenta en vez de repetir la afirmación.
+
+**El censo compuesto.** `n ≤ 2000`: **743** resonantes, por `ω(n)` = `{1: 4, 2: 194, 3: 464, 4: 81}`;
+los `ω = 1` son exactamente `5, 25, 125, 625`. El mínimo global fuera de `5^k` es `n = 6 = 2·3` y el
+mínimo con un factor `q > 5` es `n = 28 = 2²·7`. Para `n ≤ 5000` hay **1863**. El censo de `H71`
+(`n ≤ 1000`, `q ≥ 5`) da 254 y el censo sin exclusión de `H72` da 369: **alcances distintos,
+certificados por separado**, y así se declaran; el 369 de aquí (`{1: 4, 2: 123, 3: 219, 4: 23}`) es el
+mismo 369 de `H72`, no un valor nuevo.
+
+**Auditoría.** `python3 -B scripts/resonancia_compuesta_h73.py --verificar` recalcula todo desde cero
+con `int` y `Fraction`, sin `float`, sin red y sin imports internos: 78 495 primos con orden
+certificado, 37 celdas `(s, v₂(m))`, las dos capas de densidad, las 711 potencias, la ley `v₅` con su
+refutación, el censo `ω` y el predicado `D(q) ∣ n` frente al `gcd` exacto para `n ≤ 5000`. Total:
+**46 comprobaciones, 0 fallos, `CONFIRMADA`**, en `EVIDENCIA_RESONANCIA_COMPUESTA_H73.json`;
+manifiesto `PUBLICACION_H73.json`, esquema `resonancia-compuesta-h73-v1`.
+
+**Lo que queda fuera, dicho.** El teorema de potencias de primo entra al kernel con `Nat.Coprime p α`
+como hipótesis: la coprimalidad `α_q ∣ q ∓ 1` se mide hasta `10⁶`, no se demuestra. La ley de
+densidades es el transporte de la ley geométrica contrastada de `H72`, no un teorema sobre primos.
+`v₅(F₂ₙ) = v₅(n)` se certifica en ventana finita, y la refutación de `+1` es un enunciado finito con
+1000 testigos. Nada de esto se apoya en `float` ni en red.
