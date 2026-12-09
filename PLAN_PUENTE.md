@@ -4526,3 +4526,59 @@ se demuestra. Lo que sí es teorema: el soporte (`T_p | n`, `v_q(T_p) ≤ v_q(n)
 la normalización `1 + (ℓ−1)S_ℓ(r) = ℓ^r` y los testigos `decide`. La refutación de la ley ingenua es
 un hallazgo certificado —la 2-parte es independiente de `φ`—, no un teorema de imposibilidad.
 `periodo_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas finitamente.
+
+## Cierre `H71`: el antiprisma dorado y la ley 2-ádica dual
+
+`H71` (`FormalizacionMonotile/Topologia/Antiprisma2AdicoH71.lean`) traslada el esquema de `H68`–`H70`
+al antiprisma: unidad `φ² = (3 + √5)/2` (traza `3`, norma `1`, `x² − 3x + 1`), escalera `F₂ₙ`,
+acción `N = [[2,1],[1,1]] = M_φ²`, discriminante `5`, ventana `n = p − (5/p)`. Son 58 teoremas,
+4 definiciones, 499 líneas, sin `sorry` ni `native_decide`.
+
+**Puente exacto con `H70`.** `μ = 2 + √3` es un cuadrado: con `α = 2 cos(π/12) = (√6 + √2)/2`,
+`α² = μ` (en la base `1, √2, √3, √6`, `(2, 0, 1, 0)`). Los dos hitos comparten `x² − tx + 1` con
+`t = 4` y `t = 3` y discriminantes `12` y `5`; no hay isomorfismo de cuerpos (`√5 ∉ Q(√3)`).
+
+**Kernel.** `mulPhi` (producto inducido por `N`), `normaNu` (forma `a² − ab − b²`), `parNu`
+(`Nⁿ`); `mulPhi_conmutativo/asociativo`, `normaNu_mul`, `normaNu_parNu`, `parNu_form`
+(`parNu n = (F₂ₙ₊₁, F₂ₙ)`), `parNu_dorado`. Periodo por dos entradas (`EsPeriodoPhi p T`);
+`periodoPhi_dvd`, `cota_phi2_mas` (`(5/p) = +1 ⟹ 2^s ∤ T`), `saturacion_phi2_menos`
+(`(5/p) = −1 ⟹ 2^s | T`), `valuacion_dos_phi2` (`2^s | T ∧ ¬2^{s+1} | T`). Ocho testigos `decide`
+más los tres de la cota escindida (`p = 11, 29, 41`) y los cinco de la saturación inerte
+(`p = 7, 13, 23, 47, 107`).
+
+**La ley dual.** `(5/p) = −1 ⟹ v₂(T_p) = s`; `(5/p) = +1 ⟹ v₂(T_p) ≤ s − 1`; media vuelta
+`N^{n/2} = (5/p) I`. Los 78 495 primos impares `5 < p < 10⁶` la cumplen con **0 fallos**: 39 285
+inertes saturados y 39 210 escindidos, con `+I` y `−I` en la media vuelta exactamente por clase.
+
+**La ley restringida.** `P(T_p = d) = 2 φ(d)/n` sobre los divisores cuyo `v₂(d)` cae del lado 2-ádico
+de `(5/p)`, `0` en el otro; las dos mitades tienen masa `φ` exactamente `n/2` en los 78 495 primos.
+Con `(5/p) = +1`, `P(v₂ = j) = φ(2^j)/2^{s−1}` (`j = 0`: `2^{1−s}`; `j ≥ 1`: `2^{j−s}`); `s = 1`
+(`n ≡ 2 mod 4` escindido) fuerza `T_p` impar en los 19 696 primos, que es `cota_once` en el kernel.
+Los inertes están todos saturados capa a capa (19 660 en `s = 1`, 9 806 en `s = 2`, 4 903 en `s = 3`,
+… hasta `s = 19`). Marginal impar `P(ℓ | T_p | a) = 1 − ℓ^{−a}`, matriz truncada `(r, j)`,
+independencia de impares e independencia 2↔impar dada la clase se replican con `(5/p)`; `5 | n` syss
+`p ≡ 1 (mod 5)` y en esa clase `P(5 | T_p | a₅ = 1) = 4/5`, `0` en las otras.
+
+**Densidades exactas.** `P(T_p impar) = 26 197/78 496 ≈ 1/3` (del cuerpo) y
+`P(ord_p(φ) impar) = 13 139/78 496 ≈ 1/6` (convenio de raíz: Tonelli–Shanks con `z` el primer
+no-residuo; la otra rama da 13 058 y ambas suman 26 197). El `1/6` se declara dependiente de la rama,
+no intrínseco.
+
+**Resonancias: la afirmación del plan se refuta.** «Solo `q ≡ 1, 4 (mod 5)` resuena» es falso: el
+censo de `n ≤ 1000` da 254 `n` con factor resonante y 291 factores (200 ramificados `q = 5`, 58
+inertes, 33 escindidos). Testigos inertes exigidos por el auditor: `n = 28` con `q = 7` (`7 | F₅₆`) y
+`n = 91` con `q = 13` (`13 | F₁₈₂`); primer escindido, `n = 55` con `q = 11`. Se excluyen `q = 2, 3`
+por paridad trivial. No se adopta la afirmación.
+
+**Auditoría.** `scripts/antiprisma_2adico_h71.py --verificar` recalcula todo con enteros exactos y
+sin red: 78 495 primos, dos masas 2-ádicas por primo, siete tramos de densidad
+(12 + 36 + 42 + 51 + 95 + 21 + 5 = 262 celdas) y el censo de resonancias: **78 757 comprobaciones, 0
+fallos, `CONFIRMADA`**, `max z² = 216/25` (`|z| ≈ 2,94`), en `EVIDENCIA_ANTIPRISMA_2ADICO_H71.json`;
+manifiesto vivo `PUBLICACION_H71.json`.
+
+**Límites declarados.** La ley `φ` restringida es Artin–Hooley: se contrasta hasta `10⁶`, no se
+demuestra. Lo que sí es teorema: el álgebra de la escalera, `T_p | n`, la dicotomía 2-ádica como
+implicación del periodo y los testigos `decide`. La densidad `1/6` es dependiente de la rama de
+Tonelli–Shanks y así se enuncia. El censo de resonancias es finito y refuta una afirmación, no prueba
+una ley. `periodoPhi_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas
+finitamente.

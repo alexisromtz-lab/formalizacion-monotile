@@ -6694,3 +6694,105 @@ el soporte (`T_p | n` y `v_q(T_p) ≤ v_q(n)`), la tabla CRT mod 24, la normaliz
 testigos `decide`. (iii) La refutación de la ley ingenua es un hallazgo certificado, no un teorema de
 imposibilidad: muestra que la 2-parte es una entrada independiente, no un corolario de `φ`.
 (iv) `periodo_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas finitamente.
+
+## 83. `H71`: el antiprisma dorado, la ley 2-ádica dual y la identidad `μ = α²`
+
+`H70` cerró el prisma `μ = 2 + √3` en `Q(√3)`, con ventana `n = p − (3/p)` y carácter `χ₆ = (6/p)`.
+`H71` (`FormalizacionMonotile/Topologia/Antiprisma2AdicoH71.lean`) hace lo mismo con el antiprisma,
+cuya escalera es `F₂ₙ` y cuya unidad es `φ² = (3 + √5)/2`, traza `3`, norma `1`, que anula
+`x² − 3x + 1` y actúa por `N = [[2,1],[1,1]] = M_φ²`. El discriminante es `5`, así que la ventana es
+`n = p − (5/p)` y el mismo carácter `(5/p)` decide la media vuelta. Son 58 teoremas, 4 definiciones,
+499 líneas, sin `sorry` ni `native_decide`.
+
+**El puente entre los dos hitos: `μ` es un cuadrado.** Con `α = 2 cos(π/12) = (√6 + √2)/2` se tiene
+`α² = 2 + √3 = μ`; en la base `1, √2, √3, √6` el cuadrado es `(2, 0, 1, 0)`. La unidad del prisma es,
+pues, el cuadrado de la traza del 24-gono, y los dos hitos comparten la forma `x² − tx + 1`
+(`t = 4` en el prisma, `t = 3` en el antiprisma) con discriminantes `12` y `5`. Es una identidad
+exacta, **no** un isomorfismo de cuerpos: `Q(√3)` no contiene a `√5` y el compositum es `Q(√3, √5)`.
+
+**Kernel.** `mulPhi` reproduce el producto que induce `N` sobre pares `(a, b)`, `normaNu a b` es la
+forma de norma `a² − ab − b²` de determinante `5`, y `parNu n` la potencia `Nⁿ`. Los teoremas
+`mulPhi_conmutativo`, `mulPhi_asociativo` y `normaNu_mul` cierran el álgebra; `normaNu_parNu` da
+`normaNu (parNu n) = 1` (la escalera son unidades) y `parNu_form` identifica
+`parNu n = (F₂ₙ₊₁, F₂ₙ)`, con `parNu_dorado` recuperando la sucesión dorada de `H66`. El periodo se
+define por dos entradas, `EsPeriodoPhi p T := p ∣ (parNu T).1 − 1 ∧ p ∣ (parNu T).2`; de ahí
+`periodoPhi_dvd` (`T | n` con minimalidad) y las dos piezas 2-ádicas: `cota_phi2_mas` (`(5/p) = +1`:
+`2^s ∤ T`, es decir `v₂(T) ≤ s − 1`) y `saturacion_phi2_menos` (`(5/p) = −1`: `2^s | T`), que
+juntas dan `valuacion_dos_phi2` (`2^s | T ∧ ¬2^{s+1} | T` en el lado inerte).
+
+**La ley dual, primo a primo.** El mismo esquema de `H68`–`H69` con `(6/p) → (5/p)`:
+
+    (5/p) = −1  ⟹  v₂(T_p) = s        (saturación inerte),
+    (5/p) = +1  ⟹  v₂(T_p) ≤ s − 1    (cota escindida),
+
+y la media vuelta `N^{n/2} = (5/p)·I`. Los 78 495 primos impares `5 < p < 10⁶` la cumplen con **0
+fallos**: 39 285 inertes con la 2-parte saturada y 39 210 escindidos con la cota, y la media vuelta
+vale `+I` en los 39 210 escindidos y `−I` en los 39 285 inertes, exactamente. Testigos `decide` del
+kernel: `p = 11` (`n = 10`, `s = 1`, `T = 5`, `n/2 = 5` periodo), `p = 29` (`n = 28`, `s = 2`,
+`T = 7`, `n/2 = 14` periodo), `p = 41` (`n = 40`, `s = 3`, `T = 20 = n/2`, cota justa `v₂ = 2 = s−1`),
+`p = 7` (`n = 8`, `s = 3`, `T = 8`, `n/2 = 4` **no** periodo), `p = 13` (`n = 14`, `T = 14`),
+`p = 23` (`n = 24`, `T = 24`), `p = 47` (`n = 48`, `T = 16`) y `p = 107` (`n = 108`, `T = 36`).
+
+**La ley restringida: una sola `φ` y un solo bit.** La ley ingenua `P(T_p = d) = φ(d)/n` es falsa
+también aquí; la correcta es la de `H70` con `χ₆ → χ₅`:
+
+    P(T_p = d) = 2 φ(d)/n   si d | n y v₂(d) cae del lado 2-ádico de (5/p),   0 en el otro lado.
+
+Las dos mitades 2-ádicas tienen masa `φ` exactamente `n/2` en los 78 495 primos (dos comprobaciones
+por primo, 0 fallos), de modo que `2φ(d)/n` normaliza. Estrato a estrato, con `(5/p) = +1`:
+
+| `s` | primos | `j = 0` | `j = 1` | `j = 2` | `j = 3` | `j = 4` | modelo |
+|---|---|---|---|---|---|---|---|
+| 1 | 19 696 | 1 | — | — | — | — | `1` |
+| 2 | 9 785 | 4884/9785 | 4901/9785 | — | — | — | `1/2, 1/2` |
+| 3 | 4 875 | 31/125 | 1213/4875 | 2453/4875 | — | — | `1/4, 1/4, 1/2` |
+| 4 | 2 399 | 306/2399 | 292/2399 | 595/2399 | 1206/2399 | — | `1/8, 1/8, 1/4, 1/2` |
+| 5 | 1 234 | 75/1234 | 63/1234 | 76/617 | 149/617 | 323/617 | `1/16, 1/16, 1/8, 1/4, 1/2` |
+
+El caso `s = 1` es determinista y por eso `H71` lo sube al kernel como `cota_once`: si `n ≡ 2 (mod 4)`
+y `(5/p) = +1`, `T_p` es impar. Los 39 285 inertes están todos saturados, capa a capa: 19 660 en
+`s = 1`, 9 806 en `s = 2`, 4 903 en `s = 3`, … hasta `s = 19`, sin una sola excepción. Las marginales
+impares `P(ℓ | T_p | a) = 1 − ℓ^{−a}` (`ℓ = 3`: `8747/13094` vs `2/3`, `7702/8663` vs `8/9`,
+`1415/1472` vs `26/27`), la matriz truncada `(r, j)` (42 celdas), la independencia de impares (51
+celdas) y la independencia 2 ↔ impar dada la clase (95 celdas) reproducen `H70` con `(5/p)` en lugar
+de `(6/p)`. La clase mod 5 vuelve a ser determinista: `5 | n` syss `p ≡ 1 (mod 5)`, y en esa clase
+`P(5 | T_p | a₅ = 1) = 4/5` (`12541/15683`), `0` en las otras tres; `3` y `7` son transparentes.
+
+**Dos densidades exactas, y una convención declarada.** Contando todos los primos impares salvo `3`
+(`78 496` primos de `5` a `10⁶`, con el ramificado `p = 5` en el denominador y en ningún numerador):
+
+    P(T_p impar) = 26 197 / 78 496 ≈ 1/3,     P(ord_p(φ) impar) = 13 139 / 78 496 ≈ 1/6.
+
+La segunda no es una propiedad del cuerpo: `φ` solo vive en `F_p` cuando `(5/p) = +1`, y de las dos
+raíces de `x² − x − 1` exactamente una tiene orden impar. El auditor fija el convenio —Tonelli–Shanks
+con `z` el primer no-residuo, raíz `r` de `5`, y rama `a = (1 + r)/2`—, obtiene `13 139` con esa rama,
+`13 058` con la complementaria `b = 1 − a`, y exige que ambas sumen `26 197`. Ninguna de las dos es
+«la» raíz de `√5`: el algoritmo elige un representante y la densidad depende de cuál, que es
+exactamente lo que el contrato declara. El `1/3` sí es del cuerpo.
+
+**La afirmación de resonancias, refutada.** El plan original sostenía que un primo `q | n` que divide
+a `F₂ₙ` es siempre escindido (`q ≡ 1, 4 (mod 5)`). El censo de `n ≤ 1000` lo desmiente: 254 valores de
+`n` tienen algún factor resonante `q ≥ 5`, con 291 factores en total —200 son `q = 5`, ramificado y
+trivial; 58 inertes y 33 escindidos—. Primeros testigos inertes: `n = 28` con `q = 7` (`7 | F₅₆`) y
+`n = 91` con `q = 13` (`13 | F₁₈₂`), que el auditor **exige presentes**; el primer escindido es
+`n = 55` con `q = 11` (`11 | F₁₁₀`). Se excluyen `q = 2, 3`, que dividen a `F₂ₙ` por paridad trivial
+(`F_k` par syss `3 | k`; `3 | F_k` syss `4 | k`) y no informan la clase. La afirmación no se adopta y
+el contraejemplo queda sellado en la evidencia, no solo afirmado.
+
+**Auditoría.** `scripts/antiprisma_2adico_h71.py --verificar` recalcula desde cero, con enteros
+exactos, sin `float`, sin red y sin imports internos: 78 495 primos, orden exacto con certificado de
+minimalidad, dos masas 2-ádicas por primo, siete tramos de densidad —marginal impar (12 celdas),
+2-ádica (36), truncada (42), independencia de impares (51), independencia 2↔impar (95), clase mod 5
+(21), saturación impar (5)— y el censo de resonancias. Total: **262 celdas de densidad, 78 757
+comprobaciones, 0 fallos, `CONFIRMADA`**, con `max z² = 216/25` (`|z| ≈ 2,94`) bajo el umbral `25`;
+en `EVIDENCIA_ANTIPRISMA_2ADICO_H71.json`, manifiesto vivo `PUBLICACION_H71.json`, esquema
+`antiprisma-2adico-h71-v1`.
+
+**Lo que `H71` NO cierra.** (i) La ley `φ` restringida es una hipótesis de tipo Artin–Hooley:
+se contrasta hasta `10⁶` con `z²` exacto, no se demuestra. (ii) Lo que sí es teorema es el álgebra de
+la escalera (`parNu_form`, `normaNu_parNu`), el soporte `T | n`, la dicotomía 2-ádica
+`cota_phi2_mas`/`saturacion_phi2_menos` como implicaciones del periodo y los testigos `decide`.
+(iii) La densidad `1/6` es dependiente de la rama de Tonelli–Shanks y así se declara; no se enuncia
+como densidad intrínseca. (iv) El censo de resonancias es finito (`n ≤ 1000`) y su papel es refutar
+una afirmación del plan, no probar una ley de resonancia. (v) `periodoPhi_dvd` y la minimalidad
+siguen siendo hipótesis del kernel, instanciadas finitamente.

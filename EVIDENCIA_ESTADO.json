@@ -85,6 +85,11 @@
    "lineas": 338,
    "sha256": "bcb4d399f8928d7a003c5c57de61548b3f925e0d61467db7777c260b97e695ba"
   },
+  "FormalizacionMonotile/Topologia/Antiprisma2AdicoH71.lean": {
+   "bytes": 20316,
+   "lineas": 499,
+   "sha256": "2adb805a80d9847f5b739993c4c95d40335354d690d8cd8331da8877645065e4"
+  },
   "FormalizacionMonotile/Topologia/AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean": {
    "bytes": 16216,
    "lineas": 421,
@@ -371,14 +376,19 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 353879,
+   "bytes": 359612,
    "lineas": 1,
-   "sha256": "bd9e961a2bbeb1fce45f5c3d5766eb89a688eabcd7bfa14e77e13c0fee2ba2b3"
+   "sha256": "877fbfdeba99f1b181b6241e3085c0a82a48a23487c032386183ee13b07e9ebf"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
    "lineas": 697,
    "sha256": "6be6490800651f6cd69718400d1c561359c266ab2e401baee4e5d9085b2ff0eb"
+  },
+  "scripts/antiprisma_2adico_h71.py": {
+   "bytes": 42927,
+   "lineas": 1167,
+   "sha256": "5328a811c5d7b3b18258bc99a8c6caed077859d1fee9af957726de244e5bd6a1"
   },
   "scripts/asintotica_profundidad_dominio_fundamental_h64.py": {
    "bytes": 20485,
@@ -486,9 +496,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 108371,
-   "lineas": 1924,
-   "sha256": "01a7a84ea98bc8b1888a660a24ad3aecfcad76d33ea30fe7772573a01c50d3a4"
+   "bytes": 110156,
+   "lineas": 1960,
+   "sha256": "ca34c36de965d8b6eb393b4743737dba44a087965ba977e28626882a9d995b6a"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
