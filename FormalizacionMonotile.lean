@@ -75,3 +75,4 @@ import FormalizacionMonotile.Topologia.LeyConjuntaH70
 import FormalizacionMonotile.Topologia.Antiprisma2AdicoH71
 import FormalizacionMonotile.Topologia.RangoAparicionH72
 import FormalizacionMonotile.Topologia.ResonanciaCompuestaH73
+import FormalizacionMonotile.Topologia.CriterioRangoResonanciaH74

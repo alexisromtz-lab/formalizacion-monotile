@@ -4678,3 +4678,49 @@ mínimo fuera de `5^k` `n = 6` y mínimo con `q > 5` `n = 28`. Los alcances 254 
 **Límites declarados.** El teorema de potencias de primo depende de `Nat.Coprime p α`, medido y no
 demostrado. Las densidades son el transporte de un modelo contrastado, no un teorema. La ley `v₅` y
 la refutación de `+1` son enunciados finitos. Índice: 78 módulos, 1470 teoremas, 132 artefactos.
+
+## Cierre `H74`: el criterio de rango exacto, `M({m_p})` y la densidad de Sanna–Tron
+
+`H74` (`FormalizacionMonotile/Topologia/CriterioRangoResonanciaH74.lean`, 217 líneas, 25 teoremas, sin
+`sorry` ni `native_decide`) convierte en teorema el paso que `H72` y `H73` usaban como medición: el
+rango de aparición par `α_p` **genera** el semigrupo de periodos.
+
+**El criterio.** `proyectivo_iff_dvd_rango` demuestra `EsProyectivoPhi p n ↔ α ∣ n` cuando `α` es el
+mínimo periodo proyectivo de `p`; las dos direcciones son `proyectivo_dvd` (minimalidad) y
+`esProyectivo_multiplo` (múltiplos). En lenguaje de Fibonacci, `fib_iff_dvd_rango`: `p ∣ F_{2n} ↔ α_p ∣
+n`, y las seis fibras quedan como equivalencias para todo `n`: `2↔3`, `3↔2`, `5↔5`, `7↔4`, `13↔7`,
+`17↔9`.
+
+**La forma compuesta.** `Resuena n := 1 < gcd(F_{2n}, n)`; `resuena_iff_exists` la reduce a
+`∃ d ≥ 2` con `d ∣ n` y `d ∣ F_{2n}`, y `resuena_of_periodo` da la dirección estructural
+`p ∣ n ∧ α_p ∣ n ⇒ Resuena n`. Luego el conjunto resonante es `M({m_p})` con `m_p = lcm(p, α_p)`:
+`6, 6, 5, 28, 55, 91, 153, 171` para `2, 3, 5, 7, 11, 13, 17, 19`. `resuena_de_seis` demuestra que todo
+múltiplo de `6` resuena, que es la intersección `m_2 = m_3 = 6` que ningún modelo de independencia ve.
+Testigos `decide`: `Resuena 6, 25, 28, 91, 153`, `¬ Resuena 4, 8, 9`, y `censo_cien` con 36
+resonantes en `n ≤ 100` **sin axiomas**.
+
+**El censo.** 303 primos `p < 2000` con un periodo completo de `F mod p`: 325 942 pasos, 0 fallos.
+Contraste triple para `n ≤ 20 000` (`gcd` exacto, `∃ p ∣ n con α_p ∣ n`, marcado por `m_p`): 7451
+resonantes, 0 discrepancias. Censo denso por el criterio: 36, 369, 743, 1863, 7451, 37 260, 74 516,
+186 282 y **372 588 en `10⁶`** (densidad `0,372588`). Reencuentra los alcances 254 (`H71`), 369
+(`H72`) y 743/1863 (`H73`) sin confundirlos.
+
+**La densidad.** Sanna–Tron (`arXiv:1705.01805`, Thm 1.4) aplicado a `F_{2n}` predice
+`d({gcd(F_{2n},n) = 1}) = Σ μ(d)/m_d`. La suma parcial exacta hasta `D = 5000`, con denominador común
+de **2147 dígitos**, da `0,627 382 524`; el complemento del censo es `0,627 412`, diferencia
+`2,9·10⁻⁵ < 10⁻⁴`, del tamaño de la cola. El producto de independencia exacto hasta `p ≤ 5000` da
+`0,502 302`, error `0,129 714 > 1/10`: **refutado** por desigualdad entera, con causa estructural
+`m_2 = m_3`.
+
+**La condición que sobra.** `∃ p con α_p ∣ n` no basta: `n = 2` tiene `α₃ = 2 ∣ 2` y `gcd(F_4,2) = 1`;
+`n = 3` tiene `α₂ = 3 ∣ 3` y `gcd(F_6,3) = 1`. Son **10 526 contraejemplos** en `n ≤ 20 000`; de ahí
+que el conjunto sea `M({m_p})` y no `M({α_p})`.
+
+**Auditoría.** `scripts/criterio_rango_resonancia_h74.py --verificar` recalcula todo con `int` y
+`Fraction`, sin `float`, sin red y sin imports internos: **330 354 comprobaciones, 0 fallos,
+`CONFIRMADA`** (`EVIDENCIA_CRITERIO_RANGO_H74.json`, manifiesto `PUBLICACION_H74.json`, esquema
+`criterio-rango-resonancia-h74-v1`).
+
+**Límites declarados.** El criterio es un teorema general; el contraste modular se hace en `p < 2000` y
+el `gcd` directo hasta `n ≤ 20 000`, mientras que el censo hasta `10⁶` aplica el teorema. La densidad de
+Sanna–Tron es literatura contrastada, no un teorema del árbol: se mide la suma parcial, no el límite.
