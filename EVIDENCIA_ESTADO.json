@@ -245,6 +245,11 @@
    "lineas": 554,
    "sha256": "f70e1ada2b16c5a5aff015db55eb83008f6d27ef86234034ad5533e0ddb55977"
   },
+  "FormalizacionMonotile/Topologia/LeyConjuntaH70.lean": {
+   "bytes": 10641,
+   "lineas": 256,
+   "sha256": "fb123b06700571a6520768ed84b90ed630e33d7c1c39ba0b63f3be212887b15a"
+  },
   "FormalizacionMonotile/Topologia/LeyTresSumandosAntiprismaH66.lean": {
    "bytes": 12113,
    "lineas": 288,
@@ -366,9 +371,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 350515,
+   "bytes": 353879,
    "lineas": 1,
-   "sha256": "6b652870c1eaaf3efe5bd838ca6c9f3065735702cbe2ba79d2261a89d07566d1"
+   "sha256": "bd9e961a2bbeb1fce45f5c3d5766eb89a688eabcd7bfa14e77e13c0fee2ba2b3"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -481,9 +486,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 107123,
-   "lineas": 1894,
-   "sha256": "eadc59e968cad2300462c8fc06edc9cff65bba5d1c0a7eba1fa6094eac091b0f"
+   "bytes": 108371,
+   "lineas": 1924,
+   "sha256": "01a7a84ea98bc8b1888a660a24ad3aecfcad76d33ea30fe7772573a01c50d3a4"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -494,6 +499,11 @@
    "bytes": 67128,
    "lineas": 1654,
    "sha256": "1019a1cbc305cbc60103227745c67d1442ea7994d74ccfc351b239aaf3a422ba"
+  },
+  "scripts/ley_conjunta_h70.py": {
+   "bytes": 32383,
+   "lineas": 917,
+   "sha256": "7e6ef52f3bffe93757e0617c0feeaf6bbf6ad702dfbec84dea5a4006cbe226d7"
   },
   "scripts/medir_costo_fijo.py": {
    "bytes": 6125,

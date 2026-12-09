@@ -6578,3 +6578,119 @@ que sí es teorema es la **cota** y la **saturación** 2-ádicas. (ii) La ley un
 estructural, no un teorema de equidistribución. (iii) `periodo_dvd` y la minimalidad siguen siendo
 hipótesis del kernel, instanciadas finitamente por `decide`. (iv) La clasificación de celdas mod 24 se
 certifica por enumeración de las 8 clases, no por reciprocidad.
+
+## 82. `H70`: la ley conjunta de las valuaciones y la corrección 2-ádica
+
+`H69` midió cada primo por separado. `H70` intenta **una sola** ley conjunta para `(v₂(T_p), v_ℓ(T_p))`.
+La candidata natural — `T_p` se distribuye como el orden de un elemento uniforme del cíclico `C_n`,
+`n = p − (3/p)` — es falsa, y el modo en que falla es el resultado: la 2-parte no es un corolario de
+`φ`, es un dato independiente. La ley correcta es la misma `φ` restringida al lado 2-ádico que fija
+`χ₆ = (6/p)`. El módulo `LeyConjuntaH70.lean` tiene 28 teoremas, 256 líneas, 0 `sorry`,
+0 `native_decide`.
+
+**La ley ingenua y su refutación.** Si `T_p` fuera uniforme entre los divisores de `n`, entonces
+`P(2 | T_p | v₂(n) = s) = 1 − 2^{−s}`. Pero fijar la clase `p mod 24` fija a la vez `s` y `χ₆`, y la
+cota/saturación de `H69` actúa sin promedio que la diluya:
+
+| clase | `s` | `χ₆` | modelo ingenuo `1 − 2^{−s}` | medido |
+|---|---|---|---|---|
+| `c = 5` | 1 | +1 | 1/2 | `0` (0 de 6 514) |
+| `c = 13` | 2 | −1 | 3/4 | `1` (9 843 de 9 843) |
+| `c = 1` | 3 | +1 | 7/8 | `2448/3283` |
+
+La media sobre clases sí reproduce `1 − 2^{−s}` —por eso `H69` no la vio—, pero condicionada a la
+clase la 2-parte es degenerada o geométrica truncada, nunca uniforme. La ley ingenua queda refutada.
+
+**La ley correcta: `φ` restringida al lado de `χ₆`.**
+
+    P(T_p = d) = 2 φ(d) / n    si d | n y v₂(d) está en el lado que fija χ₆,
+               = 0             en el otro lado.
+
+Las dos mitades 2-ádicas tienen masa `φ` exactamente `n/2`: `φ(2^s) = 2^{s−1}` y, por la misma
+identidad geométrica, `Σ_{j<s} φ(2^j) = 1 + S 2 (s−1) = 2^{s−1}` —el lema `masa_mitad_dos` del
+kernel—. Por eso el normalizador es el mismo `n/2` en ambos lados y `2φ(d)/n` suma `1`. Equivalentemente:
+**la ley `φ` condicionada al suceso 2-ádico de `H69`**, cuyos dos lados pesan `1/2` y renormalizan por
+`2`. Los grados de libertad colapsan a `φ` (multiplicativa) más un solo bit clásico, `χ₆`.
+
+**La 2-parte, estrato a estrato.** Con `χ₆ = +1`, `P(v₂ = j) = φ(2^j)/2^{s−1}`; con `χ₆ = −1`,
+`v₂ = s` casi seguro. La tabla (fracciones exactas) muestra el ajuste sin parámetros:
+
+| `s` | primos | `j = 0` | `j = 1` | `j = 2` | `j = 3` | `j = s−1` | modelo |
+|---|---|---|---|---|---|---|---|
+| 2 | 9 843 | 4940/9843 | 4903/9843 | — | — | — | `1/2, 1/2` |
+| 3 | 4 888 | 1219/4888 | 309/1222 | 2433/4888 | — | — | `1/4, 1/4, 1/2` |
+| 4 | 2 411 | 312/2411 | 304/2411 | 597/2411 | 1198/2411 | — | `1/8, 1/8, 1/4, 1/2` |
+| 5 | 1 191 | 80/1191 | 28/397 | 47/397 | 295/1191 | 197/397 | `1/16, 1/16, 1/8, 1/4, 1/2` |
+| 6 | 621 | 22/621 | 19/621 | 37/621 | 26/207 | 311/621 | `1/32, 1/32, 1/16, 1/8, 1/4, 1/2` |
+
+Los 39 285 primos con `χ₆ = −1` están **todos** saturados (`v₂ = s`, 0 excepciones), capa a capa: la
+2-parte de la ley restringida es determinista en ese lado.
+
+**Independencia 2 ↔ impar, dada la clase.** Es el test que separa la ley ingenua de la correcta. En la
+clase `c = 1`, `P(2 | T_p) = 1 − 2^{−(s−1)}` y el producto con `1 − 3^{−a₃}` reproduce
+`P(2 | T_p ∧ 3 | T_p)`:
+
+| `a₂` | `a₃` | `N` | `P(2∧3)` medido | modelo `p₂·(1−3^{−a₃})` | `z²` |
+|---|---|---|---|---|---|
+| 3 | 1 | 3 283 | 1650/3283 | 1/2 | 289/3283 |
+| 3 | 2 | 1 062 | 713/1062 | 2/3 | 25/236 |
+| 4 | 1 | 1 596 | 230/399 | 7/12 | 1452/4655 |
+| 5 | 1 | 788 | 503/788 | 5/8 | 588/985 |
+| 6 | 1 | 412 | 263/412 | 31/48 | 5476/54281 |
+
+Fuera de la clase 1 el ajuste es igual de fino: `c = 13` (`χ₆ = −1`, `p₂ = 1`) da
+`2192/3291` frente a `2/3`, `1972/2195` frente a `8/9`. Los primos impares son además independientes
+entre sí, con o sin la 2-parte: 51 celdas de pares `(q, q′)` con 0 fallos.
+
+**La clase mod 24, otra vez determinista.** `P(3 | T_p | c) = 3/4` en las cuatro clases con `3 | n`
+(`{1, 5, 13, 17}`) y `0` en las otras cuatro, porque `T_p | n`:
+
+| `c` | `N` | `3 | n` | `P(3 | T_p)` | modelo |
+|---|---|---|---|---|---|
+| 1 | 9 732 | sí | 3661/4866 | 3/4 |
+| 5 | 9 791 | sí | 7316/9791 | 3/4 |
+| 13 | 9 832 | sí | 1845/2458 | 3/4 |
+| 17 | 9 820 | sí | 3683/4910 | 3/4 |
+| 7, 11, 19, 23 | — | no | `0` | `0` |
+
+**Marginal impar y matriz truncada.** Para `ℓ` impar y `a = v_ℓ(n) ≥ 1`, `P(ℓ | T_p | a) = 1 − ℓ^{−a}`
+—`ℓ = 3`: `17446/26157` vs `2/3`, `7718/8675` vs `8/9`, `2783/2896` vs `26/27`; igual para
+`ℓ = 5, 7, 11, 13`—. La matriz `(r, j)`, `P(v_ℓ = j | r) = ℓ^{−r}` (`j = 0`) y
+`(ℓ−1)ℓ^{j−1−r}` (`1 ≤ j ≤ r`), cierra cada fila en `1` exacto por `1 + (ℓ−1)S_ℓ(r) = ℓ^r`, con 44
+celdas probadas. La saturación impar `P(v_ℓ(T_p) = v_ℓ(n) | a) = 1 − 1/ℓ` reproduce el factor
+`(ℓ−1)/ℓ` de `φ(n)/n` (`ℓ = 3`: `5229/7835` vs `2/3`; `ℓ = 5`: `3927/4897` vs `4/5`).
+
+**Lectura estructural: un solo grado de libertad sobre el cubo.** `(Z/24)^× ≅ C₂³` es el cubo de
+ocho vértices, la clase `c` es un vértice y `χ₆ = (6/p)` una de las tres coordenadas `±1`. La ley
+corregida dice que el reparto de `T_p` es el de `φ` en `C_n` y que el único grado de libertad externo
+es esa coordenada: elige el lado 2-ádico y `φ` hace el resto. Dicho de otro modo, no hay una familia
+de leyes que ajustar, hay **una** ley —la medida armónica del grupo— y un **bit** clásico; la
+estructura mod 24 no añade parámetros, solo etiqueta cuál de las dos mitades del cubo está activa.
+La lectura visionaria —2-ádica como «eje de la media vuelta» de `H68`, cubo mod 24 como las ocho
+simetrías del prisma de `H65`/`H66`, `φ` como medida armónica— se documenta como **analogía**, no
+como teorema: lo que el contraste sostiene es el colapso de grados de libertad, no la identificación
+geométrica.
+
+**Kernel.** `LeyConjuntaH70.lean` certifica el esqueleto algebraico: soporte y bloqueo
+(`soporte`, `bloqueo`, `soporte_potencia`, `periodo_dentro_de_n`), las 8 filas mod 24 con `omega`
+(`clase_uno` … `clase_veintitres`, `clases_con_tres`, `clases_con_tres_suma`), la normalización
+geométrica (`geom`, `truncada_normaliza`, `cola_divisibilidad`, `masa_mitad_dos`) y 8 testigos
+`decide` de `(v₂, v₃)` más `periodo_trece`/`min_trece`. La ley `φ` restringida es el contraste
+estadístico; lo que el kernel convierte en teorema es el soporte rectangular, el CRT mod 24 y la
+identidad que normaliza la fila truncada.
+
+**Auditoría.** `scripts/ley_conjunta_h70.py --verificar` recalcula desde cero, con enteros exactos,
+sin `float` y sin red: 78 496 primos `< 10⁶`, orden exacto con certificado de minimalidad, las dos
+masas `φ` de las mitades 2-ádicas (78 496 de 78 496 correctas), y siete tramos de densidad —
+marginal impar (12 celdas), 2-ádica (37), truncada (44), independencia de impares (51), independencia
+2↔impar (96), clase mod 24 (28), saturación impar (5)—. Total: **273 celdas de densidad, 78 769
+comprobaciones, 0 fallos, `CONFIRMADA`**, con `max z² = 2560/243` (`|z| ≈ 3,25`) bajo el umbral `25`;
+en `EVIDENCIA_LEY_CONJUNTA_H70.json`, manifiesto vivo `PUBLICACION_H70.json`. Dos ejecuciones seguidas
+dan el mismo `sha256` (`c3bcf1643a718cb44d249fbbda4e08d8f670da917fa7bb4455819ef7963068fc`).
+
+**Lo que `H70` NO cierra.** (i) La ley `φ` restringida es una hipótesis estructural de tipo
+Artin–Hooley: se contrasta con `z²` exacto hasta `10⁶`, no se demuestra. (ii) Lo que sí es teorema es
+el soporte (`T_p | n` y `v_q(T_p) ≤ v_q(n)`), la tabla CRT mod 24, la normalización geométrica y los
+testigos `decide`. (iii) La refutación de la ley ingenua es un hallazgo certificado, no un teorema de
+imposibilidad: muestra que la 2-parte es una entrada independiente, no un corolario de `φ`.
+(iv) `periodo_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas finitamente.

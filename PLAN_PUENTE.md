@@ -4468,3 +4468,61 @@ seguidas coinciden en `sha256 = 9837aed2…eebb22c`.
 se demuestran. La ley uniforme es una hipótesis estructural sobre la 2-parte de `T_p`, no
 equidistribución. Lo que sí es teorema: la cota (`χ₆ = +1 ⟹ v₂ ≤ s−1`), la saturación
 (`χ₆ = −1 ⟹ v₂ = s`), la descomposición coprima de la divisibilidad y los cinco `decide`.
+
+## Cierre `H70`: la ley conjunta de las valuaciones y la corrección 2-ádica
+
+`H70` (`FormalizacionMonotile/Topologia/LeyConjuntaH70.lean`) ensaya una sola ley conjunta para
+`(v₂(T_p), v_ℓ(T_p))`, condicionada a la clase `p mod 24`. La candidata natural —`T_p` como el orden
+de un elemento uniforme de `C_n`, `n = p − (3/p)`— es **falsa**, y ese fallo es el contenido del
+hito: la 2-parte no se deduce de `φ`, es una entrada independiente. Son 28 teoremas en el kernel,
+256 líneas, sin `sorry` ni `native_decide`.
+
+**Por qué falla la ley uniforme.** Fijar `p mod 24` fija `s = v₂(n)` y `χ₆ = (6/p)`, y la
+cota/saturación de `H69` deja de promediarse. La ley uniforme predice `P(2 | T_p) = 1 − 2^{−s}`;
+medido por clase: `c = 5` (`s = 1`, `χ₆ = +1`) da `0` de 6 514; `c = 13` (`s = 2`, `χ₆ = −1`) da
+9 843 de 9 843; `c = 1` (`s = 3`, `χ₆ = +1`) da `2448/3283` frente a `7/8`. La media entre clases
+reproduce `1 − 2^{−s}` —de ahí que `H69` no lo viera—, pero condicionada a la clase la 2-parte es
+determinista o geométrica truncada, nunca uniforme.
+
+**La ley correcta.** `P(T_p = d) = 2 φ(d)/n` sobre los divisores `d | n` cuyo `v₂(d)` cae del lado
+que fija `χ₆`, y `0` en el otro. Cada mitad tiene masa `φ` exactamente `n/2`
+(`masa_mitad_dos`: `1 + S 2 (s−1) = 2^{s−1}`, gemela de `φ(2^s) = 2^{s−1}`), así que el normalizador
+es el mismo en ambos lados. Equivalentemente: **la ley `φ` condicionada al suceso 2-ádico de `H69`**,
+cuyos dos lados pesan `1/2` y renormalizan por `2`. Los grados de libertad colapsan a `φ` más el bit
+clásico `χ₆`, sin parámetros libres.
+
+**Contraste exacto.** Con `χ₆ = +1`, `P(v₂ = j) = φ(2^j)/2^{s−1}` (`j = 0`: `2^{1−s}`; `j ≥ 1`:
+`2^{j−s}`); con `χ₆ = −1`, `v₂ = s` en los 39 285 primos, sin excepciones. La independencia 2 ↔ impar
+dada la clase se cumple: en `c = 1`, `P(2∧3)` medido es `1650/3283` (`a₂ = 3, a₃ = 1`) frente a
+`1/2`, `713/1062` frente a `2/3`, `230/399` frente a `7/12`; en `c = 13` (`p₂ = 1`), `2192/3291`
+frente a `2/3`. Los primos impares son independientes entre sí (51 celdas, 0 fallos). La marginal
+impar `P(ℓ | T_p | a) = 1 − ℓ^{−a}` (`ℓ = 3`: `17446/26157` vs `2/3`), la matriz truncada `(r, j)`
+(44 celdas, cierra por `geom`) y la saturación `P(v_ℓ = a | a) = 1 − 1/ℓ` completan el cuadro. La
+tabla mod 24 vuelve a ser determinista: `P(3 | T_p | c) = 3/4` en `{1, 5, 13, 17}` y `0` en el resto,
+porque `T_p | n`.
+
+**Lectura estructural (analogía, no teorema).** `(Z/24)^× ≅ C₂³` es el cubo de ocho vértices; la
+clase `p mod 24` es un vértice y `χ₆` una de sus tres coordenadas. Tras la corrección 2-ádica no hay
+una familia de leyes: hay **una** —`φ` en `C_n`, la medida armónica del grupo— y **un** bit clásico,
+`χ₆`, que selecciona la mitad del cubo. Los grados de libertad colapsan, y ese colapso es lo que el
+contraste sostiene; la identificación con la «media vuelta» de `H68` o con las simetrías del prisma de
+`H65`/`H66` se documenta como lectura, no como teorema.
+
+**Kernel.** Soporte y bloqueo (`soporte`, `bloqueo`, `soporte_potencia`, `periodo_dentro_de_n`), las
+8 clases con `omega`, `clases_con_tres`, `geom`, `truncada_normaliza`, `cola_divisibilidad`,
+`masa_mitad_dos`, ocho testigos `decide` de `(v₂, v₃)` y `periodo_trece`/`min_trece`. Lo que el
+kernel convierte en teorema es el soporte rectangular, el CRT mod 24 y la normalización geométrica;
+la ley `φ` restringida es el contraste estadístico.
+
+**Auditoría.** `scripts/ley_conjunta_h70.py --verificar` recalcula todo con enteros exactos y sin
+red —78 496 primos `< 10⁶`, orden exacto con certificado de minimalidad, las dos masas 2-ádicas
+correctas en 78 496 de 78 496, y siete tramos de densidad: 12 + 37 + 44 + 51 + 96 + 28 + 5 = 273
+celdas—: **78 769 comprobaciones, 0 fallos, `CONFIRMADA`**, `max z² = 2560/243` (`|z| ≈ 3,25`), en
+`EVIDENCIA_LEY_CONJUNTA_H70.json`; el manifiesto vivo es `PUBLICACION_H70.json`. Dos ejecuciones
+seguidas coinciden en `sha256 = c3bcf164…63068fc`.
+
+**Límites declarados.** La ley `φ` restringida es de tipo Artin–Hooley: se contrasta hasta `10⁶`, no
+se demuestra. Lo que sí es teorema: el soporte (`T_p | n`, `v_q(T_p) ≤ v_q(n)`), la tabla CRT mod 24,
+la normalización `1 + (ℓ−1)S_ℓ(r) = ℓ^r` y los testigos `decide`. La refutación de la ley ingenua es
+un hallazgo certificado —la 2-parte es independiente de `φ`—, no un teorema de imposibilidad.
+`periodo_dvd` y la minimalidad siguen siendo hipótesis del kernel, instanciadas finitamente.

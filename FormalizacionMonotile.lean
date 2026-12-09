@@ -71,3 +71,4 @@ import FormalizacionMonotile.Topologia.LeyTresSumandosAntiprismaH66
 import FormalizacionMonotile.Topologia.ReciprocidadResonanciasH67
 import FormalizacionMonotile.Topologia.Paridad2AdicaH68
 import FormalizacionMonotile.Topologia.TorreKummerH69
+import FormalizacionMonotile.Topologia.LeyConjuntaH70
