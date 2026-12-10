@@ -83,3 +83,4 @@ import FormalizacionMonotile.Topologia.LucasDescensoH78
 import FormalizacionMonotile.Topologia.ClasesDosAdicasH79
 import FormalizacionMonotile.Topologia.UniversalidadH81
 import FormalizacionMonotile.Topologia.CorrimientoValuacionH82
+import FormalizacionMonotile.Topologia.ProyeccionSylowH83

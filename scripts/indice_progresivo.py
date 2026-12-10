@@ -1830,6 +1830,18 @@ AXIOMAS = {
         "CorrimientoValuacionH82.orden_potencia_mul",
         "CorrimientoValuacionH82.corrimiento_mul",
     ],
+    "FormalizacionMonotile/Topologia/ProyeccionSylowH83.lean": [
+        "ProyeccionSylowH83.vq_pot_self",
+        "ProyeccionSylowH83.escalera",
+        "ProyeccionSylowH83.extincion_potencia",
+        "ProyeccionSylowH83.extincion_no_dvd",
+        "ProyeccionSylowH83.ortogonalidad_primos",
+        "ProyeccionSylowH83.parte_residual_descomp",
+        "ProyeccionSylowH83.coprime_pot_of_no_dvd",
+        "ProyeccionSylowH83.parte_residual_coprima",
+        "ProyeccionSylowH83.orden_potencia_residual",
+        "ProyeccionSylowH83.divisor_sombra_residual",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
