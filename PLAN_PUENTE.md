@@ -5035,3 +5035,57 @@ sea el orden en `F_p[√5]` (se comprueba numéricamente para `p < 200`, no en e
 cascada o el reparto mitad-y-mitad sean leyes de límite (son bandas medidas); que `5 | z ⟹ p ≡ 1
 mod 5` sea teorema (es dato del rango); y nada sobre `Z12` o «geometría sagrada»: el único contacto
 sigue siendo `6 = m_2 = m_3`.
+
+## Cierre `H80`: el carril del `5` cerrado, el defecto de Helly corregido y la ley `ℓ/(ℓ²−1)`
+
+**Lo que quedó demostrado (kernel).** `ClasesDosAdicasH79.lean` §8 añade once teoremas que cierran el
+carril del `5` por el lado de la necesidad. Bajo la forma refinada de Lucas —`p ≡ ±1 mod 5 ⟹ z | p−1`,
+`p ≡ ±2 mod 5 ⟹ z | p+1`, **hipótesis**— la tabla de filas `cinco_no_dvd_de_dos`,
+`cinco_no_dvd_de_tres`, `cinco_no_dvd_de_cuatro` da `cinco_dvd_z_imp_mod_cinco` y su versión de una
+línea `carril_cinco_cerrado`: para todo primo `p ≠ 5`, `5 | z(p) ⟹ p ≡ 1 mod 5`. La excepción `p = 5`
+está formalizada aparte (`cinco_dvd_z_excepcion`), la dirección útil para el grafo también
+(`carril_cinco_direccion`: `p ≡ 4 mod 5 ⟹ 5 ∤ z(p)`), y el esqueleto `(2, 5)` queda como `4 · 4 = 16`
+clases (`esqueleto_dos_cinco`, `carril_dos_impar`, `carril_cinco_no_nulo`), que es `φ(40)`.
+
+**El converso, refutado.** `p ≡ 1 mod 5` no fuerza `5 | z`: de `19 617` primos `≤ 10⁶` en esa clase,
+`3 267` no lo cumplen, y **todos** los fallos tienen `(p − 1)/z(p) ≡ 0 mod 5` — el `5` se queda en el
+cofactor. Necesidad y converso no son intercambiables y el puente ya no los trata como equivalencia.
+
+**La ley que apareció midiendo.** Con `n = (p − (5/p))/2`, condicionando a `ℓ | n` y sobre los
+`78 495` primos `≤ 10⁶` salvo `2, 3, 5`, se cumple para `ℓ ≤ 31`:
+
+```
+P(ℓ | z) = P(ℓ | n) · P(ℓ | z | ℓ | n) = 1/(ℓ−1) · ℓ/(ℓ+1) = ℓ/(ℓ²−1),
+```
+
+con cola geométrica `P(v_ℓ z = 0) = 1/(ℓ+1)`, `P(v_ℓ z = j) = ((ℓ−1)/(ℓ+1))ℓ^{−(j−1)}` (`j ≥ 1`). El
+producto es exacto en `Fraction`; las tres densidades son mediciones con bandas escritas antes de
+correr. El modelo del elemento aleatorio del `ℓ`-Sylow —`(ℓ−1)/ℓ`— queda **refutado**: el exceso es
+`1/(ℓ(ℓ+1))` en todas las filas (`1/12` en `ℓ = 3`, `1/30` en `ℓ = 5`). En `ℓ = 5` el conjunto
+condicionante es exactamente `{p ≡ 1 mod 5}` y su átomo son los mismos `3 267` testigos del converso.
+
+**El defecto de Helly, corregido.** `b₁(X) − b₁(nervio)` es cero por el lema del nervio; el defecto con
+contenido compara `X` con el *flag complex* del grafo de colisiones. Medido: `b₁(Flag) = 0` hasta
+`P = 500` y `2` en `P = 2 000`, frente a `b₁(X) = 5, 10, 12, 18, 26, 52`: `δ_Helly` es `b₁(X)` salvo
+dos unidades en el corte mayor. En `P = 2 000` sólo `21 155` de `494 365` triángulos del flag son de
+`X`, y esos triángulos no-Helly sostienen `50` de los `52` ciclos. `b₁(X)` reproduce el nervio de `H77`
+en `1 000` (`26`) y `2 000` (`52`).
+
+**Torsión: `H₁` es libre donde se mide.** SNF exacta sobre `ℤ` en `P = 100, 200, 300`: `82`, `261`,
+`550` invariantes, todos `1`, rango igual al de `F₂`. Detección modular con `ℓ ≤ 31` en `P ≤ 500`: el
+rango sobre `F_ℓ` coincide con el de `ℚ` en todas las filas. Corrección del plan, escrita antes de
+medir: el rango módulo `ℓ^k` con pivoteo en unidades es el mismo que módulo `ℓ`, así que las
+multiplicidades exigen SNF exacta y la detección modular se limita a `k = 1`.
+
+**Auditoría.** `scripts/carril_cinco_h80.py --verificar`: **78 702 comprobaciones, 0 fallos,
+`CONFIRMADA`**; `scripts/helly_torsion_h80.py --verificar`: **78 comprobaciones, 0 fallos,
+`CONFIRMADA`**; evidencias `EVIDENCIA_CARRIL_CINCO_H80.json` y `EVIDENCIA_HELLY_TORSION_H80.json`,
+manifiesto `PUBLICACION_H80.json` (esquema `publicacion-h80-v1`) con los diez archivos sellados por
+`sha256`.
+
+**Lo que no se afirma.** El refinamiento de Lucas es hipótesis; el converso está refutado, no
+demostrado en negativo. Las leyes `ℓ+1` y `ℓ/(ℓ²−1)`, la densidad `1/(ℓ−1)` y la equidistribución de
+las `16` clases de `Q(ζ₄₀)` son mediciones (la segunda apoyada en Dirichlet, no formalizado). Nada de
+`H80b` es teorema: `X` no está en Lean, la SNF cubre tres cortes y la torsión impar se descarta sólo
+para `ℓ ≤ 31` y `P ≤ 500`. Y el `1/(ℓ+1)` sigue sin modelo: es la deuda abierta de `H81`, no una
+pista de «geometría sagrada».

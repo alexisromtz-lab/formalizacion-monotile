@@ -612,4 +612,172 @@ theorem dos_dvd_periodo_iff (p z : Nat) (hp : p % 2 = 1) :
     have ha : 2 ∣ alfa z := (dos_dvd_alfa_iff z).mpr h
     exact Nat.dvd_trans ha (Nat.dvd_lcm_right p (alfa z))
 
+/-! ## 8. El carril del `5` cerrado: la unica clase es `1 mod 5` -/
+
+/-- **Fila `2` de la tabla.**  Si `p = 2 mod 5`, entonces `p + 1 = 3 mod 5` y
+`5` no divide a `p + 1`. -/
+theorem cinco_no_dvd_de_dos (p : Nat) (h : p % 5 = 2) : ¬ 5 ∣ p + 1 := by
+  intro hd
+  have h0 : (p + 1) % 5 = 0 := Nat.mod_eq_zero_of_dvd hd
+  omega
+
+/-- **Fila `3` de la tabla.**  Si `p = 3 mod 5`, entonces `p + 1 = 4 mod 5`. -/
+theorem cinco_no_dvd_de_tres (p : Nat) (h : p % 5 = 3) : ¬ 5 ∣ p + 1 := by
+  intro hd
+  have h0 : (p + 1) % 5 = 0 := Nat.mod_eq_zero_of_dvd hd
+  omega
+
+/-- **Fila `4` de la tabla.**  Si `p = 4 mod 5`, entonces `p - 1 = 3 mod 5`.
+Es la fila que la version burda de Lucas (`z | p - 1` o `z | p + 1`) no
+distingue: alli `5 | p + 1` es posible y el carril del `5` solo llega a
+`p = +-1 mod 5`.  La reciprocidad cuadratica es justo lo que descarta `+1`
+en esta fila. -/
+theorem cinco_no_dvd_de_cuatro (p : Nat) (h : p % 5 = 4) : ¬ 5 ∣ p - 1 := by
+  intro hd
+  have h0 : (p - 1) % 5 = 0 := Nat.mod_eq_zero_of_dvd hd
+  omega
+
+/-- **El carril del `5`, cerrado.**  Se asume la forma refinada del teorema de
+Lucas, que es la que produce la reciprocidad cuadratica para `5`:
+
+  * en las clases `p = 1, 4 mod 5` el simbolo `(5/p) = (p/5)` vale `+1`, luego
+    `z p | p - 1`;
+  * en las clases `p = 2, 3 mod 5` vale `-1`, luego `z p | p + 1`.
+
+La tabla de cuatro filas deja una sola compatible con `5 | z p`: la clase
+`1 mod 5`.  Las filas `2`, `3`, `4` mueren por `cinco_no_dvd_de_*`; la fila
+`0` muere por primalidad salvo `p = 5`, que hay que excluir a mano porque alli
+`(5/5) = 0` y `z 5 = 5` si que es multiplo de `5` (ver
+`cinco_dvd_z_excepcion`). -/
+theorem cinco_dvd_z_imp_mod_cinco (z : Nat → Nat)
+    (hL : ∀ p, Primo p → p ≠ 5 →
+        (p % 5 = 1 ∨ p % 5 = 4 → z p ∣ p - 1) ∧
+        (p % 5 = 2 ∨ p % 5 = 3 → z p ∣ p + 1))
+    (p : Nat) (hp : Primo p) (h5 : p ≠ 5) (hz : 5 ∣ z p) :
+    p % 5 = 1 := by
+  obtain ⟨hA, hB⟩ := hL p hp h5
+  have hlt : p % 5 < 5 := Nat.mod_lt _ (by decide)
+  have hc : p % 5 = 0 ∨ p % 5 = 1 ∨ p % 5 = 2 ∨ p % 5 = 3 ∨ p % 5 = 4 := by
+    omega
+  rcases hc with h | h | h | h | h
+  · -- fila `0`: solo `p = 5` es primo, y esta excluido
+    have hd : 5 ∣ p := Nat.dvd_of_mod_eq_zero h
+    rcases hp.2.2 5 hd with h1 | h1
+    · omega
+    · exact absurd h1.symm h5
+  · exact h
+  · -- fila `2`: Lucas da `z | p + 1`, pero `p + 1 = 3 mod 5`
+    exact absurd (Nat.dvd_trans hz (hB (Or.inl h))) (cinco_no_dvd_de_dos p h)
+  · -- fila `3`: Lucas da `z | p + 1`, pero `p + 1 = 4 mod 5`
+    exact absurd (Nat.dvd_trans hz (hB (Or.inr h))) (cinco_no_dvd_de_tres p h)
+  · -- fila `4`: el signo es `+1`, Lucas da `z | p - 1`, pero `p - 1 = 3 mod 5`
+    exact absurd (Nat.dvd_trans hz (hA (Or.inr h))) (cinco_no_dvd_de_cuatro p h)
+
+/-- **La excepcion `p = 5` es real, no un descuido de la hipotesis.**  Con
+`z 5 = 5` se tiene `5 | z 5` y sin embargo `5 % 5 = 0`, no `1`.  El unico
+punto donde la identidad de Lucas y el simbolo de Legendre se separan es el
+primo que ramifica en `Q(sqrt 5)`: alli `(5/5) = 0` y el desplazamiento no
+aplica. -/
+theorem cinco_dvd_z_excepcion (z : Nat → Nat) (h5 : z 5 = 5) :
+    5 ∣ z 5 ∧ 5 % 5 = 0 := by
+  constructor
+  · rw [h5]
+    exact Nat.dvd_refl 5
+  · decide
+
+/-- **El carril entero, en una linea.**  Bajo Lucas refinado, para todo primo
+`p != 5` con `5 | z p` se tiene `p % 5 = 1`; la clase `4 mod 5` que la version
+burda dejaba abierta queda descartada.  Con esto el esqueleto `(2, 5)` del
+grafo de colisiones esta cerrado: el `2` por las ocho clases de H79a y el `5`
+por esta unica clase. -/
+theorem carril_cinco_cerrado (z : Nat → Nat)
+    (hL : ∀ p, Primo p → p ≠ 5 →
+        (p % 5 = 1 ∨ p % 5 = 4 → z p ∣ p - 1) ∧
+        (p % 5 = 2 ∨ p % 5 = 3 → z p ∣ p + 1))
+    (p : Nat) (hp : Primo p) (h5 : p ≠ 5) (hz : 5 ∣ z p) :
+    p % 5 = 1 ∧ ¬ (p % 5 = 4) :=
+  ⟨cinco_dvd_z_imp_mod_cinco z hL p hp h5 hz, by
+    intro h4
+    have := cinco_dvd_z_imp_mod_cinco z hL p hp h5 hz
+    omega⟩
+
+/-- **Lo que el carril NO dice.**  El converso `p = 1 mod 5 -> 5 | z p` no se
+sigue de Lucas: `z` puede ser un divisor propio de `p - 1` sin el factor `5`.
+El kernel no puede afirmarlo, y la medicion de H80 lo refuta (hay primos
+`p = 1 mod 5` con `5` no divide a `z p`).  Lo que si dice la tabla es la
+direccion util para el grafo: ningun conector `5` aparece fuera de `1 mod 5`. -/
+theorem carril_cinco_direccion (z : Nat → Nat)
+    (hL : ∀ p, Primo p → p ≠ 5 →
+        (p % 5 = 1 ∨ p % 5 = 4 → z p ∣ p - 1) ∧
+        (p % 5 = 2 ∨ p % 5 = 3 → z p ∣ p + 1))
+    (p : Nat) (hp : Primo p) (h5 : p ≠ 5) (h4 : p % 5 = 4) :
+    ¬ 5 ∣ z p := by
+  intro hz
+  have h1 := cinco_dvd_z_imp_mod_cinco z hL p hp h5 hz
+  omega
+
+/-- **Version en una sola condicion de la tabla.**  Las cuatro filas se pueden
+empaquetar como: si `5 | z p` y `z p | p - s` con `s` el signo de Lucas
+(`s = 1` en `1, 4 mod 5`, `s = -1` en `2, 3 mod 5`), entonces `p = 1 mod 5`.
+Aqui `s` entra como una funcion `Nat -> Nat` con las dos alternativas
+explicitas, que es exactamente el contenido de la reciprocidad para `5`. -/
+theorem cinco_dvd_z_signo (z : Nat → Nat)
+    (hL : ∀ p, Primo p → p ≠ 5 →
+        z p ∣ (if p % 5 = 1 ∨ p % 5 = 4 then p - 1 else p + 1))
+    (p : Nat) (hp : Primo p) (h5 : p ≠ 5) (hz : 5 ∣ z p) :
+    p % 5 = 1 := by
+  have hlt : p % 5 < 5 := Nat.mod_lt _ (by decide)
+  have hc : p % 5 = 0 ∨ p % 5 = 1 ∨ p % 5 = 2 ∨ p % 5 = 3 ∨ p % 5 = 4 := by
+    omega
+  have hdiv := hL p hp h5
+  rcases hc with h | h | h | h | h
+  · have hd : 5 ∣ p := Nat.dvd_of_mod_eq_zero h
+    rcases hp.2.2 5 hd with h1 | h1
+    · omega
+    · exact absurd h1.symm h5
+  · exact h
+  · simp only [h] at hdiv
+    exact absurd (Nat.dvd_trans hz hdiv) (cinco_no_dvd_de_dos p h)
+  · simp only [h] at hdiv
+    exact absurd (Nat.dvd_trans hz hdiv) (cinco_no_dvd_de_tres p h)
+  · simp only [h] at hdiv
+    exact absurd (Nat.dvd_trans hz hdiv) (cinco_no_dvd_de_cuatro p h)
+
+/-- **El carril del `2` es la fila impar.**  Un primo distinto de `2` no es
+par: `p % 2 = 1`.  Junto con las cuatro filas del `5` forma el esqueleto
+`(2, 5)`. -/
+theorem carril_dos_impar (p : Nat) (hp : Primo p) (h2 : p ≠ 2) : p % 2 = 1 := by
+  have hlt : p % 2 < 2 := Nat.mod_lt _ (by decide)
+  rcases (by omega : p % 2 = 0 ∨ p % 2 = 1) with h | h
+  · exfalso
+    have hd : 2 ∣ p := Nat.dvd_of_mod_eq_zero h
+    rcases hp.2.2 2 hd with h1 | h1
+    · omega
+    · exact h2 h1.symm
+  · exact h
+
+/-- **El carril del `5` no tiene fila nula.**  Un primo distinto de `5` no es
+multiplo de `5`.  Es la fila `0` de la tabla, eliminada por primalidad en vez
+de por congruencia. -/
+theorem carril_cinco_no_nulo (p : Nat) (hp : Primo p) (h5 : p ≠ 5) :
+    p % 5 ≠ 0 := by
+  intro h
+  have hd : 5 ∣ p := Nat.dvd_of_mod_eq_zero h
+  rcases hp.2.2 5 hd with h1 | h1
+  · omega
+  · exact h5 h1.symm
+
+/-- **El esqueleto `(2, 5)`.**  Todo primo fuera de `{2, 5}` cae en `4 · 4 = 16`
+clases: `p` impar (cuatro residuos `mod 8`) por `p` no multiplo de `5` (cuatro
+residuos `mod 5`).  Que cada una de las `16 = phi(40)` clases reciba densidad
+`1/16` es Chebotarev en `Q(zeta 40)`; aqui solo se sella el esqueleto
+aritmetico, no la equidistribucion. -/
+theorem esqueleto_dos_cinco (p : Nat) (hp : Primo p) (h2 : p ≠ 2)
+    (h5 : p ≠ 5) :
+    p % 2 = 1 ∧ (p % 5 = 1 ∨ p % 5 = 2 ∨ p % 5 = 3 ∨ p % 5 = 4) := by
+  have h2' := carril_dos_impar p hp h2
+  have h5' := carril_cinco_no_nulo p hp h5
+  have hlt : p % 5 < 5 := Nat.mod_lt _ (by decide)
+  exact ⟨h2', by omega⟩
+
 end ClasesDosAdicasH79

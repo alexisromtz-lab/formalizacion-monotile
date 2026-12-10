@@ -7590,3 +7590,146 @@ distribución geométrica de la clase libre `(1, +1)` y el reparto mitad-y-mitad
 medidas, no teoremas de límite. Que `5 | z` fuerce `p ≡ 1 mod 5` (y no `±1`) es dato del rango, no
 resultado. Y no se afirma ningún puente con `Z12` ni con «geometría sagrada»: el único contacto sigue
 siendo `6 = m_2 = m_3`, y dos igualdades no son una teoría.
+
+## 92. `H80`: el carril del `5` cerrado, el defecto de Helly corregido y la ley `ℓ/(ℓ²−1)`
+
+`H79` dejó dos deudas. La primera era aritmética y explícita: `cinco_dvd_de_z` sólo alcanza
+`p ≡ ±1 mod 5`, y el `+1` no se seguía de nada. La segunda era topológica y estaba mal planteada:
+el plan de `H77` medía `δ_Helly = b₁(X) − b₁(nervio)`, y esa diferencia es **idénticamente cero** por
+el lema del nervio. `H80` cierra la primera en el kernel, corrige la segunda contra el complejo
+adecuado, y de paso destapa una ley aritmética que nadie había escrito: `P(ℓ | z(p)) = ℓ/(ℓ²−1)`.
+
+**`H80a`: el carril del `5`, hasta el final.** `ClasesDosAdicasH79.lean` §8 añade once teoremas. El
+contenido es una tabla de filas. Con `p ≠ 5` primo, `p mod 5 ∈ {1,2,3,4}` y la reciprocidad de Lucas
+dice que `z | p − 1` cuando `p ≡ 1, 4 mod 5` y `z | p + 1` cuando `p ≡ 2, 3 mod 5`; de ahí:
+
+- `cinco_no_dvd_de_dos`, `cinco_no_dvd_de_tres`: si `p ≡ 2, 3 mod 5` entonces `5 ∤ p + 1`.
+- `cinco_no_dvd_de_cuatro`: si `p ≡ 4 mod 5` entonces `5 ∤ p − 1`.
+- `cinco_dvd_z_imp_mod_cinco`: bajo Lucas refinado, `5 | z p ⟹ p ≡ 1 mod 5`.
+- `carril_cinco_cerrado`: el enunciado en una línea, para todo primo `p ≠ 5`.
+- `carril_cinco_direccion`: `p ≡ 4 mod 5 ⟹ 5 ∤ z p`, que es la forma útil para el grafo (ningún
+  conector `5` fuera de `1 mod 5`).
+- `cinco_dvd_z_signo`: las cuatro filas empaquetadas con el signo de Lucas como función.
+- `cinco_dvd_z_excepcion`: `z 5 = 5 ⟹ 5 | z 5` y `5 mod 5 = 0`; la excepción es real, no un descuido
+  de la hipótesis.
+- `carril_dos_impar`, `carril_cinco_no_nulo`, `esqueleto_dos_cinco`: el esqueleto `(2, 5)`. Todo
+  primo fuera de `{2, 5}` es impar y no nulo mod `5`, luego cae en `4 · 4 = 16` clases — que es
+  exactamente `φ(40)`, el número de clases de `Q(ζ₄₀)`.
+
+`#print axioms`: todo dentro de `[propext, Classical.choice, Quot.sound]`; `0 sorry`, `0
+native_decide`; `lake build` RC 0 (170 jobs). La forma refinada de Lucas es **hipótesis** del kernel,
+igual que en `H78`/`H79`: lo que se formaliza es la aritmética de `p mod 5`, no la reciprocidad.
+
+**El converso se refuta, y el fallo tiene forma.** `p ≡ 1 mod 5` no fuerza `5 | z`. De los `19 617`
+primos `≤ 10⁶` con `p ≡ 1 mod 5`, `16 350` tienen `5 | z` y `3 267` no; los testigos empiezan en
+`211, 281, 421, 461, 521, 691, 881, 991, 1 031, 1 511, …`. No es ruido: **todos** los fallos cumplen
+`(p − 1)/z(p) ≡ 0 mod 5`, es decir, el factor `5` de `p − 1` se queda en el cofactor y no entra en el
+periodo. Necesidad y converso no son simétricos y el árbol no debe leerlos como equivalencia.
+
+**Las 16 clases.** El esqueleto `(p mod 8, p mod 5)` es el del campo `Q(ζ₄₀)`, que contiene a
+`Q(√5)`: `2` es inerte y `5` ramificado. Chebotarev predice densidad `1/16` en cada clase; medido
+sobre `78 496` primos (incluidos `2` y `5`, que caen en sus clases), las `16` cuentas van de `4 850` a
+`4 943` frente a `N/16 = 4 906`, desvío máximo `56`, banda `1/100` escrita antes de medir. Es
+medición: no hay `Q(ζ₄₀)` en el árbol.
+
+**La ley `ℓ+1`, y la ley que se sigue de ella.** El hallazgo de `H80` no es el `5`: es que el
+contenido `ℓ`-ádico de `z` tiene una distribución exacta en forma. Con `n = (p − (5/p))/2` y
+condicionando a `ℓ | n` (que es donde el presupuesto de `ℓ` existe), sobre `p ≤ 10⁶`:
+
+| `ℓ` | `N` (`ℓ` divides `n`) | `P(ℓ | z | ℓ | n)` | `ℓ/(ℓ+1)` | `P(ℓ | z)` | `ℓ/(ℓ²−1)` | `P(ℓ | n)` | `1/(ℓ−1)` |
+|---|---|---|---|---|---|---|---|---|
+| `2` | 78 495 | — | — | 0.666781 | 0.666666 | 1.000000 | 1.000000 |
+| `3` | 39 244 | 0.750458 | 0.750000 | 0.375195 | 0.375000 | 0.499955 | 0.500000 |
+| `5` | 19 617 | 0.833460 | 0.833333 | 0.208293 | 0.208333 | 0.249914 | 0.250000 |
+| `7` | 13 075 | 0.877476 | 0.875000 | 0.146162 | 0.145833 | 0.166571 | 0.166666 |
+| `11` | 7 868 | 0.916878 | 0.916666 | 0.091903 | 0.091666 | 0.100235 | 0.100000 |
+| `13` | 6 580 | 0.927355 | 0.928571 | 0.077737 | 0.077380 | 0.083826 | 0.083333 |
+| `17` | 4 901 | 0.946337 | 0.944444 | 0.059086 | 0.059027 | 0.062437 | 0.062500 |
+| `19` | 4 330 | 0.951270 | 0.950000 | 0.052474 | 0.052777 | 0.055162 | 0.055555 |
+| `23` | 3 538 | 0.957885 | 0.958333 | 0.043174 | 0.043560 | 0.045072 | 0.045454 |
+| `29` | 2 853 | 0.968804 | 0.966666 | 0.035212 | 0.034523 | 0.036346 | 0.035714 |
+| `31` | 2 613 | 0.966704 | 0.968750 | 0.032180 | 0.032291 | 0.033288 | 0.033333 |
+
+La fila `ℓ = 2` no lleva columnas condicionales porque `2 | n` siempre (`N = 78 495`): ahí lo
+condicional y lo incondicional son la misma medida. Las cifras están copiadas de la salida del
+auditor tal cual, **truncadas** a seis decimales (`decimal_racional`, aritmética entera), no
+redondeadas; por eso los puntos decimales y no las comas de la prosa.
+
+Las tres columnas no son tres leyes: la tercera es **exactamente** el producto de las dos últimas,
+comprobado con `Fraction` y no con decimales,
+
+```
+P(ℓ | z) = P(ℓ | n) · P(ℓ | z | ℓ | n) = (1/(ℓ−1)) · (ℓ/(ℓ+1)) = ℓ/(ℓ²−1),
+```
+
+y la cola condicional es geométrica: `P(v_ℓ z = 0) = 1/(ℓ+1)`, `P(v_ℓ z = j) = ((ℓ−1)/(ℓ+1))·ℓ^{−(j−1)}`
+para `j ≥ 1`. La serie suma `1` exactamente, en `Fraction`.
+
+**Lo que la ley refuta.** El modelo obvio —`z` se comporta como el orden de un elemento aleatorio del
+`ℓ`-Sylow, que da `P(ℓ | z | ℓ | n) = (ℓ−1)/ℓ`— está **medido y es falso**: `ℓ/(ℓ+1) − (ℓ−1)/ℓ =
+1/(ℓ(ℓ+1))` es un exceso sistemático, `1/12` para `ℓ = 3`, `1/30` para `ℓ = 5`, muy por encima del
+ruido. El otro modelo obvio —`z` es un divisor aleatorio de `n`, que da `1/2` en todas las filas—
+también es falso. `z` **retiene** el `ℓ` más que un elemento aleatorio y más que un divisor
+aleatorio, y el exceso es exactamente `1/(ℓ(ℓ+1))`. Ese `1/(ℓ+1)` es el único número de `H80` que no
+sé explicar, y es lo que abre `H81`: no hay en el árbol ningún grupo de orden `ℓ+1` que lo produzca,
+y no voy a inventarlo.
+
+**El átomo del `5` es el mismo número que el fallo del converso.** En la fila `ℓ = 5`, el conjunto
+condicionante `5 | n` es exactamente `{p ≡ 1 mod 5}`, y su átomo `P(v₅ z = 0)` son `3 267` primos:
+los mismos `3 267` testigos que refutan el converso. El auditor lo exige como igualdad
+(`atomo5_converso`), no como coincidencia: una sola estructura contada dos veces.
+
+**`H80b`: el defecto de Helly, corregido.** El plan de `H77` comparaba `X = ⋃_r Δ(C_r)` con el
+nervio de `{C_r}`; por el lema del nervio, `X` **tiene** el tipo homotópico del nervio, y `b₁(X) −
+b₁(nervio) = 0` por construcción. El defecto con contenido compara `X` con **otro** complejo: el
+*flag complex* del grafo de colisiones (`p, q` adyacentes si `gcd(m_p, m_q) > 1`), que llena todo
+triángulo cuyos tres pares colisionen, mientras `X` sólo lo llena si hay un primo `r` que divide a los
+tres `m_p` a la vez (`gcd(m_i, m_j, m_k) > 1`). Es decir: `δ_Helly = b₁(X) − b₁(Flag) ≥ 0` mide el
+fallo de Helly de la familia `{C_r}`. Medido, sobre `m_p = lcm(p, z(p)/gcd(z(p),2))`:
+
+| `P` | `V` | `E` | triángulos `Flag` | triángulos `X` | `b₁(Flag)` | `b₁(X)` | `δ_Helly` |
+|---|---|---|---|---|---|---|---|
+| 100 | 25 | 111 | 259 | 241 | 0 | 5 | 5 |
+| 200 | 46 | 316 | 1 307 | 1 243 | 0 | 10 | 10 |
+| 300 | 62 | 623 | 3 916 | 3 721 | 0 | 12 | 12 |
+| 500 | 95 | 1 358 | 12 755 | 12 092 | 0 | 18 | 18 |
+| 1 000 | 168 | 4 384 | 80 115 | 76 167 | 0 | 26 | 26 |
+| 2 000 | 303 | 14 444 | 494 365 | 473 210 | 2 | 52 | 50 |
+
+`b₁(X)` reproduce exactamente el `b₁` del nervio de `H77` en `1 000` (`26`) y `2 000` (`52`): el lema
+del nervio, comprobado a mano sobre el mismo objeto. Y el flag es **casi rígido en grado 1**: `b₁(Flag)
+= 0` hasta `P = 500` y vale `2` en `2 000`. Casi toda la homología es no-Helly: en `P = 2 000`, de
+`494 365` triángulos del flag sólo `21 155` son de `X` (`4 231/98 873`), y esos triángulos que el test
+por pares acepta y el test simultáneo rechaza sostienen `50` de los `52` ciclos.
+
+**Torsión: no hay.** Para un `2`-complejo, la torsión de `H₁` es la de `coker(d₂)` (`ker d₁` es
+sumando directo de `ℤ^E` porque `d₁` es suprayectiva). Con SNF exacta sobre `ℤ` en `P = 100, 200, 300`
+los invariantes son todos `1` (`82`, `261`, `550` invariantes, `0` no triviales) y el rango coincide
+con el de `F₂`: `H₁(X)` es **libre**. La detección modular en `P ≤ 500` con `ℓ ∈ {3, 5, 7, …, 31}`
+tampoco ve torsión: el rango sobre `F_ℓ` es el mismo que sobre `ℚ` en las diez filas.
+
+**Una corrección del plan, escrita antes de medir.** El plan decía «rango módulo `ℓ^k` con pivoteo en
+unidades para ver multiplicidades». No funciona: un entero es unidad módulo `ℓ^k` si y sólo si no es
+divisible por `ℓ`, así que `r_{ℓ^k} = r_ℓ` para todo `k` y la multiplicidad es invisible. Por eso la
+multiplicidad sólo sale de la SNF exacta y la detección modular se limita a `k = 1`. En el camino, el
+auditor se ganó el sueldo: la comprobación «el rango racional no cambia entre dos primos grandes»
+disparó un `SystemExit` porque las columnas se construían reducidas con el primer primo y se
+re-reducían con el segundo. Era un error real del verificador, no de los datos.
+
+**Auditoría.** `python3 -B scripts/carril_cinco_h80.py --verificar`: **78 702 comprobaciones, 0
+fallos, `CONFIRMADA`**, en `EVIDENCIA_CARRIL_CINCO_H80.json` (esquema `carril-cinco-h80-v1`).
+`python3 -B scripts/helly_torsion_h80.py --verificar`: **78 comprobaciones, 0 fallos, `CONFIRMADA`**,
+en `EVIDENCIA_HELLY_TORSION_H80.json` (esquema `helly-torsion-h80-v1`). Manifiesto
+`PUBLICACION_H80.json`, esquema `publicacion-h80-v1`, que sella los diez archivos de los dos carriles
+y se autoverifica por `sha256`.
+
+**Lo que no se prueba.** El refinamiento de Lucas (`p ≡ ±1 mod 5 ⟹ z | p − 1`, `p ≡ ±2 ⟹ z | p + 1`)
+es **hipótesis** del kernel; sólo su aritmética de `p mod 5` está formalizada. Que `5 | z ⟹ p ≡ 1
+mod 5` es teorema **bajo esa hipótesis**, y la excepción `p = 5` es real. La ley `ℓ+1`, la ley
+`ℓ/(ℓ²−1)` y la frase «`P(ℓ | n) = 1/(ℓ−1)`» son **mediciones** (la segunda es Dirichlet, no
+formalizado); la igualdad del producto sí es exacta como racional. La equidistribución de las `16`
+clases es Chebotarev medido, no teorema del árbol. Nada de `H80b` es teorema de kernel: `X` no está
+formalizado en Lean, la SNF se calcula sobre `ℤ` en tres cortes y la ausencia de torsión impar sólo se
+comprueba para `ℓ ≤ 31` y `P ≤ 500`. Y no se afirma ningún puente con `Z12` ni con «geometría
+sagrada»: el único contacto sigue siendo `6 = m₂ = m₃`, y ahora sabemos además que `6 = 5 + 1` es el
+denominador del átomo del `5` — un número medido, no una teoría.
