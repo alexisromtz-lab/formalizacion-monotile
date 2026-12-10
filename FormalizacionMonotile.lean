@@ -86,3 +86,4 @@ import FormalizacionMonotile.Topologia.CorrimientoValuacionH82
 import FormalizacionMonotile.Topologia.ProyeccionSylowH83
 import FormalizacionMonotile.Topologia.TorreAfinH84
 import FormalizacionMonotile.Topologia.CorrimientoPotenciasH85
+import FormalizacionMonotile.Topologia.LevantamientoBinomialH86
