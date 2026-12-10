@@ -5088,7 +5088,7 @@ rango sobre `F_ℓ` coincide con el de `ℚ` en todas las filas. Corrección del
 medir: el rango módulo `ℓ^k` con pivoteo en unidades es el mismo que módulo `ℓ`, así que las
 multiplicidades exigen SNF exacta y la detección modular se limita a `k = 1`.
 
-**Auditoría.** `scripts/carril_cinco_h80.py --verificar`: **78 702 comprobaciones, 0 fallos,
+**Auditoría.** `scripts/carril_cinco_h80.py --verificar`: **78 713 comprobaciones, 0 fallos,
 `CONFIRMADA`**; `scripts/helly_torsion_h80.py --verificar`: **78 comprobaciones, 0 fallos,
 `CONFIRMADA`**; evidencias `EVIDENCIA_CARRIL_CINCO_H80.json` y `EVIDENCIA_HELLY_TORSION_H80.json`,
 manifiesto `PUBLICACION_H80.json` (esquema `publicacion-h80-v1`) con los diez archivos sellados por
@@ -5100,3 +5100,47 @@ las `16` clases de `Q(ζ₄₀)` son mediciones (la segunda apoyada en Dirichlet
 `H80b` es teorema: `X` no está en Lean, la SNF cubre tres cortes y la torsión impar se descarta sólo
 para `ℓ ≤ 31` y `P ≤ 500`. Y el `1/(ℓ+1)` sigue sin modelo: es la deuda abierta de `H81`, no una
 pista de «geometría sagrada».
+
+## Cierre `H81`: la ley es del orden, el corrimiento es de la potencia y el `2` es de residuos
+
+**La pregunta y la respuesta.** `H80` dejó el átomo `1/(ℓ+1)` sin mecanismo y la simetría
+`P(v ≥ 2 | ℓ|n) = P(v = 0 | ℓ|n)` medida sólo sobre Fibonacci. `H81` no ataca el átomo: comprueba de qué
+depende la ley. Seis recurrencias, `Δ ∈ {5, 8, 13, 20}`, `ℓ ∈ {3, 5, 7, 11, 13}`, `p ≤ 10⁶` (`78 493`
+primos). La ley `v = max(0, k − G)` con `G` geométrica de razón `1/ℓ` se cumple en las cuatro familias
+libres en `80` celdas, peor desvío `2/77 = 0.025974` en `pell`/`ℓ = 7`; las bandas `4σ + 1/200` y el
+tope de celdas se fijaron por regla antes de medir. `Q(√5)` no es la causa.
+
+**El corrimiento, que sí es teorema.** `u_phi2 = u_fib²` y `u_phi3 = u_fib³` en todos los primos
+(comparando en la base de `√5`, `√20 = 2√5`; una versión anterior mezclaba bases y daba `5 128` fallos
+falsos). El kernel demuestra `orden_potencia`: bajo `hOrd`, `ord(u^m) = a/gcd(a,m)`, de donde
+`v_ℓ(z(u^m)) = max(0, v_ℓ(z(u)) − v_ℓ(m))`. Comprobado punto a punto en `12` parejas familia × `ℓ`
+sobre `78 493` primos, `0` malos: sólo se mueven los primos que dividen a `m`, y se mueven exactamente
+una unidad.
+
+**Las marginales, con la densidad separada.** `P(ℓ^k | n) = 1/(ℓ^(k−1)(ℓ−1))` es divisibilidad;
+la valoración es la diferencia, `P(v_ℓ(n) = k) = 1/ℓ^k` (`k ≥ 1`). De ahí, en `Fraction`,
+`P(v=0) = (ℓ²−ℓ−1)/(ℓ²−1)`, `P(v=1) = 1/(ℓ+1)`, `P(v≥2) = 1/(ℓ²−1)`, y la identidad de `H80` sale
+como consecuencia: `1 − P(v=0) = ℓ/(ℓ²−1)`. La identidad exacta correcta es
+`P(v=1) + P(v≥2) = P(ℓ|z) = ℓ/(ℓ²−1)`; la demanda anterior `= 1/(ℓ−1)` era error propio, refutado por
+el auditor con `20` fallos `marginal_densidad` y ya corregido. Aparece además
+`P(v=1) = P(v=0 | ℓ|n) = 1/(ℓ+1)`, que es la simetría de `H80` en su forma más limpia. El auditor hace
+dos lecturas: agregando la ley con el histograma de `k` medido (sin densidad) y con las formas cerradas
+(con Chebotarev); las dos pasan.
+
+**El `2`, documentado y no adjudicado.** En `fib`, `phi3` y `d13`, en `k = 1` el valor es determinista
+por `p mod 8`: `p ≡ 1 mod 4` da `v = 0`, `p ≡ 3 mod 4` da `v = 1`. En `pell`, `k = 2` sólo ocurre para
+`p ≡ 3 mod 8` y los `19 651` primos tienen todos `v = 2`. `phi2` cae en `v = 0` por el corrimiento. Y
+`3+φ` está partido casi por la mitad en todas las clases: la rigidez es del elemento, no del campo. La
+pregunta para `H82` queda concreta: dentro de `ℓ | n`, ¿es `v = g` una unión de clases `p mod ℓ^(g+1)`?
+
+**Auditoría.** `scripts/universalidad_h81.py --verificar`: **1 117 665 comprobaciones, 0 fallos,
+`CONFIRMADA`** (`EVIDENCIA_UNIVERSALIDAD_H81.json`, esquema `universalidad-h81-v1`); cruce
+`orden(u) == zeta_div` en `17 981` primos `≤ 2·10⁵`, `0` malos. `--verificar-readme` exige las cuatro
+tablas **literales** en `README.md` §93. `PUBLICACION_H81.json` (esquema `publicacion-h81-v1`) sella
+ocho archivos por `sha256`. Kernel: `UniversalidadH81.lean`, `13` teoremas y una definición, `172` jobs,
+`0 sorry`, axiomas estándar.
+
+**Lo que no se afirma.** La ley es medición con banda, no teorema de límite. `P(ℓ^j | n)` es Chebotarev,
+no formalizado; sólo la lectura agregada lo evita. El cruce del orden se limita a `2·10⁵`. El `2` no se
+adjudica. El universo excluye `2, 3, 5, 11, 13`. `u_(4,−1) = u_fib³` se comprueba módulo `p`, no es
+teorema sobre `Q(√5)`. Y no hay puente con `Z12`: el único contacto sigue siendo `6 = m₂ = m₃`.

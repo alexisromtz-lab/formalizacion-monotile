@@ -7749,7 +7749,7 @@ auditor se ganó el sueldo: la comprobación «el rango racional no cambia entre
 disparó un `SystemExit` porque las columnas se construían reducidas con el primer primo y se
 re-reducían con el segundo. Era un error real del verificador, no de los datos.
 
-**Auditoría.** `python3 -B scripts/carril_cinco_h80.py --verificar`: **78 702 comprobaciones, 0
+**Auditoría.** `python3 -B scripts/carril_cinco_h80.py --verificar`: **78 713 comprobaciones, 0
 fallos, `CONFIRMADA`**, en `EVIDENCIA_CARRIL_CINCO_H80.json` (esquema `carril-cinco-h80-v1`).
 `python3 -B scripts/helly_torsion_h80.py --verificar`: **78 comprobaciones, 0 fallos, `CONFIRMADA`**,
 en `EVIDENCIA_HELLY_TORSION_H80.json` (esquema `helly-torsion-h80-v1`). Manifiesto
@@ -7766,3 +7766,211 @@ formalizado en Lean, la SNF se calcula sobre `ℤ` en tres cortes y la ausencia 
 comprueba para `ℓ ≤ 31` y `P ≤ 500`. Y no se afirma ningún puente con `Z12` ni con «geometría
 sagrada»: el único contacto sigue siendo `6 = m₂ = m₃`, y ahora sabemos además que `6 = 5 + 1` es el
 denominador del átomo del `5` — un número medido, no una teoría.
+
+## 93. `H81`: la ley no es de Fibonacci, el corrimiento es del orden y el `2` obedece a `p mod 8`
+
+`H80` (§92) dejó dos deudas: el átomo `1/(ℓ+1)` no tenía mecanismo, y su predicción más fuerte
+—`P(v ≥ 2) = P(v = 0)` condicionada a `ℓ | n`— sólo estaba comprobada sobre Fibonacci. `H81` no ataca el
+átomo de frente. Pregunta antes de qué depende la ley, y la respuesta medida es que **no depende de
+`Q(√5)`**: depende de que `u` sea el cociente de las dos raíces de `T² − PT + Q`, que es lo que fuerza
+`u^(p − (Δ/p)) = 1`. Seis recurrencias, cuatro discriminantes (`5, 8, 13, 20`), `ℓ` impar hasta `13` y
+`p ≤ 10⁶` dan la misma ley. Las dos recurrencias que se desvían —`φ²` y `φ³`— se desvían **exactamente
+lo que dice un teorema del kernel** sobre el orden de una potencia, y el `2` no se desvía: obedece a una
+regla de residuos, más rígida, que queda medida y no adjudicada.
+
+**El enunciado, escrito antes de correr.** Con `k = v_ℓ(p − (Δ/p))` y `v = v_ℓ(z)`,
+
+```
+P(v = 0 | k) = ℓ^(−k),        P(v = j | k) = ((ℓ−1)/ℓ)·ℓ^(−(k−j)),  1 ≤ j ≤ k,
+```
+
+es decir `v = max(0, k − G)` con `G` geométrica de razón `1/ℓ`: para `v ≥ 1` el déficit `k − v` es
+geométrico, y la masa de `v = 0` es la cola `ℓ^(−k)`. La banda es `4√(p(1−p)/n) + 1/200`, escrita antes
+de medir; una celda entra sólo si `n ≥ 200`, y el tope de `k` se fija por regla —mayor `k` con
+`N/ℓ^k ≥ 200`— lo que da `K_TOPE = {3: 5, 5: 3, 7: 3, 11: 2, 13: 2}`. Sobre las cuatro familias en que
+la ley se adjudica son `80` celdas.
+
+**El corrimiento, y por qué es del orden y no de la recurrencia.** Las seis familias, con
+`u = α/β = α²/Q` y `α = (P + √Δ)/2`:
+
+| familia | `(P, Q)` | `Δ` | elemento |
+|---|---|---|---|
+| `fib` | `(1, −1)` | `5` | `φ = (1+√5)/2` |
+| `phi2` | `(3, 1)` | `5` | `φ²` |
+| `phi3` | `(4, −1)` | `20` | `φ³` (`√20 = 2√5`) |
+| `3+phi` | `(7, 11)` | `5` | `α/β` con `α = (7+√5)/2`, `α²/11` |
+| `pell` | `(2, −1)` | `8` | `1+√2` |
+| `d13` | `(3, −1)` | `13` | `(3+√13)/2 / ((3−√13)/2)` |
+
+En el anillo, `u_phi2 = u_fib²` y `u_phi3 = u_fib³` en **todos** los primos del rango (comparando en la
+base de `√5`, con `√20` escrito como `2√5`). Esa identidad costó un error real del auditor: la primera
+versión comparaba `u₃` en la base de `√20` contra `u_fib³` en la de `√5` y producía `5 128` fallos
+falsos en `ℓ = 3`. Corregida la base, `0`.
+
+El kernel (`UniversalidadH81.lean`) demuestra `orden_potencia`: bajo la hipótesis `hOrd` —que `a` sea el
+orden de `u`, `p | u^y − 1 ↔ a | y`—, el orden de `u^m` es `a / gcd(a, m)`. De ahí
+
+```
+v_ℓ(z(u^m)) = max(0, v_ℓ(z(u)) − v_ℓ(m)),
+```
+
+que es el enunciado exacto de que **multiplicar el exponente sólo puede bajar las valoraciones de los
+primos que dividen a `m`**. El auditor lo comprueba punto a punto en las `12` parejas (dos familias ×
+seis `ℓ`) sobre los `78 493` primos: `0` malos. Para `ℓ ∤ m` la regla dice igualdad, y la igualdad es
+exacta; para `ℓ | m` el corrimiento es de una unidad y sólo de una. Las `φ³` en `ℓ = 5, 7, 11, 13` y las
+`φ²` en `ℓ = 3, 5, 7, 11, 13` no se mueven, como predice el teorema. Eso es lo que hace que la ley sea
+del mecanismo del orden y no de `Q(√5)`: la única diferencia entre familias es el corrimiento, y el
+corrimiento es aritmética de `m`.
+
+**La ley, celda por celda.** Desvío máximo en cada celda `k ≤ K_TOPE`, con `n ≥ 200`:
+
+| familia | `Δ` | `ℓ` | celdas `k` | peor desvío |
+|---|---|---|---|---|
+| `fib` | `5` | `3` | 6 | 0.012776 |
+| `fib` | `5` | `5` | 4 | 0.018471 |
+| `fib` | `5` | `7` | 4 | 0.023809 |
+| `fib` | `5` | `11` | 3 | 0.006244 |
+| `fib` | `5` | `13` | 3 | 0.015351 |
+| `3+phi` | `5` | `3` | 6 | 0.021097 |
+| `3+phi` | `5` | `5` | 4 | 0.019872 |
+| `3+phi` | `5` | `7` | 4 | 0.014038 |
+| `3+phi` | `5` | `11` | 3 | 0.000857 |
+| `3+phi` | `5` | `13` | 3 | 0.003756 |
+| `pell` | `8` | `3` | 6 | 0.014985 |
+| `pell` | `8` | `5` | 4 | 0.021705 |
+| `pell` | `8` | `7` | 4 | 0.025974 |
+| `pell` | `8` | `11` | 3 | 0.010116 |
+| `pell` | `8` | `13` | 3 | 0.008640 |
+| `d13` | `13` | `3` | 6 | 0.015308 |
+| `d13` | `13` | `5` | 4 | 0.022327 |
+| `d13` | `13` | `7` | 4 | 0.010852 |
+| `d13` | `13` | `11` | 3 | 0.011851 |
+| `d13` | `13` | `13` | 3 | 0.019107 |
+
+El peor desvío de las `80` celdas es `2/77 = 0.025974` en `pell`, `ℓ = 7`; todas las demás están por
+debajo. La misma banda, la misma ley, cuatro discriminantes que no comparten campo: `5` y `20` son el
+mismo `Q(√5)`, pero `8` y `13` no, y `3+φ` ni siquiera es una potencia de `φ` en el anillo (su elemento
+tiene norma `1` en el campo pero no es unidad de `ℤ[φ]`). Si la ley fuera de Fibonacci, `pell` y `d13`
+serían el contraejemplo; no lo son.
+
+**Las marginales, con la densidad en su sitio.** Al sumar sobre `k` hay que separar dos objetos que yo
+mismo había confundido: `P(ℓ^k | n)` —divisibilidad— y `P(v_ℓ(n) = k)` —la valoración—. Para `k ≥ 1`,
+
+```
+P(ℓ^k | n) = 1 / (ℓ^(k−1)·(ℓ−1)),     P(k ≥ 1) = 1/(ℓ−1),     P(k = 0) = (ℓ−2)/(ℓ−1),
+```
+
+así que la valoración es la **diferencia**: `P(v_ℓ(n) = k) = 1/ℓ^k` para `k ≥ 1`. Con eso las sumas
+cierran:
+
+```
+P(v=0) = (ℓ−2)/(ℓ−1) + Σ_{k≥1} ℓ^(−2k) = (ℓ²−ℓ−1)/(ℓ²−1),
+P(v=1) = Σ_{k≥1} ((ℓ−1)/ℓ)·ℓ^(−(k−1))·ℓ^(−k) = 1/(ℓ+1),
+P(v≥2) = 1 − P(v=0) − P(v=1) = 1/(ℓ²−1),
+P(ℓ|z) = 1 − P(v=0) = ℓ/(ℓ²−1),
+P(v=0 | ℓ|n) = Σ_{k≥1} P(k | k≥1)·ℓ^(−k) = (ℓ−1)Σ_{k≥1} ℓ^(−2k) = 1/(ℓ+1).
+```
+
+El error que esto corrige está en el registro: la primera versión exigía
+`P(v=1) + P(v≥2) = 1/(ℓ−1)`, y el auditor lo refutó con `20` fallos `marginal_densidad` a `5·10⁴`
+—todos, y sólo, esa comprobación—. La identidad exacta es
+
+```
+P(v=1) + P(v≥2) = 1/(ℓ+1) + 1/(ℓ²−1) = ℓ/(ℓ²−1) = P(ℓ|z),
+```
+
+que es la forma afilada de `H80` escrita como consecuencia, no como dato. Y aparece una simetría más
+limpia que la de `H80`: `P(v=1) = P(v=0 | ℓ|n) = (ℓ−1)Σ ℓ^(−2k)`. Las dos masas son la misma suma
+geométrica porque la ley es invariante al corrimiento `k → k−1` dentro de `k ≥ 1`; no es casualidad de
+los números.
+
+Las formas cerradas, que son las que usan la densidad:
+
+| `ℓ` | `P(v=0)` | `P(v=1)` | `P(v≥2)` | `ℓ/(ℓ²−1)` | `1/(ℓ−1)` | `1/(ℓ+1)` |
+|---|---|---|---|---|---|---|
+| `3` | 0.625000 | 0.250000 | 0.125000 | 0.375000 | 0.500000 | 0.250000 |
+| `5` | 0.791666 | 0.166666 | 0.041666 | 0.208333 | 0.250000 | 0.166666 |
+| `7` | 0.854166 | 0.125000 | 0.020833 | 0.145833 | 0.166666 | 0.125000 |
+| `11` | 0.908333 | 0.083333 | 0.008333 | 0.091666 | 0.100000 | 0.083333 |
+| `13` | 0.922619 | 0.071428 | 0.005952 | 0.077380 | 0.083333 | 0.071428 |
+
+Y lo medido, familia por familia:
+
+| familia | `ℓ` | `P(v=0)` | `P(v=1)` | `P(v≥2)` | `P(ℓ∣z)` | `P(ℓ∣n)` | `P(v=0∣ℓ∣n)` |
+|---|---|---|---|---|---|---|---|
+| `fib` | `3` | 0.624794 | 0.250595 | 0.124609 | 0.375205 | 0.499968 | 0.249541 |
+| `fib` | `5` | 0.791713 | 0.166524 | 0.041761 | 0.208286 | 0.249907 | 0.166547 |
+| `fib` | `7` | 0.853846 | 0.125183 | 0.020970 | 0.146153 | 0.166562 | 0.122533 |
+| `fib` | `11` | 0.908093 | 0.083332 | 0.008574 | 0.091906 | 0.100238 | 0.083121 |
+| `fib` | `13` | 0.922260 | 0.071611 | 0.006127 | 0.077739 | 0.083829 | 0.072644 |
+| `3+phi` | `3` | 0.624654 | 0.251143 | 0.124202 | 0.375345 | 0.499968 | 0.249261 |
+| `3+phi` | `5` | 0.791127 | 0.166460 | 0.042411 | 0.208872 | 0.249907 | 0.164202 |
+| `3+phi` | `7` | 0.854076 | 0.125195 | 0.020727 | 0.145923 | 0.166562 | 0.123910 |
+| `3+phi` | `11` | 0.908131 | 0.083268 | 0.008599 | 0.091868 | 0.100238 | 0.083502 |
+| `3+phi` | `13` | 0.921891 | 0.072082 | 0.006026 | 0.078108 | 0.083829 | 0.068237 |
+| `pell` | `3` | 0.625355 | 0.248901 | 0.125743 | 0.374644 | 0.498821 | 0.248940 |
+| `pell` | `5` | 0.790873 | 0.167632 | 0.041494 | 0.209126 | 0.250442 | 0.164971 |
+| `pell` | `7` | 0.854178 | 0.124979 | 0.020842 | 0.145821 | 0.166371 | 0.123516 |
+| `pell` | `11` | 0.907711 | 0.083739 | 0.008548 | 0.092288 | 0.100340 | 0.080243 |
+| `pell` | `13` | 0.922209 | 0.071789 | 0.006000 | 0.077790 | 0.083739 | 0.071048 |
+| `d13` | `3` | 0.624743 | 0.250480 | 0.124775 | 0.375256 | 0.500222 | 0.249821 |
+| `d13` | `5` | 0.791892 | 0.166103 | 0.042003 | 0.208107 | 0.249996 | 0.167558 |
+| `d13` | `7` | 0.853693 | 0.125132 | 0.021173 | 0.146306 | 0.166932 | 0.123559 |
+| `d13` | `11` | 0.908131 | 0.083548 | 0.008319 | 0.091868 | 0.099754 | 0.079054 |
+| `d13` | `13` | 0.922604 | 0.071267 | 0.006127 | 0.077395 | 0.083306 | 0.070958 |
+
+El auditor hace **dos lecturas**. La primera agrega la ley con el histograma de `k` realmente medido,
+`P(v=j) = Σ_k P(k)·P(v=j|k)`, y no usa ninguna densidad: eso comprueba la ley sin Chebotarev. La
+segunda usa las formas cerradas y añade `P(ℓ^j | n) = 1/(ℓ^(j−1)(ℓ−1))`, que es equidistribución de
+primos en las unidades módulo `ℓ^j` (Chebotarev, no formalizado). Las dos pasan; la primera es la que
+tiene contenido condicional, la segunda es la que produce la tabla.
+
+**El `2` no sigue la ley: sigue a `p mod 8`.** Se documenta, no se adjudica.
+
+| familia | `Δ` | peor desvío | `k=1` fijo por `p mod 8` |
+|---|---|---|---|
+| `fib` | `5` | 0.031144 | sí |
+| `phi2` | `5` | 0.500000 | sí |
+| `phi3` | `20` | 0.031144 | sí |
+| `3+phi` | `5` | 0.031986 | no |
+| `pell` | `8` | 0.500000 | sí |
+| `d13` | `13` | 0.022435 | sí |
+
+En `fib`, `phi3` y `d13`, en la celda `k = 1` el valor es función determinista de `p mod 8`: `p ≡ 1, 5
+mod 8` (es decir `p ≡ 1 mod 4`) da `v = 0`, y `p ≡ 3, 7 mod 8` da `v = 1`, con cuentas `9 823 / 9 836` y
+`9 845 / 9 850` en `fib`. La geométrica de razón `1/2` **no es azar**: es la condición `p ≡ 1 mod 4`. En
+`pell` es aún más rígido: `k = 2` sólo ocurre para `p ≡ 3 mod 8` (allí `N = p + 1`), y los `19 651`
+primos de esa celda tienen todos `v = 2`. `phi2` cae entera en `v = 0` en `k = 1` porque es `φ²`: es el
+corrimiento, no una excepción. Y `3+φ` es la excepción que confirma la regla: en **todas** las clases
+`p mod 8` la celda `k = 1` está partida casi por la mitad (`4 909 / 4 914` en `p ≡ 1 mod 8`), porque su
+elemento no es una potencia de `φ`. La rigidez 2-ádica es del elemento, no del campo.
+
+Eso deja `H82` con una pregunta concreta: si el átomo de `ℓ` impar también es una rigidez de residuos,
+dentro de la fibra `ℓ | n` el suceso `v = g` debería ser unión de clases `p mod ℓ^(g+1)`, y entonces la
+geométrica no sería una mezcla al azar sino una condición de congruencia contada por Chebotarev. Es la
+primera vez que el `2`, en vez de estorbar, da la forma de la pregunta.
+
+**Qué es kernel y qué es medición.** `UniversalidadH81.lean` (298 líneas, `13` teoremas y una
+definición) formaliza la valoración `q`-ádica (`existe_vq`, `vq`, `vq_descomp`, `spec_vq`, `vq_spec`,
+`vq_dvd_iff`), su comportamiento en productos y potencias (`vq_mul_pot`, `vq_mul_primo`, `vq_pow_primo`),
+el orden de una potencia (`dvd_mul_gcd_iff`, `orden_potencia`) y el caso `m = 3` (`gcd_tres`,
+`orden_cubo_libre`, `orden_cubo_partido`). `lake build` RC 0 (`172` jobs), `0 sorry`, `0 native_decide`,
+axiomas en `[propext, Classical.choice, Quot.sound]`. La existencia del orden en `F_p[√Δ]` es hipótesis
+(`hOrd`), no teorema; la ley de distribución no está en Lean ni se pretende.
+
+**Auditoría.** `python3 -B scripts/universalidad_h81.py --verificar`: **1 117 665 comprobaciones, 0
+fallos, `CONFIRMADA`**, en `EVIDENCIA_UNIVERSALIDAD_H81.json` (esquema `universalidad-h81-v1`). El
+cruce `orden(u) == zeta_div` de `H80` se rehace en `17 981` primos `≤ 2·10⁵` con `0` malos (por encima
+el cálculo exacto del orden cuesta diez veces más y no aporta a esta pregunta).
+`--verificar-readme` comprueba que las cuatro tablas de arriba aparecen **literales** en este archivo:
+si una cifra cambia en la evidencia, el README deja de verificar. Manifiesto `PUBLICACION_H81.json`,
+esquema `publicacion-h81-v1`, ocho archivos sellados por `sha256`.
+
+**Lo que no se prueba.** La ley es **medición con banda**, no un teorema de límite: no se demuestra que
+`P(v = j | k)` *sea* la forma cerrada, sólo que hasta `10⁶` no se separa de ella más de `4σ + 1/200` en
+ninguna de las `80` celdas. Que `P(ℓ^j | n) = 1/(ℓ^(j−1)(ℓ−1))` es Chebotarev, no formalizado; la
+lectura agregada evita esa deuda, las formas cerradas no. El cruce del orden sólo cubre `p ≤ 2·10⁵`. El
+`2` no se adjudica: se documenta. El universo excluye `2, 3, 5, 11, 13`, así que nada de esto dice del
+`5` en `p = 5` ni del `11` en `p = 11`. La identidad de anillo `u_(4,−1) = u_fib³` se comprueba primo a
+primo módulo `p`, no es un teorema sobre `Q(√5)`. Y no hay aquí ningún puente con `Z12`: el único
+contacto sigue siendo `6 = m₂ = m₃`, y la ley `ℓ/(ℓ²−1)` es aritmética de un elemento, no geometría.

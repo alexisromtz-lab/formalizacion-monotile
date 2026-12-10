@@ -400,6 +400,11 @@
    "lineas": 386,
    "sha256": "a8a4688258c0d863888f7d45864f774ecbb67b4c71df709f1c9c6d37d925f377"
   },
+  "FormalizacionMonotile/Topologia/UniversalidadH81.lean": {
+   "bytes": 12247,
+   "lineas": 298,
+   "sha256": "d81b4268d6c573bacc35d1d1916029229ba66aad0e23464ec6f4d010acc235bc"
+  },
   "FormalizacionMonotile/Topologia/VentanaPell3ClasificacionOrbitaUnidadH56.lean": {
    "bytes": 11818,
    "lineas": 288,
@@ -416,9 +421,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 385014,
+   "bytes": 386859,
    "lineas": 1,
-   "sha256": "f64bf24d63be56ad8a5003b3f0d51863696f78a9497ab6bc8cbca18e152c69f7"
+   "sha256": "8bffb94a865f0a5d07feab661f629a7db0c313859f2f2257f14a5e797c544ee3"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -576,9 +581,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 119203,
-   "lineas": 2146,
-   "sha256": "92a340222aa976590412676f985605c6e971c86322ac0b076df29a7a2f47fb12"
+   "bytes": 119829,
+   "lineas": 2162,
+   "sha256": "f709659caa3d00ea52ac9534975d21cb7c69f15a6c2ec5078fcb5ba6d26cea2e"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
@@ -694,6 +699,11 @@
    "bytes": 26843,
    "lineas": 755,
    "sha256": "788a3972f2fc90dd71afa77f2ecbf759fdb38eb0bbf561df4a3f8290ff1ee8ec"
+  },
+  "scripts/universalidad_h81.py": {
+   "bytes": 42501,
+   "lineas": 1104,
+   "sha256": "4980dfde89ca7d19cf8c23c704c34c4a7ecfd334e6461300825d60a8359a9731"
   },
   "scripts/v_base.py": {
    "bytes": 1593,
