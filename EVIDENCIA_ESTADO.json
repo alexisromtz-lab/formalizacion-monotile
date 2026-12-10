@@ -280,6 +280,11 @@
    "lineas": 288,
    "sha256": "857ef43996dabdcb60086effc14222520c9d8ed6bfce3e04dac2ec7fd21be117"
   },
+  "FormalizacionMonotile/Topologia/LucasDescensoH78.lean": {
+   "bytes": 9427,
+   "lineas": 244,
+   "sha256": "76dc802be88fad647527d8b68dd21326ec102509eac37bc5a7e207a7c8a01d88"
+  },
   "FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean": {
    "bytes": 22937,
    "lineas": 581,
@@ -406,9 +411,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 377309,
+   "bytes": 378841,
    "lineas": 1,
-   "sha256": "36085ba2d233a72ba4bc4e68bce350866b6c5df292d79661a47a454bc6b5c7d6"
+   "sha256": "6a26bd4e87f0e84f3fca7e43bc95bd528c1f2e4432d7dff0d60cf6d4c275c5a7"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -469,6 +474,11 @@
    "bytes": 25610,
    "lineas": 730,
    "sha256": "e3ca8d4a0d01e15360640735c85827de281527f943b7b831c9d8ca8e0ccdddd7"
+  },
+  "scripts/densidades_snf_h78.py": {
+   "bytes": 36862,
+   "lineas": 1029,
+   "sha256": "0ffedbc330be1c339fd81c839c2e1f2edb2117ea70f0357d34035bb11d1a65a9"
   },
   "scripts/descenso_nervio_h77.py": {
    "bytes": 35575,
@@ -546,9 +556,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 116486,
-   "lineas": 2086,
-   "sha256": "6f1af0b15348bc64e1db2e5345d2c97a42ceb1e4e9ab47680889dd884fbd2b40"
+   "bytes": 117037,
+   "lineas": 2099,
+   "sha256": "48d6fbdf8364fd2f2fe9cf2b7c5f6e030115b53a8525c37efa750694a71e9333"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,

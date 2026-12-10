@@ -79,3 +79,4 @@ import FormalizacionMonotile.Topologia.CriterioRangoResonanciaH74
 import FormalizacionMonotile.Topologia.DefectoIndependenciaH75
 import FormalizacionMonotile.Topologia.AnatomiaColisionesH76
 import FormalizacionMonotile.Topologia.DescensoNervioH77
+import FormalizacionMonotile.Topologia.LucasDescensoH78

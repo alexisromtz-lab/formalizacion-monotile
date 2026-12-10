@@ -4957,3 +4957,44 @@ una afirmación medible, no una metáfora.
 `H79` lo lleva al kernel), que `b_k/V` tenga límite, que `X` sea libre
 de torsión, ni que exista un puente con `Z12` o con «geometría sagrada»: el único contacto sigue siendo
 `6 = m_2 = m_3`, y dos igualdades no son una teoría.
+
+## Cierre `H78`: Lucas en el kernel, la densidad de cada conector y la forma de Smith
+
+**Lo que quedó demostrado (kernel).** `LucasDescensoH78.lean` cierra el input aritmético que `H77`
+dejó como cita. De la parte aritmética de Lucas —`z(p) | p − 1 ∨ z(p) | p + 1`, que entra como
+hipótesis `hdiv`— se sigue `alfa z < p` (`alfa_menor_de_divisor`, tres casos, sin usar la minimalidad
+del período); todo entero `≥ 2` tiene un factor primo (`existe_primo_dvd`, inducción fuerte, sin
+`Nat.minFac` ni teorema fundamental); y con el puente `5 — 31 — 3 — 2` **todo primo conecta con
+`m_2`** (`conexidad_de_lucas`). La diferencia con `H77` no es de grado: allí la conexidad era
+`α_p < p ⇒ conexidad` con `α_p < p` medido; aquí la implicación se instancia con un teorema, y el
+descenso se cuantifica sobre `Primo` porque el paso aritmético sólo está probado para primos.
+
+**Lo que quedó medido (densidades).** `δ(C_ℓ) = ℓ/(ℓ²−1)` para primo impar,
+`δ(C_{2^e}) = 2/(3·2^e)`, `δ(C_{ℓ^e}) = ℓ^{2−e}/(ℓ²−1)`, y el producto de las potencias de primos
+distintas. Sobre los `25 997` primos `≤ 3·10⁵` y con banda exacta `1/400`, el máximo desvío es
+`0,001080`. La ley multiplicativa **falla si y sólo si `10 | r`**: `δ(C_10) = 0,035543` frente a
+`5/72 = 0,069444`. La fuente está comprobada, no supuesta: `2 | m_p ⟺ v_2(z(p)) ≥ 2` y
+`5 | m_p ⟺ 5 | z(p)`, y entre los primos con `5 | z` sólo `924/5 397 = 44/257` tienen `v_2(z) ≥ 2`
+frente a la base `8 682/25 997`. La anticorrelación se mide; no se demuestra.
+
+**La identidad de `χ`, con indicador.** `χ = Σ_{σ≠∅} (−1)^{|σ|−1} 1[n_{lcm σ} > 0]` con
+`n_L = #{p : L | m_p}`: los ocho valores de `H77` (`−25, −49, −95, −168, −317, −633, −1119,
+−2085`) se reproducen desde los símplices, y hasta `P = 20 000` coinciden con `Σ_k (−1)^k b_k` de
+`GF(2)`. Que el nervio y `X` den el mismo Betti es la sombra numérica del lema del nervio, no su
+prueba.
+
+**Profundidad.** `s(p) = minFac(α_p)` baja estrictamente fuera de `{2,5}`, `s(5) = 31`,
+`s(31) = 3`; la cadena de `11` es `11 → 5 → 31 → 3 → 2`. `h(p)` llega a `11` en `p = 86 371`; la
+distribución no es monótona (`h = 4` tiene más primos que `h = 3`, por el paso por `5`).
+
+**La torsión, respondida en tres cortes.** La forma normal de Smith de cada diferencial del nervio en
+`P = 1000, 2000, 5000` no tiene un solo factor invariante mayor que `1`: `H_*(X; ℤ)` es **libre** en
+esos cortes, y los Betti (`[1,26,0,0]`, `[1,52,2,0,0]`, `[1,115,19,0,0]`) coinciden con `H77`. Es la
+deuda «falta la forma normal de Smith sobre `ℤ`» de la lista anterior, cerrada donde el álgebra lineal
+es barata: la respuesta no se extrapola a `P > 5 000`.
+
+**Lo que no se afirma.** Que `δ(C_r)` *sea* esa fracción en el límite (es banda medida, no teorema);
+que la multiplicatividad valga sin excepción (se refuta en `10 | r` y se explica con una
+anticorrelación medida); que el lema del nervio esté formalizado (es clásico y aquí sólo se usa el
+cierre por `lcm` de `H77`); que no haya torsión por encima de `P = 5 000`; y nada sobre `Z12` o
+«geometría sagrada»: el único contacto con la parte geométrica sigue siendo `6 = m_2 = m_3`.

@@ -7349,3 +7349,140 @@ El lema del nervio es clásico y **no** está formalizado aquí; del kernel solo
 por `lcm`. Los Betti son de `GF(2)`, coincidentes con `GF(3)` y `GF(5)`: **no se dice nada sobre
 torsión**. `b₁/V` y `b₂/V` son razones medidas, no límites. Y no se afirma ninguna lectura `Z12` ni de
 «geometría sagrada»: el único contacto con la parte geométrica sigue siendo `6 = m_2 = m_3`.
+
+## 90. `H78`: el kernel de Lucas, la densidad de cada conector, la identidad de `χ` y la forma de Smith sin torsión
+
+`H77` (§89) dejó dos deudas escritas: `α_p < p` era **literatura citada**, no teorema del kernel, y
+los Betti se habían medido sólo sobre `GF(2)`, `GF(3)` y `GF(5)` — campos que **no deciden** si
+`H_*(X; ℤ)` tiene torsión. `H78` cierra la primera en el kernel y mide la segunda, además de poner
+número a lo que `H77` usaba como conjunto: cuántos primos caen en cada `C_r`.
+
+**`H78a`: el input aritmético, ahora teorema.** `LucasDescensoH78.lean` (244 líneas, 11 teoremas)
+toma como **hipótesis** la parte aritmética de Lucas (1878) —`z(p) | p − 1` o `z(p) | p + 1` para
+`p` primo distinto de `2`— y demuestra:
+
+- `alfa_menor_de_divisor`: si `z | p − 1 ∨ z | p + 1`, entonces `alfa z < p`. Los tres casos de §89:
+  divisor propio de `p − 1`; divisor propio de `p + 1` (`2z ≤ p + 1`); y `z = p + 1`, que es **par**
+  por `dos_dvd_succ_of_primo`, donde `alfa z = (p+1)/2`. No usa la minimalidad de `z`: vale para
+  cualquier múltiplo del período.
+- `primo_de_irreducible`: la propiedad de Euclides sale del `gcd`
+  (`Nat.Coprime.dvd_of_dvd_mul_right`), sin teorema fundamental de la aritmética.
+- `existe_factor_propio` y `existe_primo_dvd`: todo entero `≥ 2` tiene un factor primo, por inducción
+  fuerte. Es el reemplazo de `Nat.minFac`/`Nat.find`, que en este árbol core no existen.
+- `conexidad_de_lucas`: con `hdiv` (Lucas), `2 ≤ alfa (z p)` y el puente `5 — 31 — 3 — 2`, **todo
+  primo conecta con `m_2`**. La inducción fuerte baja por un factor primo `r < p` del rango y usa
+  `arista_de_factor_comun` + `Conecta` de `H77`; como el paso aritmético sólo está probado para
+  primos, el descenso se cuantifica sobre `Primo`, no sobre `2 ≤ n`.
+
+La cadena queda cerrada en el kernel: **Lucas (cita; su parte aritmética es la hipótesis) →
+`α_p < p` (teorema) → factor primo del rango (teorema) → conexidad (teorema)**. `#print axioms`:
+`alfa_cuatro/seis/cinco/tres` sin axiomas; `alfa_le` y `dos_dvd_succ_of_primo` sólo `[propext]`;
+`alfa_menor_de_divisor` y `primo_de_irreducible` `[propext, Quot.sound]`; los tres últimos
+`[propext, Classical.choice, Quot.sound]`. `0 sorry`, `0 native_decide`, `lake build` RC 0 (168 jobs).
+
+**`H78b`, primera medición: la densidad de cada clase.** Sobre los `25 997` primos `≤ 3·10⁵`, con
+`p | r` excluido (ahí la pertenencia es trivial), y predicciones en `Fraction` exacta:
+
+| `r` | `δ(C_r)` medido | predicción | desvío |
+|---|---|---|---|
+| `2` | 0,333962 | `1/3` = 0,333333 | +0,000629 |
+| `3` | 0,374582 | `3/8` = 0,375000 | −0,000418 |
+| `4` | 0,167135 | `1/6` = 0,166667 | +0,000468 |
+| `5` | 0,207601 | `5/24` = 0,208333 | −0,000732 |
+| `7` | 0,145748 | `7/48` = 0,145833 | −0,000085 |
+| `8` | 0,083471 | `1/12` = 0,083333 | +0,000138 |
+| `9` | 0,124861 | `1/8` = 0,125000 | −0,000139 |
+| `11` | 0,091857 | `11/120` = 0,091667 | +0,000190 |
+| `13` | 0,077394 | `13/168` = 0,077381 | +0,000013 |
+| `16` | 0,041774 | `1/24` = 0,041667 | +0,000107 |
+| `25` | 0,042043 | `1/24` = 0,041667 | +0,000376 |
+| `125` | 0,008655 | `1/120` = 0,008333 | +0,000322 |
+| `6` | 0,126053 | `1/8` = 0,125000 | +0,001053 |
+| `15` | 0,077817 | `5/64` = 0,078125 | −0,000308 |
+| `21` | 0,054660 | `7/128` = 0,054688 | −0,000028 |
+| `10` | 0,035543 | `5/72` = 0,069444 | **−0,033901** |
+
+Las leyes: para primo impar `ℓ`, `δ(C_ℓ) = ℓ/(ℓ²−1)`; para `2^e`, `δ(C_{2^e}) = 2/(3·2^e)`; para
+potencia impar, `δ(C_{ℓ^e}) = ℓ^{2−e}/(ℓ²−1)`; y el producto de las densidades de las potencias de
+primos distintas. La banda pre-registrada es `|desvío| ≤ 1/400 = 0,0025`; el máximo medido en los
+`45` primos impares `< 200` es `0,001080` (`ℓ = 19`) y en las `7 + 23` potencias `0,000700`.
+
+**La excepción, y por qué es `10`.** La ley multiplicativa **falla exactamente cuando `10 | r`**, y no
+por poco: `δ(C_10)` es `924/25 997 = 0,035543` frente a `5/72 = 0,069444`, cociente `0,5118`. Lo mismo
+en `20, 30, 40, 50, 70, 90, 110, 130, 150, 210`, con cociente entre `0,4520` y `0,5773` — la banda
+`[1/3, 3/5]` estaba escrita antes de correr. La causa está en dos equivalencias que el auditor
+comprueba sobre los `25 997` primos: `2 | m_p ⟺ v_2(z(p)) ≥ 2` (para `p` impar) y `5 | m_p ⟺ 5 | z(p)`
+(para `p ≠ 5`). Si los dos sucesos fueran independientes, entre los `5 397` primos con `5 | z` habría
+`5 397 · 0,334 ≈ 1 803` con `v_2(z) ≥ 2`; hay **`924`**, es decir `924/5 397 = 44/257 = 0,1712`, la
+mitad de la base `8 682/25 997`. Se mide el hecho y se enuncia la excepción como banda, **no** como
+ley: la anticorrelación entre `5 | z(p)` y `v_2(z(p)) ≥ 2` no se demuestra aquí.
+
+**Segunda medición: la identidad de `χ`.** Con `n_L = #{p : L | m_p}`, el auditor recorre los
+símplices no vacíos del nervio y verifica
+
+```
+χ = Σ_{σ ≠ ∅} (−1)^{|σ|−1} · 1[n_{lcm σ} > 0]
+```
+
+en tres pasos: el indicador vale `1` en todos los símplices (y hay tantos productos `lcm σ` con
+`n_L > 0` como símplices —`135 631` en `P = 2·10⁵`— porque el lcm determina el conjunto por
+factorización única); la suma con indicador coincide con el conteo `Σ_k (−1)^k |S[k]|`; y ese número
+es el de `H77`:
+
+| `P` | símplices | `χ` | objetivo |
+|---|---|---|---|
+| 1 000 | 693 | −25 | −25 |
+| 2 000 | 1 407 | −49 | −49 |
+| 5 000 | 3 461 | −95 | −95 |
+| 10 000 | 6 924 | −168 | −168 |
+| 20 000 | 13 883 | −317 | −317 |
+| 50 000 | 34 183 | −633 | −633 |
+| 100 000 | 67 885 | −1 119 | −1 119 |
+| 200 000 | 135 631 | −2 085 | −2 085 |
+
+Hasta `P = 20 000` se añade **Euler–Poincaré contra `GF(2)`**: se calculan los Betti del nervio por
+rango de las diferenciales y se comprueba `Σ_k (−1)^k b_k = χ`; salen `[1,26,0,0]`, `[1,52,2,0,0]`,
+`[1,115,19,0,0]`, `[1,216,47,0,0]` y `[1,395,80,3,0]`, los mismos que `H77` midió para `X`. Que dos
+complejos distintos den el mismo Betti es la sombra numérica del lema del nervio, no su prueba.
+
+**Tercera medición: la profundidad del descenso.** Sucesor `s(p) = minFac(α_p)` para `p ∉ {2,5}`,
+`s(2)` terminal y `s(5) = 31` (el puente). En los `25 997` primos: `s(p) < p` en **todos** salvo `2` y
+`5` —cero excepciones—, `s(31) = 3`, y la cadena de `11` es `11 → 5 → 31 → 3 → 2`, como debía ser.
+Los pasos hasta `2`, `h(p)`:
+
+| `h` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| primos | 1 | 8 682 | 9 386 | 2 930 | 3 568 | 1 116 | 238 | 63 | 8 | 3 | 1 | 1 |
+
+La distribución **no** es monótona: `h = 4` tiene más primos que `h = 3` porque `h(5) = 3` y todos los
+que caen en `5` cuentan cuatro. El máximo es `11`, en `p = 86 371`. Es un dato del rango medido, no un
+límite.
+
+**Cuarta medición: forma normal de Smith, sin torsión.** Para `P = 1 000, 2 000, 5 000` se lleva cada
+diferencial `∂_d` del nervio a forma de Smith con operaciones de fila y columna **unimodulares**
+enteras (autotest del algoritmo: `diag(6,10) → (2,30)`, `diag(4,6) → (2,12)`, más una matriz no
+diagonal):
+
+| `P` | dimensiones | rangos `∂_1 … ∂_D` | Betti | invariantes `> 1` |
+|---|---|---|---|---|
+| 1 000 | `[168,338,166,21]` | `[167,145,21]` | `[1,26,0,0]` | ninguno |
+| 2 000 | `[303,663,374,65,2]` | `[302,309,63,2]` | `[1,52,2,0,0]` | ninguno |
+| 5 000 | `[669,1567,1005,211,9]` | `[668,784,202,9]` | `[1,115,19,0,0]` | ninguno |
+
+Todos los factores invariantes no nulos son `1`. Un `1` ya está en forma de Smith —no hay que imponer
+`d_i | d_{i+1}` cuando no queda nada que dividir—, luego `H_*(X; ℤ)` es **libre** en esos tres cortes:
+los Betti de `GF(2)` de `H77` no estaban perdiendo `2`-torsión ni `p`-torsión. Los rangos coinciden
+uno a uno con los de `GF(2)`, y los Betti con `H77`: medido, no supuesto.
+
+**Auditoría.** `python3 -B scripts/densidades_snf_h78.py --verificar`: **78 177 comprobaciones, 0
+fallos, `CONFIRMADA`** en 57 s, en `EVIDENCIA_DENSIDADES_SNF_H78.json`; manifiesto `PUBLICACION_H78.json`,
+esquema `densidades-snf-h78-v1`.
+
+**Lo que no se prueba.** Las densidades son **medición con banda**, no un teorema de límite: no se
+demuestra que `δ(C_ℓ)` *sea* `ℓ/(ℓ²−1)`, sólo que hasta `3·10⁵` coincide con esa predicción dentro de
+`1/400`. La multiplicatividad se refuta en `10 | r` y se describe con una anticorrelación **medida**,
+no demostrada. La identidad de `χ` es contabilidad de Euler–Poincaré más el indicador; su lectura
+topológica usa el lema del nervio, que es clásico y **no está formalizado**. El SNF se calcula en tres
+cortes: no dice nada de torsión por encima de `P = 5 000`. El teorema de Lucas sigue siendo **cita**
+(`H79` lo formaliza); aquí sólo se usa su parte aritmética como hipótesis. Y no se afirma ninguna
+lectura `Z12` ni de «geometría sagrada»: el único contacto sigue siendo `6 = m_2 = m_3`.
