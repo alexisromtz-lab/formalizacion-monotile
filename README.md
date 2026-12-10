@@ -7114,3 +7114,89 @@ Sanna–Tron sigue siendo literatura contrastada. La conexión con `exact-lattic
 (`H_ELQ_91`, `L₅ = 85 085`) que se propuso como «puente» **no existe en este árbol** —la única mención
 de `exact-lattice-quantiles` es la prosa de §18— y no se adopta. El único contacto con la parte
 geométrica es el factor `6 = m_2 = m_3`; no hay aquí un teorema que lo conecte con `Z12`, y no se afirma.
+## 88. `H76`: anatomía del grafo de colisiones — clasificación de aristas, rango ciclomático y el conector como 2-torsión
+
+`H75` midió que el grafo `gcd(m_p, m_q) > 1` sobre los primos es una sola componente. Este hito
+abre el grafo: qué conecta cada arista, cuánta redundancia tiene y de qué depende la conexidad.
+
+**El periodo como `lcm` (kernel).** `periodo p a = lcm(p, a)` con `periodo_dvd_iff : m | n ↔ p | n ∧ a | n`,
+`periodo_dvd_mul : m | p·a` y `factor_periodo`: **todo divisor del periodo divide al producto**.
+Es la razón estructural de que toda arista venga de un factor de `p` o del rango.
+
+**Las dos construcciones de arista.** `colision_cruzada` (un `r > 1` que divide a los dos rangos crea
+arista) y `colision_directa` (un `r > 1` que divide a `p` y al rango del otro) son incondicionales.
+
+**La clasificación es teorema (condicionada a `Primo`).** `Primo n` se define aquí sin `Nat.Prime`
+(no existe en este entorno) como `1 < n` + propiedad de Euclides + divisores triviales.
+`clasificacion_arista` demuestra que toda arista entre primos distintos `p ≠ q` es de una de tres
+formas y **no hay cuarta**:
+
+```
+(r = p ∧ r | b)  ∨  (r = q ∧ r | a)  ∨  (r | a ∧ r | b)
+```
+
+es decir: directa desde `p` (el conector es el propio nodo y divide el rango del otro), directa desde
+`q`, o cruzada (factor común de los dos rangos). Todo lo demás es medición.
+
+**Anatomía medida (`p ≤ 5000`, 669 primos).** De `69 620` aristas, `1 014` son solo directas, `68 253`
+solo cruzadas y `353` ambas: **`68 606` (98,5 %) son cruzadas** y solo `1 367` tocan un extremo como
+factor. La única arista **mutua** es `(2,3)`: es la única en que cada primo divide al rango del otro.
+Hay `165` conectores distintos (`r` con clase de tamaño ≥ 2), de `2` a `2 467`; los tamaños de las
+cliques mayores son `n_2 = 224`, `n_3 = 248`, `n_5 = 143`, `n_7 = 97`, `n_11 = 62`, `n_13 = 49`. La
+unión de las `Σ C(n_r,2) = 77 467` aristas de clique **contiene** a las `69 620` aristas del grafo
+(razón `0,899`): el grafo es casi la unión de sus cliques de conector, pero no exactamente.
+
+**El conector es 2-torsión.** Para todo conector `r ≠ p` de `p` se cumple `r | p − 1` o `r | p + 1`
+(`830` y `761` de `1 368` pares, `223` pares cumplen ambas): `p² ≡ 1 (mod r)` y el conector actúa como
+involución mód `r`. **Cero violaciones.** Es la consecuencia medida de la ley de aparición
+`z(p) | p ± 1` (literatura, no teorema del árbol; la única excepción es `p = 5` con `z = 5`).
+
+**Vecindad exacta y grados.** Para los `669` nodos, el conjunto de vecinos calculado por unión de
+clases de factor **coincide** con el calculado por `gcd` directo: la estructura de vecindad es
+exactamente la de las cliques de conector. Grados: mínimo `1` (¡hay `42` hojas!), máximo `497` en
+`p = 3361`; le siguen `1321` (`482`) y `241` (`464`). Hay **`49` puentes**: el grafo es conexo pero no
+2-conexo; la conexidad pasa por pocas aristas y no por vértices dominantes.
+
+**Rango ciclomático = los grados de libertad reales.** `b₁ = E − V + C` mide las aristas que sobran
+sobre un árbol generador. En siete cortes:
+
+| cota `p ≤` | V | E | C | `b₁` | `b₁/V²` |
+|---|---|---|---|---|---|
+| 100 | 25 | 111 | 1 | 87 | 0,1392 |
+| 500 | 95 | 1 358 | 1 | 1 264 | 0,1401 |
+| 1 000 | 168 | 4 384 | 1 | 4 217 | 0,1494 |
+| 2 000 | 303 | 14 444 | 1 | 14 142 | 0,1540 |
+| 5 000 | 669 | 69 620 | 1 | 68 952 | 0,1541 |
+| 10 000 | 1 229 | 234 773 | 1 | 233 545 | 0,1546 |
+| 20 000 | 2 262 | 798 637 | 1 | 796 376 | 0,1556 |
+
+`b₁` **crece como `V²`** con razón estable `0,154–0,156` (`8 b₁ ≥ V²` en los siete cortes): la
+redundancia no es un defecto pequeño que se pueda factorizar, es cuadrática. Ésta es la lectura
+honesta de «grados de libertad»: **redundancia de restricciones**, no componentes independientes.
+
+**La conexidad no depende de los nodos pequeños.** Al borrar `{2,3}` quedan `68 841` aristas y `1`
+componente; `{2,3,5}` → `68 699` y `1`; `{2,3,5,7}` → `68 412` y `1`; `{2,3,5,7,11,13}` → `68 083`
+aristas sobre `663` nodos y **sigue siendo una sola componente**. La conexidad no la sostiene ningún
+vértice pequeño.
+
+**La ventana pequeña es disconexa.** Entre los ocho primeros primos hay `10` aristas de `28` parejas, y
+el grafo tiene **dos componentes**: `{5,11}` (grado de `5` igual a `1`) y el resto. La conexidad es
+un fenómeno **asintótico**, no local: en la ventana mínima `5` y `7` no se tocan (`sin_arista_cinco_siete`).
+
+**Certificado en Lean.** `AnatomiaColisionesH76.lean` (234 líneas, `24` teoremas): `periodo_dvd_iff`,
+`periodo_dvd_mul`, `periodo_pos`, `factor_periodo`, `colision_cruzada`, `colision_directa`, `Primo`,
+`primo_uno_lt`, `primo_dvd_mul`, `primo_dvd_self`, `clasificacion_arista`, los ocho `periodo_*`, y
+cinco testigos por `decide`: `arista_siete_trece`, `arista_cruzada_dos_diecisiete`, `mutua_dos_tres`,
+`sin_arista_cinco_siete`, `aristas_ocho = 10`, `cinco_una_arista = 1`. Axiomas: `propext`, `Quot.sound`
+(nada más). `0 sorry`, `0 native_decide`, `lake build` RC 0 (164 jobs).
+
+**Auditoría.** `python3 -B scripts/anatomia_colisiones_h76.py --verificar`: **10 499 comprobaciones,
+0 fallos, `CONFIRMADA`** en `EVIDENCIA_ANATOMIA_COLISIONES_H76.json`; manifiesto `PUBLICACION_H76.json`,
+esquema `anatomia-colisiones-h76-v1`.
+
+**Lo que no se prueba.** `clasificacion_arista` es teorema **condicionado a `Primo`**: la primalidad de
+los nodos la comprueba la criba, no el kernel (no hay `Nat.Prime` en este entorno). La conexidad para
+todo primo **no se demuestra**: se mide en siete cortes hasta `20 000`. El crecimiento `b₁ ~ 0,155 V²`
+es una razón medida, no un límite probado. `z(p) | p ± 1` y la lectura «2-torsión» son literatura
+contrastada más medición exhaustiva, no teorema. Y no se afirma nada sobre `Z12`: el único contacto con
+la parte geométrica sigue siendo `6 = m_2 = m_3`.

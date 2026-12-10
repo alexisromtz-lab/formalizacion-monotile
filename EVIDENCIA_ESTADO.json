@@ -75,6 +75,11 @@
    "lineas": 401,
    "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19"
   },
+  "FormalizacionMonotile/Topologia/AnatomiaColisionesH76.lean": {
+   "bytes": 9045,
+   "lineas": 234,
+   "sha256": "cbc3c845430d341c54d02290b5623d6ac21d2e3ec5805dc44c2750e692a16ab2"
+  },
   "FormalizacionMonotile/Topologia/AnilloConductor2EisensteinYLogPellH62.lean": {
    "bytes": 18841,
    "lineas": 459,
@@ -396,9 +401,14 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 371223,
+   "bytes": 374425,
    "lineas": 1,
-   "sha256": "89e75c97d4353b2901ce0bb28ece93edcee0d2e5bdf4f965773eb49a3c8dd07a"
+   "sha256": "10eb52eb96625dda8dff8515215d69ad66f37df71704b520af7f08d619de1080"
+  },
+  "scripts/anatomia_colisiones_h76.py": {
+   "bytes": 24106,
+   "lineas": 702,
+   "sha256": "fea863d18ad48a503cd010193f59b844fd4995c5a49a6ce5b0d29110455854cd"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,
@@ -526,9 +536,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 114092,
-   "lineas": 2036,
-   "sha256": "3032e84a2be1b8eb7792500e935e87510a08756ea97c431ffebcdde05bfdea86"
+   "bytes": 115350,
+   "lineas": 2062,
+   "sha256": "d70950c987fb1d5d5fa890af63b087cf7d4f1560bebbc9d1c8fafe23dfed2c7f"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,

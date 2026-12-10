@@ -4763,3 +4763,45 @@ se demuestra conexo para todo primo; la serie se trunca en `d ≤ 5000`; Sanna�
 literatura contrastada. El «puente» con `exact-lattice-quantiles` (`H_ELQ_91`, `L₅ = 85 085`) **no
 existe en este árbol** y no se adopta; el único contacto geométrico es `6 = m_2 = m_3`, sin teorema que
 lo ligue a `Z12`.
+
+## Cierre `H76`: anatomía del grafo de colisiones — clasificación, rango ciclomático y 2-torsión
+
+**El periodo y sus divisores (kernel).** `periodo p a = lcm(p, a)`; `periodo_dvd_iff` da la
+intersección, `periodo_dvd_mul` que divide a `p·a`, y `factor_periodo` que **todo divisor del periodo
+divide al producto**. De ahí que toda arista venga de un factor de `p` o del rango, no de otra parte.
+
+**Dos construcciones y una clasificación.** `colision_cruzada` y `colision_directa` son
+incondicionales. `clasificacion_arista` demuestra, con `Primo` definido a mano (`1 < n` + Euclides +
+divisores triviales, porque `Nat.Prime` no existe aquí), que toda arista entre `p ≠ q` es
+`(r = p ∧ r | b) ∨ (r = q ∧ r | a) ∨ (r | a ∧ r | b)`: directa desde `p`, directa desde `q` o cruzada.
+No hay cuarta forma.
+
+**Anatomía (`p ≤ 5000`).** `69 620` aristas: `1 014` solo directas, `68 253` solo cruzadas, `353` ambas;
+`68 606` (98,5 %) cruzadas. Única arista mutua: `(2,3)`. `165` conectores (`r` con clase `≥ 2`), de `2` a
+`2 467`; `n_2 = 224`, `n_3 = 248`, `n_5 = 143`, `n_7 = 97`, `n_11 = 62`, `n_13 = 49`. La unión de las
+cliques de conector da `77 467 = Σ C(n_r,2)` aristas y contiene al grafo (razón `0,899`). Vecindad por
+factor **idéntica** a vecindad por `gcd` en los `669` nodos. Grados: mínimo `1`, máximo `497` en `3361`
+(luego `1321` con `482` y `241` con `464`), `42` hojas y **`49` puentes**: conexo pero no 2-conexo.
+
+**Rango ciclomático.** `b₁ = E − V + C` en siete cortes: `87 / 1 264 / 4 217 / 14 142 / 68 952 /
+233 545 / 796 376` para `p ≤ 100 / 500 / 1 000 / 2 000 / 5 000 / 10 000 / 20 000`. La razón `b₁/V²` va
+de `0,1392` a `0,1556` y es **creciente**: `8 b₁ ≥ V²` en los siete cortes. La redundancia es cuadrática,
+no factorizable. Ésa es la lectura honesta de «grados de libertad»: redundancia de restricciones.
+
+**El conector es 2-torsión.** En los `1 368` pares `(p, r)` con `r ≠ p` conector, `r | p − 1` en `830`,
+`r | p + 1` en `761`, ambas en `223`, **cero violaciones**: `p² ≡ 1 (mod r)`. Consecuencia medida de
+`z(p) | p ± 1` (literatura; excepción `p = 5`).
+
+**La conexidad no es local.** Quitar `{2,3}` deja `68 841` aristas y `1` componente; quitar
+`{2,3,5,7,11,13}` deja `68 083` aristas sobre `663` nodos y **sigue conexo**. En cambio, entre los ocho
+primeros primos solo hay `10` aristas de `28` parejas y **dos componentes** (`{5,11}` y el resto, con
+`grado(5) = 1`): la conexidad es asintótica.
+
+**Auditoría.** `scripts/anatomia_colisiones_h76.py --verificar`: **10 499 comprobaciones, 0 fallos,
+`CONFIRMADA`** (`EVIDENCIA_ANATOMIA_COLISIONES_H76.json`, manifiesto `PUBLICACION_H76.json`, esquema
+`anatomia-colisiones-h76-v1`).
+
+**Límites declarados.** `clasificacion_arista` es teorema **condicionado a `Primo`**; la primalidad la
+comprueba la criba. La conexidad para todo primo **no se demuestra**, se mide hasta `20 000`. `b₁ ~ 0,155 V²`
+es razón medida, no límite. `z(p) | p ± 1` y la 2-torsión son literatura más medición. No se afirma
+nada sobre `Z12`; el único contacto geométrico sigue siendo `6 = m_2 = m_3`.
