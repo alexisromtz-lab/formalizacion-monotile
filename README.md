@@ -7486,3 +7486,107 @@ topológica usa el lema del nervio, que es clásico y **no está formalizado**. 
 cortes: no dice nada de torsión por encima de `P = 5 000`. El teorema de Lucas sigue siendo **cita**
 (`H79` lo formaliza); aquí sólo se usa su parte aritmética como hipótesis. Y no se afirma ninguna
 lectura `Z12` ni de «geometría sagrada»: el único contacto sigue siendo `6 = m_2 = m_3`.
+
+## 91. `H79`: el desplazamiento 2-ádico de `z(p)`, las ocho clases y la cascada del `2`
+
+`H78` (§90) dejó una deuda precisa: el descenso sobre primos se apoyaba en `z(p) | p − (5/p)`, y esa
+entrada **no dice nada del `2`**. `H79` afina la entrada en el único primo que la congruencia no ve.
+El principio organizador es una sola identidad, la *identidad maestra* de la ventana dorada.
+
+**La identidad maestra.** Sea `φ = (1+√5)/2` y `u = −φ²` en `F_p[√5]`, con `z(p)` su orden
+multiplicativo (que coincide con el *rank of apparition* de Fibonacci —el menor `d` con `F_d ≡ 0 mod p`—
+y se comprobó la igualdad para todo `p < 200`). Con `n = (p − (5/p))/2`, donde `(5/p)` es el símbolo
+de Legendre, vale
+
+```
+u^n = (−1/p).
+```
+
+La identidad no se demuestra en el kernel —no hay `F_p[√5]` en el árbol core—: entra como **hipótesis**
+en `H79a` y como **medición** en `H79b`. Su contenido es una dicotomía:
+
+- signo `+1` (`p ≡ 1 mod 4`): `u^n = 1`, luego `z | n`;
+- signo `−1` (`p ≡ 3 mod 4`): `u^n = −1`, luego `z | 2n` y `z ∤ n`.
+
+Y esa dicotomía fija el exponente del `2` sin ambigüedad: si `z | 2n` pero `z ∤ n`, entonces `z` ha
+consumido exactamente un factor `2` más que `n`.
+
+**`H79a`: el desplazamiento, ahora teorema.** `ClasesDosAdicasH79.lean` (34 teoremas) construye `v₂`
+desde cero, sin `Nat.factorization` ni librerías de valoraciones:
+
+- `existe_descomposicion`: todo `n ≠ 0` se escribe `2^k · o` con `o` impar (inducción fuerte).
+- `v₂_dvd_iff`: `2^j | n ⟺ j ≤ v₂ n`, apoyado en `pot_dvd_pot_mul_impar` (el factor impar no aporta
+  ningún `2`; lema de Gauss de `H68`).
+- `desplazamiento`: de `z | 2n` y `z ∤ n` se sigue `v₂ z = v₂ n + 1`. Se prueba descomponiendo
+  `n = 2^a·o`, `z = 2^b·e` (`o, e` impares); `z ∤ n` fuerza `b = a + 1` y `e | o`. No usa ni la
+  primalidad ni el signo de `5`: es el contenido **entero** de la identidad maestra por el lado del `2`.
+- `v₂_dvd_mono`: de `z | m` se sigue `v₂ z ≤ v₂ m` (la mitad «signo `+1`»).
+- Las ocho clases, con la aritmética de `p mod 8` (`v₂_uno_menos`, `v₂_tres_menos`, …) y las seis
+  consecuencias deterministas (`clase_uno_menos`, …, `clase_siete_menos`).
+- `dos_dvd_periodo_iff`: `2 | periodo p (α z) ⟺ 4 | z`; es la condición `v₂ z ≥ 2` de `H76`, ahora
+  como teorema sobre el rango proyectivo.
+- `cinco_dvd_de_z`: `5 | z ⟹ p ≡ ±1 mod 5`, el carril complementario que la identidad del `2` no ve.
+
+`#print axioms`: todo dentro de `[propext, Classical.choice, Quot.sound]`; `0 sorry`, `0 native_decide`,
+`lake build` RC 0 (170 jobs).
+
+**`H79b`: las ocho clases, medidas.** Sobre los `78 498` primos `≤ 10⁶`, agrupados por
+`(p mod 8, (5/p))` (el símbolo `(5/p)` sólo depende de `p mod 5`: `+1` si `p ≡ 1, 4 mod 5`), la
+distribución de `v₂(z)` es:
+
+| `p mod 8` | `(5/p)` | `N` | `v₂(z)` observado | predicción |
+|---|---|---|---|---|
+| `1` | `−1` | 9 823 | todo `0` | `0` (banda 0) |
+| `5` | `−1` | 9 837 | todo `0` | `0` (banda 0) |
+| `3` | `+1` | 9 846 | todo `1` | `1` (banda 0) |
+| `7` | `+1` | 9 850 | todo `1` | `1` (banda 0) |
+| `3` | `−1` | 9 807 | todo `2` | `2` (banda 0) |
+| `7` | `−1` | 9 819 | `3,4,5,6,…` | `v₂(p+1)` (exacto) |
+| `5` | `+1` | 9 785 | `0: 4 901, 1: 4 884` | `≤ 1` |
+| `1` | `+1` | 9 729 | cascada (abajo) | geométrica |
+
+Las **cinco constantes** —`0, 0, 1, 1, 2`— y la fórmula `v₂(z) = v₂(p+1)` en `(7, −1)` se cumplen sin
+una sola excepción en `58 982` primos. En `(7, −1)`, como `p ≡ 7 mod 8`, `v₂(p+1) ≥ 3`: el mínimo
+observado es `3`, y el histograma `4903, 2459, 1217, 622, …` reproduce la valoración de `p+1`. Esta
+fórmula es la que `H78` no podía ver: la congruencia `z | p+1` deja `z` con *al menos* un `2` de más,
+y aquí queda exactamente uno.
+
+**La cascada de la clase libre `(1, +1)`.** Es la única donde la identidad maestra no fija `v₂(z)` (con
+signo `+1`, `z` divide a `n = (p−1)/2` y la parte impar queda libre). La ley medida es geométrica:
+
+| `v₂(z)` | `0` | `1` | `2` | `3` | `4` | `5` | `6` |
+|---|---|---|---|---|---|---|---|
+| observado | 1 595 | 1 617 | 3 263 | 1 600 | 865 | 405 | 199 |
+| predicción | `1/6` | `1/6` | `1/3` | `1/6` | `1/12` | `1/24` | `1/48` |
+
+es decir `P(v₂ z = 0) = P(v₂ z = 1) = 1/6` y `P(v₂ z = j) = 1/(3·2^{j−2})` para `j ≥ 2`. En
+particular `P(v₂ z ≥ 2) = 2/3`: medido `6 517/9 729 = 0,66985`, desvío `+0,0032` frente a la banda
+`±1/60 = 0,0167` escrita antes de correr. La serie geométrica suma **exactamente** `1`
+(`1/6 + 1/6 + 2/3`), comprobado con aritmética de `Fraction`, sin `float`.
+
+**`(5, +1)`: mitad y mitad.** Con `z | (p−1)/2` y `v₂(p−1) = 2`, la cota del kernel es `v₂(z) ≤ 1`; la
+medición dice que los dos valores aparecen a partes iguales: `4 901` con `0` y `4 884` con `1`. La
+cota es teorema; el reparto es dato.
+
+**El carril del `5`.** `cinco_dvd_de_z` prueba `5 | z ⟹ p ≡ ±1 mod 5`. La medición ve más: de los
+`16 350` primos con `5 | z`, **todos** tienen `p ≡ 1 mod 5`; ni uno en `p ≡ 4 mod 5`. El refinamiento
+es **medición**; el kernel sólo puede afirmar `±1`, y no se extrapola el `+1`.
+
+**Las equivalencias de `H78`, ahora con `v₂` propio.** El auditor re-comprueba las dos equivalencias
+que hacían de bisagra en §90 —`2 | m_p ⟺ v₂(z) ≥ 2` y `5 | m_p ⟺ 5 | z`— con `m_p = lcm(p, z/gcd(z,2))`:
+ciertas en los `78 498` primos. La segunda es la que produce la excepción `10 | r` de `H78`; la primera
+tiene ahora nombre en el kernel (`dos_dvd_periodo_iff`).
+
+**Auditoría.** `python3 -B scripts/clases_dos_adicas_h79.py --verificar`: **526 669 comprobaciones, 0
+fallos, `CONFIRMADA`** en 87 s, en `EVIDENCIA_CLASES_DOS_ADICAS_H79.json`; manifiesto
+`PUBLICACION_H79.json`, esquema `clases-dos-adicas-h79-v1`. El bloque de la identidad maestra evalúa
+`u^n` en `F_p[√5]` para los `78 496` primos impares `≠ 5`; el del desplazamiento separa `39 174` primos
+con signo `+1` y `39 322` con signo `−1` y verifica `z | n` y `z | 2n, z ∤ n` respectivamente.
+
+**Lo que no se prueba.** La identidad maestra (`u^n = (−1/p)`) es **medición** en `H79b` e
+**hipótesis** en `H79a`; no se formaliza `F_p[√5]`. La existencia de `z` como orden multiplicativo y su
+igualdad con el *rank of apparition* se comprueban numéricamente (`p < 200`), no en el kernel. La
+distribución geométrica de la clase libre `(1, +1)` y el reparto mitad-y-mitad de `(5, +1)` son bandas
+medidas, no teoremas de límite. Que `5 | z` fuerce `p ≡ 1 mod 5` (y no `±1`) es dato del rango, no
+resultado. Y no se afirma ningún puente con `Z12` ni con «geometría sagrada»: el único contacto sigue
+siendo `6 = m_2 = m_3`, y dos igualdades no son una teoría.

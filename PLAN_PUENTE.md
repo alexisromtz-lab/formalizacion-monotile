@@ -4998,3 +4998,40 @@ que la multiplicatividad valga sin excepción (se refuta en `10 | r` y se explic
 anticorrelación medida); que el lema del nervio esté formalizado (es clásico y aquí sólo se usa el
 cierre por `lcm` de `H77`); que no haya torsión por encima de `P = 5 000`; y nada sobre `Z12` o
 «geometría sagrada»: el único contacto con la parte geométrica sigue siendo `6 = m_2 = m_3`.
+
+## Cierre `H79`: el desplazamiento 2-ádico de `z(p)`, las ocho clases y la cascada del `2`
+
+**Lo que quedó demostrado (kernel).** `ClasesDosAdicasH79.lean` formaliza las consecuencias
+2-ádicas de la congruencia `z | p − (5/p)`, en el único primo que la congruencia no ve. La fuente es
+la *identidad maestra* `u^n = (−1/p)` con `u = −φ²` y `n = (p − (5/p))/2`; como no hay `F_p[√5]` en el
+core, entra como **hipótesis** y el kernel demuestra lo que de ella se sigue: `existe_descomposicion`
+(todo `n ≠ 0` es `2^k · o` con `o` impar), `v₂_dvd_iff`, y sobre todo **`desplazamiento`** —de
+`z | 2n` y `z ∤ n` sale `v₂ z = v₂ n + 1`—, que es el contenido entero de la identidad por el lado
+del `2` y no usa ni la primalidad ni el signo de `5`. Con `v₂_dvd_mono` (`z | m ⟹ v₂ z ≤ v₂ m`) se
+prueban las ocho clases: cinco valores exactos (`0, 0, 1, 1, 2`), la fórmula `v₂ z = v₂(p+1)` en
+`(7, −1)`, la cota `v₂ z ≤ 1` en `(5, +1)` y la cota `v₂ z ≤ v₂((p−1)/2)` en `(1, +1)`. Además
+`dos_dvd_periodo_iff` (`2 | periodo ⟺ 4 | z`) y `cinco_dvd_de_z` (`5 | z ⟹ p ≡ ±1 mod 5`).
+
+**Lo que quedó medido (las ocho clases).** Sobre los `78 498` primos `≤ 10⁶`, agrupados por
+`(p mod 8, (5/p))`: las cinco constantes y la fórmula de `(7, −1)` se cumplen sin excepción en
+`58 982` primos. En `(5, +1)` la cota `≤ 1` se reparte mitad y mitad (`4 901` con `0`, `4 884` con
+`1`). En la clase libre `(1, +1)` la cascada es geométrica: `P(v₂ z = 0) = P(v₂ z = 1) = 1/6`,
+`P(v₂ z = j) = 1/(3·2^{j−2})` para `j ≥ 2`, y `P(v₂ z ≥ 2) = 2/3` medido `0,66985` dentro de `±1/60`.
+La serie geométrica suma exactamente `1` en `Fraction`.
+
+**La identidad maestra, medida.** El auditor evalúa `u^n` en `F_p[√5]` para los `78 496` primos
+impares `≠ 5` y comprueba `u^n = (−1/p)`; el desplazamiento separa `39 174` primos con signo `+1`
+(`z | n`) de `39 322` con signo `−1` (`z | 2n`, `z ∤ n`). Es medición, no teorema.
+
+**El carril del `5`.** `cinco_dvd_de_z` sólo prueba `p ≡ ±1 mod 5`. La medición ve que de los
+`16 350` primos con `5 | z`, **todos** tienen `p ≡ 1 mod 5`; el refinamiento es dato.
+
+**Auditoría.** `python3 -B scripts/clases_dos_adicas_h79.py --verificar`: **526 669 comprobaciones, 0
+fallos, `CONFIRMADA`** en 87 s, en `EVIDENCIA_CLASES_DOS_ADICAS_H79.json`; manifiesto
+`PUBLICACION_H79.json`, esquema `clases-dos-adicas-h79-v1`.
+
+**Lo que no se afirma.** Que la identidad maestra esté formalizada (entra como hipótesis); que `z`
+sea el orden en `F_p[√5]` (se comprueba numéricamente para `p < 200`, no en el kernel); que la
+cascada o el reparto mitad-y-mitad sean leyes de límite (son bandas medidas); que `5 | z ⟹ p ≡ 1
+mod 5` sea teorema (es dato del rango); y nada sobre `Z12` o «geometría sagrada»: el único contacto
+sigue siendo `6 = m_2 = m_3`.

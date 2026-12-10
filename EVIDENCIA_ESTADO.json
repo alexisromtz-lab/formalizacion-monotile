@@ -145,6 +145,11 @@
    "lineas": 471,
    "sha256": "b2c49a8d71bc89c3e42499263f7a6e69495bb9f1b97b50aca215d7b0c8bb8b28"
   },
+  "FormalizacionMonotile/Topologia/ClasesDosAdicasH79.lean": {
+   "bytes": 23630,
+   "lineas": 615,
+   "sha256": "1eea45abc6d21d2542e60e41211888e30c1cb50e3c3cf4fe924163ddd97ceaf1"
+  },
   "FormalizacionMonotile/Topologia/CohomologiaH17.lean": {
    "bytes": 20947,
    "lineas": 240,
@@ -411,9 +416,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 378841,
+   "bytes": 383627,
    "lineas": 1,
-   "sha256": "6a26bd4e87f0e84f3fca7e43bc95bd528c1f2e4432d7dff0d60cf6d4c275c5a7"
+   "sha256": "aac5f7df97e826ffa0f581d4f5ea1c2f35008a5b651ad061172537d9c2997fe6"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -454,6 +459,11 @@
    "bytes": 12040,
    "lineas": 334,
    "sha256": "c48a540020f3f5ebcc3f8dd88f89e15da65918b1af86120bc9ad7f5f66c2ff72"
+  },
+  "scripts/clases_dos_adicas_h79.py": {
+   "bytes": 28724,
+   "lineas": 814,
+   "sha256": "fa2cde80042e84f00e539ff6de25bae5b4c8acaf958add5a02616e3a217693ba"
   },
   "scripts/contraejemplo_pairOK.py": {
    "bytes": 5030,
@@ -556,9 +566,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 117037,
-   "lineas": 2099,
-   "sha256": "48d6fbdf8364fd2f2fe9cf2b7c5f6e030115b53a8525c37efa750694a71e9333"
+   "bytes": 118641,
+   "lineas": 2135,
+   "sha256": "8d394e5ab821a8c059039a6c538d91fccfdb5d51b8d7eb3d14a891e8f638c941"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
