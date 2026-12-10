@@ -1850,6 +1850,16 @@ AXIOMAS = {
         "TorreAfinH84.cota_ajustada_orden",
         "TorreAfinH84.sombra_divide_base",
     ],
+    "FormalizacionMonotile/Topologia/CorrimientoPotenciasH85.lean": [
+        "CorrimientoPotenciasH85.gcd_pot_mul_le",
+        "CorrimientoPotenciasH85.gcd_pot_mul",
+        "CorrimientoPotenciasH85.parteResidual_pot_mul",
+        "CorrimientoPotenciasH85.exponente_afin_potencia",
+        "CorrimientoPotenciasH85.extincion_potencia_afin",
+        "CorrimientoPotenciasH85.invariancia_coprima_escalera",
+        "CorrimientoPotenciasH85.sombra_potencia_torre",
+        "CorrimientoPotenciasH85.sombra_potencia_divide_base",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

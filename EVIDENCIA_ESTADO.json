@@ -170,6 +170,11 @@
    "lineas": 3522,
    "sha256": "81e454734861afa59ebb2dad282549b44e743d98fce0c9f53129cb5c2aa81cb4"
   },
+  "FormalizacionMonotile/Topologia/CorrimientoPotenciasH85.lean": {
+   "bytes": 12624,
+   "lineas": 261,
+   "sha256": "b62959f3aa8cfea529046a65605505e3fd604e112f4a2f65b9a96be0fce190f0"
+  },
   "FormalizacionMonotile/Topologia/CorrimientoValuacionH82.lean": {
    "bytes": 11615,
    "lineas": 260,
@@ -436,9 +441,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 391501,
+   "bytes": 393008,
    "lineas": 1,
-   "sha256": "c822fbbf0e2595e4373e82bdff291bf0ecc40b7af951d84cf19c7b232f45ff96"
+   "sha256": "fd25bbaa01447ec8604fec4f41246a69dae6ffc95172ce6c2eaa87adc4f3fa96"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -596,9 +601,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 121402,
-   "lineas": 2196,
-   "sha256": "e8bf28b4aae576f5b41ab0d18ecf912db8fece85781961c6fddf3a97ae8fe6b7"
+   "bytes": 121935,
+   "lineas": 2206,
+   "sha256": "f940beb3d8d7e5543bd71ee12ca150b9f51a025e6e94f1032900d738ec9a9898"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
