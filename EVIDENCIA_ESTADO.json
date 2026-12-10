@@ -456,9 +456,9 @@
    "sha256": "34612b04d7fc930ae6935f4b99f672de9ae1804b034aa6bd328d757eeb7ac564"
   },
   "scripts/carril_cinco_h80.py": {
-   "bytes": 26070,
-   "lineas": 715,
-   "sha256": "c670115758b454934eb7c9c1d10cae6e41c6b8261636832a60433ae3691130cf"
+   "bytes": 27246,
+   "lineas": 734,
+   "sha256": "56fe53d40fb5f093b270562af440fa5a513dc833a5c4b34bf646bcf20ce6b983"
   },
   "scripts/certificado_p1.py": {
    "bytes": 12040,

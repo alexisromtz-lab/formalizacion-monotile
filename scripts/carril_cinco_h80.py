@@ -394,6 +394,14 @@ def bloque_cascada(primos, zs):
         c0 = hist.get(0, 0)
         aud.exigir(abs(Fraction(c0, n) - Fraction(1, ell + 1))
                    <= banda_ele(Fraction(1, ell + 1), n), "atomo", ell, c0)
+        # La simetria de niveles: como la cola es geometrica de razon 1/l,
+        # la masa `v >= 2` es exactamente la masa del atomo `v = 0`, y ambas
+        # valen 1/(l+1).  `n - c0 - c1` no depende de JMAX: es exacta.
+        c1 = hist.get(1, 0)
+        v2 = n - c0 - c1
+        desvio_v2 = abs(Fraction(v2 - c0, n))
+        banda_v2 = banda_ele(Fraction(1, ell + 1), n)
+        aud.exigir(desvio_v2 <= banda_v2, "simetria_niveles", ell, c0, v2)
         if ell == 5:
             atomo_cinco = c0
         # La ley incondicional: P(l | z) = l/(l^2-1) = 1/(l-1) * l/(l+1).
@@ -419,6 +427,8 @@ def bloque_cascada(primos, zs):
             "hist": {str(k): v for k, v in sorted(hist.items())},
             "P_coprima": par(Fraction(c0, n)),
             "prediccion_coprima": par(Fraction(1, ell + 1)),
+            "v_mayor_igual_2": v2,
+            "desvio_simetria": par(Fraction(v2 - c0, n)),
             "P_divisible": par(Fraction(n - c0, n)),
             "prediccion_divisible": par(masa),
             "P_z_incondicional": par(p_z),
@@ -431,7 +441,8 @@ def bloque_cascada(primos, zs):
                atomo_cinco)
     return {"aud": aud,
             "ley": "condicional a l | n: P(v_l z = j) = 1/(l+1) si j = 0 y "
-                   "((l-1)/(l+1)) l^-(j-1) si j >= 1; incondicional: "
+                   "((l-1)/(l+1)) l^-(j-1) si j >= 1; forma afilada: "
+                   "P(v_l z >= 2) = P(v_l z = 0) = 1/(l+1); incondicional: "
                    "P(l | z) = 1/(l-1) * l/(l+1) = l/(l^2-1)",
             "universo": ("primos p <= 1000000 salvo 2, 3 y 5: N = "
                          f"{n0}"),
@@ -481,6 +492,9 @@ def auditar():
             "la ley l+1 (P(v_l z = 0) = 1/(l+1), cola l^-(j-1)), "
             "condicional a l | n, es MEDIDA para l <= 31 y p <= 1000000; "
             "no esta demostrada",
+            "la forma afilada P(v_l z >= 2) = P(v_l z = 0) = 1/(l+1) es "
+            "consecuencia de la cola geometrica y se comprueba con el conteo "
+            "exacto N - c0 - c1, que no trunca; es prediccion para H81",
             "la ley incondicional P(l | z) = l/(l^2-1) es el producto de "
             "P(l | n) = 1/(l-1) (que es Dirichlet, no formalizado) por la "
             "ley l+1; MEDIDA aqui, no teorema",
@@ -551,6 +565,8 @@ def emitir_evidencia():
         print(f"    l={t['ell']:2d} N={t['N']:6d} P(l|z)="
               f"{decimal_racional(Fraction(*t['P_divisible']))} "
               f"(pred {decimal_racional(Fraction(*t['prediccion_divisible']))})"
+              f" v0={t['P_coprima'][0]}/{t['P_coprima'][1]}"
+              f" v>=2={t['v_mayor_igual_2']} desvio={t['desvio_simetria']}"
               f" hist={ {k: v for k, v in list(t['hist'].items())[:6]} }")
     return 0
 
@@ -626,6 +642,9 @@ def emitir_publicacion():
                 "ley": ev["cascada_ele"]["ley"],
                 "universo": ev["cascada_ele"]["universo"],
                 "tabla": [{"ell": t["ell"], "N": t["N"],
+                           "P_coprima": t["P_coprima"],
+                           "v_mayor_igual_2": t["v_mayor_igual_2"],
+                           "desvio_simetria": t["desvio_simetria"],
                            "P_divisible": t["P_divisible"],
                            "prediccion_divisible": t["prediccion_divisible"],
                            "P_z_incondicional": t["P_z_incondicional"],

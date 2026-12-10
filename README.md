@@ -7665,6 +7665,39 @@ P(ℓ | z) = P(ℓ | n) · P(ℓ | z | ℓ | n) = (1/(ℓ−1)) · (ℓ/(ℓ+1))
 y la cola condicional es geométrica: `P(v_ℓ z = 0) = 1/(ℓ+1)`, `P(v_ℓ z = j) = ((ℓ−1)/(ℓ+1))·ℓ^{−(j−1)}`
 para `j ≥ 1`. La serie suma `1` exactamente, en `Fraction`.
 
+**La forma afilada de la ley.** La cola geométrica tiene una consecuencia que no usa la cola:
+`P(v_ℓ z ≥ 2 | ℓ | n)` es esa misma cola sumada desde `j = 2`, luego
+`P(v_ℓ z ≥ 2) = P(v_ℓ z = 0) = 1/(ℓ+1)`. El conteo es exacto sin estimar nada, porque
+`v₂ = N − c₀ − c₁` no depende de dónde se corte el histograma:
+
+| `ℓ` | `v_ℓ z = 0` | `v_ℓ z ≥ 2` | diferencia | diferencia / `N` |
+|---|---|---|---|---|
+| `2` | 26 156 | 26 142 | 14 | 0.000178 |
+| `3` | 9 793 | 9 781 | 12 | 0.000305 |
+| `5` | 3 267 | 3 278 | 11 | 0.000560 |
+| `7` | 1 602 | 1 646 | 44 | 0.003365 |
+| `11` | 654 | 673 | 19 | 0.002414 |
+| `13` | 478 | 481 | 3 | 0.000455 |
+| `17` | 263 | 264 | 1 | 0.000204 |
+| `19` | 211 | 241 | 30 | 0.006928 |
+| `23` | 149 | 146 | 3 | 0.000847 |
+| `29` | 89 | 85 | 4 | 0.001402 |
+| `31` | 87 | 73 | 14 | 0.005357 |
+
+Todas dentro de la banda `max(1/200, (1/(ℓ+1))/10) + 30/N` escrita antes de medir. El átomo y la
+cola alta pesan exactamente lo mismo —`1/(ℓ+1)` cada uno— y el nivel intermedio se lleva
+`(ℓ−1)/(ℓ+1)`. La ley queda así determinada por dos números: el átomo `1/(ℓ+1)` y la razón `1/ℓ` del
+escalón. Esa simetría es la predicción pre-registrada de `H81`: un modelo del átomo que no la
+reproduzca está mal aunque acierte el átomo.
+
+**Lo que la simetría descarta.** `1/(ℓ+1)` es exactamente `|B|/|GL₂(F_ℓ)|` con `B` un Borel, es decir
+el índice del subgrupo que fija una recta de `F_ℓ²`, y también `1/|P¹(F_ℓ)|`. Ninguna de las dos
+lecturas da un mecanismo: la condición de Frobenius «escindido/no escindido» tiene densidad `1/2`,
+no `1/(ℓ+1)`, así que el átomo no es una condición de escisión disfrazada. Lo que sí es estructural
+es la simetría: dice que «no tener `ℓ`» y «tener `ℓ²`» son el mismo suceso, que es lo que produce una
+cobertura de grado `ℓ` uniforme en cada escalón — no un grupo de orden `ℓ+1`. Ése es el enunciado que
+`H81` tiene que satisfacer, y es más fuerte que el átomo.
+
 **Lo que la ley refuta.** El modelo obvio —`z` se comporta como el orden de un elemento aleatorio del
 `ℓ`-Sylow, que da `P(ℓ | z | ℓ | n) = (ℓ−1)/ℓ`— está **medido y es falso**: `ℓ/(ℓ+1) − (ℓ−1)/ℓ =
 1/(ℓ(ℓ+1))` es un exceso sistemático, `1/12` para `ℓ = 3`, `1/30` para `ℓ = 5`, muy por encima del

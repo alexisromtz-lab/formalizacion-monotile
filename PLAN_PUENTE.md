@@ -5064,6 +5064,17 @@ correr. El modelo del elemento aleatorio del `ℓ`-Sylow —`(ℓ−1)/ℓ`— q
 `1/(ℓ(ℓ+1))` en todas las filas (`1/12` en `ℓ = 3`, `1/30` en `ℓ = 5`). En `ℓ = 5` el conjunto
 condicionante es exactamente `{p ≡ 1 mod 5}` y su átomo son los mismos `3 267` testigos del converso.
 
+**La forma afilada, exacta sin estimar la cola.** Como `P(v_ℓ z ≥ 2 | ℓ | n)` es la cola geométrica
+sumada desde `j = 2`, la ley predice `P(v_ℓ z ≥ 2) = P(v_ℓ z = 0) = 1/(ℓ+1)`. El conteo `N − c₀ − c₁`
+no depende del corte del histograma, así que la comprobación es exacta: `ℓ = 2, 3, 5, 7, 11, 13, 17,
+19, 23, 29, 31` dan `26 156/26 142`, `9 793/9 781`, `3 267/3 278`, `1 602/1 646`, `654/673`,
+`478/481`, `263/264`, `211/241`, `149/146`, `89/85`, `87/73` (átomo frente a cola alta), todas dentro
+de la banda `max(1/200, (1/(ℓ+1))/10) + 30/N`. El átomo y la cola alta pesan lo mismo y el nivel
+intermedio se lleva `(ℓ−1)/(ℓ+1)`: la ley queda determinada por el átomo y la razón `1/ℓ`.
+`1/(ℓ+1)` es también `|B|/|GL₂(F_ℓ)|` (un Borel, índice `ℓ+1`) y `1/|P¹(F_ℓ)|`, pero eso no da
+mecanismo: una condición de escisión tiene densidad `1/2`, no `1/(ℓ+1)`. La simetría
+`P(v ≥ 2) = P(v = 0)` es la predicción pre-registrada de `H81`, más fuerte que el átomo.
+
 **El defecto de Helly, corregido.** `b₁(X) − b₁(nervio)` es cero por el lema del nervio; el defecto con
 contenido compara `X` con el *flag complex* del grafo de colisiones. Medido: `b₁(Flag) = 0` hasta
 `P = 500` y `2` en `P = 2 000`, frente a `b₁(X) = 5, 10, 12, 18, 26, 52`: `δ_Helly` es `b₁(X)` salvo
