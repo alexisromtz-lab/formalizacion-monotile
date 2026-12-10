@@ -406,9 +406,9 @@
    "sha256": "10eb52eb96625dda8dff8515215d69ad66f37df71704b520af7f08d619de1080"
   },
   "scripts/anatomia_colisiones_h76.py": {
-   "bytes": 24106,
-   "lineas": 702,
-   "sha256": "fea863d18ad48a503cd010193f59b844fd4995c5a49a6ce5b0d29110455854cd"
+   "bytes": 29259,
+   "lineas": 829,
+   "sha256": "2d108d2751e26bcddb2225cc54ffd2103ad9567595ec76ca2b3969bc2966f155"
   },
   "scripts/anillo_conductor2_log_pell_h62.py": {
    "bytes": 23645,

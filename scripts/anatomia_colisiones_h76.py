@@ -29,7 +29,8 @@ Que se mide
    comprueba que el resto sigue conexo: la conexidad no es un efecto de un
    solo vertice.
 5. La ventana pequena.  Entre los ocho primeros primos el grafo tiene dos
-   componentes (`{5, 11}` y el resto): la conexidad es asintotica, no local.
+   componentes (`{5, 11}` y el resto), pero el umbral es diminuto: el ultimo
+   primo disconexo es `29` y de `31` a `20000` el grafo es conexo.
 
 Lo que NO se prueba
 -------------------
@@ -463,6 +464,114 @@ def robustez(ps, m):
     return {"aud": aud, "filas": filas}
 
 
+def umbral_conexidad(primos, m):
+    """La conexidad no es asintotica: vale para todo primo `31 <= P <= 20000`.
+
+    Se anade un primo cada vez y se mantiene el numero de componentes.  El
+    ultimo primo con el grafo disconexo es `29` (dos componentes, `{5,11}` y
+    el resto); a partir de `31` el grafo es conexo y no vuelve a romperse.
+    """
+    aud = Auditor()
+    padre = {}
+
+    def find(x):
+        while padre[x] != x:
+            padre[x] = padre[padre[x]]
+            x = padre[x]
+        return x
+
+    comp = 0
+    historia = {}
+    for p in primos:
+        padre[p] = p
+        comp += 1
+        for q in primos:
+            if q >= p:
+                break
+            if math.gcd(m[p], m[q]) > 1:
+                a, b = find(p), find(q)
+                if a != b:
+                    padre[a] = b
+                    comp -= 1
+        historia[p] = comp
+    rotos = [p for p in primos if p >= 31 and historia[p] != 1]
+    conexos = sum(1 for p in primos if historia[p] == 1)
+    aud.exigir(historia[29] == 2, "umbral_29", historia[29])
+    aud.exigir(historia[31] == 1, "umbral_31", historia[31])
+    aud.exigir(rotos == [], "umbral_rotos", rotos[:5])
+    aud.exigir(max(p for p in primos if historia[p] > 1) == 29,
+               "umbral_ultimo")
+    aud.exigir(max(historia.values()) == 2, "umbral_max",
+               max(historia.values()))
+    aud.exigir(conexos == 2254, "umbral_conexos", conexos)
+    return {"aud": aud, "umbral": 31, "ultimo_disconexo": 29,
+            "primos_con_un_componente": conexos,
+            "primos_totales": len(primos), "max_componentes": 2}
+
+
+def escalas(primos, m):
+    """Densidad desde conectores pequenos; conectividad desde la cola.
+
+    `R*(P)` es el menor conector que hay que permitir para que el grafo sea
+    conexo.  Vale `R*/P ~ 1/2` en los seis cortes: el esqueleto que ata el
+    grafo son las aristas directas de primo grande, aunque el `96 %` de las
+    aristas venga de conectores pequenos.  Ademas se contrasta el modelo de
+    grafo de interseccion aleatoria: `E ~ C(V,2)(1 - prod_r (1 - (n_r/V)^2))`
+    con error menor que el `3 %` en los seis cortes, calculado con `Fraction`.
+    """
+    aud = Auditor()
+    clase = {}
+    for p in primos:
+        for r in set(factores(m[p], primos)):
+            clase.setdefault(r, set()).add(p)
+    filas = []
+    for cota in (500, 1000, 2000, 5000, 10000, 20000):
+        ps = [p for p in primos if p <= cota]
+        S = {p: {r for r in factores(m[p], primos)} for p in ps}
+        Er = [(p, q) for i, p in enumerate(ps) for q in ps[i + 1:]
+              if S[p] & S[q]]
+        V = len(ps)
+        nr = {}
+        for p in ps:
+            for r in S[p]:
+                nr[r] = nr.get(r, 0) + 1
+        prod = Fraction(1)
+        for n in nr.values():
+            prod *= 1 - Fraction(n, V) ** 2
+        pred = Fraction(V * (V - 1), 2) * (1 - prod)
+        padre = {p: p for p in ps}
+
+        def find(x):
+            while padre[x] != x:
+                padre[x] = padre[padre[x]]
+                x = padre[x]
+            return x
+
+        comp = V
+        R = None
+        for r, p, q in sorted((min(S[p] & S[q]), p, q) for p, q in Er):
+            a, b = find(p), find(q)
+            if a != b:
+                padre[a] = b
+                comp -= 1
+            if comp == 1:
+                R = r
+                break
+        aud.exigir(R is not None, "escala_conexa", cota)
+        aud.exigir(abs(pred - len(Er)) * 100 <= 3 * len(Er), "escala_rig",
+                   cota, int(pred), len(Er))
+        aud.exigir(47 * cota <= 100 * R < 50 * cota, "escala_mitad",
+                   cota, R)
+        filas.append({"cota": cota, "V": V, "E": len(Er), "R_star": R,
+                      "E_modelo": int(pred)})
+    chicos = sum(1 for p in primos if p <= 5000
+                 and any(r <= 100 for r in set(factores(m[p], primos))))
+    aud.exigir(chicos == 574, "escala_chicos", chicos)
+    return {"aud": aud, "filas": filas, "con_conector_100": chicos,
+            "primos_5000": sum(1 for p in primos if p <= 5000),
+            "conectores": len(clase)}
+
+
 def ventana_ocho(primos, m):
     """Entre los ocho primeros primos el grafo tiene dos componentes."""
     aud = Auditor()
@@ -499,7 +608,9 @@ def auditar():
     tor = torsion(ps5, alf, m, facm)
     rob = robustez(ps5, m)
     och = ventana_ocho(primos, m)
-    for bloque in (pre, cor, tip, vec, tor, rob, och):
+    umb = umbral_conexidad(primos, m)
+    esc = escalas(primos, m)
+    for bloque in (pre, cor, tip, vec, tor, rob, och, umb, esc):
         aud.absorber(bloque["aud"])
     veredicto = "CONFIRMADA" if aud.fallas.total == 0 else "REFUTADA"
     alcances = [
@@ -510,7 +621,11 @@ def auditar():
         "demostrado",
         "torsion z(p)|p+-1: ley de aparicion contrastada, 0 excepciones "
         "salvo p = 5",
-        "conexidad para todo primo: NO demostrada",
+        "conexidad: medida para todo primo entre 31 y 20000 (una sola "
+        "componente); NO demostrada para todo primo",
+        "R*/P ~ 1/2: medido en seis cortes, sin demostracion",
+        "modelo de interseccion aleatoria: contraste medido con error <= 3%, "
+        "no un teorema",
         "primalidad de los nodos: criba del auditor, no kernel",
     ]
     return {
@@ -524,6 +639,8 @@ def auditar():
         "torsion": {k: v for k, v in tor.items() if k != "aud"},
         "robustez": {k: v for k, v in rob.items() if k != "aud"},
         "ventana_ocho": {k: v for k, v in och.items() if k != "aud"},
+        "umbral": {k: v for k, v in umb.items() if k != "aud"},
+        "escalas": {k: v for k, v in esc.items() if k != "aud"},
         "comprobaciones": aud.comprobaciones,
         "fallos": aud.fallas.json(),
         "veredicto": veredicto,
@@ -606,6 +723,8 @@ def emitir_publicacion():
             "torsion": ev["torsion"],
             "robustez": ev["robustez"],
             "ventana_ocho": ev["ventana_ocho"],
+            "umbral": ev["umbral"],
+            "escalas": ev["escalas"],
             "comprobaciones": ev["comprobaciones"],
             "fallos": ev["fallos"],
             "leyes": [
@@ -620,6 +739,12 @@ def emitir_publicacion():
                 "la ventana de ocho primos tiene dos componentes: {5,11} y "
                 "el resto",
                 "borrar {2,3,5,7,11,13} deja el grafo conexo en 663 nodos",
+                "el grafo es conexo para todo primo P entre 31 y 20000; el "
+                "ultimo disconexo es 29",
+                "R*(P)/P esta entre 0.47 y 0.5: el esqueleto lo dan las "
+                "aristas directas de primo grande",
+                "E se predice con error <= 3% desde los tamanos de clase "
+                "n_r (modelo de interseccion aleatoria)",
             ],
             "alcances": ev["alcances"],
         },
@@ -677,6 +802,8 @@ def auditar_publicacion():
             or bloque.get("torsion") != ev["torsion"]
             or bloque.get("vecindad") != ev["vecindad"]
             or bloque.get("robustez") != ev["robustez"]
+            or bloque.get("umbral") != ev["umbral"]
+            or bloque.get("escalas") != ev["escalas"]
             or bloque.get("comprobaciones") != ev["comprobaciones"]
             or bloque.get("fallos", {}).get("total")
             != ev["fallos"]["total"]):

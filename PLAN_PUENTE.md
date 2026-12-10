@@ -4792,16 +4792,68 @@ no factorizable. Ésa es la lectura honesta de «grados de libertad»: redundanc
 `r | p + 1` en `761`, ambas en `223`, **cero violaciones**: `p² ≡ 1 (mod r)`. Consecuencia medida de
 `z(p) | p ± 1` (literatura; excepción `p = 5`).
 
-**La conexidad no es local.** Quitar `{2,3}` deja `68 841` aristas y `1` componente; quitar
-`{2,3,5,7,11,13}` deja `68 083` aristas sobre `663` nodos y **sigue conexo**. En cambio, entre los ocho
-primeros primos solo hay `10` aristas de `28` parejas y **dos componentes** (`{5,11}` y el resto, con
-`grado(5) = 1`): la conexidad es asintótica.
+**La conexidad no es local ni asintótica: el umbral es `31`.** Quitar `{2,3}` deja `68 841` aristas y `1`
+componente; quitar `{2,3,5,7,11,13}` deja `68 083` aristas sobre `663` nodos y **sigue conexo**. Entre los
+ocho primeros primos solo hay `10` aristas de `28` parejas y **dos componentes** (`{5,11}` y el resto, con
+`grado(5) = 1`). Añadiendo un primo cada vez, el último disconexo es `29` y de `31` a `20 000` el grafo es
+**conexo en todos los casos** (`2 254` de `2 262` primos): el umbral es `31`, no el infinito.
+
+**Dos escalas.** Con conectores `r ≤ 100` ya están el `99,7 %` de las aristas pero quedan `96` componentes
+(`574` de `669` primos tienen conector pequeño, `95` no). El menor conector que ata el grafo, `R*(P)`,
+cumple `R*/P ∈ [0,47, 0,50)` en los seis cortes: **el esqueleto son las aristas directas de primo grande**.
+
+**El `0,155` tiene fórmula.** Con `ρ_r = n_r/V`, el modelo de intersección aleatoria
+`E ≈ C(V,2)(1 − ∏_r (1 − ρ_r²))` predice las aristas con error `+2,5 %` (`V = 95`) y `−0,8 %` (`V = 2 262`);
+la razón `b₁/V²` es la densidad de ese modelo, no una constante mágica.
+
+**Lo que el grafo no es.** Toda arista de cruce vive en el grafo de suavidad de `p² − 1` (cero excepciones),
+pero ese grafo tiene `223 445` aristas y el de colisión `68 748`: la 2-torsión es necesaria, no suficiente.
 
 **Auditoría.** `scripts/anatomia_colisiones_h76.py --verificar`: **10 499 comprobaciones, 0 fallos,
 `CONFIRMADA`** (`EVIDENCIA_ANATOMIA_COLISIONES_H76.json`, manifiesto `PUBLICACION_H76.json`, esquema
 `anatomia-colisiones-h76-v1`).
 
 **Límites declarados.** `clasificacion_arista` es teorema **condicionado a `Primo`**; la primalidad la
-comprueba la criba. La conexidad para todo primo **no se demuestra**, se mide hasta `20 000`. `b₁ ~ 0,155 V²`
-es razón medida, no límite. `z(p) | p ± 1` y la 2-torsión son literatura más medición. No se afirma
+comprueba la criba. La conexidad para todo primo **no se demuestra**, se mide en todos los primos entre
+`31` y `20 000`. `b₁ ~ 0,155 V²`, `R*/P ≈ 1/2` y el modelo de intersección aleatoria (error `≤ 3 %`) son
+razones medidas, no límites. `z(p) | p ± 1` y la 2-torsión son literatura más medición. No se afirma
 nada sobre `Z12`; el único contacto geométrico sigue siendo `6 = m_2 = m_3`.
+
+## Hipótesis abiertas tras `H76`: qué es teorema, qué es medición y qué falta
+
+**Lo que ya es teorema (kernel).** `clasificacion_arista` cierra la anatomía: toda arista entre primos
+distintos es directa desde `p`, directa desde `q` o cruzada. De ahí se sigue sin trabajo nuevo que la
+clase de un conector `C_r = {p : r | m_p}` es una **clique** (`colision_cruzada`). Lo que falta y es
+demostrable con lo que hay: `r | m_p ∧ s | m_p ↔ lcm(r,s) | m_p` (`Nat.lcm_dvd_iff`), es decir **la
+familia de clases es cerrada por intersección**. Eso convierte el grafo en el `1`-esqueleto de un nervio
+computable y explica el `0,899`: las `77 467` aristas de clique se repiten en las `69 620` del grafo y la
+diferencia (`7 847`) se cuenta exactamente por pares de conectores. Identidad candidata:
+`E = Σ_r C(n_r,2) − Σ_{r<s} C(n_{lcm(r,s)},2) + …` sobre el retículo de `lcm`.
+
+**Lo que es medición y no teorema.**
+- Conexidad: `C(P) = 1` para **todo** primo `31 ≤ P ≤ 20 000` (`2 254/2 262`); el último disconexo es
+  `29`. Una prueba general pediría un sistema de cobertura de los primos por las clases `{p ≡ ±1 mod r}`
+  (programa de Erdős; Hough 2015 para el problema del módulo mínimo). Es el camino real, no un atajo.
+- `R*(P)/P ∈ [0,47, 0,50)`: el esqueleto lo dan las aristas directas de primo grande.
+- `E ≈ C(V,2)(1 − ∏_r (1 − ρ_r²))` con error `≤ 3 %` (`Fraction`, seis cortes): el grafo se comporta
+  como un **grafo de intersección aleatoria** con perfil de clases `n_r`. Predicción falsable: a
+  `P = 10⁵` (`V = 9 592`) el error debe bajar de `±0,5 %`.
+- El grafo de colisión es el `30,8 %` del grafo de suavidad de `p² − 1` y está contenido en él: la
+  2-torsión es necesaria, no suficiente; `z(p)` selecciona mucho más que la suavidad.
+
+**Dónde esto puede servir fuera de las matemáticas (con nombre y sin humo).**
+- Los grafos de intersección aleatoria son el modelo estándar de la **predistribución de claves en redes
+  de sensores** (Eschenauer–Gligor) y de la compartición segura de grupos: allí la conectividad del grafo
+  de intersección es una pregunta de ingeniería. Nuestro perfil `n_r` es el análogo del tamaño de las
+  clases de claves.
+- La familia de clases es una **cubierta por cliques**: asignar canales o desfases a sistemas periódicos
+  es colorear esa cubierta, y `b₁` mide el margen. Es el mismo objeto que el *periodic event scheduling*
+  de horarios y que los conjuntos de tareas armónicas en tiempo real: el defecto por pares es la
+  interferencia de liberación simultánea.
+- La densidad exacta de uniones de progresiones aritméticas (con el defecto de intersecciones de orden
+  superior) es la misma combinatoria que la **fiabilidad exacta de redes** y el análisis de árboles de
+  fallo; y el sistema de cobertura es el lenguaje del **cribado**.
+
+**Lo que no se va a afirmar.** Que esto sea una tecnología, que la conexidad valga para todo primo, que
+`b₁/V²` tenga límite (solo razón medida), ni que el puente con `Z12` exista: el único contacto sigue
+siendo `6 = m_2 = m_3`.

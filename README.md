@@ -7179,9 +7179,33 @@ componente; `{2,3,5}` → `68 699` y `1`; `{2,3,5,7}` → `68 412` y `1`; `{2,3,
 aristas sobre `663` nodos y **sigue siendo una sola componente**. La conexidad no la sostiene ningún
 vértice pequeño.
 
-**La ventana pequeña es disconexa.** Entre los ocho primeros primos hay `10` aristas de `28` parejas, y
-el grafo tiene **dos componentes**: `{5,11}` (grado de `5` igual a `1`) y el resto. La conexidad es
-un fenómeno **asintótico**, no local: en la ventana mínima `5` y `7` no se tocan (`sin_arista_cinco_siete`).
+**La ventana pequeña es disconexa, pero el umbral es diminuto.** Entre los ocho primeros primos hay
+`10` aristas de `28` parejas, y el grafo tiene **dos componentes**: `{5,11}` (grado de `5` igual a `1`)
+y el resto; en la ventana mínima `5` y `7` no se tocan (`sin_arista_cinco_siete`). Eso sugería un
+fenómeno asintótico, y **la medición lo refuta**: añadiendo un primo cada vez y contando componentes,
+el último primo disconexo es `29` y desde `31` hasta `20 000` el grafo es **conexo en todos los casos**
+(`2 254` de `2 262` primos dan una sola componente; los `8` restantes son los de la ventana mínima). El
+umbral de conexidad es `31`, no el infinito.
+
+**Densidad de una escala, esqueleto de otra.** Si se permite solo el conector `r ≤ 100`, el grafo ya
+tiene el `99,7 %` de las aristas (`68 576` de `69 620`), pero quedan `96` componentes: `574` de los `669`
+primos tienen algún conector pequeño y `95` no tienen ninguno. El menor conector que hace falta para
+atar el grafo entero, `R*(P)`, cumple `R*/P ∈ [0,47, 0,50)` en los seis cortes (`239/500`,
+`499/1 000`, `997/2 000`, `2 467/5 000`, `4 987/10 000`, `9 907/20 000`): **el esqueleto que conecta son
+las aristas directas de primo grande** (`p | α_q` con `p ≈ P/2`), no los conectores pequeños.
+
+**El grafo es, numéricamente, un grafo de intersección aleatoria.** Con `n_r` = número de primos con
+conector `r` y `ρ_r = n_r/V`, el modelo `E ≈ C(V,2)·(1 − ∏_r (1 − ρ_r²))` —que solo usa los tamaños de
+clase— predice las aristas con error `+2,5 %` a `V = 95`, `−0,9 %` a `V = 669` y `−0,8 %` a `V = 2 262`.
+Es decir: `0,155` **no es una constante misteriosa**, es la densidad del grafo de intersección aleatoria
+asociado al perfil de conectores; su valor límite queda determinado por `Σ_r ρ_r²`. El contraste se
+calcula con `Fraction` en el auditor y se exige error `≤ 3 %` en los seis cortes.
+
+**Lo que el grafo NO es: no es el grafo de suavidad de `p² − 1`.** Toda arista de cruce está contenida
+en el grafo `gcd((p²−1), (q²−1)) > 1` (un conector `r ≠ p,q` divide a `p ± 1`), con **cero excepciones**,
+pero la contención es estricta: el grafo de suavidad tiene `223 445` aristas frente a `68 748` de cruce,
+un `30,8 %`. La ley de 2-torsión es **necesaria pero no suficiente**: `z(p)` es un selector mucho más
+fino que la suavidad de `p² − 1`, y esa diferencia es justamente lo que hay que explicar.
 
 **Certificado en Lean.** `AnatomiaColisionesH76.lean` (234 líneas, `24` teoremas): `periodo_dvd_iff`,
 `periodo_dvd_mul`, `periodo_pos`, `factor_periodo`, `colision_cruzada`, `colision_directa`, `Primo`,
@@ -7196,7 +7220,8 @@ esquema `anatomia-colisiones-h76-v1`.
 
 **Lo que no se prueba.** `clasificacion_arista` es teorema **condicionado a `Primo`**: la primalidad de
 los nodos la comprueba la criba, no el kernel (no hay `Nat.Prime` en este entorno). La conexidad para
-todo primo **no se demuestra**: se mide en siete cortes hasta `20 000`. El crecimiento `b₁ ~ 0,155 V²`
-es una razón medida, no un límite probado. `z(p) | p ± 1` y la lectura «2-torsión» son literatura
+todo primo **no se demuestra**: se mide en **todos** los primos entre `31` y `20 000`. El crecimiento
+`b₁ ~ 0,155 V²`, la ley `R*/P ≈ 1/2` y el modelo de intersección aleatoria (error `≤ 3 %`) son razones y
+contrastes medidos, no límites ni teoremas. `z(p) | p ± 1` y la lectura «2-torsión» son literatura
 contrastada más medición exhaustiva, no teorema. Y no se afirma nada sobre `Z12`: el único contacto con
 la parte geométrica sigue siendo `6 = m_2 = m_3`.
