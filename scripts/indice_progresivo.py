@@ -1842,6 +1842,14 @@ AXIOMAS = {
         "ProyeccionSylowH83.orden_potencia_residual",
         "ProyeccionSylowH83.divisor_sombra_residual",
     ],
+    "FormalizacionMonotile/Topologia/TorreAfinH84.lean": [
+        "TorreAfinH84.periodo_escalera_desde",
+        "TorreAfinH84.vq_pot_mul_coprimo",
+        "TorreAfinH84.exponente_afin_desde",
+        "TorreAfinH84.sombra_constante_torre",
+        "TorreAfinH84.cota_ajustada_orden",
+        "TorreAfinH84.sombra_divide_base",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

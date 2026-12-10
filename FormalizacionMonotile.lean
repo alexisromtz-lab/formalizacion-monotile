@@ -84,3 +84,4 @@ import FormalizacionMonotile.Topologia.ClasesDosAdicasH79
 import FormalizacionMonotile.Topologia.UniversalidadH81
 import FormalizacionMonotile.Topologia.CorrimientoValuacionH82
 import FormalizacionMonotile.Topologia.ProyeccionSylowH83
+import FormalizacionMonotile.Topologia.TorreAfinH84
