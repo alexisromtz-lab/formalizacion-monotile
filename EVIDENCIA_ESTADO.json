@@ -115,6 +115,11 @@
    "lineas": 334,
    "sha256": "e28ee95a3df0439b144e39d91bd42f8a9abe3aabe8949a0980829a599d2d91d5"
   },
+  "FormalizacionMonotile/Topologia/BaseImparRamificacionH87.lean": {
+   "bytes": 19934,
+   "lineas": 441,
+   "sha256": "bb3f95f2e82cad995c67311a242fb93074d110804a5ef82b8f0a6e98304663af"
+  },
   "FormalizacionMonotile/Topologia/BiseccionProfundidadPell3ContraccionComplejo4H58.lean": {
    "bytes": 14303,
    "lineas": 341,
@@ -286,9 +291,9 @@
    "sha256": "f70e1ada2b16c5a5aff015db55eb83008f6d27ef86234034ad5533e0ddb55977"
   },
   "FormalizacionMonotile/Topologia/LevantamientoBinomialH86.lean": {
-   "bytes": 19148,
-   "lineas": 453,
-   "sha256": "d56a493b2a2fe7a50b5398a3fd8174b44d9e12da4173739fe6627cb99314d105"
+   "bytes": 19743,
+   "lineas": 465,
+   "sha256": "9d8b1cdac00315bdc359005936d1a37ddc0a879b6a26969e34e0419d0b15ed3c"
   },
   "FormalizacionMonotile/Topologia/LeyConjuntaH70.lean": {
    "bytes": 10641,
@@ -446,9 +451,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 398763,
+   "bytes": 402600,
    "lineas": 1,
-   "sha256": "f699e2203273eb422e0efc38b13638c811008d328bf2dc06df37999465b5f96a"
+   "sha256": "382ffaaf9cc51f40d356be6b27baf24541b9b1bdfb06d4459027207d0dce71ed"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -606,9 +611,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 124157,
-   "lineas": 2253,
-   "sha256": "70cc814465e5682622ab57398eaab6ec165bbbd65551482d7e073361cbbfe4c0"
+   "bytes": 125664,
+   "lineas": 2284,
+   "sha256": "b6856ab8c9533d52fdd5029ee5e350f2a4e2478e796329c45160a5fe20f8e99a"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
