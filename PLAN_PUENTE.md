@@ -4857,3 +4857,103 @@ diferencia (`7 847`) se cuenta exactamente por pares de conectores. Identidad ca
 **Lo que no se va a afirmar.** Que esto sea una tecnología, que la conexidad valga para todo primo, que
 `b₁/V²` tenga límite (solo razón medida), ni que el puente con `Z12` exista: el único contacto sigue
 siendo `6 = m_2 = m_3`.
+
+## Cierre `H77`: descenso a la base, cierre por `lcm` y la topología del complejo de conectores
+
+**Lo que quedó demostrado (kernel).** `clase_cierre` da `lcm(r,s) | m ↔ r | m ∧ s | m`
+(`Nat.lcm_dvd_iff`), y `clase_lcm_es_interseccion` lo lee como `C_r ∩ C_s = C_{lcm(r,s)}`: la familia
+de clases de conector es cerrada por intersección. Ese era el pendiente (a) de `H76`, y era exactamente
+la pieza que hacía falta para que `∪_r Δ(C_r)` fuera un complejo.
+
+El pendiente (b), la conexidad, queda reducido a aritmética. `arista_de_divisor` da la arista
+`p ~ minFac(α_p)`; `divisor_menor` la hace bajar cuando `α_p < p`; `conecta_por_descenso` prueba que
+una función que decrece estrictamente fuera de la base y de las excepciones conecta todo con la base;
+`conecta_de_rangos` y `conexidad_de_alfa_menor` lo instancian. Conclusión:
+
+> conexidad de todo primo ⟸ `α_p < p` para `p ∉ {2,5}`, más el puente `5 — 31 — 3 — 2`.
+
+**Un defecto corregido en la revisión.** La primera firma de `conecta_por_descenso` cuantificaba
+`∀ p, 0 < p` y exigía la bajada en `p = 1`: `1 < f 1` y `f 1 < 1` a la vez, hipótesis insatisfacibles,
+teorema vacuo. Se restringió el enunciado a `2 ≤ p` (los primos) en las tres declaraciones afectadas.
+El compilador no ve este fallo; solo la lectura del enunciado.
+
+`5` no desciende (`α_5 = 5`), pero sube a `31` y `31` baja a `3`; `11` baja a `5`. La cadena es
+`11 → 5 → 31 → 3 → 2`, y es teorema por `decide`. El `2` es la raíz.
+
+**El input aritmético, contrastado sin circularidad.** `z(p)` por divisores de `p ± 1` hasta `10⁶`, y
+por iteración directa de Fibonacci sin suponer cota hasta `20 000` (0 discrepancias). Con la prueba de
+minimalidad `z/q`: `z(p) | p ± 1` en todos los primos salvo `p = 5`, y `α_p < p` salvo `2,5`. Máximo
+`α_p/p = 2/3` en `p = 3`.
+
+**Ese input tiene prueba, y es de 1878.** `α_p < p` no es una ley empírica: es corolario del teorema de
+Lucas, `z(p) | p − (5/p)`. Con `(5/p) = 1`, `z(p) | p − 1` y `α_p ≤ z(p) < p`. Con `(5/p) = −1`,
+`z(p) | p + 1`, luego `z(p) ≤ p + 1`; `z(p) = p` es imposible (`p ∤ p+1`), así que o `z(p) < p`, o
+`z(p) = p + 1`, que es par, y entonces `α_p = (p+1)/2 < p`. Solo escapan `p = 2` y `p = 5`. La medición
+hasta `10⁶` **contrasta** la prueba, no la sustituye: el auditor computa `z(p)` por divisores, sin usar
+Lucas, y luego verifica la conclusión — eso es lo que la hace no circular. El kernel aporta la
+implicación `α_p < p ⇒ conexidad`; `H79` lleva Lucas misma al kernel.
+
+**La corrección de encuadre, y por qué importa.** El objeto topológico es
+`X = ∪_r Δ(C_r)` (cliques de conector rellenadas), **no** el complejo de bandera del grafo de
+conectores `r ~ s ⇔ gcd(m_r,m_s) > 1`. La equivalencia «nervio ≃ bandera del grafo de conectores» es
+**falsa**: rellenar el triángulo de una clique cambia `χ` (con `C₁={a,b,c}`, `C₂={a,b}`, `C₃={b,c}`,
+`χ(unión)=1` y `χ(grafo)=0`). Lo que sí vale es la cadena
+
+```
+b₁(bandera del grafo de colisiones) ≤ b₁(X) ≤ b₁(grafo),
+```
+
+porque `X` y el grafo comparten `1`-esqueleto (verificado par a par en `p ≤ 5 000`), `X` se obtiene del
+grafo adjuntando `2`-celdas, y la bandera del grafo de colisiones tiene los mismos vértices y aristas que
+`X` y rellena todos los triángulos. El nervio de `{Δ(C_r)}` sí es equivalente a `X` (lema del nervio,
+clásico), y es lo que se calcula: sus simplices son los `σ` con `lcm(σ) | m_p` para algún `p`.
+
+**Medición (`GF(2)`, contrastado `GF(3)` y `GF(5)`, rangos y Betti idénticos).** Ocho cortes hasta
+`2·10⁵`; `b₀ = 1` en todos (el complejo es conexo, luego el grafo también). `b₁` del complejo:
+`26, 52, 115, 216, 395, 871, 1564, 2938`; `b₁` del grafo en los cinco primeros:
+`4 217, 14 142, 68 952, 233 545, 796 376`. El cociente `b₁(X)/b₁(grafo)` cae de `0,0062` a `0,0005`:
+rellenar las cliques mata el **`99,4 %`–`99,95 %`** de los ciclos del grafo. La redundancia cuadrática de
+`H76` es casi toda «triángulos que se rellenan», no ciclos independientes.
+
+**La conjetura, refutada.** `H77` formula `H_k = 0` para `k ≥ 2` (falsador: un corte con `b₂ > 0`) y la
+mide en la misma corrida —no es una predicción pre-registrada de `H76`. Sale **refutada desde
+`P = 2 000`**: `b₂ = 2, 19, 47, 80, 254, 494, 965`, con `b₂/V` creciendo de `0,0066` a `0,0536`, y la
+dimensión homológica subiendo `1 → 2 → 3 → 4` (`P = 2·10⁵`). La lectura puramente `1`-dimensional es
+insuficiente; hay homología superior genuina que crece.
+
+## Hipótesis abiertas tras `H77`: qué es teorema, qué es medición y qué falta
+
+**Lo que ya es teorema (kernel).** Cierre por `lcm` de las clases (`clase_cierre`,
+`clase_lcm_es_interseccion`, `conectores_cerrados`), arista desde un divisor del rango
+(`arista_de_divisor`), decrecimiento del vecino (`divisor_menor`), y **conexidad condicional**
+(`conecta_por_descenso`, `conecta_de_rangos`, `conexidad_de_alfa_menor`) con el puente `5-31-3-2`
+cerrado por `decide`. Falta como kernel, y es el siguiente objetivo algebraico, la **identidad de
+inclusión–exclusión sobre el retículo de `lcm`**:
+`E = Σ_r C(n_r,2) − Σ_{r<s} C(n_{lcm(r,s)},2) + …`, que es la cara combinatoria del lema del nervio y
+explicaría el `0,899` de `H76` término a término.
+
+**Lo que es medición y no teorema.**
+- `α_p < p` (equivalentemente `z(p) | p ± (5/p)`): ley de aparición de Fibonacci, medida hasta `10⁶`
+  con prueba de minimalidad y contrastada exhaustivamente hasta `20 000`; **pero no es un hueco
+  abierto**: es el teorema de Lucas (1878). Lo que falta es su formalización en este kernel (`H79`).
+- Escala de `b_k`: `b₁/V ∈ [0,16, 0,18]` y `b₂/V` creciente (`0,0066 → 0,0536`). Hipótesis falsable:
+  para cada `k` fijo, `b_k/V` converge. Falsador: un `k` cuyo cociente deja de estabilizarse entre
+  `5·10⁵` y `10⁶`. Requiere los cortes grandes; el cálculo exacto sobre `GF(2)` es viable pero costoso.
+- Torsión: los Betti coinciden en `GF(2)`, `GF(3)` y `GF(5)`, pero eso no prueba que `H_*(X;ℤ)` sea
+  libre. Falta la forma normal de Smith sobre `ℤ`.
+- Lectura espectral: el `1`-esqueleto es, numéricamente, un grafo de intersección aleatoria con perfil
+  `n_r` (`H76`, error `≤ 3 %`). La pregunta real es si el gap espectral de `PGL₂(F_p)` que produce la
+  ley de aparición se ve en el grafo de colisiones; hoy no hay ni enunciado preciso.
+
+**Dónde esto sirve fuera de las matemáticas (con nombre y sin humo).** El complejo `X` es una
+**cubierta por cliques con intersecciones contractibles**: es el objeto estándar de la *coordinación de
+sistemas periódicos* (asignación de fases y canales, *periodic event scheduling*) y de la **fiabilidad
+exacta de redes** (uniones de progresiones aritméticas con defecto de orden superior). `b₁(X)` mide el
+margen de redundancia que **no** se puede eliminar reasignando; `b₂` mide los obstáculos de orden
+superior. `X` es casi un árbol de cliques (`b₁ ≈ V/6`) pero tiene homología superior que crece: eso es
+una afirmación medible, no una metáfora.
+
+**Lo que no se va a afirmar.** Que `z(p) | p − (5/p)` esté formalizado aquí (es de Lucas, 1878, y
+`H79` lo lleva al kernel), que `b_k/V` tenga límite, que `X` sea libre
+de torsión, ni que exista un puente con `Z12` o con «geometría sagrada»: el único contacto sigue siendo
+`6 = m_2 = m_3`, y dos igualdades no son una teoría.

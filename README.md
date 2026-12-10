@@ -7225,3 +7225,127 @@ todo primo **no se demuestra**: se mide en **todos** los primos entre `31` y `20
 contrastes medidos, no límites ni teoremas. `z(p) | p ± 1` y la lectura «2-torsión» son literatura
 contrastada más medición exhaustiva, no teorema. Y no se afirma nada sobre `Z12`: el único contacto con
 la parte geométrica sigue siendo `6 = m_2 = m_3`.
+
+## 89. `H77`: descenso a la base `{2}` con la excepción `5`, el conector cerrado por `lcm` y la topología del complejo de conectores
+
+`H76` dejó abiertas dos cosas: (a) que las clases de conector `C_r = {p : r | m_p}` son cerradas por
+intersección, y (b) de qué depende realmente la conexidad. `H77` demuestra (a) en el kernel, reduce (b) a
+**un solo input aritmético** y mide la topología que queda al rellenar las cliques.
+
+**Cierre por `lcm` (teorema).** `clase_cierre` prueba `lcm(r,s) | m ↔ r | m ∧ s | m` con
+`Nat.lcm_dvd_iff`; `clase_lcm_es_interseccion` lo lee como `C_r ∩ C_s = C_{lcm(r,s)}`, y
+`conectores_cerrados` que el conector `lcm r s` recorta exactamente la intersección. Es la identidad
+que convierte la familia `{C_r}` en algo más que un hipergrafo: las intersecciones son otra clase.
+
+**Descenso (teorema).** `arista_de_divisor`: si `r > 1` divide al rango `α_p`, entonces
+`(p, α_p) ~ (r, α_r)`. `divisor_menor`: si `α_p < p`, ese vecino es **menor** que `p`. Con el cierre
+transitivo `Conecta` de `Colisiona`, `conecta_por_descenso` demuestra que una función que baja
+estrictamente fuera de la base y de un conjunto de excepciones conecta todo con la base;
+`conecta_de_rangos` y `conexidad_de_alfa_menor` lo instancian en los periodos. El resultado:
+
+> **la conexidad del grafo de colisiones se sigue de `α_p < p` para todo primo `p ∉ {2,5}`, más el
+> puente `5 — 31 — 3 — 2`.**
+
+**Un defecto encontrado y corregido al revisar `H77`.** La primera versión de `conecta_por_descenso`
+cuantificaba `∀ p, 0 < p` y pedía la bajada `f p < p` también en `p = 1`. Eso hace las hipótesis
+**insatisfacibles** (`1 < f 1` por `hr` y `f 1 < 1` por la bajada), de modo que el teorema era
+*vacuo*: verdadero y no aplicable. Se corrigió la firma a `2 ≤ p` —el dominio real, los primos— en
+`conecta_por_descenso`, `conecta_de_rangos` y `conexidad_de_alfa_menor`; el enunciado de arriba es el
+que ahora tiene una instancia posible. Queda anotado porque el modo de fallo (cuantificar de más y
+volver vacuo un teorema) no lo detecta el compilador, solo la lectura.
+
+El `5` es la única excepción que no baja: `α_5 = 5`, pero `5 | α_31 = 15`, y `31` baja a `3`. La cadena
+correcta es **`11 → 5 → 31 → 3 → 2`**, no `11 → 2` (verificado en el kernel: `cadena_once_cinco`,
+`cadena_cinco_tres`, `cadena_cinco_dos`, `cadena_once_dos`).
+
+**El input aritmético, medido sin circularidad.** `α_p = z(p)/gcd(z(p),2)` y `m_p = lcm(p, α_p)`.
+`z(p)` se calcula por divisores de `p ± 1` hasta `10⁶` y, para **todo** `p ≤ 20 000`, por iteración
+directa de Fibonacci **sin suponer cota**: `0` discrepancias. La prueba de minimalidad (`z/q` no es
+período para ningún primo `q | z`) se aplica en todo el rango. Resultado: `z(p) | p ± 1` en todos los
+primos `≤ 10⁶` salvo `p = 5` (`z(5) = 5`), y `α_p < p` para todo primo salvo `2` y `5`. El máximo de
+`α_p/p` es **`2/3` en `p = 3`** (`α_3 = 2`), no `0,4999…`; incluyendo excepciones, `3/2` en `p = 2`.
+
+**Por qué `α_p < p` no es una «ley empírica».** No se postula aquí: es **corolario del teorema de Lucas
+(1878)**, `z(p) | p − (5/p)`, con `(5/p)` el símbolo de Legendre. Si `(5/p) = 1`, `z(p) | p − 1 < p`, y
+`α_p ≤ z(p) < p`. Si `(5/p) = −1`, `z(p) | p + 1`, luego `z(p) ≤ p + 1`; como `z(p) = p` es imposible
+(`p ∤ p + 1`), o bien `z(p) < p` y ya está, o bien `z(p) = p + 1`, que es **par** (con `p` impar), de
+donde `α_p = (p+1)/2 < p`. Escapan solo `p = 2` (`α_2 = 3`) y `p = 5` (`z(5) = 5`, `α_5 = 5`). La
+medición hasta `10⁶` no *descubre* la desigualdad: la **contrasta** contra una prueba de 1878, y el
+contraste no es circular porque el auditor calcula `z(p)` buscando divisores de `p ± 1` —sin invocar
+Lucas— y después comprueba la conclusión. La cadena es: Lucas (cita, `H79` la formaliza) →
+`α_p < p` (corolario) → `conecta_por_descenso` (kernel, aquí) → conexidad. Lo que `H77` demuestra es la
+**implicación** `α_p < p ⇒ conexidad`.
+
+**La topología: complejo de conectores, no nervio del grafo de conectores.** Cada `C_r` es una clique
+del grafo (`colision_cruzada`). Rellenando cada clique se obtiene
+
+```
+X = ∪_r Δ(C_r),     C_r = {p primo : r | m_p}.
+```
+
+Dos hechos medidos y uno clásico:
+- **`X` y el grafo comparten `1`-esqueleto.** Se verifica par a par en `p ≤ 5 000`: `{p,q}` es arista de
+  `X` syss `C_p ∩ C_q ≠ ∅` syss `gcd(m_p,m_q) > 1`. Cero discrepancias en los dos sentidos: el grafo es
+  el `1`-esqueleto de `X`, no solo un subconjunto.
+- **Por tanto `X = grafo` + `2`-celdas (y superiores), luego `b₁(X) ≤ b₁(grafo)`.** Los Betti que se
+  calculan son los del nervio de `{Δ(C_r)}`, que por el **lema del nervio** (clásico, no formalizado)
+  es homotópicamente equivalente a `X`: la intersección de dos clases es `C_{lcm(r,s)}`, otra clase,
+  luego un simplex (`clase_lcm_es_interseccion`, kernel). Se comprueba además
+  `|C_r ∩ C_s| = |C_{lcm(r,s)}|` en una ventana de conectores.
+- **`X` no es el complejo de bandera del grafo de conectores.** El complejo de bandera de
+  `r ~ s ⇔ gcd(m_r,m_s) > 1` (vértices = conectores) **no** es el nervio: rellenar el triángulo de una
+  clique cambia `χ`. Ejemplo mínimo: `C₁ = {a,b,c}`, `C₂ = {a,b}`, `C₃ = {b,c}` da `χ(unión) = 1`
+  frente a `χ(grafo) = 0`. Lo válido es la cadena `b₁(bandera del grafo de colisiones) ≤ b₁(X) ≤
+  b₁(grafo)`: la bandera del grafo de colisiones tiene los mismos vértices y aristas que `X` y rellena
+  **todos** los triángulos del grafo, tenga o no conector común, así que es un supercomplejo.
+
+**La medida (8 cortes, `GF(2)` contrastado con `GF(3)` y `GF(5)`; rangos y Betti idénticos en todos).**
+
+| `p ≤` | `V` | simplices | Betti del complejo | `b₁/V` | `b₂/V` | `b₁`(grafo) | `b₁(X)/b₁(grafo)` | dim. hom. |
+|---|---|---|---|---|---|---|---|---|
+| 1 000 | 168 | `[168,338,166,21]` | `[1,26,0,0]` | 0,1547 | 0 | 4 217 | 0,0062 | 1 |
+| 2 000 | 303 | `[303,663,374,65,2]` | `[1,52,2,0,0]` | 0,1716 | 0,0066 | 14 142 | 0,0037 | 2 |
+| 5 000 | 669 | `[669,1567,1005,211,9]` | `[1,115,19,0,0]` | 0,1719 | 0,0284 | 68 952 | 0,0017 | 2 |
+| 10 000 | 1 229 | `[1229,3018,2112,528,37]` | `[1,216,47,0,0]` | 0,1757 | 0,0382 | 233 545 | 0,0009 | 2 |
+| 20 000 | 2 262 | `[2262,5828,4406,1272,115]` | `[1,395,80,3,0]` | 0,1746 | 0,0353 | 796 376 | 0,0005 | 3 |
+| 50 000 | 5 133 | `[5133,13720,11200,3678,442,10]` | `[1,871,254,17,0,0]` | 0,1696 | 0,0494 | — | — | 3 |
+| 100 000 | 9 592 | `[9592,26367,22650,8093,1141,42]` | `[1,1564,494,50,0,0]` | 0,1630 | 0,0515 | — | — | 3 |
+| 200 000 | 17 984 | `[17984,50881,45855,17822,2933,155,1]` | `[1,2938,965,114,1,0,0]` | 0,1633 | 0,0536 | — | — | 4 |
+
+`b₀ = 1` en los ocho cortes. Como `X` y el grafo comparten `1`-esqueleto, `b₀(X) = 1` **certifica** que
+el grafo de colisiones es conexo hasta `2·10⁵`; es la misma conclusión que `H76` midió por componentes,
+ahora con un invariante que además dice *cuánto* sobra.
+
+**La conjetura puesta a prueba, y refutada.** `H77` formula `H_k = 0` para `k ≥ 2` —la lectura
+puramente `1`-dimensional de los «grados de libertad» de `H76`— con falsador explícito: *un corte con
+`b₂ > 0`*. `H76` nunca escribió esa conjetura; aquí se declara como conjetura formulada **y medida en
+la misma corrida**, no como predicción pre-registrada. Resultado: **refutada desde `P = 2 000`**, y la
+dimensión homológica sube `1 → 2 → 3 → 4`.
+
+**El dato geométrico verdadero.** Rellenar las cliques de conector mata el **`99,4 %`–`99,95 %`** de los
+ciclos del grafo (`b₁(X)/b₁(grafo)` cae de `0,0062` a `0,0005`): la redundancia cuadrática de `H76` es
+casi toda «triángulos que se rellenan», no ciclos independientes. Pero queda un residuo
+**genuinamente superior**: `b₁/V` se mantiene en `0,16–0,18` y `b₂/V` **crece** de `0,0066` a `0,0536`.
+La lectura `1`-dimensional es insuficiente, y el objeto correcto es el complejo `X`, no el grafo.
+
+**Certificado en Lean.** `DescensoNervioH77.lean` (240 líneas, `22` teoremas): `clase_cierre`,
+`clase_interseccion`, `conectores_cerrados`, `clase_lcm_es_interseccion`, `arista_de_factor_comun`,
+`periodo_self`, `arista_de_divisor`, `divisor_menor`, `Conecta` (inductivo),
+`colisiona_simm`, `conecta_de_arista`, `conecta_por_descenso`, `conecta_de_rangos`,
+`conexidad_de_alfa_menor`, y los testigos `cadena_cinco_treinta_y_uno`, `cadena_treinta_y_uno_tres`,
+`cadena_dos_tres`, `cadena_once_cinco`, `cadena_cinco_tres`, `cadena_cinco_dos`, `cadena_once_dos`,
+`descenso_diecisiete_tres`, `tres_menor_diecisiete`. `#print axioms` ⊆ `[propext, Classical.choice,
+Quot.sound]` en las `22`; los siete testigos `cadena_*`, `tres_menor_diecisiete` y
+`conecta_por_descenso` no usan ninguno, `divisor_menor` solo `propext`, y el resto `propext` y
+`Quot.sound`; `0 sorry`, `0 native_decide`, `lake build` RC 0 (166 jobs).
+
+**Auditoría.** `python3 -B scripts/descenso_nervio_h77.py --verificar`: **1 023 408 comprobaciones,
+0 fallos, `CONFIRMADA`** en `EVIDENCIA_DESCENSO_NERVIO_H77.json`; manifiesto `PUBLICACION_H77.json`,
+esquema `descenso-nervio-h77-v1`.
+
+**Lo que no se prueba.** `z(p) | p − (5/p)` (Lucas, 1878) es literatura citada, **no** teorema de este
+kernel; por eso `α_p < p` entra aquí como corolario de una cita contrastada y no como resultado propio.
+El lema del nervio es clásico y **no** está formalizado aquí; del kernel solo se usa el cierre
+por `lcm`. Los Betti son de `GF(2)`, coincidentes con `GF(3)` y `GF(5)`: **no se dice nada sobre
+torsión**. `b₁/V` y `b₂/V` son razones medidas, no límites. Y no se afirma ninguna lectura `Z12` ni de
+«geometría sagrada»: el único contacto con la parte geométrica sigue siendo `6 = m_2 = m_3`.
