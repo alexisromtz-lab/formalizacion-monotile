@@ -90,3 +90,4 @@ import FormalizacionMonotile.Topologia.LevantamientoBinomialH86
 import FormalizacionMonotile.Topologia.BaseImparRamificacionH87
 import FormalizacionMonotile.Topologia.EscaleraImparH88
 import FormalizacionMonotile.Topologia.PuenteOrdenImparH89
+import FormalizacionMonotile.Topologia.UnidadesNormaZPhiH90
