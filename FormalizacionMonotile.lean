@@ -92,3 +92,6 @@ import FormalizacionMonotile.Topologia.EscaleraImparH88
 import FormalizacionMonotile.Topologia.PuenteOrdenImparH89
 import FormalizacionMonotile.Topologia.UnidadesNormaZPhiH90
 import FormalizacionMonotile.Topologia.CriterioNormaProfundidadH91
+import FormalizacionMonotile.Topologia.PuenteAlphaTorreH92
+import FormalizacionMonotile.Topologia.TorreAlphaExactaH93
+import FormalizacionMonotile.Topologia.OrdenConstructivoH94
