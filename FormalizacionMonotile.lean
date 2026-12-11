@@ -105,3 +105,4 @@ import FormalizacionMonotile.Topologia.CierreFinitoH101
 import FormalizacionMonotile.Topologia.FactorizacionGeneralH102
 import FormalizacionMonotile.Topologia.CotaMitadH103
 import FormalizacionMonotile.Topologia.PrimosConcretosH104
+import FormalizacionMonotile.Topologia.PotenciasCincoH105
