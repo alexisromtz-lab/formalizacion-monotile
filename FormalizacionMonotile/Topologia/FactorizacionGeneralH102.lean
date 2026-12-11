@@ -23,10 +23,11 @@ import FormalizacionMonotile.Topologia.CierreFinitoH101
 
   ## Por que esto no necesita axiomas nuevos
 
-  El unico principio no constructivo es el `Classical.choice` de
-  `existe_factor_propio` (H78), que ya estaba en el arbol desde H78.  No se
-  prueba `Primo 3` ni `Primo 5`: se trabaja con el testigo abstracto que H78
-  entrega, y por eso el resultado vale para **todo** `m`.
+  Aqui no entra ningun axioma nuevo.  `existe_primo_dvd` (H78) se reescribio
+  sobre la busqueda acotada `menorHasta`, sin `Classical.choice`; el resultado
+  de este modulo queda en `[propext, Quot.sound]`.  No se prueba `Primo 3` ni
+  `Primo 5`: se trabaja con el testigo abstracto que H78 entrega, y por eso el
+  resultado vale para **todo** `m`.
 
   ## 4. La recursión, cerrada
 

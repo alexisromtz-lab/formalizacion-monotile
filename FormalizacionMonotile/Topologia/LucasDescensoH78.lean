@@ -30,8 +30,9 @@ import FormalizacionMonotile.Topologia.DescensoNervioH77
   primos: en el paso se toma un factor primo `r` del rango, y como el rango es
   menor que `p`, `r < p` y la hipotesis inductiva se aplica a `r`.  La
   existencia de ese factor primo no usa el teorema fundamental de la
-  aritmetica: se prueba por induccion fuerte, y la irreducibilidad da la
-  propiedad de Euclides con `Nat.Coprime`.
+  aritmetica: se prueba con una busqueda acotada sobre los divisores
+  (`menorHasta`, seccion 4b), sin axioma de eleccion, y la irreducibilidad da
+  la propiedad de Euclides con `Nat.Coprime`.
 
   ## Lo que NO se demuestra aqui
 
@@ -182,16 +183,139 @@ theorem existe_factor_propio (n : Nat) (hn : 2 ≤ n) (h : ¬ Primo n) :
         · have hle : d ≤ n := Nat.le_of_dvd (by omega) hd
           omega
 
-/-- **Todo entero mayor que uno tiene un factor primo.**  Induccion fuerte: o es
-primo, o tiene un divisor propio, al que se aplica la hipotesis inductiva. -/
+/-! ## 4b. La busqueda acotada: el testigo computable -/
+
+/-- Busqueda del **menor** divisor `>= 2` de `n` que no pasa de `k`; devuelve
+`0` si no hay ninguno.  El test es `decide` sobre `Nat` (`% 0`, `<=` y `= 0`),
+todas decidibles con instancias computables: **no entra `Classical.choice`**.
+Es el testigo que sustituye a la eleccion implicita de `existe_factor_propio`. -/
+def menorHasta (n : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 =>
+      if decide (menorHasta n k = 0) && decide (2 ≤ k + 1) && decide (n % (k + 1) = 0)
+      then k + 1
+      else menorHasta n k
+
+/-- Ecuacion de la busqueda, por `rfl`: no hay lema de unfolding que probar. -/
+theorem menorHasta_succ (n k : Nat) :
+    menorHasta n (k + 1) =
+      (if decide (menorHasta n k = 0) && decide (2 ≤ k + 1) && decide (n % (k + 1) = 0)
+       then k + 1 else menorHasta n k) := rfl
+
+/-- **Lo que devuelve la busqueda es un divisor valido.**  O es `0` (nada
+encontrado), o es un numero `>= 2`, dentro del limite, que divide a `n`. -/
+theorem menorHasta_spec (n : Nat) :
+    ∀ k, menorHasta n k = 0 ∨
+      (2 ≤ menorHasta n k ∧ menorHasta n k ≤ k ∧ n % menorHasta n k = 0) := by
+  intro k
+  induction k with
+  | zero => exact Or.inl rfl
+  | succ k ih =>
+      rw [menorHasta_succ n k]
+      by_cases hc : decide (menorHasta n k = 0) && decide (2 ≤ k + 1) && decide (n % (k + 1) = 0)
+      · rw [if_pos hc]
+        have hh := hc
+        rw [Bool.and_eq_true, Bool.and_eq_true] at hh
+        obtain ⟨⟨_, h2⟩, h3⟩ := hh
+        exact Or.inr ⟨of_decide_eq_true h2, Nat.le_refl _, of_decide_eq_true h3⟩
+      · rw [if_neg hc]
+        rcases ih with h | ⟨a, b, c⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨a, Nat.le_trans b (Nat.le_succ k), c⟩
+
+/-- **Si hay algun divisor en el rango, la busqueda no devuelve `0`.** -/
+theorem menorHasta_ne_zero (n : Nat) :
+    ∀ k e, 2 ≤ e → e ≤ k → n % e = 0 → menorHasta n k ≠ 0 := by
+  intro k
+  induction k with
+  | zero =>
+      intro e he2 hek _
+      omega
+  | succ k ih =>
+      intro e he2 hek hmod
+      rw [menorHasta_succ n k]
+      by_cases hc : decide (menorHasta n k = 0) && decide (2 ≤ k + 1) && decide (n % (k + 1) = 0)
+      · rw [if_pos hc]
+        omega
+      · rw [if_neg hc]
+        by_cases hcase : e ≤ k
+        · exact ih e he2 hcase hmod
+        · have hkm : k + 1 = e := by omega
+          intro h0
+          apply hc
+          rw [Bool.and_eq_true, Bool.and_eq_true]
+          refine ⟨⟨?_, ?_⟩, ?_⟩
+          · rw [h0]; exact decide_eq_true rfl
+          · rw [hkm]; exact decide_eq_true he2
+          · rw [hkm]; exact decide_eq_true hmod
+
+/-- **Minimalidad: nada en el rango queda por debajo del resultado.**  Es la
+pieza que convierte "un divisor" en "un divisor primo". -/
+theorem menorHasta_min (n : Nat) :
+    ∀ k, menorHasta n k ≠ 0 → ∀ e, e ≠ 0 → 2 ≤ e → e ≤ k → n % e = 0 →
+      menorHasta n k ≤ e := by
+  intro k
+  induction k with
+  | zero =>
+      intro hne e _ _ hek _
+      omega
+  | succ k ih =>
+      intro hne e he0 he2 hek hmod
+      rw [menorHasta_succ n k] at hne ⊢
+      by_cases hc : decide (menorHasta n k = 0) && decide (2 ≤ k + 1) && decide (n % (k + 1) = 0)
+      · rw [if_pos hc] at hne ⊢
+        have hh := hc
+        rw [Bool.and_eq_true, Bool.and_eq_true] at hh
+        obtain ⟨⟨h0, _⟩, _⟩ := hh
+        have hzk : menorHasta n k = 0 := of_decide_eq_true h0
+        have hek1 : e = k + 1 := by
+          rcases Nat.lt_or_ge e (k + 1) with hlt | hge
+          · exfalso
+            exact menorHasta_ne_zero n k e he2 (Nat.le_of_lt_succ hlt) hmod hzk
+          · exact (Nat.le_antisymm hge hek).symm
+        rw [hek1]
+        exact Nat.le_refl _
+      · rw [if_neg hc] at hne ⊢
+        by_cases hcase : e ≤ k
+        · exact ih hne e he0 he2 hcase hmod
+        · have hspec := menorHasta_spec n k
+          rcases hspec with h0 | ⟨_, hle, _⟩
+          · exact absurd h0 hne
+          · have hek1 : e = k + 1 := by
+              rcases Nat.lt_or_ge e (k + 1) with hlt | hge
+              · exact absurd (Nat.le_of_lt_succ hlt) hcase
+              · exact (Nat.le_antisymm hge hek).symm
+            rw [hek1]
+            exact Nat.le_trans hle (Nat.le_succ k)
+
+/-- **Todo entero mayor que uno tiene un factor primo.**  La prueba no elige
+nada: toma el menor divisor de `n` que encuentra la busqueda acotada
+`menorHasta n n` y demuestra que es irreducible (`primo_de_irreducible`).
+Todo el termino de prueba queda en `[propext, Quot.sound]`, **sin
+`Classical.choice`**: `existe_factor_propio`, que si lo usaba, ya no hace
+falta aqui. -/
 theorem existe_primo_dvd (n : Nat) (hn : 2 ≤ n) : ∃ r, Primo r ∧ r ∣ n := by
-  induction n using Nat.strongRecOn with
-  | _ n ih =>
-    by_cases hpn : Primo n
-    · exact ⟨n, hpn, Nat.dvd_refl n⟩
-    · obtain ⟨d, hd2, hdlt, hdd⟩ := existe_factor_propio n hn hpn
-      obtain ⟨r, hrp, hrd⟩ := ih d hdlt hd2
-      exact ⟨r, hrp, Nat.dvd_trans hrd hdd⟩
+  have hmodn : n % n = 0 := Nat.mod_eq_zero_of_dvd (Nat.dvd_refl n)
+  have hne : menorHasta n n ≠ 0 := menorHasta_ne_zero n n n hn (Nat.le_refl n) hmodn
+  have hspec := menorHasta_spec n n
+  rcases hspec with h0 | ⟨hd2, hdle, hdmod⟩
+  · exact absurd h0 hne
+  · refine ⟨menorHasta n n, ?_, Nat.dvd_of_mod_eq_zero hdmod⟩
+    refine primo_de_irreducible _ (by omega) ?_
+    intro e he
+    by_cases he1 : e = 1
+    · exact Or.inl he1
+    · refine Or.inr ?_
+      have he0 : e ≠ 0 := by
+        intro h0
+        rw [h0, Nat.zero_dvd] at he
+        exact hne he
+      have hle : e ≤ menorHasta n n := Nat.le_of_dvd (by omega) he
+      have hdivn : e ∣ n := Nat.dvd_trans he (Nat.dvd_of_mod_eq_zero hdmod)
+      have hmod : n % e = 0 := Nat.mod_eq_zero_of_dvd hdivn
+      have he2 : 2 ≤ e := by omega
+      exact Nat.le_antisymm hle
+        (menorHasta_min n n hne e he0 he2 (Nat.le_trans hle hdle) hmod)
 
 /-! ## 5. La conexidad, sin input medido -/
 

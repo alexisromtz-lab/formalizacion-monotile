@@ -58,13 +58,13 @@ import FormalizacionMonotile.Topologia.FactorizacionGeneralH102
   * `clasificacion_excepciones`: `alfa_m < m` si y solo si `m` no es de las
     tres familias.
 
-  Sin `sorry`.  Los axiomas no son uniformes y conviene decirlo: la unicidad
-  (`esRango_uniq`), la divisibilidad del rango (`alfa_dvd_de_dvd`), las dos
-  cotas de la torre y la descomposicion `2^e (5^f s)` se quedan en
-  `[propext, Quot.sound]`; todo lo que pasa por `existe_primo_dvd` (H78) o por
-  `existe_familia`/`dos_le_alfa_de_todo_m` (H102) arrastra su
-  `Classical.choice`, que ya estaba en el arbol antes de este modulo.  La
-  clasificacion hereda ese `Classical.choice`; no introduce uno nuevo.
+  Sin `sorry`.  Axiomas: **todo el modulo queda en `[propext, Quot.sound]`**,
+  sin `Classical.choice`.  Eso incluye `clasificacion_excepciones`, que pasa
+  por `existe_primo_dvd` (H78) y por `existe_familia`/`dos_le_alfa_de_todo_m`
+  (H102): la busqueda acotada `menorHasta` de H78 sustituyo a la eleccion
+  implicita de `existe_factor_propio`, y la purga se propaga por transitividad
+  sin tocar este archivo.  La unica pieza en `[propext]` a secas sigue siendo
+  `esRango_uniq`.
 -/
 
 set_option maxHeartbeats 1000000
