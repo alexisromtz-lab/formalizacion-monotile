@@ -2026,6 +2026,15 @@ AXIOMAS = {
         "CriterioNormaProfundidadH91.escalera_profundidad_uno",
         "CriterioNormaProfundidadH91.meseta_y_ascenso",
     ],
+    "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean": [
+        "CassiniOrbitasH109.cassini_par",
+        "CassiniOrbitasH109.escalar_involucion",
+        "CassiniOrbitasH109.escalar_unidad",
+        "CassiniOrbitasH109.periodo_cuatro_a",
+        "CassiniOrbitasH109.cota_cuatro_a",
+        "CassiniOrbitasH109.tres_transitivo",
+        "CassiniOrbitasH109.cierre_h109",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
