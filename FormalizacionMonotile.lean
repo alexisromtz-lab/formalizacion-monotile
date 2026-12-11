@@ -96,3 +96,4 @@ import FormalizacionMonotile.Topologia.PuenteAlphaTorreH92
 import FormalizacionMonotile.Topologia.TorreAlphaExactaH93
 import FormalizacionMonotile.Topologia.OrdenConstructivoH94
 import FormalizacionMonotile.Topologia.BinomioUnaVariableH95
+import FormalizacionMonotile.Topologia.FrobeniusZPhiH96
