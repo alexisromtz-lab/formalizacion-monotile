@@ -2047,6 +2047,18 @@ AXIOMAS = {
         "OrdenExactoOrbitaH110.dos_no_basta",
         "OrdenExactoOrbitaH110.cierre_h110",
     ],
+    "FormalizacionMonotile/Topologia/SimetriaCentralH111.lean": [
+        "SimetriaCentralH111.retorno_par_signo",
+        "SimetriaCentralH111.neguno_dos_a_divides",
+        "SimetriaCentralH111.neguno_pot_dos_a",
+        "SimetriaCentralH111.neguno_retorno",
+        "SimetriaCentralH111.retornos_cuatro_a_signo",
+        "SimetriaCentralH111.uno_sin_antipoda",
+        "SimetriaCentralH111.ocho_doble_sin_antipoda",
+        "SimetriaCentralH111.dieciseis_doble_sin_antipoda",
+        "SimetriaCentralH111.seis_si_antipoda",
+        "SimetriaCentralH111.cierre_h111",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

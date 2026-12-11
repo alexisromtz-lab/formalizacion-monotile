@@ -111,3 +111,4 @@ import FormalizacionMonotile.Topologia.ClasificacionExcepcionesH107
 import FormalizacionMonotile.Topologia.ColapsoProyectivoH108
 import FormalizacionMonotile.Topologia.CassiniOrbitasH109
 import FormalizacionMonotile.Topologia.OrdenExactoOrbitaH110
+import FormalizacionMonotile.Topologia.SimetriaCentralH111
