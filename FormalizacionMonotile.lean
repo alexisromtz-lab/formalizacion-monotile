@@ -100,3 +100,4 @@ import FormalizacionMonotile.Topologia.FrobeniusZPhiH96
 import FormalizacionMonotile.Topologia.FrobeniusPhiH97
 import FormalizacionMonotile.Topologia.CotaAlphaIncondicionalH98
 import FormalizacionMonotile.Topologia.TorrePotenciasPrimoH99
+import FormalizacionMonotile.Topologia.CierreCompuestoH100
