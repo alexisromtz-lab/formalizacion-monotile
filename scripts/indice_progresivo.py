@@ -2035,6 +2035,18 @@ AXIOMAS = {
         "CassiniOrbitasH109.tres_transitivo",
         "CassiniOrbitasH109.cierre_h109",
     ],
+    "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean": [
+        "OrdenExactoOrbitaH110.cassini",
+        "OrdenExactoOrbitaH110.retorno_par",
+        "OrdenExactoOrbitaH110.dos_a_divides",
+        "OrdenExactoOrbitaH110.cuatro_a_divides",
+        "OrdenExactoOrbitaH110.retornos_dos_a",
+        "OrdenExactoOrbitaH110.retornos_cuatro_a",
+        "OrdenExactoOrbitaH110.orden_exacto",
+        "OrdenExactoOrbitaH110.orbita_cero_cuatro_a",
+        "OrdenExactoOrbitaH110.dos_no_basta",
+        "OrdenExactoOrbitaH110.cierre_h110",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
