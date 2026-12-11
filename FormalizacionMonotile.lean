@@ -103,3 +103,4 @@ import FormalizacionMonotile.Topologia.TorrePotenciasPrimoH99
 import FormalizacionMonotile.Topologia.CierreCompuestoH100
 import FormalizacionMonotile.Topologia.CierreFinitoH101
 import FormalizacionMonotile.Topologia.FactorizacionGeneralH102
+import FormalizacionMonotile.Topologia.CotaMitadH103

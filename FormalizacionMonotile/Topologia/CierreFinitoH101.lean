@@ -15,15 +15,20 @@ import FormalizacionMonotile.Topologia.CierreCompuestoH100
   dividiendo a `m'`.  `esRangoMul` es exactamente el paso de induccion de esa
   factorizacion: con la parte `p`-adica extraida, el resto `m'` es coprimo con
   `p ^ k` y el rango es el `lcm`.  Lo que falta para instanciarlo **no** es el
-  motor, son dos piezas aritmeticas que el arbol todavia no tiene:
+  motor, son dos piezas aritmeticas que el arbol todavia no tenia:
 
-  * extraer la parte `p`-adica y **probar que el divisor es primo**.  Esto
-    ultimo exige la ley de Euclides (`p | a b -> p | a o p | b`) para un primo
-    *construido*, y `Primo` se define por esa misma propiedad: por eso
-    `Primo` entra como hipotesis en todo el arbol y no hay ninguna prueba de
-    `Primo 3` ni de `Primo 5` (el cuantificador `forall a b` no es decidible);
-  * la cota necesita `alfa_p <= (p + 1) / 2` para `p >= 7`, y H98 solo prueba
-    `alfa_p <= p + 1` (`rango_dvd_vecino`).
+  * extraer la parte `p`-adica.  Aqui se anoto que ademas habia que **probar
+    que el divisor es primo**, porque `Primo` exige la ley de Euclides
+    (`p | a b -> p | a o p | b`) como campo y el cuantificador `forall a b` no
+    es decidible.  **Eso era de mas**: `existe_primo_dvd` (H78) ya devuelve
+    `Primo r` por induccion fuerte con `Primo` como hipotesis, sin construir
+    ningun primo.  H102 usa ese testigo y no necesita Euclides;
+  * la cota.  Aqui se anoto que hacia falta `alfa_p <= (p + 1) / 2`, con la
+    idea de que H98 solo daba `alfa_p <= p + 1`.  **La segunda mitad tambien
+    era de mas**: H98 ya prueba `alpha_p < p` (`rango_menor`) y H99 lo levanta
+    a `alpha_(p^k) < p^k`.  Lo que si faltaba era la forma *cuantitativa*
+    `alpha_p <= (p + 1) / 2`, que H103 deriva y que sirve para combinar
+    torres.
 
   Se puede comprobar que `alfa_m < m` **no** vale para todo `m`: `alfa_2 = 3`
   (H98), y `lcm (3) (5 ^ k) = 3 * 5 ^ k > 2 * 5 ^ k`.  Cualquier enunciado
@@ -44,9 +49,11 @@ import FormalizacionMonotile.Topologia.CierreCompuestoH100
   de H77 se propaga a toda familia no vacia), `alfaFamilia_le_modulo`, y la
   instancia explicita de tres torres `p^k * q^l * r^m`.
 
-  No probado: la factorizacion `m = p ^ k * m'` con testigo `Primo p` (falta
-  Euclides para primos construidos), y la clasificacion de las familias donde
-  `alfa_m >= m` (falta `alfa_p <= (p+1)/2` para `p >= 7`).
+  No probado: la clasificacion de las familias donde `alfa_m >= m`.  La
+  factorizacion que aqui se anuncio como pendiente esta cerrada en H102, y la
+  cota cuantitativa `alpha_p <= (p + 1) / 2` en H103.  Lo que sigue faltando
+  para escribir el rango de `2 p` o de `5 p` es `Primo 2` y `Primo 5`
+  concretos, que el arbol no tiene.
 -/
 
 set_option maxHeartbeats 1000000

@@ -56,9 +56,12 @@ import FormalizacionMonotile.Topologia.CierreFinitoH101
   sus dos cotas para todo `m` (`rango_de_todo_m`, `esRango_para_todo_m`,
   `dos_le_alfa_de_todo_m`).
 
-  No probado aqui: la cota estricta `alfa_m < m` para las familias de `2` y
-  `5` (necesita `alfa_p <= (p + 1) / 2` para `p >= 7`, que sigue sin
-  demostrarse), y la unicidad del rango.
+  No probado aqui: la clasificacion de las familias de `2` y `5`, donde
+  `alfa_m >= m` puede pasar.  La cota cuantitativa `alpha_p <= (p + 1) / 2`
+  que aqui se citaba como pendiente esta en H103; la cota **estricta** en las
+  torres impares nunca dependio de ella (`rango_menor` de H98 +
+  `alfaTorre_menor` de H99).  Lo que falta para escribir el rango de `2 p` es
+  `Primo 2`, que el arbol no tiene.  Tampoco esta aqui la unicidad del rango.
 -/
 
 set_option maxHeartbeats 1000000
