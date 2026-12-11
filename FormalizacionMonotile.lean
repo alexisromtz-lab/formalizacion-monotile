@@ -88,3 +88,4 @@ import FormalizacionMonotile.Topologia.TorreAfinH84
 import FormalizacionMonotile.Topologia.CorrimientoPotenciasH85
 import FormalizacionMonotile.Topologia.LevantamientoBinomialH86
 import FormalizacionMonotile.Topologia.BaseImparRamificacionH87
+import FormalizacionMonotile.Topologia.EscaleraImparH88
