@@ -117,3 +117,4 @@ import FormalizacionMonotile.Topologia.ComposicionSignoH113
 import FormalizacionMonotile.Topologia.EscindidosTresModCuatroH114
 import FormalizacionMonotile.Topologia.ClaseUnoModCuatroH115
 import FormalizacionMonotile.Topologia.CriterioEscisionH116
+import FormalizacionMonotile.Topologia.CriterioUniversalH117
