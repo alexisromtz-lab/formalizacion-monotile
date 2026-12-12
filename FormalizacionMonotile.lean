@@ -114,3 +114,4 @@ import FormalizacionMonotile.Topologia.OrdenExactoOrbitaH110
 import FormalizacionMonotile.Topologia.SimetriaCentralH111
 import FormalizacionMonotile.Topologia.SignoLocalH112
 import FormalizacionMonotile.Topologia.ComposicionSignoH113
+import FormalizacionMonotile.Topologia.EscindidosTresModCuatroH114

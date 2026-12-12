@@ -2088,6 +2088,18 @@ AXIOMAS = {
         "ComposicionSignoH113.veinticuatro_tercer_caso",
         "ComposicionSignoH113.cierre_h113",
     ],
+    "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean": [
+        "EscindidosTresModCuatroH114.no_cuatro_dvd_doble",
+        "EscindidosTresModCuatroH114.impar_de_tres_mod_cuatro",
+        "EscindidosTresModCuatroH114.tres_le_de_hodd",
+        "EscindidosTresModCuatroH114.pot_escindido_uno",
+        "EscindidosTresModCuatroH114.signo_uno_escindido",
+        "EscindidosTresModCuatroH114.escindido_orden_dos_a",
+        "EscindidosTresModCuatroH114.escindido_sin_antipoda",
+        "EscindidosTresModCuatroH114.testigo_once",
+        "EscindidosTresModCuatroH114.testigo_diecinueve",
+        "EscindidosTresModCuatroH114.cierre_h114",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",
