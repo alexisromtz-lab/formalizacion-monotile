@@ -112,3 +112,5 @@ import FormalizacionMonotile.Topologia.ColapsoProyectivoH108
 import FormalizacionMonotile.Topologia.CassiniOrbitasH109
 import FormalizacionMonotile.Topologia.OrdenExactoOrbitaH110
 import FormalizacionMonotile.Topologia.SimetriaCentralH111
+import FormalizacionMonotile.Topologia.SignoLocalH112
+import FormalizacionMonotile.Topologia.ComposicionSignoH113
