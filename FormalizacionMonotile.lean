@@ -115,3 +115,4 @@ import FormalizacionMonotile.Topologia.SimetriaCentralH111
 import FormalizacionMonotile.Topologia.SignoLocalH112
 import FormalizacionMonotile.Topologia.ComposicionSignoH113
 import FormalizacionMonotile.Topologia.EscindidosTresModCuatroH114
+import FormalizacionMonotile.Topologia.ClaseUnoModCuatroH115
