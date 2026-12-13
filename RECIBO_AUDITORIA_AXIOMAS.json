@@ -1,6 +1,6 @@
 {
  "arbol": "formalizacion-monotile",
- "commit": "e009f2e81b072590f2574eb049df2cc84c17ff51",
+ "commit": "c55dcc315ad9d23baa91d265cc45b1f0eae1532a",
  "entorno_compilado": {
   "metodo": "`env.constants` del entorno compilado: cada constante con el modulo que Lean le asigna (`header.moduleNames`) y axiomas via `Lean.collectAxioms`",
   "modulos": {
@@ -1847,6 +1847,20 @@
     },
     "resueltas": 20
    },
+   "FormalizacionMonotile.Topologia.TorreDosTercerCasoH122": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 38,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 38
+    },
+    "resueltas": 38
+   },
    "FormalizacionMonotile.Topologia.TorreKummerH69": {
     "axiomas_maximo": [
      "Classical.choice",
@@ -1995,15 +2009,15 @@
   },
   "nucleo_constructivo": {
    "con_classical_choice": 0,
-   "constantes": 1154,
+   "constantes": 1192,
    "desde": "H92",
    "fuera_de_techo": 0,
-   "modulos": 30
+   "modulos": 31
   },
   "por_axioma": {
    "Classical.choice": 23824,
-   "Quot.sound": 26678,
-   "propext": 27468
+   "Quot.sound": 26714,
+   "propext": 27506
   },
   "por_clase": {
    "ctor": {
@@ -2028,7 +2042,7 @@
    },
    "thm": {
     "con_classical_choice": 23716,
-    "constantes": 29134,
+    "constantes": 29172,
     "fuera_de_techo": 0
    }
   },
@@ -2036,11 +2050,11 @@
   "sin_resolver": [],
   "totales": {
    "con_classical_choice": 23824,
-   "constantes": 31183,
-   "constantes_resueltas": 31183,
+   "constantes": 31221,
+   "constantes_resueltas": 31221,
    "fuera_de_techo": 0,
-   "modulos": 124,
-   "modulos_limpios": 124,
+   "modulos": 125,
+   "modulos_limpios": 125,
    "sin_resolver": 0
   },
   "violaciones": []
@@ -2053,7 +2067,7 @@
    "fuera_de_techo": 0,
    "limpio": true,
    "resueltos": 0,
-   "sha256": "67ef8825f005e019f3e0b72ecebdf0619f7f462072786b62a15f0e4e6f0355c1",
+   "sha256": "749b84fd6b20965a8d04abc0b71c8eaa16a77ace26b1a3c2e062cafea93a00cb",
    "teoremas": 0
   },
   "FormalizacionMonotile/Geometria/SeparacionZ2.lean": {
@@ -3388,6 +3402,17 @@
    "sha256": "7dfd3c72167eb0ae3a4dd8085a737f865d04d0b9259c1c30d33d64305c07c769",
    "teoremas": 16
   },
+  "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 12,
+   "sha256": "3aea97703be726ccc83f396ffac096f1ee4920bed279cc190ebd233d813a0ded",
+   "teoremas": 12
+  },
   "FormalizacionMonotile/Topologia/TorreKummerH69.lean": {
    "axiomas_maximo": [
     "Classical.choice",
@@ -3497,8 +3522,8 @@
  },
  "por_axioma": {
   "Classical.choice": 23092,
-  "Quot.sound": 23968,
-  "propext": 24598
+  "Quot.sound": 23978,
+  "propext": 24610
  },
  "sin_resolver": [],
  "techo_declarado": [
@@ -3508,11 +3533,11 @@
  ],
  "totales": {
   "fuera_de_techo": 0,
-  "modulos": 125,
-  "modulos_limpios": 125,
+  "modulos": 126,
+  "modulos_limpios": 126,
   "sin_resolver": 0,
-  "teoremas_declarados": 25915,
-  "teoremas_resueltos": 25915
+  "teoremas_declarados": 25927,
+  "teoremas_resueltos": 25927
  },
  "violaciones": []
 }

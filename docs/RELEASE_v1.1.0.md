@@ -133,5 +133,5 @@ python3 scripts/indice_progresivo.py --verificar     # índice vs árbol: INTACT
 ```
 
 El recibo es byte-determinista: dos corridas seguidas dan el mismo `sha256`
-(`36cd0b5b…`), porque no lleva fecha. Sale con RC 1 si alguna constante excede el techo o si la
+(`c8940f99…`), porque no lleva fecha. Sale con RC 1 si alguna constante excede el techo o si la
 sonda de entorno no devuelve tantas filas como constantes declara.
