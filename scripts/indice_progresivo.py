@@ -2218,6 +2218,22 @@ AXIOMAS = {
         "ExistenciaPisanoH119.dicotomia_con_periodo",
         "ExistenciaPisanoH119.cierre_h119",
     ],
+    "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean": [
+        "FactorizacionGeneralH102.partirP_spec",
+        "FactorizacionGeneralH102.primo_dvd_pot",
+        "FactorizacionGeneralH102.coprimo_pot_resto",
+        "FactorizacionGeneralH102.existe_familia",
+        "FactorizacionGeneralH102.rango_de_todo_m",
+        "FactorizacionGeneralH102.esRango_para_todo_m",
+        "FactorizacionGeneralH102.dos_le_alfa_de_todo_m",
+    ],
+    "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean": [
+        "RangoIncondicionalH120.rango_incondicional",
+        "RangoIncondicionalH120.dicotomia_incondicional",
+        "RangoIncondicionalH120.cuatro_dvd_incondicional",
+        "RangoIncondicionalH120.criterio_incondicional",
+        "RangoIncondicionalH120.cierre_h120",
+    ],
     "FormalizacionMonotile/Hat/P2_Sustitucion.lean": [
         "HatP2.perron_eigen",
         "HatP2.perron_w_pos",

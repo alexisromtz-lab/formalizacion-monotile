@@ -6,8 +6,8 @@ import FormalizacionMonotile.Topologia.PisanoOrdenH118
   H118 dejo el periodo y el orden como datos (`EsPeriodo`, `EsOrdenMod`) y su
   seccion 4 apunto el hueco: la existencia general no estaba probada, solo
   familias y casos concretos.  Aqui se cierra el lado del **periodo**; el lado
-  del **rango** (`EsRango`) no se sigue de esto y se queda fuera, con el motivo
-  escrito en la seccion 5.
+  del **rango** (`EsRango`) no se sigue de esto —ya estaba en H102, y el
+  comentario de la seccion 5 precisa que es lo que queda abierto—.
 
   ## 1. Retroceso de Fibonacci: de una colision al periodo
 
@@ -61,22 +61,32 @@ import FormalizacionMonotile.Topologia.PisanoOrdenH118
 
       `existe_periodo_pisano : ∃ pi, EsPeriodo m pi ∧ pi <= m*m`,
 
-  sin hipotesis sobre `2`, `5` ni primalidad, y por H118 el mismo numero es el
-  orden de `phi` (`existe_orden_phi`).  Los enunciados de H117/H118 que llevaban
+  sin hipotesis sobre `2`, `5` ni primalidad, y por H118 el mismo numero es   el orden de `phi` (`existe_orden_phi`).  Los enunciados de H117/H118 que llevaban
   `EsPeriodo` como hipotesis se pueden leer ahora con el periodo del `m` dado
-  (`dicotomia_con_periodo`); lo unico que sigue entrando como dato es el rango.
+  (`dicotomia_con_periodo`); el rango `EsRango` entra como dato aqui, y H120 lo
+  vuelve incondicional con `rango_de_todo_m` de H102.
 
-  ## 5. Frontera: `EsRango` NO sale de aqui
+  ## 5. Frontera: `EsRango` no sale de aqui (pero ya esta en H102)
 
   El plan tentador era deducir `∃ a, EsRango m a` del periodo y de H117.  No es
   asi: `EsRango m a` afirma `m | F_(2n) <=> a | n`, y el periodo solo dice
   `m | F_pi`.  La implicacion que falta es que los ceros de Fibonacci modulo `m`
   son exactamente los multiplos del **rango de aparicion** `alfa(m)`, y de ahi
   `pi = 2 alfa` o `pi = 4 alfa`.  Eso pide la formula de adicion de Fibonacci y
-  la coprimalidad de `F_n` con `F_(n+1)`, y es un modulo propio: aqui no se
-  escribe, y por eso `EsRango` sigue siendo hipotesis en H102, H113, H117 y
-  H118.  Lo que H119 si vuelve incondicional es el **periodo** (y con el, el
-  orden).
+  la identidad de Cassini, y es un modulo propio.
+
+  Esa frontera no deja el rango abierto: `EsRango` ya estaba demostrado
+  incondicionalmente en `FactorizacionGeneralH102.rango_de_todo_m` (para todo
+  `m >= 1`, con testigo constructivo), y `RangoIncondicionalH120` lo usa para
+  volver incondicionales la dicotomia y los criterios de H117/H118.  Aqui no se
+  importa H102 para no engordar la cadena de este modulo; el enganche vive en
+  H120.
+
+  Lo que **no** esta probado entonces no es `EsRango` ni el periodo, sino el
+  puente entre el rango de aparicion clasico `alfa(m)` (`m | F_k <=> alfa | k`)
+  y el parametro `a` de `EsRango`: la igualdad `a = alfa / gcd(alfa, 2)`, y con
+  ella el teorema de Wall `pi in {alfa, 2 alfa, 4 alfa}`.  Ese es el contenido
+  de H121, no de este modulo.
 
   Axiomas: `[propext, Quot.sound]`, sin `Classical.choice`.
 -/

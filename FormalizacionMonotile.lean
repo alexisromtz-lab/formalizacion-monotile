@@ -120,3 +120,4 @@ import FormalizacionMonotile.Topologia.CriterioEscisionH116
 import FormalizacionMonotile.Topologia.CriterioUniversalH117
 import FormalizacionMonotile.Topologia.PisanoOrdenH118
 import FormalizacionMonotile.Topologia.ExistenciaPisanoH119
+import FormalizacionMonotile.Topologia.RangoIncondicionalH120
