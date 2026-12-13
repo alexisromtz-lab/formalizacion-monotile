@@ -1,0 +1,1474 @@
+{
+ "arbol": "formalizacion-monotile",
+ "commit": "8d79ddf2d4a4cfc174a50e8055d699684dd82314",
+ "esquema": "auditoria-axiomas-v1",
+ "metodo": "`#print axioms` sobre cada `theorem` declarado en el arbol, enumerado por este script y no por la lista curada del indice",
+ "modulos": {
+  "FormalizacionMonotile.lean": {
+   "axiomas_maximo": [],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 0,
+   "sha256": "67ef8825f005e019f3e0b72ecebdf0619f7f462072786b62a15f0e4e6f0355c1",
+   "teoremas": 0
+  },
+  "FormalizacionMonotile/Geometria/SeparacionZ2.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 31,
+   "sha256": "af8fed583fa52d5936069dbc57801ed25cfbc24fa3d2f2a262f797bd97482932",
+   "teoremas": 31
+  },
+  "FormalizacionMonotile/Hat/P0.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 3242,
+   "sha256": "f253628ac055722f0d409b5895aa15980d16d9bf4fa4eb085182e5e83cda545d",
+   "teoremas": 3242
+  },
+  "FormalizacionMonotile/Hat/P1_Exacto.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 6364,
+   "sha256": "9eb78183e463f8c355bb40cb11b1a270909d2666e1b428e000c4d66a2812d232",
+   "teoremas": 6364
+  },
+  "FormalizacionMonotile/Hat/P1_H14_Edge.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 6095,
+   "sha256": "5ce1c6ad3d19c2a11368b6816e469ac01c2dca9150e1ed81e0d62363845ed9ec",
+   "teoremas": 6095
+  },
+  "FormalizacionMonotile/Hat/P1_Interiores.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 159,
+   "sha256": "3757ff14112d833bba83eb639b73f7bb781cb6cf460f3f2da24b4c954b03f1cb",
+   "teoremas": 159
+  },
+  "FormalizacionMonotile/Hat/P1_Kernel.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 51,
+   "sha256": "dea3ce596ebe130735ee5fe80021745cfefd46ed33a3cb4272c40b83ecd29a58",
+   "teoremas": 51
+  },
+  "FormalizacionMonotile/Hat/P1_Poda_BBox.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 6,
+   "sha256": "5ba2a52f1dac9b1f9000bbf1a5487453632c7704eac467c84d3750ef3e1aa97e",
+   "teoremas": 6
+  },
+  "FormalizacionMonotile/Hat/P1_Podado.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 3127,
+   "sha256": "4abfadd81375cb1bbeac0c5b1294180a284a5a22347da7fb5e5eecf04fe9a616",
+   "teoremas": 3127
+  },
+  "FormalizacionMonotile/Hat/P1_Reescala.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 11,
+   "sha256": "be74bbe23f2a1cad96364c8337199c19e9fb44871965dfe95fd4125976c33b3d",
+   "teoremas": 11
+  },
+  "FormalizacionMonotile/Hat/P1_Reparado.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 3972,
+   "sha256": "88c4a60872077e30f830242412f99f12a12533dd693b0c55bf7e9a6177473314",
+   "teoremas": 3972
+  },
+  "FormalizacionMonotile/Hat/P2_Asintotico_K.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 10,
+   "sha256": "c0064ec427b1004925070f1108eccc5c1933e1cee57d60aff64305f1999e5110",
+   "teoremas": 10
+  },
+  "FormalizacionMonotile/Hat/P2_Potencias.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 15,
+   "sha256": "a1cb4bd1ceb850df929477ca9cf5b3e738785cea009cba2c58d599ac2bc206e4",
+   "teoremas": 15
+  },
+  "FormalizacionMonotile/Hat/P2_Sustitucion.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 14,
+   "sha256": "cae85cf3d9f09ace6a6f90493db38d9da375b1d2454fa7b4d64ba8c97e32a0cf",
+   "teoremas": 14
+  },
+  "FormalizacionMonotile/Hat/P3_Interfaz.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 5,
+   "sha256": "4e9c02f47a4f76526b3657b362f9746842f55c15f54119b293b21d5e3c7b3477",
+   "teoremas": 5
+  },
+  "FormalizacionMonotile/Spectre/ContactoZ12.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 24,
+   "sha256": "85d282b6b3cc67f91aeb90f91e141160eb04e60a0d696f83e59bf20f354c0c19",
+   "teoremas": 24
+  },
+  "FormalizacionMonotile/Topologia/AnatomiaColisionesH76.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 24,
+   "sha256": "cbc3c845430d341c54d02290b5623d6ac21d2e3ec5805dc44c2750e692a16ab2",
+   "teoremas": 24
+  },
+  "FormalizacionMonotile/Topologia/AnilloConductor2EisensteinYLogPellH62.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 19,
+   "sha256": "651d34c4a89c8ed528653e9ce42d882392c7e8103f0c368b0cc6f94a46833a78",
+   "teoremas": 19
+  },
+  "FormalizacionMonotile/Topologia/AnomaliaCubicaHodgeNormaZ12H32.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 34,
+   "sha256": "bcb4d399f8928d7a003c5c57de61548b3f925e0d61467db7777c260b97e695ba",
+   "teoremas": 34
+  },
+  "FormalizacionMonotile/Topologia/Antiprisma2AdicoH71.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 58,
+   "sha256": "2adb805a80d9847f5b739993c4c95d40335354d690d8cd8331da8877645065e4",
+   "teoremas": 58
+  },
+  "FormalizacionMonotile/Topologia/AparicionPisanoH121.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 19,
+   "sha256": "91a9d7ee8a611842c24f788dd26ef7e0ce1896e6dfdac4bda0e561b02d420d17",
+   "teoremas": 19
+  },
+  "FormalizacionMonotile/Topologia/AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 23,
+   "sha256": "132699208b456f8b24b2ee2595696ce02a35d23729235da4932c1977a7bd0ad2",
+   "teoremas": 23
+  },
+  "FormalizacionMonotile/Topologia/AsintoticaProfundidadYDominioFundamentalH64.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 28,
+   "sha256": "d2baa71fe1d6995daae376b7b6ebba86cd084c5d0484c5411f04595760cf38a8",
+   "teoremas": 28
+  },
+  "FormalizacionMonotile/Topologia/AutodualidadVentanaPell3DescensoConoH57.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "cf50c58ca33f5db1227efe0b255dcea03e65a4e82f60b9683be9c4dcc33a8d98",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/Base.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 13,
+   "sha256": "e28ee95a3df0439b144e39d91bd42f8a9abe3aabe8949a0980829a599d2d91d5",
+   "teoremas": 13
+  },
+  "FormalizacionMonotile/Topologia/BaseImparRamificacionH87.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 29,
+   "sha256": "bb3f95f2e82cad995c67311a242fb93074d110804a5ef82b8f0a6e98304663af",
+   "teoremas": 29
+  },
+  "FormalizacionMonotile/Topologia/BinomioUnaVariableH95.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 20,
+   "sha256": "79dd96fe67f9fc184f49ee9d358817ffb0e63c5e9744a87b57cc48c272801185",
+   "teoremas": 20
+  },
+  "FormalizacionMonotile/Topologia/BiseccionProfundidadPell3ContraccionComplejo4H58.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "5b82cd0de91b543378386022354b85c3f06dc761191161d6a3c498db4e8e1dd9",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/CasimirTensorGaussBonnetA2H31.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 9,
+   "sha256": "880f0dfea136109204ffa7652ba2ac7ba99e79c2c99dba2ea2534dcfb934d528",
+   "teoremas": 9
+  },
+  "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 13,
+   "sha256": "a4af03826b1c35212408a2e22203da208db8e6d9e59c61c909ce8a1581505a11",
+   "teoremas": 13
+  },
+  "FormalizacionMonotile/Topologia/CayleyHamiltonSpectreNaturalidadConoPellH43.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 28,
+   "sha256": "46404abfea15f5ec16752970d9dba989c11bb407c479e10a49185d8739fc1fde",
+   "teoremas": 28
+  },
+  "FormalizacionMonotile/Topologia/CentralizadorSpectreSucesionConoPellH42.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 40,
+   "sha256": "c6843f1f6cfe04db2eabff035b86756f479192bbbb61239767f7953f7fc969b5",
+   "teoremas": 40
+  },
+  "FormalizacionMonotile/Topologia/ChevalleyVerlindeA2H27.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 18,
+   "sha256": "6ee4bc0e9cdcaa76d351c057430f0f37960953a9f25b86912e8a836a74602e72",
+   "teoremas": 18
+  },
+  "FormalizacionMonotile/Topologia/CierreCicloUnidadesPell3DivisibilidadConoH50.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 27,
+   "sha256": "b2c49a8d71bc89c3e42499263f7a6e69495bb9f1b97b50aca215d7b0c8bb8b28",
+   "teoremas": 27
+  },
+  "FormalizacionMonotile/Topologia/CierreCompuestoH100.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "2941b2b48635a08e21bc4510b1171374fc6e10055e38f496374d9e78c305d70c",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/CierreFinitoH101.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 19,
+   "sha256": "687c91fa8cdea90f3594fcbaae9c32faca613a9522c5b4c9ccb2293e0d8fb5de",
+   "teoremas": 19
+  },
+  "FormalizacionMonotile/Topologia/ClaseUnoModCuatroH115.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 19,
+   "sha256": "26c134cfcccc7874e32da729c0cf6920a5d8af7ec93e31f93814577bccab7934",
+   "teoremas": 19
+  },
+  "FormalizacionMonotile/Topologia/ClasesDosAdicasH79.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 47,
+   "sha256": "87d95455a22bf7ef0251d17956d024079b6307b5426d919f36ab161bbfb0dfe7",
+   "teoremas": 47
+  },
+  "FormalizacionMonotile/Topologia/ClasificacionExcepcionesH107.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 28,
+   "sha256": "e1015d3025a34cc206d3c15bc77b842030cfeea9d08b8bbb084d14ec13622a29",
+   "teoremas": 28
+  },
+  "FormalizacionMonotile/Topologia/CohomologiaH17.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 11,
+   "sha256": "3dda3246854b81eb0274092bd6c099e81ab1213f3d16051719cf4f22d5b1ecfe",
+   "teoremas": 11
+  },
+  "FormalizacionMonotile/Topologia/ColapsoProyectivoH108.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 14,
+   "sha256": "5a8b7042a29df0e8ca30ecb5dbda9e1c2c34b29951d6e5be0557460a302813df",
+   "teoremas": 14
+  },
+  "FormalizacionMonotile/Topologia/ComposicionSignoH113.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 24,
+   "sha256": "71ecf03c29b9e3adebca79266726031d964add7913bcabdacf817ab5a7612787",
+   "teoremas": 24
+  },
+  "FormalizacionMonotile/Topologia/ConoNilpotenteRango8VentanaSqrt3EquivarianciaConoH54.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 43,
+   "sha256": "7e16837a7bc2e0a4e68a6ab79de0ff6f4b33f6f5626a43a123fafd0beaa8736e",
+   "teoremas": 43
+  },
+  "FormalizacionMonotile/Topologia/ConservacionTeselaWeylA2H29.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 29,
+   "sha256": "740c6c9838497b371693c162dc6399e69d6e9467612ed8f8f733db6b8d2b9fe3",
+   "teoremas": 29
+  },
+  "FormalizacionMonotile/Topologia/CoronaH16.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 32,
+   "sha256": "81e454734861afa59ebb2dad282549b44e743d98fce0c9f53129cb5c2aa81cb4",
+   "teoremas": 32
+  },
+  "FormalizacionMonotile/Topologia/CorrimientoPotenciasH85.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 8,
+   "sha256": "b62959f3aa8cfea529046a65605505e3fd604e112f4a2f65b9a96be0fce190f0",
+   "teoremas": 8
+  },
+  "FormalizacionMonotile/Topologia/CorrimientoValuacionH82.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 12,
+   "sha256": "c0822a14e55cd48253aaff309c601fc37612470ce1c913b3c55f55c6d8cc6a9f",
+   "teoremas": 12
+  },
+  "FormalizacionMonotile/Topologia/CotaAlphaIncondicionalH98.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "8be5db8ca7fab9a7d71ee4e73dfb0c5f792dae29424cb363e10217185efd260c",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/CotaMitadH103.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 4,
+   "sha256": "065500685b3e5557026ba0fe701d5c39d52eb1df668a388fd3a39202563f5657",
+   "teoremas": 4
+  },
+  "FormalizacionMonotile/Topologia/CotizacionPell3ConoMatricialH52.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 36,
+   "sha256": "1e7c521ec5c493a836063b6d425405a0a51bdc638527d5bf3388774b3839a54a",
+   "teoremas": 36
+  },
+  "FormalizacionMonotile/Topologia/CoxeterInvariantesA2H25.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 53,
+   "sha256": "68fe48fd1d96e1cf813ff4225e9a64551ce233cf1d5a654ce2e20a8dfac1fbc8",
+   "teoremas": 53
+  },
+  "FormalizacionMonotile/Topologia/CriterioEscisionH116.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 26,
+   "sha256": "7da76bd15816c8c09d64d28b19055f95b39010af41b41f953fdbdcfaa33ed629",
+   "teoremas": 26
+  },
+  "FormalizacionMonotile/Topologia/CriterioNormaProfundidadH91.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 25,
+   "sha256": "2e2a2b727d63d08af5e8b7b2918c734253e749c62c7a79f6bb1b53b6525a1031",
+   "teoremas": 25
+  },
+  "FormalizacionMonotile/Topologia/CriterioRangoResonanciaH74.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 25,
+   "sha256": "5d6cea5d1020cbc376a71b4693d55a924a14722decd54f1849b9bd12f5fedbb8",
+   "teoremas": 25
+  },
+  "FormalizacionMonotile/Topologia/CriterioUniversalH117.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 26,
+   "sha256": "4c340fe3621c61ebd6db9c65a0ed5b5e27a8bd4c0a93f71d7b130cfb9a03cb4e",
+   "teoremas": 26
+  },
+  "FormalizacionMonotile/Topologia/DefectoIndependenciaH75.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "470e7c4282d6002360c193c62e241166eee1268f5808b4eb7652005541845be1",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/DeflacionSpectreHomotopiaConoBezoutPellH44.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 24,
+   "sha256": "cab094b5d7bffbf4f739f9436506772ce20ac9e56e849957d67286c47f16bf93",
+   "teoremas": 24
+  },
+  "FormalizacionMonotile/Topologia/DescensoNervioH77.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 22,
+   "sha256": "c4df8749b867b02441a01fd93a8da756a3c1f1ac60ceb919cdf7c145a4ed6089",
+   "teoremas": 22
+  },
+  "FormalizacionMonotile/Topologia/DeterminanteBloquesRango8Complejo4TerminosSeparacionH55.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 26,
+   "sha256": "84685263b4170df1b4835fba8e842a1961fb4bbfe911a543cce10c7fd0c32f42",
+   "teoremas": 26
+  },
+  "FormalizacionMonotile/Topologia/DiedralD12ConectorConoAdicionSpectreH41.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 47,
+   "sha256": "385f4ac04dc2a38478573d542b8625919c37778339549bad2993d7bf902ea8a4",
+   "teoremas": 47
+  },
+  "FormalizacionMonotile/Topologia/EndomorfismosD12Rango8AproximacionConoHomotopicoH53.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 30,
+   "sha256": "1a242b8b361354c2345ccae55b9cbcdd253661e7e19674e56c2d2992d343d2c7",
+   "teoremas": 30
+  },
+  "FormalizacionMonotile/Topologia/EntrelazamientoA2AreaSpectreEuler6H37.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 36,
+   "sha256": "71b35e201481b94e08562a2a64d89da0df0837f5a1cbc164a73f1ab6622edcf8",
+   "teoremas": 36
+  },
+  "FormalizacionMonotile/Topologia/EscaleraImparH88.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 13,
+   "sha256": "05eb50ff7c452c693c06b9d35118540fa9005618351c3c116f4b1fa7a265537c",
+   "teoremas": 13
+  },
+  "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 18,
+   "sha256": "111ea55890d11e278295ec6d08a835ed832d9cd6cf2fe2dbcda6eb87671398e6",
+   "teoremas": 18
+  },
+  "FormalizacionMonotile/Topologia/ExistenciaPisanoH119.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 20,
+   "sha256": "5c10c33efe688e02ecb66520f774e044f762215eadad4ba50438b0ad0d7b2037",
+   "teoremas": 20
+  },
+  "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 12,
+   "sha256": "58c0c492c2d94989310dcd811212021f7c9bec19560fd0f7cdbd040017bf76f6",
+   "teoremas": 12
+  },
+  "FormalizacionMonotile/Topologia/FraccionContinuaPell3WickEisensteinH60.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 38,
+   "sha256": "c771657042a53169fc9b096203c75aae55b42d89d0b590f20f87cf66db9b5c98",
+   "teoremas": 38
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusPhiH97.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "1407f28bd9b0489064b7cab5f0e07f72a5f0546c5b3bd7f4ecf98db1c6b192d9",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusZPhiH96.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "1c0d6e872e12ad79f2f4cb4eb31fb5b3f9dd8e07b27f34805b88330e7467e58f",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/FusionPesosA2H24.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 43,
+   "sha256": "6e0e8c275fc65e64d2700fe3e6ba31eed2e06f47eb2cbfc5fef69e42065e2065",
+   "teoremas": 43
+  },
+  "FormalizacionMonotile/Topologia/GaloisIsometriaH20.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 35,
+   "sha256": "cb3f0765d7e9c4ea94deb967e9a2dcd795bc29ad97954fd9022560da8b80f0bc",
+   "teoremas": 35
+  },
+  "FormalizacionMonotile/Topologia/GaussBonnetD6H22.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 35,
+   "sha256": "04ceb2810dd7dcf08bb009ce104ce2e57c2d763c274abaa8bae78cfbb83ab820",
+   "teoremas": 35
+  },
+  "FormalizacionMonotile/Topologia/GeneradorHiperbolicoSpectreExactaConoCatalanPellH47.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 35,
+   "sha256": "9cc5f1ea11df160c14597c78a95c56ea862acfb75b04c121db375082b97daf7c",
+   "teoremas": 35
+  },
+  "FormalizacionMonotile/Topologia/GiroEstabilidadH21.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 44,
+   "sha256": "7b9b407d1ef5a9e5c3063e7c70c45f0a2d28be766bfaf9e2eea27896c74b8434",
+   "teoremas": 44
+  },
+  "FormalizacionMonotile/Topologia/HermiticaZ12DeflacionSpectreConoH38.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 34,
+   "sha256": "8ced05bd65bc9e3cdbbb5ae835f0ca4f0ac73ac96b432c340387612bc494cba9",
+   "teoremas": 34
+  },
+  "FormalizacionMonotile/Topologia/IndiceDynkinEulerA2H30.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "11ba03b0253378e88391e85887633e8758da7582ff0e66eaae652d3fff739701",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/InflacionSpectreZ12EulerHodgeH35.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 37,
+   "sha256": "fa0e27fc9b1c62c31e2b195d6be46240038ee50838bd3973fddd8808b77d64de",
+   "teoremas": 37
+  },
+  "FormalizacionMonotile/Topologia/InvarianciaH18.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 13,
+   "sha256": "652d3ed005f4e18d600a646ce42b8423b43d7a1ee1e4324868df6dd13af2396f",
+   "teoremas": 13
+  },
+  "FormalizacionMonotile/Topologia/InvarianciaNormaSpectreCincoConoCassiniPellH45.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 26,
+   "sha256": "f70e1ada2b16c5a5aff015db55eb83008f6d27ef86234034ad5533e0ddb55977",
+   "teoremas": 26
+  },
+  "FormalizacionMonotile/Topologia/LevantamientoBinomialH86.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 46,
+   "sha256": "9d8b1cdac00315bdc359005936d1a37ddc0a879b6a26969e34e0419d0b15ed3c",
+   "teoremas": 46
+  },
+  "FormalizacionMonotile/Topologia/LeyConjuntaH70.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 28,
+   "sha256": "fb123b06700571a6520768ed84b90ed630e33d7c1c39ba0b63f3be212887b15a",
+   "teoremas": 28
+  },
+  "FormalizacionMonotile/Topologia/LeyTresSumandosAntiprismaH66.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 38,
+   "sha256": "857ef43996dabdcb60086effc14222520c9d8ed6bfce3e04dac2ec7fd21be117",
+   "teoremas": 38
+  },
+  "FormalizacionMonotile/Topologia/LucasDescensoH78.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 15,
+   "sha256": "db1b5e018043f16fcaaf43fe2e02aa6be366a5f4de2bf264134f2486c6b22497",
+   "teoremas": 15
+  },
+  "FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 28,
+   "sha256": "486abbf66f0d11010488d34f533ae3c72db5951d35217b854aebd52e2e6d56b1",
+   "teoremas": 28
+  },
+  "FormalizacionMonotile/Topologia/MordellDualidadA2H26.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 23,
+   "sha256": "bdd683371fbf4aa57003b76175fd9c874231b6fe3055c126e8f5a6081012dc36",
+   "teoremas": 23
+  },
+  "FormalizacionMonotile/Topologia/MultiplicidadEisensteinYCosteLogPellH63.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 64,
+   "sha256": "89f28ed461fa104f6b084c65c4092b0a979af531a284efbd77b74021d5333a31",
+   "teoremas": 64
+  },
+  "FormalizacionMonotile/Topologia/OrdenConstructivoH94.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 11,
+   "sha256": "50e55e33c84682bbf1c8cd750b6a5151f26da91a5b49479dea04881fed298db0",
+   "teoremas": 11
+  },
+  "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 22,
+   "sha256": "f30ff61f45adfc063fecf6672e6240b5cd53f152c2a1d9c2a6ddfafe831df6f1",
+   "teoremas": 22
+  },
+  "FormalizacionMonotile/Topologia/Paridad2AdicaH68.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 55,
+   "sha256": "5af15516c82f5469af6eacab6e6d6f884dfa2ecd6c20fce491ac236ca850ffc8",
+   "teoremas": 55
+  },
+  "FormalizacionMonotile/Topologia/Pell3CartanKillingSpectreH36.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 33,
+   "sha256": "98dfdac6e1f87966c0342e77d6ca7308bacd4514ba878887673b030d764cb168",
+   "teoremas": 33
+  },
+  "FormalizacionMonotile/Topologia/PisanoOrdenH118.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "4871e89ad84ceb69708d8b38cb289bcdb1c28843a61bc0e62800f0c45dec38d3",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/PotenciasCincoH105.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 21,
+   "sha256": "66b30660ccdd7a10e08286e4120656cc3cd69404ba872bd3ac6d81a4486ef347",
+   "teoremas": 21
+  },
+  "FormalizacionMonotile/Topologia/PotenciasDosH106.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 20,
+   "sha256": "31a429d0b3c1de8590bd215186fcef96b7970dbde27516962b5117ccf47d4d11",
+   "teoremas": 20
+  },
+  "FormalizacionMonotile/Topologia/PrimosConcretosH104.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 20,
+   "sha256": "fe70937f87d8ccab66202714f669daf7cf1869a34121a1b7eea4855a52563052",
+   "teoremas": 20
+  },
+  "FormalizacionMonotile/Topologia/PrismasDodecagonalH65.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 34,
+   "sha256": "4b227dfee366ac964384c897d1a661683e99d580212a2abeba0d64002285da4c",
+   "teoremas": 34
+  },
+  "FormalizacionMonotile/Topologia/ProfundidadEfectivaPell3H61.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "2e7f010713780936f79396b1baf2dc683281eeaf925c938d916941e49553b6f4",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/ProyeccionSylowH83.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 10,
+   "sha256": "aaecfd082705504fc167e4d52a8a9aeaee66a06e29661514dc7e78bfc7114b1a",
+   "teoremas": 10
+  },
+  "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "c90ab320e25050174ae56717d7767a29fb83e04ed1163e24141300746ace0d5c",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/PuenteOrdenImparH89.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "95055d7f2b652cffdfb93c3606ec0ac1052bd2f4c908ac6733e5344b63a696d0",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/RangoAparicionH72.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 33,
+   "sha256": "e9a3586e7468bff46226c92be26d1f377a077f0fab64a38600860252f61d8e28",
+   "teoremas": 33
+  },
+  "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 6,
+   "sha256": "9909e8fc8ba1c4e49326492bf7a651674d8a869c0eaeac95c255f198288570dc",
+   "teoremas": 6
+  },
+  "FormalizacionMonotile/Topologia/RapidezPell3TorsionMediaCierreNilpotenteH59.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 31,
+   "sha256": "1acc0bcb91a1a63ff88f44f30e146a40d5e26a9bc5057064a5e296bc3a178b70",
+   "teoremas": 31
+  },
+  "FormalizacionMonotile/Topologia/ReciprocidadResonanciasH67.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 37,
+   "sha256": "007e29f410c08031cc7c801d5bcbdd4363c2c8dabf3f7abbe3d4783a8bb46c05",
+   "teoremas": 37
+  },
+  "FormalizacionMonotile/Topologia/ResonanciaCompuestaH73.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 17,
+   "sha256": "fd64a9eac373f1d2ec63257e23852fc8d9bffaeebf599a0a4698489ccc453ded",
+   "teoremas": 17
+  },
+  "FormalizacionMonotile/Topologia/ReticuloHermiticoConoDiferencialH39.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 29,
+   "sha256": "7e01697bbd0b2737df0c47056c281fdf75fed4d8368d9663ecbd1e5544baffbe",
+   "teoremas": 29
+  },
+  "FormalizacionMonotile/Topologia/SignoLocalH112.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 15,
+   "sha256": "db55b125e82662bb08aef0bc5afdad16e3cf0aa38466b9de67f17b7bcc972c20",
+   "teoremas": 15
+  },
+  "FormalizacionMonotile/Topologia/SimetriaAreaH19.lean": {
+   "axiomas_maximo": [
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 20,
+   "sha256": "b4b605e63ecef3f82b2b12f8e2811a397b966ad9ce0f9601c73ff80d74eff5a0",
+   "teoremas": 20
+  },
+  "FormalizacionMonotile/Topologia/SimetriaCentralH111.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 15,
+   "sha256": "a9e28d8adc954450fa17f84295a88987486a79df46a4d4f6b9ee083aa6224be3",
+   "teoremas": 15
+  },
+  "FormalizacionMonotile/Topologia/SimetriaGeneracionalSpectreEscisionConoCongruenciaPellH48.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 43,
+   "sha256": "4634844d9e7a409f8e8c07a924d49839be1edfcfee800f18089a4bfec929ae72",
+   "teoremas": 43
+  },
+  "FormalizacionMonotile/Topologia/SistemaRaicesA2H23.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 49,
+   "sha256": "afa1470226ce31bc64ff5ba93e1f2838336480113d9739c07419e576d9c73d04",
+   "teoremas": 49
+  },
+  "FormalizacionMonotile/Topologia/SpectreContornoWeylUniversalLefschetzH34.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 27,
+   "sha256": "2ff543f3f0d9240abc9e8bb8b6b930868739554938adb4a1fc9f8c6f92ee407e",
+   "teoremas": 27
+  },
+  "FormalizacionMonotile/Topologia/TopologiaH14.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 32,
+   "sha256": "5d2778cd1d681a880e44a01df5e34efcfecf02e258720aad25caddf98e21b411",
+   "teoremas": 32
+  },
+  "FormalizacionMonotile/Topologia/TopologiaH15.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 30,
+   "sha256": "7b1e7a8c7f4d9a62e724e016f74f6dc4e4fc84f04b57df83a8655b1354aa2008",
+   "teoremas": 30
+  },
+  "FormalizacionMonotile/Topologia/TopologiaH16.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 10,
+   "sha256": "9d1b0eddd781176a1b43f7ff22fc593ca37593da5d230b7d14d127e372aa4ec0",
+   "teoremas": 10
+  },
+  "FormalizacionMonotile/Topologia/TorreAfinH84.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 6,
+   "sha256": "4e30def432d63045f2792542a6228c8a40407096907bc4061f8fcc394145cfb5",
+   "teoremas": 6
+  },
+  "FormalizacionMonotile/Topologia/TorreAlphaExactaH93.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 16,
+   "sha256": "7dfd3c72167eb0ae3a4dd8085a737f865d04d0b9259c1c30d33d64305c07c769",
+   "teoremas": 16
+  },
+  "FormalizacionMonotile/Topologia/TorreKummerH69.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 12,
+   "sha256": "08f004bf4c87953c55866f89ac79d50237316207710d7a7afae110373f3b12d0",
+   "teoremas": 12
+  },
+  "FormalizacionMonotile/Topologia/TorrePotenciasPrimoH99.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 19,
+   "sha256": "230d793764b72d52965f70b684de5e7c67d10e97f168ac571ac88cce2272405c",
+   "teoremas": 19
+  },
+  "FormalizacionMonotile/Topologia/UnidadesNormaZPhiH90.lean": {
+   "axiomas_maximo": [
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 25,
+   "sha256": "39a6124633faf7074be4c0dcbd60424e231cbf1a9e2ced730dbcaab51c0d9a14",
+   "teoremas": 25
+  },
+  "FormalizacionMonotile/Topologia/UnidadesPell3TorreConosMarkovH49.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 43,
+   "sha256": "faa0016d97f82ba420e89d95a3e9c0f5fecd350e93e2f0f04a74feaf022c7c40",
+   "teoremas": 43
+  },
+  "FormalizacionMonotile/Topologia/UnificacionMaestraH40.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 26,
+   "sha256": "a8a4688258c0d863888f7d45864f774ecbb67b4c71df709f1c9c6d37d925f377",
+   "teoremas": 26
+  },
+  "FormalizacionMonotile/Topologia/UniversalidadH81.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 13,
+   "sha256": "d81b4268d6c573bacc35d1d1916029229ba66aad0e23464ec6f4d010acc235bc",
+   "teoremas": 13
+  },
+  "FormalizacionMonotile/Topologia/VentanaPell3ClasificacionOrbitaUnidadH56.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 18,
+   "sha256": "8943ce5baacf188bd02237ddb8d95d4d2d35495ab1dcab39fbe7ebf99ea250de",
+   "teoremas": 18
+  },
+  "FormalizacionMonotile/Topologia/WeylA2DihedroD12PoincareH33.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 38,
+   "sha256": "5123d0e22e29ed3893c396ca8a6ba0166241e01a9c568fc9a8f035eb5c602389",
+   "teoremas": 38
+  },
+  "FormalizacionMonotile/Topologia/WeylCasimirA2H28.lean": {
+   "axiomas_maximo": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "fuera_de_techo": 0,
+   "limpio": true,
+   "resueltos": 42,
+   "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a",
+   "teoremas": 42
+  }
+ },
+ "por_axioma": {
+  "Classical.choice": 23092,
+  "Quot.sound": 23968,
+  "propext": 24598
+ },
+ "sin_resolver": [],
+ "techo_declarado": [
+  "propext",
+  "Quot.sound",
+  "Classical.choice"
+ ],
+ "totales": {
+  "fuera_de_techo": 0,
+  "modulos": 125,
+  "modulos_limpios": 125,
+  "sin_resolver": 0,
+  "teoremas_declarados": 25915,
+  "teoremas_resueltos": 25915
+ },
+ "violaciones": []
+}

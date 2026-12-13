@@ -21,6 +21,13 @@ Sin Mathlib. Sin red. Sin `sorry`. Aritmética exacta sobre `ℤ[√3]`, cero co
 > Con esos dos archivos se decide qué abrir; `python3 scripts/estado.py` resume el árbol en pantalla
 > y `python3 scripts/indice_progresivo.py --verificar` comprueba que el índice no envejeció.
 
+**Estado del árbol:** 125 módulos y 25 915 teoremas, de los cuales **0 exceden el techo declarado**
+`[propext, Quot.sound, Classical.choice]` y 0 usan `sorryAx` (`RECIBO_AUDITORIA_AXIOMAS.json`,
+`python3 scripts/auditar_axiomas.py`). El núcleo constructivo (`H92`+) son 30 módulos y 525 teoremas
+sin `Classical.choice`. La crónica de abajo (§1–§93) llega hasta `H81`; los 40 módulos siguientes
+(`H82`–`H121`) están documentados en sus docstrings y en el índice. Cambios desde el artefacto
+publicado: `docs/RELEASE_v1.1.0.md`.
+
 ---
 
 ## 1. Qué certifica exactamente
