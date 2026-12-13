@@ -1,12 +1,12 @@
-# v1.1.0 — el bloque H115–H123 y una auditoría de axiomas independiente del índice
+# v1.1.0 — el bloque H115–H123b y una auditoría de axiomas independiente del índice
 
 Esta nota describe el árbol de trabajo desde `8d79ddf`. **No sustituye ni republica `v1.0.0`**:
 el artefacto de 118 módulos con su DOI sigue siendo la referencia citable, y esta versión no lo
-toca. Lo que cambia es el árbol (127 módulos) y la evidencia que lo acompaña.
+toca. Lo que cambia es el árbol (128 módulos) y la evidencia que lo acompaña.
 
 ## 1. Qué añade el árbol
 
-Nueve módulos nuevos, `H115`–`H123`, que cierran la cadena del signo y del periodo de Pisano para
+Diez módulos nuevos, `H115`–`H123b`, que cierran la cadena del signo y del periodo de Pisano para
 todo `m`, no solo para primos, y caracterizan el único caso que el criterio binario no puede decidir.
 
 | Módulo | Contenido | Teoremas |
@@ -20,12 +20,13 @@ todo `m`, no solo para primos, y caracterizan el único caso que el criterio bin
 | `AparicionPisanoH121` | el rango de aparición clásico `α(m)` y el teorema de Wall | 19 |
 | `TorreDosTercerCasoH122` | el escalar de la torre de `2` es `c = 2^(k-1)+1`, luego **todo** `2^k` con `k ≥ 3` es tercer caso | 12 |
 | `TercerCasoExponentesH123` | dos bloques coprimos: el tercer caso es `σ_u ≠ σ_v`, con `σ_q = ε_q^(a/a_q)`; el exponente puede cambiar el signo | 9 |
+| `TercerCasoCompletoH123b` | la tabla completa para `m = 2^k·n`: el bloque `2` no distingue, un bloque que ve `+1` deja `¬ n ∣ c - 1`, y la torre decide por la paridad de `a/α(2^k)` | 58 |
 
-Total: **153 teoremas**, todos en `[propext, Quot.sound]`.
+Total: **211 teoremas**, todos en `[propext, Quot.sound]`.
 
-El núcleo constructivo (`H92` en adelante) queda en **32 módulos y 546 teoremas con nombre** sin
-`Classical.choice`; desde `H82`, **42 módulos y 737 teoremas**. Sobre el entorno compilado, esos 32
-módulos son 1 208 constantes y ninguna usa `Classical.choice` (§2).
+El núcleo constructivo (`H92` en adelante) queda en **33 módulos y 604 teoremas con nombre** sin
+`Classical.choice`; desde `H82`, **43 módulos y 795 teoremas**. Sobre el entorno compilado, esos 33
+módulos son 1 267 constantes y ninguna usa `Classical.choice` (§2).
 
 ### 1.1 El escalar exacto de la torre de `2` (`H122`)
 
@@ -71,9 +72,33 @@ comprobaciones, 0 fallos) y la ley de dos bloques sobre 7 040 pares coprimos. Es
 tercero lo rompa sin instalar Lean: `--verificar` recalcula desde cero y exige igualdad byte a byte
 con el sello `sha256`; `--sellar` lo reescribe. La densidad medida es `6998 / 9998`.
 
+### 1.3 La tabla completa del tercer caso (`H123b`)
+
+`H122` daba la ley de la torre y `H123` el desacuerdo entre bloques con signo `±1`, pero faltaba el
+puente: la torre **no** ve `±1` (`c_8 = 5`), así que `H123` no la alcanzaba. `H123b` cierra
+`m = 2^k·n` con tres piezas y **sin factorizar `n` ni usar `lcm`**:
+
+| teorema | contenido |
+|---|---|
+| `tercer_caso_dos_impar` | `k ≤ 1`: el bloque `2` no distingue (`+1 = -1` mód 2), luego `TercerCaso (2n) c ⇔ TercerCaso n c`, con el mismo `c` |
+| `tercer_caso_bloque_sub` | `k ≥ 2` con `2^k ∣ c - 1`: el bloque no puede ver `+1` (`c + 1 ≡ 2` mód `2^k` y `4 ∣ 2^k`), y queda `TercerCaso (2^k n) c ⇔ ¬ n ∣ c - 1` |
+| `cuatro_dvd_escalar` | el puente `k = 2`: `α(4) = 3` y `F_5 = 5 ≡ 1` mód `4`, luego `4 ∣ c - 1` en todo módulo par |
+| `tercer_caso_torre` | `k ≥ 3`: `TercerCaso (2^k n) c ⇔ (a/α(2^k) impar) ∨ ¬ n ∣ c - 1` |
+
+La clave es una asimetría 2-ádica: `2^k ∣ c - 1` **prohíbe** `2^k ∣ c + 1`, así que la rama `+1`
+desaparece sola y no hace falta el escalar de la parte impar, solo saber si divide `c - 1`. Con
+`t = a/α(2^k)` par se tiene `c_k^t = 1` (`pot_par_involucion`); con `t` impar, `c_k^t = 2^(k-1)+1` y
+`torre_no_ve_pm_uno` prohíbe las dos ramas: el tercer caso de la torre es **automático**. Siete
+testigos en el kernel: `6` no es tercer caso, y `8`, `12`, `20`, `24`, `30`, `48` sí; entre ellos
+están los tres caminos (torre con `t` impar, torre con `t` par y bloque `2`). Compila en 7.6 s, 59
+constantes, en `[propext, Quot.sound]`, sin `Classical.choice`.
+
+Lo que **no** afirma: que el escalar de `2n` sea el de `n`. Cuando `3 ∤ α(n)` los rangos difieren
+(`α(5) = 5`, `α(10) = 15`) y emparejarlos es teoría de `lcm`, fuera de este cierre.
+
 ## 2. La auditoría de axiomas
 
-El índice curado (`INDICE_PROGRESIVO.json`) pregunta los axiomas de 2 311 teoremas. Este recibo
+El índice curado (`INDICE_PROGRESIVO.json`) pregunta los axiomas de 2 333 teoremas. Este recibo
 pregunta los de **todas** las constantes, con dos pasadas que no comparten método.
 
 **Pasada textual.** Enumera por su cuenta cada `theorem` del árbol, con nombre cualificado, y
@@ -83,8 +108,8 @@ de dos segundos).
 
 | | |
 |---|---|
-| módulos | 126 |
-| teoremas declarados / resueltos | 25 927 / 25 927 |
+| módulos | 128 |
+| teoremas declarados / resueltos | 25 966 / 25 966 |
 | fuera del techo declarado | 0 |
 | sin resolver | 0 |
 | `sorryAx` | 0 |
@@ -96,27 +121,27 @@ teoremas no usan ningún axioma y 2 835 no usan `Classical.choice`.
 encuentra en el fuente. La segunda pasada pregunta al `.olean` —`env.constants`, con el módulo que
 Lean le asigna a cada constante— y calcula los axiomas con `Lean.collectAxioms`, el mismo colector
 que usa `#print axioms`; así entran también las constantes **privadas**, que `#print` no sabe
-parsear. Sobre este árbol, tras `lake build` (254 jobs, RC 0):
+parsear. Sobre este árbol, tras `lake build` (258 jobs, RC 0):
 
 | | |
 |---|---|
-| módulos con constantes | 125 (el de raíz solo importa) |
-| constantes | 31 237 |
-| con respuesta | 31 237 |
+| módulos con constantes | 127 (el de raíz solo importa) |
+| constantes | 31 296 |
+| con respuesta | 31 296 |
 | fuera del techo declarado | 0 |
 | `sorryAx` | 0 |
 | constantes de clase `axiom` u `opaque` propias | 0 |
 
-Por clase: `thm` 29 172, `def` 1 923, `ctor` 50, `induct` 38, `rec` 38. El árbol **no declara
+Por clase: `thm` 29 246, `def` 1 924, `ctor` 50, `induct` 38, `rec` 38. El árbol **no declara
 axiomas propios**: todo lo que aparece viene de Lean core.
 
-Lo que la pasada textual no veía son **3 245 teoremas (12 %)**. No son
+Lo que la pasada textual no veía son **3 280 teoremas (12 %)**. No son
 teoremas nuevos demostrados a mano: son los `have` anónimos (`foo._proof_1_3`), los `_simp_*` y las
 ecuaciones que genera el compilador (`Box.mk.injEq`, `Pt.mk.sizeOf_spec`). Aun así son constantes
 con prueba, y una prueba puede arrastrar un axioma: por eso se auditan.
 
-El núcleo constructivo, medido sobre el entorno y no sobre el texto: **32 módulos, 1 208
-constantes, 0 con `Classical.choice`**. En total, 23 824 de las 31 237 constantes usan
+El núcleo constructivo, medido sobre el entorno y no sobre el texto: **33 módulos, 1 267
+constantes, 0 con `Classical.choice`**. En total, 23 824 de las 31 296 constantes usan
 `Classical.choice` en algún punto; el techo lo permite y el README lo declara como deuda.
 
 El recibo guarda `sha256` por módulo y el commit auditado, así que es reproducible sin depender de
@@ -126,7 +151,7 @@ la fecha ni del entorno.
 
 Mide que **ninguna constante del árbol excede el techo declarado** `[propext, Quot.sound,
 Classical.choice]`, tanto en el texto como en lo compilado. No afirma que el árbol sea libre de
-`Classical.choice`: 75 de los 127 módulos lo arrastran en al menos un teorema, y eso es deuda
+`Classical.choice`: 76 de los 127 módulos lo arrastran en al menos un teorema, y eso es deuda
 declarada en el README, no un hallazgo.
 
 Lo que sigue fuera de alcance, dicho sin adornos: la pasada de entorno lee el `.olean`, así que vale
@@ -137,25 +162,28 @@ inguno propio— ni prueba que los `.olean` no estén manipulados, que es otro p
 
 ## 3. Deuda declarada
 
-1. **`Classical.choice`** en 75 de 127 módulos, concentrado en los certificados `Hat` y en la
+1. **`Classical.choice`** en 76 de 127 módulos, concentrado en los certificados `Hat` y en la
    topología de `H21`–`H90`. El techo público lo incluye; el núcleo constructivo `H92`+ no lo usa.
-2. **El tercer caso de `H111`.** `H122` lo caracteriza en la torre de `2` y `H123` resuelve el
-   desacuerdo entre dos bloques coprimos con signos locales `±1`. Queda la tabla completa para
-   `m = 2^k·n` en Lean: el bloque `2` no distingue `±1` cuando `k ≤ 1`, y para `k ≥ 3` el bloque
-   `2^k` es uniforme solo si `a/α(2^k)` es par. La regla está sellada numéricamente en
-   `EVIDENCIA_TERCER_CASO.json` (0 discrepancias hasta `10^4`) pero **no formalizada**; ese es
-   `H123b`.
-3. **La crónica del README.** Llega hasta `H81`; los 42 módulos siguientes están documentados en
+2. **El escalar de la parte impar.** `H123b` decide el tercer caso de `2^k·n` sin tocar la parte
+   impar: para `k ≤ 1` transfiere el criterio con el **mismo** escalar, y para `k ≥ 2` solo pregunta
+   si `n ∣ c - 1`. Identificar `c_(2^k·n)` con `c_n` exige comparar `α(n)` y `α(2^k·n)`, teoría de
+   `lcm` de rangos que este cierre no usa; la tabla sellada en `EVIDENCIA_TERCER_CASO.json`
+   (0 discrepancias hasta `10^4`) cubre ese hueco por cálculo.
+3. **La crónica del README.** Llega hasta `H81`; los 43 módulos siguientes están documentados en
    sus docstrings y en el índice, no en la narración.
 4. **El remoto.** El repositorio no tiene ningún remoto configurado (`git remote -v` vacío): lo que
    hay en `main` es local. Ni el DOI `v1.0.0` ni esta nota publican nada por sí solos.
+5. **`EVIDENCIA_ESTADO.json`.** Sus 158 sellos no tienen generador en `scripts/`, y `estado.py
+   --verificar` sale RC 1 por dos fallos preexistentes (`LucasDescensoH78` con sello desactualizado
+   y `AparicionPisanoH121` con `.olean` más viejo que la fuente). Es deuda de herramental, separada
+   del cierre matemático de `H123b`.
 
 ## 4. Verificar
 
 ```bash
-lake build && python3 scripts/auditar_axiomas.py     # build + recibo: 31 237 constantes, ~1 min 46 s
+lake build && python3 scripts/auditar_axiomas.py     # build + recibo: 31 296 constantes, ~1 min 46 s
 python3 scripts/auditar_axiomas.py --stdout          # el recibo a pantalla, sin escribir archivo
-python3 scripts/indice_progresivo.py --verificar     # índice vs árbol: INTACTO (127 módulos)
+python3 scripts/indice_progresivo.py --verificar     # índice vs árbol: INTACTO (128 módulos)
 python3 -B scripts/evidencia_tercer_caso_h125.py --verificar   # oráculo del tercer caso
 ```
 

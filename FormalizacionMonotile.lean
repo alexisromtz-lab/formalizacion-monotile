@@ -124,3 +124,4 @@ import FormalizacionMonotile.Topologia.RangoIncondicionalH120
 import FormalizacionMonotile.Topologia.AparicionPisanoH121
 import FormalizacionMonotile.Topologia.TorreDosTercerCasoH122
 import FormalizacionMonotile.Topologia.TercerCasoExponentesH123
+import FormalizacionMonotile.Topologia.TercerCasoCompletoH123b

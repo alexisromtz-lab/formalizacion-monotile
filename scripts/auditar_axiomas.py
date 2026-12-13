@@ -64,7 +64,9 @@ SEC_OPEN = re.compile(r"^section(?:\s+(\S+))?\s*$")
 NS_CLOSE = re.compile(r"^end(?:\s+(\S+))?\s*$")
 DECL = re.compile(r"^theorem\s+([A-Za-z_][\w'.!?]*)")
 # Cadena H del nombre del modulo (`...ClaseUnoModCuatroH115` -> 115).
-MODULO_H = re.compile(r"H(\d+)$")
+# El sufijo opcional (`H123b`) cubre los modulos de refuerzo: sin el, un
+# cierre constructivo como `TercerCasoCompletoH123b` quedaba fuera del nucleo.
+MODULO_H = re.compile(r"H(\d+)[a-z]?$")
 NUCLEO = 92
 
 # Sonda de entorno: el unico juez de que existe compilado y de donde viene.
