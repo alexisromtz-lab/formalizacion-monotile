@@ -2254,6 +2254,18 @@ AXIOMAS = {
         "AparicionPisanoH121.wall_cinco",
         "AparicionPisanoH121.cierre_h121",
     ],
+    "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean": [
+        "TorreDosTercerCasoH122.fib_cuad",
+        "TorreDosTercerCasoH122.escalar_paso",
+        "TorreDosTercerCasoH122.escalar_torre_aux",
+        "TorreDosTercerCasoH122.escalar_torre_dos",
+        "TorreDosTercerCasoH122.tercer_aux",
+        "TorreDosTercerCasoH122.tercer_caso_torre_dos",
+        "TorreDosTercerCasoH122.involucion_escalar_torre_dos",
+        "TorreDosTercerCasoH122.criterio_falla_torre_dos",
+        "TorreDosTercerCasoH122.instancias_escalar",
+        "TorreDosTercerCasoH122.cierre_h122",
+    ],
     "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean": [
         "PuenteAlphaTorreH92.pot_phi_succ",
         "PuenteAlphaTorreH92.conj_phi",

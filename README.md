@@ -21,16 +21,16 @@ Sin Mathlib. Sin red. Sin `sorry`. Aritmética exacta sobre `ℤ[√3]`, cero co
 > Con esos dos archivos se decide qué abrir; `python3 scripts/estado.py` resume el árbol en pantalla
 > y `python3 scripts/indice_progresivo.py --verificar` comprueba que el índice no envejeció.
 
-**Estado del árbol:** 125 módulos y 25 915 teoremas con nombre, de los cuales **0 exceden el techo
+**Estado del árbol:** 126 módulos y 25 927 teoremas con nombre, de los cuales **0 exceden el techo
 declarado** `[propext, Quot.sound, Classical.choice]` y 0 usan `sorryAx`. El recibo no se queda en
-contar texto: su segunda pasada pregunta al entorno compilado y ve **31 183 constantes** en 124
-módulos (`thm` 29 134, `def` 1 923, y **ni un solo `axiom` propio**), también 0 fuera del techo. Ahí
-están los 3 219 teoremas que un `grep` no ve —los `have` anónimos `_proof_*`, los `_simp_*` y las
-ecuaciones que genera el compilador—, repartidos en 118 de los 125 módulos. El núcleo constructivo
-(`H92`+) son 30 módulos y 1 154 constantes sin `Classical.choice`. Reproducirlo:
+contar texto: su segunda pasada pregunta al entorno compilado y ve **31 221 constantes** en 125
+módulos (`thm` 29 172, `def` 1 923, y **ni un solo `axiom` propio**), también 0 fuera del techo. Ahí
+están los 3 245 teoremas que un `grep` no ve —los `have` anónimos `_proof_*`, los `_simp_*` y las
+ecuaciones que genera el compilador—, repartidos por el árbol. El núcleo constructivo
+(`H92`+) son 31 módulos y 1 192 constantes sin `Classical.choice`. Reproducirlo:
 `lake build && python3 scripts/auditar_axiomas.py` (1 min 46 s, byte-determinista;
-`RECIBO_AUDITORIA_AXIOMAS.json`). La crónica de abajo (§1–§93) llega hasta `H81`; los 40 módulos
-siguientes (`H82`–`H121`) están documentados en sus docstrings y en el índice. Cambios desde el
+`RECIBO_AUDITORIA_AXIOMAS.json`). La crónica de abajo (§1–§93) llega hasta `H81`; los 41 módulos
+siguientes (`H82`–`H122`) están documentados en sus docstrings y en el índice. Cambios desde el
 artefacto publicado: `docs/RELEASE_v1.1.0.md`.
 
 ---

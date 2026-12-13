@@ -122,3 +122,4 @@ import FormalizacionMonotile.Topologia.PisanoOrdenH118
 import FormalizacionMonotile.Topologia.ExistenciaPisanoH119
 import FormalizacionMonotile.Topologia.RangoIncondicionalH120
 import FormalizacionMonotile.Topologia.AparicionPisanoH121
+import FormalizacionMonotile.Topologia.TorreDosTercerCasoH122
