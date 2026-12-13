@@ -1,6 +1,2050 @@
 {
  "arbol": "formalizacion-monotile",
- "commit": "8d79ddf2d4a4cfc174a50e8055d699684dd82314",
+ "commit": "e009f2e81b072590f2574eb049df2cc84c17ff51",
+ "entorno_compilado": {
+  "metodo": "`env.constants` del entorno compilado: cada constante con el modulo que Lean le asigna (`header.moduleNames`) y axiomas via `Lean.collectAxioms`",
+  "modulos": {
+   "FormalizacionMonotile.Geometria.SeparacionZ2": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 3,
+    "constantes": 166,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 2,
+     "def": 58,
+     "induct": 2,
+     "rec": 2,
+     "thm": 102
+    },
+    "resueltas": 166
+   },
+   "FormalizacionMonotile.Hat.P0": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 3096,
+    "constantes": 3436,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 4,
+     "def": 163,
+     "induct": 4,
+     "rec": 4,
+     "thm": 3261
+    },
+    "resueltas": 3436
+   },
+   "FormalizacionMonotile.Hat.P1_Exacto": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 6363,
+    "constantes": 6366,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 6364
+    },
+    "resueltas": 6366
+   },
+   "FormalizacionMonotile.Hat.P1_H14_Edge": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 6017,
+    "constantes": 6106,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 6099
+    },
+    "resueltas": 6106
+   },
+   "FormalizacionMonotile.Hat.P1_Interiores": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 84,
+    "constantes": 165,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 162
+    },
+    "resueltas": 165
+   },
+   "FormalizacionMonotile.Hat.P1_Kernel": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 102,
+    "constantes": 217,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 157,
+     "induct": 1,
+     "rec": 1,
+     "thm": 57
+    },
+    "resueltas": 217
+   },
+   "FormalizacionMonotile.Hat.P1_Poda_BBox": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 4,
+    "constantes": 8,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 7
+    },
+    "resueltas": 8
+   },
+   "FormalizacionMonotile.Hat.P1_Podado": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 2973,
+    "constantes": 3127,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 3127
+    },
+    "resueltas": 3127
+   },
+   "FormalizacionMonotile.Hat.P1_Reescala": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 5,
+    "constantes": 25,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 24
+    },
+    "resueltas": 25
+   },
+   "FormalizacionMonotile.Hat.P1_Reparado": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 3595,
+    "constantes": 4062,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 88,
+     "thm": 3974
+    },
+    "resueltas": 4062
+   },
+   "FormalizacionMonotile.Hat.P2_Asintotico_K": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 7,
+    "constantes": 86,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 80
+    },
+    "resueltas": 86
+   },
+   "FormalizacionMonotile.Hat.P2_Potencias": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 34,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 17,
+     "thm": 17
+    },
+    "resueltas": 34
+   },
+   "FormalizacionMonotile.Hat.P2_Sustitucion": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 75,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 43,
+     "induct": 1,
+     "rec": 1,
+     "thm": 29
+    },
+    "resueltas": 75
+   },
+   "FormalizacionMonotile.Hat.P3_Interfaz": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 30,
+    "constantes": 39,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 16,
+     "induct": 1,
+     "rec": 1,
+     "thm": 20
+    },
+    "resueltas": 39
+   },
+   "FormalizacionMonotile.Spectre.ContactoZ12": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 121,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 2,
+     "def": 60,
+     "induct": 2,
+     "rec": 2,
+     "thm": 55
+    },
+    "resueltas": 121
+   },
+   "FormalizacionMonotile.Topologia.AnatomiaColisionesH76": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 29,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 5,
+     "thm": 24
+    },
+    "resueltas": 29
+   },
+   "FormalizacionMonotile.Topologia.AnilloConductor2EisensteinYLogPellH62": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 100,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 14,
+     "thm": 86
+    },
+    "resueltas": 100
+   },
+   "FormalizacionMonotile.Topologia.AnomaliaCubicaHodgeNormaZ12H32": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 9,
+    "constantes": 69,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 12,
+     "thm": 57
+    },
+    "resueltas": 69
+   },
+   "FormalizacionMonotile.Topologia.Antiprisma2AdicoH71": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 30,
+    "constantes": 93,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 8,
+     "thm": 85
+    },
+    "resueltas": 93
+   },
+   "FormalizacionMonotile.Topologia.AparicionPisanoH121": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 45
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 23,
+    "constantes": 64,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 5,
+     "thm": 59
+    },
+    "resueltas": 64
+   },
+   "FormalizacionMonotile.Topologia.AsintoticaProfundidadYDominioFundamentalH64": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 26,
+    "constantes": 80,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 73
+    },
+    "resueltas": 80
+   },
+   "FormalizacionMonotile.Topologia.AutodualidadVentanaPell3DescensoConoH57": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 15,
+    "constantes": 32,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 29
+    },
+    "resueltas": 32
+   },
+   "FormalizacionMonotile.Topologia.Base": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 4,
+    "constantes": 124,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 6,
+     "def": 72,
+     "induct": 3,
+     "rec": 3,
+     "thm": 40
+    },
+    "resueltas": 124
+   },
+   "FormalizacionMonotile.Topologia.BaseImparRamificacionH87": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 72,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 66
+    },
+    "resueltas": 72
+   },
+   "FormalizacionMonotile.Topologia.BinomioUnaVariableH95": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 56,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 22,
+     "thm": 34
+    },
+    "resueltas": 56
+   },
+   "FormalizacionMonotile.Topologia.BiseccionProfundidadPell3ContraccionComplejo4H58": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 30,
+    "constantes": 73,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 4,
+     "thm": 69
+    },
+    "resueltas": 73
+   },
+   "FormalizacionMonotile.Topologia.CasimirTensorGaussBonnetA2H31": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 10,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 10
+    },
+    "resueltas": 10
+   },
+   "FormalizacionMonotile.Topologia.CassiniOrbitasH109": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 30,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 28
+    },
+    "resueltas": 30
+   },
+   "FormalizacionMonotile.Topologia.CayleyHamiltonSpectreNaturalidadConoPellH43": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 26,
+    "constantes": 65,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 59
+    },
+    "resueltas": 65
+   },
+   "FormalizacionMonotile.Topologia.CentralizadorSpectreSucesionConoPellH42": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 30,
+    "constantes": 93,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 86
+    },
+    "resueltas": 93
+   },
+   "FormalizacionMonotile.Topologia.ChevalleyVerlindeA2H27": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 21,
+    "constantes": 37,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 11,
+     "thm": 26
+    },
+    "resueltas": 37
+   },
+   "FormalizacionMonotile.Topologia.CierreCicloUnidadesPell3DivisibilidadConoH50": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 17,
+    "constantes": 117,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 2,
+     "def": 34,
+     "induct": 2,
+     "rec": 2,
+     "thm": 77
+    },
+    "resueltas": 117
+   },
+   "FormalizacionMonotile.Topologia.CierreCompuestoH100": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 20,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 19
+    },
+    "resueltas": 20
+   },
+   "FormalizacionMonotile.Topologia.CierreFinitoH101": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 50,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 11,
+     "thm": 39
+    },
+    "resueltas": 50
+   },
+   "FormalizacionMonotile.Topologia.ClaseUnoModCuatroH115": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 21,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 21
+    },
+    "resueltas": 21
+   },
+   "FormalizacionMonotile.Topologia.ClasesDosAdicasH79": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 49,
+    "constantes": 128,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 127
+    },
+    "resueltas": 128
+   },
+   "FormalizacionMonotile.Topologia.ClasificacionExcepcionesH107": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 121,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 8,
+     "thm": 113
+    },
+    "resueltas": 121
+   },
+   "FormalizacionMonotile.Topologia.CohomologiaH17": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 72,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 37,
+     "thm": 35
+    },
+    "resueltas": 72
+   },
+   "FormalizacionMonotile.Topologia.ColapsoProyectivoH108": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 27,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 20
+    },
+    "resueltas": 27
+   },
+   "FormalizacionMonotile.Topologia.ComposicionSignoH113": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 31,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 31
+    },
+    "resueltas": 31
+   },
+   "FormalizacionMonotile.Topologia.ConoNilpotenteRango8VentanaSqrt3EquivarianciaConoH54": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 64,
+    "constantes": 373,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 5,
+     "def": 87,
+     "induct": 5,
+     "rec": 5,
+     "thm": 271
+    },
+    "resueltas": 373
+   },
+   "FormalizacionMonotile.Topologia.ConservacionTeselaWeylA2H29": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 11,
+     "thm": 37
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.CoronaH16": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 7,
+    "constantes": 102,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 62,
+     "induct": 1,
+     "rec": 1,
+     "thm": 37
+    },
+    "resueltas": 102
+   },
+   "FormalizacionMonotile.Topologia.CorrimientoPotenciasH85": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 7,
+    "constantes": 17,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 16
+    },
+    "resueltas": 17
+   },
+   "FormalizacionMonotile.Topologia.CorrimientoValuacionH82": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 15,
+    "constantes": 24,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 24
+    },
+    "resueltas": 24
+   },
+   "FormalizacionMonotile.Topologia.CotaAlphaIncondicionalH98": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 47,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 44
+    },
+    "resueltas": 47
+   },
+   "FormalizacionMonotile.Topologia.CotaMitadH103": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 10,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 10
+    },
+    "resueltas": 10
+   },
+   "FormalizacionMonotile.Topologia.CotizacionPell3ConoMatricialH52": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 34,
+    "constantes": 71,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 8,
+     "thm": 63
+    },
+    "resueltas": 71
+   },
+   "FormalizacionMonotile.Topologia.CoxeterInvariantesA2H25": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 61,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 4,
+     "thm": 57
+    },
+    "resueltas": 61
+   },
+   "FormalizacionMonotile.Topologia.CriterioEscisionH116": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 35,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 35
+    },
+    "resueltas": 35
+   },
+   "FormalizacionMonotile.Topologia.CriterioNormaProfundidadH91": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 50,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 47
+    },
+    "resueltas": 50
+   },
+   "FormalizacionMonotile.Topologia.CriterioRangoResonanciaH74": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 31,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 29
+    },
+    "resueltas": 31
+   },
+   "FormalizacionMonotile.Topologia.CriterioUniversalH117": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 55,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 55
+    },
+    "resueltas": 55
+   },
+   "FormalizacionMonotile.Topologia.DefectoIndependenciaH75": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 1,
+    "constantes": 19,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 17
+    },
+    "resueltas": 19
+   },
+   "FormalizacionMonotile.Topologia.DeflacionSpectreHomotopiaConoBezoutPellH44": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 25,
+    "constantes": 105,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 2,
+     "def": 28,
+     "induct": 2,
+     "rec": 2,
+     "thm": 71
+    },
+    "resueltas": 105
+   },
+   "FormalizacionMonotile.Topologia.DescensoNervioH77": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 39,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 8,
+     "def": 3,
+     "induct": 2,
+     "rec": 2,
+     "thm": 24
+    },
+    "resueltas": 39
+   },
+   "FormalizacionMonotile.Topologia.DeterminanteBloquesRango8Complejo4TerminosSeparacionH55": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 42,
+    "constantes": 123,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 21,
+     "induct": 1,
+     "rec": 1,
+     "thm": 99
+    },
+    "resueltas": 123
+   },
+   "FormalizacionMonotile.Topologia.DiedralD12ConectorConoAdicionSpectreH41": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 118,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 31,
+     "induct": 1,
+     "rec": 1,
+     "thm": 84
+    },
+    "resueltas": 118
+   },
+   "FormalizacionMonotile.Topologia.EndomorfismosD12Rango8AproximacionConoHomotopicoH53": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 28,
+    "constantes": 114,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 28,
+     "induct": 1,
+     "rec": 1,
+     "thm": 83
+    },
+    "resueltas": 114
+   },
+   "FormalizacionMonotile.Topologia.EntrelazamientoA2AreaSpectreEuler6H37": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 13,
+    "constantes": 65,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 19,
+     "thm": 46
+    },
+    "resueltas": 65
+   },
+   "FormalizacionMonotile.Topologia.EscaleraImparH88": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 24,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 24
+    },
+    "resueltas": 24
+   },
+   "FormalizacionMonotile.Topologia.EscindidosTresModCuatroH114": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 22,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 22
+    },
+    "resueltas": 22
+   },
+   "FormalizacionMonotile.Topologia.ExistenciaPisanoH119": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 94,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 11,
+     "thm": 83
+    },
+    "resueltas": 94
+   },
+   "FormalizacionMonotile.Topologia.FactorizacionGeneralH102": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 9,
+     "thm": 39
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.FraccionContinuaPell3WickEisensteinH60": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 39,
+    "constantes": 111,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 109
+    },
+    "resueltas": 111
+   },
+   "FormalizacionMonotile.Topologia.FrobeniusPhiH97": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 28,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 28
+    },
+    "resueltas": 28
+   },
+   "FormalizacionMonotile.Topologia.FrobeniusZPhiH96": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 44,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 15,
+     "thm": 29
+    },
+    "resueltas": 44
+   },
+   "FormalizacionMonotile.Topologia.FusionPesosA2H24": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 23,
+    "constantes": 72,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 11,
+     "thm": 61
+    },
+    "resueltas": 72
+   },
+   "FormalizacionMonotile.Topologia.GaloisIsometriaH20": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 128,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 4,
+     "def": 53,
+     "induct": 1,
+     "rec": 1,
+     "thm": 69
+    },
+    "resueltas": 128
+   },
+   "FormalizacionMonotile.Topologia.GaussBonnetD6H22": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 62,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 13,
+     "thm": 49
+    },
+    "resueltas": 62
+   },
+   "FormalizacionMonotile.Topologia.GeneradorHiperbolicoSpectreExactaConoCatalanPellH47": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 49,
+    "constantes": 91,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 6,
+     "induct": 1,
+     "rec": 1,
+     "thm": 82
+    },
+    "resueltas": 91
+   },
+   "FormalizacionMonotile.Topologia.GiroEstabilidadH21": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 2,
+    "constantes": 64,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 58
+    },
+    "resueltas": 64
+   },
+   "FormalizacionMonotile.Topologia.HermiticaZ12DeflacionSpectreConoH38": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 37,
+    "constantes": 76,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 8,
+     "thm": 68
+    },
+    "resueltas": 76
+   },
+   "FormalizacionMonotile.Topologia.IndiceDynkinEulerA2H30": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 24,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 3,
+     "thm": 21
+    },
+    "resueltas": 24
+   },
+   "FormalizacionMonotile.Topologia.InflacionSpectreZ12EulerHodgeH35": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 13,
+    "constantes": 106,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 51,
+     "induct": 1,
+     "rec": 1,
+     "thm": 52
+    },
+    "resueltas": 106
+   },
+   "FormalizacionMonotile.Topologia.InvarianciaH18": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 61,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 23,
+     "thm": 38
+    },
+    "resueltas": 61
+   },
+   "FormalizacionMonotile.Topologia.InvarianciaNormaSpectreCincoConoCassiniPellH45": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 13,
+    "constantes": 97,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 18,
+     "induct": 1,
+     "rec": 1,
+     "thm": 76
+    },
+    "resueltas": 97
+   },
+   "FormalizacionMonotile.Topologia.LevantamientoBinomialH86": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 136,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 41,
+     "induct": 1,
+     "rec": 1,
+     "thm": 92
+    },
+    "resueltas": 136
+   },
+   "FormalizacionMonotile.Topologia.LeyConjuntaH70": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 17,
+    "constantes": 53,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 46
+    },
+    "resueltas": 53
+   },
+   "FormalizacionMonotile.Topologia.LeyTresSumandosAntiprismaH66": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 12,
+    "constantes": 62,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 55
+    },
+    "resueltas": 62
+   },
+   "FormalizacionMonotile.Topologia.LucasDescensoH78": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 1,
+    "constantes": 45,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 39
+    },
+    "resueltas": 45
+   },
+   "FormalizacionMonotile.Topologia.MinimoPotenciaSpectrePuppeConoPellH46": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 39,
+    "constantes": 73,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 13,
+     "thm": 60
+    },
+    "resueltas": 73
+   },
+   "FormalizacionMonotile.Topologia.MordellDualidadA2H26": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 15,
+    "constantes": 27,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 26
+    },
+    "resueltas": 27
+   },
+   "FormalizacionMonotile.Topologia.MultiplicidadEisensteinYCosteLogPellH63": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 66,
+    "constantes": 266,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 24,
+     "thm": 242
+    },
+    "resueltas": 266
+   },
+   "FormalizacionMonotile.Topologia.OrdenConstructivoH94": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 34,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 28
+    },
+    "resueltas": 34
+   },
+   "FormalizacionMonotile.Topologia.OrdenExactoOrbitaH110": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 43,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 43
+    },
+    "resueltas": 43
+   },
+   "FormalizacionMonotile.Topologia.Paridad2AdicaH68": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 24,
+    "constantes": 67,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 66
+    },
+    "resueltas": 67
+   },
+   "FormalizacionMonotile.Topologia.Pell3CartanKillingSpectreH36": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 30,
+    "constantes": 73,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 28,
+     "thm": 45
+    },
+    "resueltas": 73
+   },
+   "FormalizacionMonotile.Topologia.PisanoOrdenH118": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 28,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 26
+    },
+    "resueltas": 28
+   },
+   "FormalizacionMonotile.Topologia.PotenciasCincoH105": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 28,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 28
+    },
+    "resueltas": 28
+   },
+   "FormalizacionMonotile.Topologia.PotenciasDosH106": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 44,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 43
+    },
+    "resueltas": 44
+   },
+   "FormalizacionMonotile.Topologia.PrimosConcretosH104": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 39,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 39
+    },
+    "resueltas": 39
+   },
+   "FormalizacionMonotile.Topologia.PrismasDodecagonalH65": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 22,
+    "constantes": 83,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 37,
+     "thm": 46
+    },
+    "resueltas": 83
+   },
+   "FormalizacionMonotile.Topologia.ProfundidadEfectivaPell3H61": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 11,
+    "constantes": 55,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 55
+    },
+    "resueltas": 55
+   },
+   "FormalizacionMonotile.Topologia.ProyeccionSylowH83": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 16,
+    "constantes": 25,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 24
+    },
+    "resueltas": 25
+   },
+   "FormalizacionMonotile.Topologia.PuenteAlphaTorreH92": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 28,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 27
+    },
+    "resueltas": 28
+   },
+   "FormalizacionMonotile.Topologia.PuenteOrdenImparH89": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 2,
+    "constantes": 28,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 26
+    },
+    "resueltas": 28
+   },
+   "FormalizacionMonotile.Topologia.RangoAparicionH72": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 19,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 46
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.RangoIncondicionalH120": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 6,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 6
+    },
+    "resueltas": 6
+   },
+   "FormalizacionMonotile.Topologia.RapidezPell3TorsionMediaCierreNilpotenteH59": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 98,
+    "constantes": 145,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 144
+    },
+    "resueltas": 145
+   },
+   "FormalizacionMonotile.Topologia.ReciprocidadResonanciasH67": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 38,
+    "constantes": 58,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 57
+    },
+    "resueltas": 58
+   },
+   "FormalizacionMonotile.Topologia.ResonanciaCompuestaH73": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 8,
+    "constantes": 20,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 19
+    },
+    "resueltas": 20
+   },
+   "FormalizacionMonotile.Topologia.ReticuloHermiticoConoDiferencialH39": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 10,
+    "constantes": 103,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 46,
+     "induct": 1,
+     "rec": 1,
+     "thm": 54
+    },
+    "resueltas": 103
+   },
+   "FormalizacionMonotile.Topologia.SignoLocalH112": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 25,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 25
+    },
+    "resueltas": 25
+   },
+   "FormalizacionMonotile.Topologia.SimetriaAreaH19": {
+    "axiomas_maximo": [
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 25,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 4,
+     "thm": 21
+    },
+    "resueltas": 25
+   },
+   "FormalizacionMonotile.Topologia.SimetriaCentralH111": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 38,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 37
+    },
+    "resueltas": 38
+   },
+   "FormalizacionMonotile.Topologia.SimetriaGeneracionalSpectreEscisionConoCongruenciaPellH48": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 52,
+    "constantes": 110,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 5,
+     "thm": 105
+    },
+    "resueltas": 110
+   },
+   "FormalizacionMonotile.Topologia.SistemaRaicesA2H23": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 35,
+    "constantes": 62,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 13,
+     "thm": 49
+    },
+    "resueltas": 62
+   },
+   "FormalizacionMonotile.Topologia.SpectreContornoWeylUniversalLefschetzH34": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 68,
+    "constantes": 161,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 16,
+     "thm": 145
+    },
+    "resueltas": 161
+   },
+   "FormalizacionMonotile.Topologia.TopologiaH14": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 7,
+    "constantes": 102,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 62,
+     "induct": 1,
+     "rec": 1,
+     "thm": 37
+    },
+    "resueltas": 102
+   },
+   "FormalizacionMonotile.Topologia.TopologiaH15": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 7,
+    "constantes": 100,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 62,
+     "induct": 1,
+     "rec": 1,
+     "thm": 35
+    },
+    "resueltas": 100
+   },
+   "FormalizacionMonotile.Topologia.TopologiaH16": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 23,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 6,
+     "thm": 17
+    },
+    "resueltas": 23
+   },
+   "FormalizacionMonotile.Topologia.TorreAfinH84": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 4,
+    "constantes": 13,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 13
+    },
+    "resueltas": 13
+   },
+   "FormalizacionMonotile.Topologia.TorreAlphaExactaH93": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 20,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "thm": 20
+    },
+    "resueltas": 20
+   },
+   "FormalizacionMonotile.Topologia.TorreKummerH69": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 9,
+    "constantes": 23,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 22
+    },
+    "resueltas": 23
+   },
+   "FormalizacionMonotile.Topologia.TorrePotenciasPrimoH99": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 34,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 2,
+     "thm": 32
+    },
+    "resueltas": 34
+   },
+   "FormalizacionMonotile.Topologia.UnidadesNormaZPhiH90": {
+    "axiomas_maximo": [
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 0,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 41
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.UnidadesPell3TorreConosMarkovH49": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 44,
+    "constantes": 113,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 12,
+     "thm": 101
+    },
+    "resueltas": 113
+   },
+   "FormalizacionMonotile.Topologia.UnificacionMaestraH40": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 15,
+    "constantes": 70,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "ctor": 1,
+     "def": 14,
+     "induct": 1,
+     "rec": 1,
+     "thm": 53
+    },
+    "resueltas": 70
+   },
+   "FormalizacionMonotile.Topologia.UniversalidadH81": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 15,
+    "constantes": 36,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 1,
+     "thm": 35
+    },
+    "resueltas": 36
+   },
+   "FormalizacionMonotile.Topologia.VentanaPell3ClasificacionOrbitaUnidadH56": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 21,
+    "constantes": 48,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 9,
+     "thm": 39
+    },
+    "resueltas": 48
+   },
+   "FormalizacionMonotile.Topologia.WeylA2DihedroD12PoincareH33": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 36,
+    "constantes": 98,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 22,
+     "thm": 76
+    },
+    "resueltas": 98
+   },
+   "FormalizacionMonotile.Topologia.WeylCasimirA2H28": {
+    "axiomas_maximo": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "con_classical_choice": 17,
+    "constantes": 63,
+    "fuera_de_techo": 0,
+    "limpio": true,
+    "por_clase": {
+     "def": 7,
+     "thm": 56
+    },
+    "resueltas": 63
+   }
+  },
+  "nucleo_constructivo": {
+   "con_classical_choice": 0,
+   "constantes": 1154,
+   "desde": "H92",
+   "fuera_de_techo": 0,
+   "modulos": 30
+  },
+  "por_axioma": {
+   "Classical.choice": 23824,
+   "Quot.sound": 26678,
+   "propext": 27468
+  },
+  "por_clase": {
+   "ctor": {
+    "con_classical_choice": 1,
+    "constantes": 50,
+    "fuera_de_techo": 0
+   },
+   "def": {
+    "con_classical_choice": 105,
+    "constantes": 1923,
+    "fuera_de_techo": 0
+   },
+   "induct": {
+    "con_classical_choice": 1,
+    "constantes": 38,
+    "fuera_de_techo": 0
+   },
+   "rec": {
+    "con_classical_choice": 1,
+    "constantes": 38,
+    "fuera_de_techo": 0
+   },
+   "thm": {
+    "con_classical_choice": 23716,
+    "constantes": 29134,
+    "fuera_de_techo": 0
+   }
+  },
+  "requiere": "lake build previo; la sonda falla con el error de Lean si no carga",
+  "sin_resolver": [],
+  "totales": {
+   "con_classical_choice": 23824,
+   "constantes": 31183,
+   "constantes_resueltas": 31183,
+   "fuera_de_techo": 0,
+   "modulos": 124,
+   "modulos_limpios": 124,
+   "sin_resolver": 0
+  },
+  "violaciones": []
+ },
  "esquema": "auditoria-axiomas-v1",
  "metodo": "`#print axioms` sobre cada `theorem` declarado en el arbol, enumerado por este script y no por la lista curada del indice",
  "modulos": {
