@@ -21,17 +21,19 @@ Sin Mathlib. Sin red. Sin `sorry`. Aritmética exacta sobre `ℤ[√3]`, cero co
 > Con esos dos archivos se decide qué abrir; `python3 scripts/estado.py` resume el árbol en pantalla
 > y `python3 scripts/indice_progresivo.py --verificar` comprueba que el índice no envejeció.
 
-**Estado del árbol:** 126 módulos y 25 927 teoremas con nombre, de los cuales **0 exceden el techo
+**Estado del árbol:** 127 módulos y 25 936 teoremas con nombre, de los cuales **0 exceden el techo
 declarado** `[propext, Quot.sound, Classical.choice]` y 0 usan `sorryAx`. El recibo no se queda en
-contar texto: su segunda pasada pregunta al entorno compilado y ve **31 221 constantes** en 125
-módulos (`thm` 29 172, `def` 1 923, y **ni un solo `axiom` propio**), también 0 fuera del techo. Ahí
-están los 3 245 teoremas que un `grep` no ve —los `have` anónimos `_proof_*`, los `_simp_*` y las
+contar texto: su segunda pasada pregunta al entorno compilado y ve **31 237 constantes** en 126
+módulos (`thm` 29 188, `def` 1 923, y **ni un solo `axiom` propio**), también 0 fuera del techo. Ahí
+están los 3 252 teoremas que un `grep` no ve —los `have` anónimos `_proof_*`, los `_simp_*` y las
 ecuaciones que genera el compilador—, repartidos por el árbol. El núcleo constructivo
-(`H92`+) son 31 módulos y 1 192 constantes sin `Classical.choice`. Reproducirlo:
+(`H92`+) son 32 módulos y 1 208 constantes sin `Classical.choice`. Reproducirlo:
 `lake build && python3 scripts/auditar_axiomas.py` (1 min 46 s, byte-determinista;
-`RECIBO_AUDITORIA_AXIOMAS.json`). La crónica de abajo (§1–§93) llega hasta `H81`; los 41 módulos
-siguientes (`H82`–`H122`) están documentados en sus docstrings y en el índice. Cambios desde el
-artefacto publicado: `docs/RELEASE_v1.1.0.md`.
+`RECIBO_AUDITORIA_AXIOMAS.json`). La crónica de abajo (§1–§93) llega hasta `H81`; los 42 módulos
+siguientes (`H82`–`H123`) están documentados en sus docstrings y en el índice. Cambios desde el
+artefacto publicado: `docs/RELEASE_v1.1.0.md`. El oráculo del tercer caso
+(`python3 -B scripts/evidencia_tercer_caso_h125.py --verificar`, 33 s) sella la clasificación
+hasta `m = 10000` y se puede romper sin instalar Lean.
 
 ---
 

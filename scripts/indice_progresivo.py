@@ -2266,6 +2266,17 @@ AXIOMAS = {
         "TorreDosTercerCasoH122.instancias_escalar",
         "TorreDosTercerCasoH122.cierre_h122",
     ],
+    "FormalizacionMonotile/Topologia/TercerCasoExponentesH123.lean": [
+        "TercerCasoExponentesH123.uniforme_sube_gen",
+        "TercerCasoExponentesH123.no_dvd_dos",
+        "TercerCasoExponentesH123.no_dvd_neg_dos",
+        "TercerCasoExponentesH123.pot_signo",
+        "TercerCasoExponentesH123.tercer_caso_dos_bloques",
+        "TercerCasoExponentesH123.tercer_caso_exponentes",
+        "TercerCasoExponentesH123.quince_exponentes",
+        "TercerCasoExponentesH123.veintiuno_exponentes",
+        "TercerCasoExponentesH123.cierre_h123a",
+    ],
     "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean": [
         "PuenteAlphaTorreH92.pot_phi_succ",
         "PuenteAlphaTorreH92.conj_phi",
