@@ -174,8 +174,12 @@ inguno propio— ni prueba que los `.olean` no estén manipulados, que es otro p
    (0 discrepancias hasta `10^4`) cubre ese hueco por cálculo.
 3. **La crónica del README.** Llega hasta `H81`; los 43 módulos siguientes están documentados en
    sus docstrings y en el índice, no en la narración.
-4. **El remoto.** El repositorio no tiene ningún remoto configurado (`git remote -v` vacío): lo que
-   hay en `main` es local. Ni el DOI `v1.0.0` ni esta nota publican nada por sí solos.
+4. **El remoto.** El repositorio público es
+   `https://github.com/alexisromtz-lab/formalizacion-monotile`; el tag `v1.1.0` y
+   `main` están publicados, y la release page es
+   `https://github.com/alexisromtz-lab/formalizacion-monotile/releases/tag/v1.1.0`.
+   El DOI `v1.0.0` sigue siendo la referencia citable de la versión previa;
+   `v1.1.0` no tiene DOI propio en esta nota.
 5. **`EVIDENCIA_ESTADO.json`.** En el tag `v1.1.0` quedan 158 sellos de un árbol
    anterior; el generador existe (`python3 scripts/estado.py --sellar`) y en `main`
    el ledger está regenerado (194 artefactos) tras `lake build`, así que
