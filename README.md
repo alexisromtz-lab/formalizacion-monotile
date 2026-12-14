@@ -27,11 +27,15 @@ contar texto: su segunda pasada pregunta al entorno compilado y ve **31 296 cons
 módulos (`thm` 29 246, `def` 1 924, y **ni un solo `axiom` propio**), también 0 fuera del techo. Ahí
 están los 3 280 teoremas que un `grep` no ve —los `have` anónimos `_proof_*`, los `_simp_*` y las
 ecuaciones que genera el compilador—, repartidos por el árbol. El núcleo constructivo
-(`H92`+) son 33 módulos y 1 267 constantes sin `Classical.choice`. Reproducirlo:
-`lake build && python3 scripts/auditar_axiomas.py` (1 min 46 s, byte-determinista;
-`RECIBO_AUDITORIA_AXIOMAS.json`). La crónica de abajo (§1–§93) llega hasta `H81`; los 43 módulos
+(`H92`+) son 33 módulos, **576 teoremas declarados** y **1 267 constantes** sin `Classical.choice`
+(1 161 de esas constantes son `thm` compiladas). Reproducirlo:
+`lake build && python3 scripts/auditar_axiomas.py` (1 min 46 s en caliente, 14 min 42 s en frío,
+byte-determinista; `RECIBO_AUDITORIA_AXIOMAS.json`). Si `lake` no está en `PATH`, exporta
+`PATH="$HOME/.elan/bin:$PATH"` antes del comando; el tiempo en frío y el control negativo están en
+`docs/REPRODUCIBILIDAD.md`. La crónica de abajo (§1–§93) llega hasta `H81`; los 43 módulos
 siguientes (`H82`–`H123`, `H123b`) están documentados en sus docstrings y en el índice. Cambios
-desde el artefacto publicado: `docs/RELEASE_v1.1.0.md`. El oráculo del tercer caso
+desde el artefacto publicado: `docs/RELEASE_v1.1.0.md`. Este árbol es **v1.1.0** (128 módulos);
+`v1.0.0` es el artefacto previo de 118 módulos con DOI. El oráculo del tercer caso
 (`python3 -B scripts/evidencia_tercer_caso_h125.py --verificar`, 33 s) sella la clasificación
 hasta `m = 10000` y se puede romper sin instalar Lean; `H123b` la formaliza para todo `m = 2^k·n`
 sin factorizar `n` ni usar `lcm`.

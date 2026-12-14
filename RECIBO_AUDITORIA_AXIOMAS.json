@@ -1,6 +1,6 @@
 {
  "arbol": "formalizacion-monotile",
- "commit": "5be9f98523dddc23fd53cf6ff351a14cf23de040",
+ "commit": "a56e15b49f7a32f5bba2db099f002dedd2040b1c",
  "entorno_compilado": {
   "metodo": "`env.constants` del entorno compilado: cada constante con el modulo que Lean le asigna (`header.moduleNames`) y axiomas via `Lean.collectAxioms`",
   "modulos": {

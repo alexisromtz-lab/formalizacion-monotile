@@ -1,0 +1,2576 @@
+{
+ "candidatos_sin_quot_sound": [
+  "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean",
+  "FormalizacionMonotile/Topologia/TorreAlphaExactaH93.lean",
+  "FormalizacionMonotile/Topologia/BinomioUnaVariableH95.lean",
+  "FormalizacionMonotile/Topologia/FrobeniusZPhiH96.lean",
+  "FormalizacionMonotile/Topologia/FrobeniusPhiH97.lean",
+  "FormalizacionMonotile/Topologia/CotaAlphaIncondicionalH98.lean",
+  "FormalizacionMonotile/Topologia/TorrePotenciasPrimoH99.lean",
+  "FormalizacionMonotile/Topologia/CierreCompuestoH100.lean",
+  "FormalizacionMonotile/Topologia/CierreFinitoH101.lean",
+  "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean",
+  "FormalizacionMonotile/Topologia/PrimosConcretosH104.lean",
+  "FormalizacionMonotile/Topologia/PotenciasCincoH105.lean",
+  "FormalizacionMonotile/Topologia/PotenciasDosH106.lean",
+  "FormalizacionMonotile/Topologia/ClasificacionExcepcionesH107.lean",
+  "FormalizacionMonotile/Topologia/ColapsoProyectivoH108.lean",
+  "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean",
+  "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean",
+  "FormalizacionMonotile/Topologia/SignoLocalH112.lean",
+  "FormalizacionMonotile/Topologia/ComposicionSignoH113.lean",
+  "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean",
+  "FormalizacionMonotile/Topologia/ClaseUnoModCuatroH115.lean",
+  "FormalizacionMonotile/Topologia/CriterioEscisionH116.lean",
+  "FormalizacionMonotile/Topologia/CriterioUniversalH117.lean",
+  "FormalizacionMonotile/Topologia/ExistenciaPisanoH119.lean",
+  "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean",
+  "FormalizacionMonotile/Topologia/AparicionPisanoH121.lean",
+  "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean",
+  "FormalizacionMonotile/Topologia/TercerCasoCompletoH123b.lean",
+  "FormalizacionMonotile/Topologia/TercerCasoExponentesH123.lean"
+ ],
+ "commit": "a56e15b49f7a32f5bba2db099f002dedd2040b1c",
+ "con_quot_sound": [
+  "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean",
+  "FormalizacionMonotile/Topologia/TorreAlphaExactaH93.lean",
+  "FormalizacionMonotile/Topologia/OrdenConstructivoH94.lean",
+  "FormalizacionMonotile/Topologia/BinomioUnaVariableH95.lean",
+  "FormalizacionMonotile/Topologia/FrobeniusZPhiH96.lean",
+  "FormalizacionMonotile/Topologia/FrobeniusPhiH97.lean",
+  "FormalizacionMonotile/Topologia/CotaAlphaIncondicionalH98.lean",
+  "FormalizacionMonotile/Topologia/TorrePotenciasPrimoH99.lean",
+  "FormalizacionMonotile/Topologia/CierreCompuestoH100.lean",
+  "FormalizacionMonotile/Topologia/CierreFinitoH101.lean",
+  "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean",
+  "FormalizacionMonotile/Topologia/CotaMitadH103.lean",
+  "FormalizacionMonotile/Topologia/PrimosConcretosH104.lean",
+  "FormalizacionMonotile/Topologia/PotenciasCincoH105.lean",
+  "FormalizacionMonotile/Topologia/PotenciasDosH106.lean",
+  "FormalizacionMonotile/Topologia/ClasificacionExcepcionesH107.lean",
+  "FormalizacionMonotile/Topologia/ColapsoProyectivoH108.lean",
+  "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean",
+  "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean",
+  "FormalizacionMonotile/Topologia/SimetriaCentralH111.lean",
+  "FormalizacionMonotile/Topologia/SignoLocalH112.lean",
+  "FormalizacionMonotile/Topologia/ComposicionSignoH113.lean",
+  "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean",
+  "FormalizacionMonotile/Topologia/ClaseUnoModCuatroH115.lean",
+  "FormalizacionMonotile/Topologia/CriterioEscisionH116.lean",
+  "FormalizacionMonotile/Topologia/CriterioUniversalH117.lean",
+  "FormalizacionMonotile/Topologia/PisanoOrdenH118.lean",
+  "FormalizacionMonotile/Topologia/ExistenciaPisanoH119.lean",
+  "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean",
+  "FormalizacionMonotile/Topologia/AparicionPisanoH121.lean",
+  "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean",
+  "FormalizacionMonotile/Topologia/TercerCasoCompletoH123b.lean",
+  "FormalizacionMonotile/Topologia/TercerCasoExponentesH123.lean"
+ ],
+ "detalle": {
+  "FormalizacionMonotile/Topologia/AparicionPisanoH121.lean": {
+   "axiomas": {
+    "AparicionPisanoH121.aparicion_cero_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.aparicion_cinco": [
+     "propext"
+    ],
+    "AparicionPisanoH121.aparicion_concreta": [],
+    "AparicionPisanoH121.aparicion_ocho": [
+     "propext"
+    ],
+    "AparicionPisanoH121.aparicion_quince": [
+     "propext"
+    ],
+    "AparicionPisanoH121.aparicion_rel_rango": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.aparicion_seis": [
+     "propext"
+    ],
+    "AparicionPisanoH121.aparicion_veintinueve": [
+     "propext"
+    ],
+    "AparicionPisanoH121.cassini": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.cero_resta": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.cero_suma": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.cierre_h121": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.dvd_de_signo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.existe_aparicion": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.fib_adicion": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.instancias_wall": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.neg_uno_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.teorema_wall": [
+     "propext",
+     "Quot.sound"
+    ],
+    "AparicionPisanoH121.wall_cinco": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 1,
+    "[propext, Quot.sound]": 13,
+    "[propext]": 5,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 19
+   }
+  },
+  "FormalizacionMonotile/Topologia/BinomioUnaVariableH95.lean": {
+   "axiomas": {
+    "BinomioUnaVariableH95.binomio_mod": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.binomio_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.cinco_mitad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.cuad_menos_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.dvd_suma": [
+     "propext"
+    ],
+    "BinomioUnaVariableH95.escoge_absorb": [],
+    "BinomioUnaVariableH95.escoge_cero": [],
+    "BinomioUnaVariableH95.escoge_diag": [],
+    "BinomioUnaVariableH95.escoge_mas_alla": [],
+    "BinomioUnaVariableH95.escoge_pascal": [],
+    "BinomioUnaVariableH95.escoge_uno": [],
+    "BinomioUnaVariableH95.fermat_nat": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.primo_dvd_escoge": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.succ_cuad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.suma_add": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.suma_cero": [],
+    "BinomioUnaVariableH95.suma_cong": [],
+    "BinomioUnaVariableH95.suma_mul": [],
+    "BinomioUnaVariableH95.suma_shift": [
+     "propext",
+     "Quot.sound"
+    ],
+    "BinomioUnaVariableH95.suma_succ": []
+   },
+   "cuenta": {
+    "[]": 10,
+    "[propext, Quot.sound]": 9,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 20
+   }
+  },
+  "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean": {
+   "axiomas": {
+    "CassiniOrbitasH109.borde_tres": [],
+    "CassiniOrbitasH109.cassini_par": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.cierre_h109": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.cota_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.escalar_involucion": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.escalar_unidad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.orbita_repite": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.periodo_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.rango_tres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CassiniOrbitasH109.tres_orbita": [],
+    "CassiniOrbitasH109.tres_orbita_nodup": [],
+    "CassiniOrbitasH109.tres_orbita_novacios": [
+     "propext"
+    ],
+    "CassiniOrbitasH109.tres_transitivo": [
+     "propext"
+    ]
+   },
+   "cuenta": {
+    "[]": 3,
+    "[propext, Quot.sound]": 8,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 13
+   }
+  },
+  "FormalizacionMonotile/Topologia/CierreCompuestoH100.lean": {
+   "axiomas": {
+    "CierreCompuestoH100.alfaTorre_le": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.alfa_compuesta_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.cierre_compuesto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.coprimo_de_distintos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.esRangoMul": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.esRangoPrimo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.esRangoTorre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.esRango_dos_torres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.int_dvd_of_nat_dvd": [
+     "propext"
+    ],
+    "CierreCompuestoH100.lcm_menor_mul": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreCompuestoH100.lcm_nueve_cinco": [
+     "propext"
+    ],
+    "CierreCompuestoH100.lcm_nueve_cinco_menor": [
+     "propext"
+    ],
+    "CierreCompuestoH100.lcm_nueve_veinticinco": [
+     "propext"
+    ],
+    "CierreCompuestoH100.lcm_nueve_veinticinco_menor": [
+     "propext"
+    ],
+    "CierreCompuestoH100.multiplos_del_rango": [],
+    "CierreCompuestoH100.nat_dvd_natAbs": [
+     "propext"
+    ]
+   },
+   "cuenta": {
+    "[]": 1,
+    "[propext, Quot.sound]": 9,
+    "[propext]": 6,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 16
+   }
+  },
+  "FormalizacionMonotile/Topologia/CierreFinitoH101.lean": {
+   "axiomas": {
+    "CierreFinitoH101.alfaFamilia_le_modulo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.alfaFamilia_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.cierre_tres_torres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.coprimo_de_producto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.cotaFamilia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.cota_tres_torres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.demo_alfa": [],
+    "CierreFinitoH101.demo_lcm_explicito": [],
+    "CierreFinitoH101.demo_menor": [],
+    "CierreFinitoH101.demo_modulo": [],
+    "CierreFinitoH101.dos_le_alfaFamilia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.esRangoFamilia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.esRango_tres_torres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.esRango_uno": [
+     "propext"
+    ],
+    "CierreFinitoH101.lcm_le_mul": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.pairwise_tres": [
+     "propext"
+    ],
+    "CierreFinitoH101.tresTorres_coprimo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.tresTorres_esRango": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CierreFinitoH101.tresTorres_pos": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 4,
+    "[propext, Quot.sound]": 13,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 19
+   }
+  },
+  "FormalizacionMonotile/Topologia/ClaseUnoModCuatroH115.lean": {
+   "axiomas": {
+    "ClaseUnoModCuatroH115.antipoda_cuarenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.cierre_h115": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.cuarenta_y_uno_uno_mod_cuatro": [],
+    "ClaseUnoModCuatroH115.dos_signos_en_la_misma_clase": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.esRango_cuarenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.esRango_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.escindido_cuarenta_y_uno": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.escindido_veintinueve": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.no_toda_clase_uno_mod_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.periodo_cuarenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.periodo_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.primo_cuarenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.primo_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.rango_cuarenta_y_uno": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.rango_veintinueve": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.signo_mas_veintinueve": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.signo_menos_cuarenta_y_uno": [
+     "propext"
+    ],
+    "ClaseUnoModCuatroH115.sin_antipoda_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClaseUnoModCuatroH115.veintinueve_uno_mod_cuatro": []
+   },
+   "cuenta": {
+    "[]": 2,
+    "[propext, Quot.sound]": 10,
+    "[propext]": 7,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 19
+   }
+  },
+  "FormalizacionMonotile/Topologia/ClasificacionExcepcionesH107.lean": {
+   "axiomas": {
+    "ClasificacionExcepcionesH107.alfaPot2_eq": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfaPot2_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfaPot2_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfaPot5_eq": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfaPot5_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_dvd_de_dvd": [
+     "propext"
+    ],
+    "ClasificacionExcepcionesH107.alfa_excepcion_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_excepcion_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_excepcion_seis_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_menor_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_menor_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.alfa_menor_dos_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.clasificacion_excepciones": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.clasificacion_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.coprime_pot_de_not_dvd": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.descomp_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.esRango_pot2": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.esRango_pot5": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.esRango_uniq": [
+     "propext"
+    ],
+    "ClasificacionExcepcionesH107.existe_alfa_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.lcm_eq_derecha": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.primo_no_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.primo_no_seis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.tres_alfaTorre_le_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.tres_alfaTorre_menos_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.tres_alfa_estricto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.tres_alfa_le_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ClasificacionExcepcionesH107.tres_alfa_menos_dos": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 26,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 28
+   }
+  },
+  "FormalizacionMonotile/Topologia/ColapsoProyectivoH108.lean": {
+   "axiomas": {
+    "ColapsoProyectivoH108.colapso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ColapsoProyectivoH108.colapso_acotado": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ColapsoProyectivoH108.colapso_coordenadas": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ColapsoProyectivoH108.dvd_fib_par": [
+     "propext"
+    ],
+    "ColapsoProyectivoH108.no_colapso_un_paso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ColapsoProyectivoH108.pasos_add": [],
+    "ColapsoProyectivoH108.pasos_cero": [],
+    "ColapsoProyectivoH108.pasos_dos_ejemplo": [],
+    "ColapsoProyectivoH108.pasos_paso": [],
+    "ColapsoProyectivoH108.pasos_succ": [],
+    "ColapsoProyectivoH108.por_escalar": [
+     "propext"
+    ],
+    "ColapsoProyectivoH108.pot_par_escalar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ColapsoProyectivoH108.valor_paso": [
+     "propext"
+    ],
+    "ColapsoProyectivoH108.valor_pasos": [
+     "propext"
+    ]
+   },
+   "cuenta": {
+    "[]": 5,
+    "[propext, Quot.sound]": 5,
+    "[propext]": 4,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 14
+   }
+  },
+  "FormalizacionMonotile/Topologia/ComposicionSignoH113.lean": {
+   "axiomas": {
+    "ComposicionSignoH113.bloque_impar_signo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.cierre_h113": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.dvd_pot_sub": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.esRango_ocho": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.esRango_quince": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.esRango_siete": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.esRango_veinticuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.esRango_veintiuno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.neguno_pot_signo": [
+     "propext"
+    ],
+    "ComposicionSignoH113.quince_mod_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.quince_mod_tres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.quince_tercer_caso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.rango_siete": [
+     "propext"
+    ],
+    "ComposicionSignoH113.signo_bloque": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.signo_componente": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.signo_uniforme_sube": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.tercer_caso_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veinticuatro_levantamiento": [
+     "propext"
+    ],
+    "ComposicionSignoH113.veinticuatro_mod_ocho": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veinticuatro_mod_tres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veinticuatro_tercer_caso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veintiuno_mod_siete": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veintiuno_mod_tres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ComposicionSignoH113.veintiuno_tercer_caso": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 21,
+    "[propext]": 3,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 24
+   }
+  },
+  "FormalizacionMonotile/Topologia/CotaAlphaIncondicionalH98.lean": {
+   "axiomas": {
+    "CotaAlphaIncondicionalH98.conexidad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.cong_de_multiplo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.cong_techo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.cuatro_dvd_techo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.dosm_dvd_techo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.existe_mitad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.ordPhi_spec": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.puente": [
+     "propext"
+    ],
+    "CotaAlphaIncondicionalH98.rango_cinco": [
+     "propext"
+    ],
+    "CotaAlphaIncondicionalH98.rango_dos": [
+     "propext"
+    ],
+    "CotaAlphaIncondicionalH98.rango_dos_le": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.rango_dvd_mitad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.rango_dvd_vecino": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.rango_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.rango_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaAlphaIncondicionalH98.techo_pos": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 13,
+    "[propext]": 3,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 16
+   }
+  },
+  "FormalizacionMonotile/Topologia/CotaMitadH103.lean": {
+   "axiomas": {
+    "CotaMitadH103.alfaTorre_le_mitad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaMitadH103.dos_alfaTorre_le": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaMitadH103.rango_le_mitad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CotaMitadH103.rango_le_mitad_div": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 4,
+    "[propext]": 0,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 4
+   }
+  },
+  "FormalizacionMonotile/Topologia/CriterioEscisionH116.lean": {
+   "axiomas": {
+    "CriterioEscisionH116.cierre_h116": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.cuatro_no_dvd_orden_de_tres_mod_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.cuatro_orden_cuarenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.dos_fuera_del_criterio": [
+     "propext"
+    ],
+    "CriterioEscisionH116.esRango_sesenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.esRango_unico": [
+     "propext"
+    ],
+    "CriterioEscisionH116.escindido_sesenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.mas_uno_de_no_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.negativo_cuatro_a_dvd": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.no_cuatro_orden_veintinueve": [
+     "propext"
+    ],
+    "CriterioEscisionH116.orden_cuarenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.orden_de_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.orden_sesenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.orden_veintinueve": [
+     "propext"
+    ],
+    "CriterioEscisionH116.primo_sesenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.quince_fuera_del_criterio": [
+     "propext"
+    ],
+    "CriterioEscisionH116.rango_de_esRango": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.rango_sesenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.sesenta_y_uno_uno_mod_cuatro": [],
+    "CriterioEscisionH116.signo_mas_iff_cuatro_no_dvd_orden": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.signo_menos_iff_cuatro_dvd_orden": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.signo_menos_sesenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.signo_uno_de_tres_mod_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioEscisionH116.testigo_sesenta_y_uno": [
+     "propext"
+    ],
+    "CriterioEscisionH116.tres_ordenes": [
+     "propext"
+    ],
+    "CriterioEscisionH116.uno_le_de_esRango": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 1,
+    "[propext, Quot.sound]": 12,
+    "[propext]": 13,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 26
+   }
+  },
+  "FormalizacionMonotile/Topologia/CriterioUniversalH117.lean": {
+   "axiomas": {
+    "CriterioUniversalH117.cierre_h117": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.criterio_sin_tercer_caso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.cuatro_dvd_orden_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.esOrdenMod_de_retornos": [
+     "propext"
+    ],
+    "CriterioUniversalH117.escalar_uno_rango_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.fib_espejo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.neg_uno_pot_dos_add": [
+     "propext"
+    ],
+    "CriterioUniversalH117.ocho_cuatro_sin_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_dicotomia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_dos_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_ocho": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_quince": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_seis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_sesenta_y_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_veinticuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.orden_veintiuno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.pot_cuatro_dvd_orden_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.primo_cuatro_dvd_orden_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.primo_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.quince_cuatro_sin_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.seis_cuatro_con_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.sesenta_y_uno_cuatro_con_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.veinticuatro_cuatro_sin_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "CriterioUniversalH117.veintinueve_sin_cuatro": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 24,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 26
+   }
+  },
+  "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean": {
+   "axiomas": {
+    "EscindidosTresModCuatroH114.cierre_h114": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.esRango_diecinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.esRango_once": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.escindido_diecinueve": [
+     "propext"
+    ],
+    "EscindidosTresModCuatroH114.escindido_once": [
+     "propext"
+    ],
+    "EscindidosTresModCuatroH114.escindido_orden_dos_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.escindido_sin_antipoda": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.impar_de_tres_mod_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.no_cuatro_dvd_doble": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.pot_escindido_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.primo_diecinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.primo_once": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.rango_diecinueve": [
+     "propext"
+    ],
+    "EscindidosTresModCuatroH114.rango_once": [
+     "propext"
+    ],
+    "EscindidosTresModCuatroH114.signo_uno_escindido": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.testigo_diecinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.testigo_once": [
+     "propext",
+     "Quot.sound"
+    ],
+    "EscindidosTresModCuatroH114.tres_le_de_hodd": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 14,
+    "[propext]": 4,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 18
+   }
+  },
+  "FormalizacionMonotile/Topologia/ExistenciaPisanoH119.lean": {
+   "axiomas": {
+    "ExistenciaPisanoH119.cierre_h119": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.cod_dvd": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.cod_inyectivo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.cod_lt": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.colision_aux": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.dicotomia_con_periodo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.dvd_neg_sub": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.esPeriodo_uniq": [
+     "propext"
+    ],
+    "ExistenciaPisanoH119.existe_colision": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.existe_minimo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.existe_orden_phi": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.existe_periodo_pisano": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.existe_pisano_acotado": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.inyectiva_acotada": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.no_inyectiva": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.paso_atras_fib": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.periodo_del_minimo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.pisano_de_colision": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.residuoSig_lt": [
+     "propext",
+     "Quot.sound"
+    ],
+    "ExistenciaPisanoH119.retorno_resta": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 19,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 20
+   }
+  },
+  "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean": {
+   "axiomas": {
+    "FactorizacionGeneralH102.coprimo_pot_resto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.dos_le_alfaTorre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.dos_le_alfa_de_todo_m": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.dvd_moduloFamilia": [
+     "propext"
+    ],
+    "FactorizacionGeneralH102.esRango_para_todo_m": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.existe_familia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.partirP_exp_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.partirP_resto_lt": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.partirP_resto_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.partirP_spec": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.primo_dvd_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FactorizacionGeneralH102.rango_de_todo_m": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 11,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 12
+   }
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusPhiH97.lean": {
+   "axiomas": {
+    "FrobeniusPhiH97.cong_dos_cancel": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.cong_rama_escindida": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.cong_rama_inerte": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.cuad_zeta": [],
+    "FrobeniusPhiH97.dvd_cancel_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.esc_dos_conj": [],
+    "FrobeniusPhiH97.fib_ramas": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.frobenius_dos_phi": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.frobenius_ramas": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.phi_por_conj": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.phi_por_inv": [],
+    "FrobeniusPhiH97.pot_esc": [
+     "propext"
+    ],
+    "FrobeniusPhiH97.pot_zeta_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.pot_zeta_par": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusPhiH97.testigo_escindido": [
+     "propext"
+    ],
+    "FrobeniusPhiH97.testigo_inerte": [
+     "propext"
+    ],
+    "FrobeniusPhiH97.uno_mas_zeta": []
+   },
+   "cuenta": {
+    "[]": 4,
+    "[propext, Quot.sound]": 10,
+    "[propext]": 3,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 17
+   }
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusZPhiH96.lean": {
+   "axiomas": {
+    "FrobeniusZPhiH96.binomio_Z": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.cong_cero_mas": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.cong_mas": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.cong_refl": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.cong_sumaZ_cero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.cuad_phi": [],
+    "FrobeniusZPhiH96.esc_add": [
+     "propext"
+    ],
+    "FrobeniusZPhiH96.frobenius_mod": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.frobenius_phi": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.int_dvd_coe": [],
+    "FrobeniusZPhiH96.sumaZ_add": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.sumaZ_cero": [],
+    "FrobeniusZPhiH96.sumaZ_cong": [],
+    "FrobeniusZPhiH96.sumaZ_por": [
+     "propext"
+    ],
+    "FrobeniusZPhiH96.sumaZ_shift": [
+     "propext",
+     "Quot.sound"
+    ],
+    "FrobeniusZPhiH96.sumaZ_succ": []
+   },
+   "cuenta": {
+    "[]": 5,
+    "[propext, Quot.sound]": 9,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 16
+   }
+  },
+  "FormalizacionMonotile/Topologia/OrdenConstructivoH94.lean": {
+   "axiomas": {
+    "OrdenConstructivoH94.alfa_cota": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.alfa_dvd_mitad_menos_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.alfa_dvd_mitad_menos_uno_autonomo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.alfa_dvd_mitad_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.alfa_dvd_mitad_uno_autonomo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.cong_uno_de_menos_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.esOrdenMod_ordenDe": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.ordenDe_spec": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.primerDesde_spec": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.testigo_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenConstructivoH94.testigo_ocho": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 11,
+    "[propext]": 0,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 11
+   }
+  },
+  "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean": {
+   "axiomas": {
+    "OrdenExactoOrbitaH110.cassini": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.cierre_h110": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.cong_esc_uno": [
+     "propext"
+    ],
+    "OrdenExactoOrbitaH110.cuatro_a_de_dos": [
+     "propext"
+    ],
+    "OrdenExactoOrbitaH110.cuatro_a_divides": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.cuatro_a_retorna": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.dos_a_divides": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.dos_a_retorna": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.dos_no_basta": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.dvd_pot_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.dvd_pot_sub_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.neg_uno_pot_impar": [
+     "propext"
+    ],
+    "OrdenExactoOrbitaH110.orbita_cero_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.orbita_cero_dos_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.orden_exacto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.pot_cuatro_a_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.pot_phi_coords": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.pot_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.pot_uno_uno": [
+     "propext"
+    ],
+    "OrdenExactoOrbitaH110.retorno_par": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.retornos_cuatro_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "OrdenExactoOrbitaH110.retornos_dos_a": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 18,
+    "[propext]": 4,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 22
+   }
+  },
+  "FormalizacionMonotile/Topologia/PisanoOrdenH118.lean": {
+   "axiomas": {
+    "PisanoOrdenH118.cierre_h118": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.fib_succ_pred": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.orden_es_periodo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.periodo_es_orden": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.periodo_iff_orden": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_cuatro_dvd_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_dicotomia": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_dos_a_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_iff_cong_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_ocho": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_ocho_cuatro_sin_negativo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_quince": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_seis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pisano_veintinueve": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pot_coords": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PisanoOrdenH118.pot_impar_pisano_cuatro_dvd_iff": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 16,
+    "[propext]": 0,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 16
+   }
+  },
+  "FormalizacionMonotile/Topologia/PotenciasCincoH105.lean": {
+   "axiomas": {
+    "PotenciasCincoH105.alfaTorre_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.coprime_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.coprime_seis_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.coprime_tres_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.defecto_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.dos_cinco_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esRango_cinco_exacto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esRango_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esRango_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esRango_seis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esRango_seis_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.esc_veinticinco_cero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.familia_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.familia_dos_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.familia_seis_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.lcm_eq_mul": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.lcm_seis_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.lcm_tres_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.no_cong_veinte_veinticinco": [
+     "propext"
+    ],
+    "PotenciasCincoH105.ordTorre_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasCincoH105.ordTorre_cinco_uno": [
+     "propext"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 19,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 21
+   }
+  },
+  "FormalizacionMonotile/Topologia/PotenciasDosH106.lean": {
+   "axiomas": {
+    "PotenciasDosH106.alfaTorre_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.alfaTorre_dos_dos": [
+     "propext"
+    ],
+    "PotenciasDosH106.alfaTorre_dos_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.alfaTorre_dos_uno": [
+     "propext"
+    ],
+    "PotenciasDosH106.cuatro_dvd_dos_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.esEscaleraDos_dos": [
+     "propext"
+    ],
+    "PotenciasDosH106.esEscaleraDos_succ": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.esRango_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.esRango_dos_exacto": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.esc_absorbe": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.esc_m_cero": [
+     "propext"
+    ],
+    "PotenciasDosH106.esc_uno_cong": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.escalera_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.gcd_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.no_cong_esc_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.ordTorre_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.ordTorre_dos_dos": [
+     "propext"
+    ],
+    "PotenciasDosH106.ordTorre_dos_uno": [
+     "propext"
+    ],
+    "PotenciasDosH106.orden_dobla": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PotenciasDosH106.pot_doble": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 14,
+    "[propext]": 6,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 20
+   }
+  },
+  "FormalizacionMonotile/Topologia/PrimosConcretosH104.lean": {
+   "axiomas": {
+    "PrimosConcretosH104.cierre_cinco_por_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.cierre_dos_por_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.divisores_de_mod": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.esRango_cinco_por_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.esRango_cinco_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.esRango_dos_por_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.esRango_dos_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.esRango_tres_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.euclides_de_mod": [
+     "propext"
+    ],
+    "PrimosConcretosH104.lcm_cinco_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.lcm_dos_cinco": [
+     "propext"
+    ],
+    "PrimosConcretosH104.lcm_dos_cinco_supera": [
+     "propext"
+    ],
+    "PrimosConcretosH104.lcm_tres_frontera": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.lcm_tres_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.primo_cinco": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.primo_de_decide": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.primo_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.primo_siete": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.primo_tres": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PrimosConcretosH104.rango_tres": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 17,
+    "[propext]": 3,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 20
+   }
+  },
+  "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean": {
+   "axiomas": {
+    "PuenteAlphaTorreH92.conj_phi": [],
+    "PuenteAlphaTorreH92.esc_dosPhiMenosUno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.fib_iff_diferencia": [
+     "propext"
+    ],
+    "PuenteAlphaTorreH92.fib_iff_pot_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.neg_uno_pot_dos": [
+     "propext"
+    ],
+    "PuenteAlphaTorreH92.norma_pot": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_conj": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_conj_phi_succ": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_cuatro_descomp": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_dos_conj": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_mul": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_phi_descomp": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.pot_phi_succ": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.puente_H72_H86": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.puente_cinco_diez": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.puente_dos_seis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "PuenteAlphaTorreH92.puente_dos_uno_neg": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 1,
+    "[propext, Quot.sound]": 14,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 17
+   }
+  },
+  "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean": {
+   "axiomas": {
+    "RangoIncondicionalH120.cierre_h120": [
+     "propext",
+     "Quot.sound"
+    ],
+    "RangoIncondicionalH120.criterio_incondicional": [
+     "propext",
+     "Quot.sound"
+    ],
+    "RangoIncondicionalH120.cuatro_dvd_incondicional": [
+     "propext",
+     "Quot.sound"
+    ],
+    "RangoIncondicionalH120.dicotomia_incondicional": [
+     "propext",
+     "Quot.sound"
+    ],
+    "RangoIncondicionalH120.esRango_uno": [],
+    "RangoIncondicionalH120.rango_incondicional": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 1,
+    "[propext, Quot.sound]": 5,
+    "[propext]": 0,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 6
+   }
+  },
+  "FormalizacionMonotile/Topologia/SignoLocalH112.lean": {
+   "axiomas": {
+    "SignoLocalH112.cierre_h112": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.cuarenta_y_siete_inerte": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.cuarenta_y_siete_no_dieciseis": [
+     "propext"
+    ],
+    "SignoLocalH112.dicotomia_local_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.dvd_of_dvd_mul_of_not_dvd": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.esRango_47": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.frobenius_inerte": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.inertes_neguno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.inertes_orden_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.primo_47": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.primo_dvd_mul_int": [
+     "propext"
+    ],
+    "SignoLocalH112.primo_no_dvd_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.rango_47": [
+     "propext"
+    ],
+    "SignoLocalH112.signo_potencia_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SignoLocalH112.tres_le_pot_primo": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 12,
+    "[propext]": 3,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 15
+   }
+  },
+  "FormalizacionMonotile/Topologia/SimetriaCentralH111.lean": {
+   "axiomas": {
+    "SimetriaCentralH111.cierre_h111": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.cong_esc_neguno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.dieciseis_doble_sin_antipoda": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.dvd_pot_par": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.negativo_no_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.neguno_dos_a_divides": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.neguno_pot_dos_a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.neguno_retorno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.no_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.ocho_doble_sin_antipoda": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.pot_neguno_coords": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.retorno_par_signo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.retornos_cuatro_a_signo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.seis_si_antipoda": [
+     "propext",
+     "Quot.sound"
+    ],
+    "SimetriaCentralH111.uno_sin_antipoda": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 15,
+    "[propext]": 0,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 15
+   }
+  },
+  "FormalizacionMonotile/Topologia/TercerCasoCompletoH123b.lean": {
+   "axiomas": {
+    "TercerCasoCompletoH123b.cierre_h123b": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.cuarenta_y_ocho_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.cuatro_dvd_escalar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.cuatro_dvd_pot_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.doce_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.dvd_mul_coprime_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.esRango_cuarenta_y_ocho": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.esRango_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.esRango_dieciseis": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.esRango_doce": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.esRango_veinte": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.involucion_escalar_fib": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.no_dvd_dos_pot_plus": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.ocho_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.par_o_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.pot_par_involucion": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.reduccion_bloque_inputente": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.reduccion_bloque_sub": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.seis_no_es_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.sq_eq": [
+     "propext"
+    ],
+    "TercerCasoCompletoH123b.tercer_caso_bloque_sub": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.tercer_caso_cuatro": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.tercer_caso_dos_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.tercer_caso_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.torre_escalar_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.torre_escalar_par": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.torre_no_ve_pm_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.treinta_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.veinte_tercero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoCompletoH123b.veinticuatro_tercero": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 29,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 30
+   }
+  },
+  "FormalizacionMonotile/Topologia/TercerCasoExponentesH123.lean": {
+   "axiomas": {
+    "TercerCasoExponentesH123.cierre_h123a": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.no_dvd_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.no_dvd_neg_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.pot_signo": [
+     "propext"
+    ],
+    "TercerCasoExponentesH123.quince_exponentes": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.tercer_caso_dos_bloques": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.tercer_caso_exponentes": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.uniforme_sube_gen": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TercerCasoExponentesH123.veintiuno_exponentes": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 8,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 9
+   }
+  },
+  "FormalizacionMonotile/Topologia/TorreAlphaExactaH93.lean": {
+   "axiomas": {
+    "TorreAlphaExactaH93.alfa_dvd_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.alfa_escalera": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.alfa_nivel": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.coprime_dos_impar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.dvd_cinco_ejemplo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.dvd_cuatro_iff_div": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.dvd_ocho_ejemplo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.dvd_seis_ejemplo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.fib_de_cong_menos_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.fib_de_cong_uno": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.fib_iff_alfa": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.fib_torre_iff": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.gcd_mul_coprimo_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.gcd_mul_ejemplo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.pot_cuatro_iff_orden": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreAlphaExactaH93.pot_uno_pot": [
+     "propext"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 15,
+    "[propext]": 1,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 16
+   }
+  },
+  "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean": {
+   "axiomas": {
+    "TorreDosTercerCasoH122.cierre_h122": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.criterio_falla_torre_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.escalar_paso": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.escalar_torre_aux": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.escalar_torre_base": [
+     "propext"
+    ],
+    "TorreDosTercerCasoH122.escalar_torre_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.fib_cuad": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.identidad_escalar": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.instancias_escalar": [
+     "propext"
+    ],
+    "TorreDosTercerCasoH122.involucion_escalar_torre_dos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.tercer_aux": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorreDosTercerCasoH122.tercer_caso_torre_dos": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 10,
+    "[propext]": 2,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 12
+   }
+  },
+  "FormalizacionMonotile/Topologia/TorrePotenciasPrimoH99.lean": {
+   "axiomas": {
+    "TorrePotenciasPrimoH99.alfaTorre_cinco_cuadrado": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_cinco_igual": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_dvd": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_menor_primo": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_pos": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_tres_cuadrado": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_tres_menor": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_uno": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.alfaTorre_uno_menor": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.cong_desplazado": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.cong_mas_cero": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.cong_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.cong_torre_aux": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.esOrdenTorre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.fib_alfa_torre": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.levantamiento_escalera": [
+     "propext",
+     "Quot.sound"
+    ],
+    "TorrePotenciasPrimoH99.ordTorre_uno": [
+     "propext"
+    ],
+    "TorrePotenciasPrimoH99.pow_escalon": [
+     "propext",
+     "Quot.sound"
+    ]
+   },
+   "cuenta": {
+    "[]": 0,
+    "[propext, Quot.sound]": 13,
+    "[propext]": 6,
+    "otros": 0,
+    "sin_resolver": 0,
+    "teoremas": 19
+   }
+  }
+ },
+ "modulos": 33,
+ "nucleo": "H92+",
+ "sin_quot_sound": [],
+ "totales": {
+  "[]": 38,
+  "[propext, Quot.sound]": 446,
+  "[propext]": 92,
+  "otros": 0,
+  "sin_resolver": 0,
+  "teoremas": 576
+ }
+}

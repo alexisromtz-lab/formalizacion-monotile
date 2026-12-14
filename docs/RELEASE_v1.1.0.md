@@ -9,7 +9,7 @@ toca. Lo que cambia es el árbol (128 módulos) y la evidencia que lo acompaña.
 Diez módulos nuevos, `H115`–`H123b`, que cierran la cadena del signo y del periodo de Pisano para
 todo `m`, no solo para primos, y caracterizan el único caso que el criterio binario no puede decidir.
 
-| Módulo | Contenido | Teoremas |
+| Módulo | Contenido | Teoremas declarados |
 |---|---|---|
 | `ClaseUnoModCuatroH115` | la clase `p = 1 (mod 4)` **no** decide el signo: `29` da `+1`, `41` da `-1` | 19 |
 | `CriterioEscisionH116` | en primos escindidos el signo es un solo bit: `c = -1` si y solo si `4 ∣ ord(phi)` | 26 |
@@ -20,13 +20,16 @@ todo `m`, no solo para primos, y caracterizan el único caso que el criterio bin
 | `AparicionPisanoH121` | el rango de aparición clásico `α(m)` y el teorema de Wall | 19 |
 | `TorreDosTercerCasoH122` | el escalar de la torre de `2` es `c = 2^(k-1)+1`, luego **todo** `2^k` con `k ≥ 3` es tercer caso | 12 |
 | `TercerCasoExponentesH123` | dos bloques coprimos: el tercer caso es `σ_u ≠ σ_v`, con `σ_q = ε_q^(a/a_q)`; el exponente puede cambiar el signo | 9 |
-| `TercerCasoCompletoH123b` | la tabla completa para `m = 2^k·n`: el bloque `2` no distingue, un bloque que ve `+1` deja `¬ n ∣ c - 1`, y la torre decide por la paridad de `a/α(2^k)` | 58 |
+| `TercerCasoCompletoH123b` | la tabla completa para `m = 2^k·n`: el bloque `2` no distingue, un bloque que ve `+1` deja `¬ n ∣ c - 1`, y la torre decide por la paridad de `a/α(2^k)` | 30 |
 
-Total: **211 teoremas**, todos en `[propext, Quot.sound]`.
+Total: **183 teoremas declarados**, todos en `[propext, Quot.sound]`.
 
-El núcleo constructivo (`H92` en adelante) queda en **33 módulos y 604 teoremas con nombre** sin
-`Classical.choice`; desde `H82`, **43 módulos y 795 teoremas**. Sobre el entorno compilado, esos 33
-módulos son 1 267 constantes y ninguna usa `Classical.choice` (§2).
+El núcleo constructivo (`H92` en adelante) queda en **33 módulos y 576 teoremas declarados** sin
+`Classical.choice`; en el entorno compilado son **1 161 constantes `thm`** y **1 267 constantes
+totales**, ninguna con `Classical.choice`. Desde `H82`, **43 módulos y 767 teoremas declarados**.
+La diferencia con la nota anterior —604 y 795— era el conteo compilado de `H123b` (58 `thm`, 28 de
+ellos generados por el compilador) mezclado con los conteos textuales de los demás módulos; la tabla
+de arriba ya usa los 30 teoremas declarados de `H123b`.
 
 ### 1.1 El escalar exacto de la torre de `2` (`H122`)
 

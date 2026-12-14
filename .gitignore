@@ -5,3 +5,4 @@
 .lake/build/
 __pycache__/
 *.pyc
+.github/copilot-instructions.md
