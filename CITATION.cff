@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this formalization, cite it as below."
+title: "FormalizacionMonotile: a Lean 4 formalization of the Hat monotile patch and the Pisano orbit"
+type: software
+authors:
+  - family-names: "Román Martínez"
+    given-names: "José Alexis"
+    orcid: "https://orcid.org/0009-0001-9116-075X"
+repository-code: "https://github.com/alexisromtz-lab/formalizacion-monotile"
+url: "https://github.com/alexisromtz-lab/formalizacion-monotile"
+version: "1.1.0"
+date-released: "2026-12-14"
+license: MIT
+keywords:
+  - lean4
+  - formal-verification
+  - monotile
+  - aperiodic-tiling
+  - pisano
+  - reproducible-research

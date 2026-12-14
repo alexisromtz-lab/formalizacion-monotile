@@ -176,10 +176,14 @@ inguno propio— ni prueba que los `.olean` no estén manipulados, que es otro p
    sus docstrings y en el índice, no en la narración.
 4. **El remoto.** El repositorio no tiene ningún remoto configurado (`git remote -v` vacío): lo que
    hay en `main` es local. Ni el DOI `v1.0.0` ni esta nota publican nada por sí solos.
-5. **`EVIDENCIA_ESTADO.json`.** Sus 158 sellos no tienen generador en `scripts/`, y `estado.py
-   --verificar` sale RC 1 por dos fallos preexistentes (`LucasDescensoH78` con sello desactualizado
-   y `AparicionPisanoH121` con `.olean` más viejo que la fuente). Es deuda de herramental, separada
-   del cierre matemático de `H123b`.
+5. **`EVIDENCIA_ESTADO.json`.** En el tag `v1.1.0` quedan 158 sellos de un árbol
+   anterior; el generador existe (`python3 scripts/estado.py --sellar`) y en `main`
+   el ledger está regenerado (194 artefactos) tras `lake build`, así que
+   `estado.py --verificar` da RC 0. La copia del tag conserva el ledger viejo y se
+   documenta en la release page; los recibos autoritativos son
+   `INDICE_PROGRESIVO.json`, `RECIBO_AUDITORIA_AXIOMAS.json` y
+   `RECIBO_FRONTERA_AXIOMAS_H92.json`. Es deuda de herramental, separada del
+   cierre matemático de `H123b`.
 
 ## 4. Verificar
 

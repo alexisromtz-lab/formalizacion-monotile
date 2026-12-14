@@ -40,6 +40,27 @@ desde el artefacto publicado: `docs/RELEASE_v1.1.0.md`. Este árbol es **v1.1.0*
 hasta `m = 10000` y se puede romper sin instalar Lean; `H123b` la formaliza para todo `m = 2^k·n`
 sin factorizar `n` ni usar `lcm`.
 
+## Licencia, citación y reproducción
+
+MIT (`LICENSE`). Para citar: `CITATION.cff` o el botón *Cite this repository* de GitHub.
+
+Puertas de reproducción:
+
+```bash
+export PATH="$HOME/.elan/bin:$PATH"
+lake build
+python3 scripts/auditar_axiomas.py --stdout
+python3 -B scripts/indice_progresivo.py --verificar
+python3 -B scripts/evidencia_tercer_caso_h125.py --verificar
+```
+
+`auditar_axiomas.py` sin `--stdout` y `scripts/frontera_axiomas_h92.py` regeneran
+recibos rastreados; el único diff esperado es el campo `commit`. El tag `v1.1.0`
+es `7f806cf`; el árbol auditado es `a56e15b`; no hay fuentes Lean entre ambos.
+`EVIDENCIA_ESTADO.json` es un ledger legado en el tag (158 entradas); en `main`
+está regenerado (194). Los recibos autoritativos son `INDICE_PROGRESIVO.json`,
+`RECIBO_AUDITORIA_AXIOMAS.json` y `RECIBO_FRONTERA_AXIOMAS_H92.json`.
+
 ---
 
 ## 1. Qué certifica exactamente

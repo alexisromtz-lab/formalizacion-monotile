@@ -95,6 +95,11 @@
    "lineas": 499,
    "sha256": "2adb805a80d9847f5b739993c4c95d40335354d690d8cd8331da8877645065e4"
   },
+  "FormalizacionMonotile/Topologia/AparicionPisanoH121.lean": {
+   "bytes": 17367,
+   "lineas": 383,
+   "sha256": "91a9d7ee8a611842c24f788dd26ef7e0ce1896e6dfdac4bda0e561b02d420d17"
+  },
   "FormalizacionMonotile/Topologia/AproximacionDiofanticaSqrt3EquivarianciaZ12HomotopiaH51.lean": {
    "bytes": 16216,
    "lineas": 421,
@@ -120,6 +125,11 @@
    "lineas": 441,
    "sha256": "bb3f95f2e82cad995c67311a242fb93074d110804a5ef82b8f0a6e98304663af"
   },
+  "FormalizacionMonotile/Topologia/BinomioUnaVariableH95.lean": {
+   "bytes": 16146,
+   "lineas": 396,
+   "sha256": "79dd96fe67f9fc184f49ee9d358817ffb0e63c5e9744a87b57cc48c272801185"
+  },
   "FormalizacionMonotile/Topologia/BiseccionProfundidadPell3ContraccionComplejo4H58.lean": {
    "bytes": 14303,
    "lineas": 341,
@@ -129,6 +139,11 @@
    "bytes": 5176,
    "lineas": 131,
    "sha256": "880f0dfea136109204ffa7652ba2ac7ba99e79c2c99dba2ea2534dcfb934d528"
+  },
+  "FormalizacionMonotile/Topologia/CassiniOrbitasH109.lean": {
+   "bytes": 12612,
+   "lineas": 285,
+   "sha256": "a4af03826b1c35212408a2e22203da208db8e6d9e59c61c909ce8a1581505a11"
   },
   "FormalizacionMonotile/Topologia/CayleyHamiltonSpectreNaturalidadConoPellH43.lean": {
    "bytes": 13380,
@@ -150,15 +165,45 @@
    "lineas": 471,
    "sha256": "b2c49a8d71bc89c3e42499263f7a6e69495bb9f1b97b50aca215d7b0c8bb8b28"
   },
+  "FormalizacionMonotile/Topologia/CierreCompuestoH100.lean": {
+   "bytes": 11789,
+   "lineas": 263,
+   "sha256": "2941b2b48635a08e21bc4510b1171374fc6e10055e38f496374d9e78c305d70c"
+  },
+  "FormalizacionMonotile/Topologia/CierreFinitoH101.lean": {
+   "bytes": 17256,
+   "lineas": 378,
+   "sha256": "687c91fa8cdea90f3594fcbaae9c32faca613a9522c5b4c9ccb2293e0d8fb5de"
+  },
+  "FormalizacionMonotile/Topologia/ClaseUnoModCuatroH115.lean": {
+   "bytes": 7420,
+   "lineas": 178,
+   "sha256": "26c134cfcccc7874e32da729c0cf6920a5d8af7ec93e31f93814577bccab7934"
+  },
   "FormalizacionMonotile/Topologia/ClasesDosAdicasH79.lean": {
    "bytes": 31242,
    "lineas": 783,
    "sha256": "87d95455a22bf7ef0251d17956d024079b6307b5426d919f36ab161bbfb0dfe7"
   },
+  "FormalizacionMonotile/Topologia/ClasificacionExcepcionesH107.lean": {
+   "bytes": 34112,
+   "lineas": 770,
+   "sha256": "e1015d3025a34cc206d3c15bc77b842030cfeea9d08b8bbb084d14ec13622a29"
+  },
   "FormalizacionMonotile/Topologia/CohomologiaH17.lean": {
    "bytes": 20947,
    "lineas": 240,
    "sha256": "3dda3246854b81eb0274092bd6c099e81ab1213f3d16051719cf4f22d5b1ecfe"
+  },
+  "FormalizacionMonotile/Topologia/ColapsoProyectivoH108.lean": {
+   "bytes": 9426,
+   "lineas": 224,
+   "sha256": "5a8b7042a29df0e8ca30ecb5dbda9e1c2c34b29951d6e5be0557460a302813df"
+  },
+  "FormalizacionMonotile/Topologia/ComposicionSignoH113.lean": {
+   "bytes": 19928,
+   "lineas": 455,
+   "sha256": "71ecf03c29b9e3adebca79266726031d964add7913bcabdacf817ab5a7612787"
   },
   "FormalizacionMonotile/Topologia/ConoNilpotenteRango8VentanaSqrt3EquivarianciaConoH54.lean": {
    "bytes": 31266,
@@ -185,6 +230,16 @@
    "lineas": 260,
    "sha256": "c0822a14e55cd48253aaff309c601fc37612470ce1c913b3c55f55c6d8cc6a9f"
   },
+  "FormalizacionMonotile/Topologia/CotaAlphaIncondicionalH98.lean": {
+   "bytes": 12215,
+   "lineas": 293,
+   "sha256": "8be5db8ca7fab9a7d71ee4e73dfb0c5f792dae29424cb363e10217185efd260c"
+  },
+  "FormalizacionMonotile/Topologia/CotaMitadH103.lean": {
+   "bytes": 4668,
+   "lineas": 98,
+   "sha256": "065500685b3e5557026ba0fe701d5c39d52eb1df668a388fd3a39202563f5657"
+  },
   "FormalizacionMonotile/Topologia/CotizacionPell3ConoMatricialH52.lean": {
    "bytes": 22967,
    "lineas": 556,
@@ -195,6 +250,11 @@
    "lineas": 197,
    "sha256": "68fe48fd1d96e1cf813ff4225e9a64551ce233cf1d5a654ce2e20a8dfac1fbc8"
   },
+  "FormalizacionMonotile/Topologia/CriterioEscisionH116.lean": {
+   "bytes": 15766,
+   "lineas": 352,
+   "sha256": "7da76bd15816c8c09d64d28b19055f95b39010af41b41f953fdbdcfaa33ed629"
+  },
   "FormalizacionMonotile/Topologia/CriterioNormaProfundidadH91.lean": {
    "bytes": 23099,
    "lineas": 498,
@@ -204,6 +264,11 @@
    "bytes": 9381,
    "lineas": 218,
    "sha256": "5d6cea5d1020cbc376a71b4693d55a924a14722decd54f1849b9bd12f5fedbb8"
+  },
+  "FormalizacionMonotile/Topologia/CriterioUniversalH117.lean": {
+   "bytes": 20232,
+   "lineas": 433,
+   "sha256": "4c340fe3621c61ebd6db9c65a0ed5b5e27a8bd4c0a93f71d7b130cfb9a03cb4e"
   },
   "FormalizacionMonotile/Topologia/DefectoIndependenciaH75.lean": {
    "bytes": 6224,
@@ -245,10 +310,35 @@
    "lineas": 258,
    "sha256": "05eb50ff7c452c693c06b9d35118540fa9005618351c3c116f4b1fa7a265537c"
   },
+  "FormalizacionMonotile/Topologia/EscindidosTresModCuatroH114.lean": {
+   "bytes": 9309,
+   "lineas": 213,
+   "sha256": "111ea55890d11e278295ec6d08a835ed832d9cd6cf2fe2dbcda6eb87671398e6"
+  },
+  "FormalizacionMonotile/Topologia/ExistenciaPisanoH119.lean": {
+   "bytes": 22968,
+   "lineas": 495,
+   "sha256": "5c10c33efe688e02ecb66520f774e044f762215eadad4ba50438b0ad0d7b2037"
+  },
+  "FormalizacionMonotile/Topologia/FactorizacionGeneralH102.lean": {
+   "bytes": 16252,
+   "lineas": 393,
+   "sha256": "58c0c492c2d94989310dcd811212021f7c9bec19560fd0f7cdbd040017bf76f6"
+  },
   "FormalizacionMonotile/Topologia/FraccionContinuaPell3WickEisensteinH60.lean": {
    "bytes": 20212,
    "lineas": 538,
    "sha256": "c771657042a53169fc9b096203c75aae55b42d89d0b590f20f87cf66db9b5c98"
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusPhiH97.lean": {
+   "bytes": 13720,
+   "lineas": 326,
+   "sha256": "1407f28bd9b0489064b7cab5f0e07f72a5f0546c5b3bd7f4ecf98db1c6b192d9"
+  },
+  "FormalizacionMonotile/Topologia/FrobeniusZPhiH96.lean": {
+   "bytes": 12560,
+   "lineas": 314,
+   "sha256": "1c0d6e872e12ad79f2f4cb4eb31fb5b3f9dd8e07b27f34805b88330e7467e58f"
   },
   "FormalizacionMonotile/Topologia/FusionPesosA2H24.lean": {
    "bytes": 9009,
@@ -316,9 +406,9 @@
    "sha256": "857ef43996dabdcb60086effc14222520c9d8ed6bfce3e04dac2ec7fd21be117"
   },
   "FormalizacionMonotile/Topologia/LucasDescensoH78.lean": {
-   "bytes": 9427,
-   "lineas": 244,
-   "sha256": "76dc802be88fad647527d8b68dd21326ec102509eac37bc5a7e207a7c8a01d88"
+   "bytes": 14597,
+   "lineas": 368,
+   "sha256": "db1b5e018043f16fcaaf43fe2e02aa6be366a5f4de2bf264134f2486c6b22497"
   },
   "FormalizacionMonotile/Topologia/MinimoPotenciaSpectrePuppeConoPellH46.lean": {
    "bytes": 22937,
@@ -335,6 +425,16 @@
    "lineas": 842,
    "sha256": "89f28ed461fa104f6b084c65c4092b0a979af531a284efbd77b74021d5333a31"
   },
+  "FormalizacionMonotile/Topologia/OrdenConstructivoH94.lean": {
+   "bytes": 11271,
+   "lineas": 244,
+   "sha256": "50e55e33c84682bbf1c8cd750b6a5151f26da91a5b49479dea04881fed298db0"
+  },
+  "FormalizacionMonotile/Topologia/OrdenExactoOrbitaH110.lean": {
+   "bytes": 19733,
+   "lineas": 466,
+   "sha256": "f30ff61f45adfc063fecf6672e6240b5cd53f152c2a1d9c2a6ddfafe831df6f1"
+  },
   "FormalizacionMonotile/Topologia/Paridad2AdicaH68.lean": {
    "bytes": 15378,
    "lineas": 358,
@@ -344,6 +444,26 @@
    "bytes": 16858,
    "lineas": 437,
    "sha256": "98dfdac6e1f87966c0342e77d6ca7308bacd4514ba878887673b030d764cb168"
+  },
+  "FormalizacionMonotile/Topologia/PisanoOrdenH118.lean": {
+   "bytes": 10727,
+   "lineas": 247,
+   "sha256": "4871e89ad84ceb69708d8b38cb289bcdb1c28843a61bc0e62800f0c45dec38d3"
+  },
+  "FormalizacionMonotile/Topologia/PotenciasCincoH105.lean": {
+   "bytes": 10442,
+   "lineas": 248,
+   "sha256": "66b30660ccdd7a10e08286e4120656cc3cd69404ba872bd3ac6d81a4486ef347"
+  },
+  "FormalizacionMonotile/Topologia/PotenciasDosH106.lean": {
+   "bytes": 14414,
+   "lineas": 358,
+   "sha256": "31a429d0b3c1de8590bd215186fcef96b7970dbde27516962b5117ccf47d4d11"
+  },
+  "FormalizacionMonotile/Topologia/PrimosConcretosH104.lean": {
+   "bytes": 14692,
+   "lineas": 319,
+   "sha256": "fe70937f87d8ccab66202714f669daf7cf1869a34121a1b7eea4855a52563052"
   },
   "FormalizacionMonotile/Topologia/PrismasDodecagonalH65.lean": {
    "bytes": 15658,
@@ -360,6 +480,11 @@
    "lineas": 198,
    "sha256": "aaecfd082705504fc167e4d52a8a9aeaee66a06e29661514dc7e78bfc7114b1a"
   },
+  "FormalizacionMonotile/Topologia/PuenteAlphaTorreH92.lean": {
+   "bytes": 11511,
+   "lineas": 281,
+   "sha256": "c90ab320e25050174ae56717d7767a29fb83e04ed1163e24141300746ace0d5c"
+  },
   "FormalizacionMonotile/Topologia/PuenteOrdenImparH89.lean": {
    "bytes": 17516,
    "lineas": 360,
@@ -369,6 +494,11 @@
    "bytes": 14853,
    "lineas": 357,
    "sha256": "e9a3586e7468bff46226c92be26d1f377a077f0fab64a38600860252f61d8e28"
+  },
+  "FormalizacionMonotile/Topologia/RangoIncondicionalH120.lean": {
+   "bytes": 6269,
+   "lineas": 128,
+   "sha256": "9909e8fc8ba1c4e49326492bf7a651674d8a869c0eaeac95c255f198288570dc"
   },
   "FormalizacionMonotile/Topologia/RapidezPell3TorsionMediaCierreNilpotenteH59.lean": {
    "bytes": 21102,
@@ -390,10 +520,20 @@
    "lineas": 425,
    "sha256": "7e01697bbd0b2737df0c47056c281fdf75fed4d8368d9663ecbd1e5544baffbe"
   },
+  "FormalizacionMonotile/Topologia/SignoLocalH112.lean": {
+   "bytes": 16128,
+   "lineas": 367,
+   "sha256": "db55b125e82662bb08aef0bc5afdad16e3cf0aa38466b9de67f17b7bcc972c20"
+  },
   "FormalizacionMonotile/Topologia/SimetriaAreaH19.lean": {
    "bytes": 8126,
    "lineas": 194,
    "sha256": "b4b605e63ecef3f82b2b12f8e2811a397b966ad9ce0f9601c73ff80d74eff5a0"
+  },
+  "FormalizacionMonotile/Topologia/SimetriaCentralH111.lean": {
+   "bytes": 16351,
+   "lineas": 390,
+   "sha256": "a9e28d8adc954450fa17f84295a88987486a79df46a4d4f6b9ee083aa6224be3"
   },
   "FormalizacionMonotile/Topologia/SimetriaGeneracionalSpectreEscisionConoCongruenciaPellH48.lean": {
    "bytes": 26448,
@@ -409,6 +549,16 @@
    "bytes": 22125,
    "lineas": 528,
    "sha256": "2ff543f3f0d9240abc9e8bb8b6b930868739554938adb4a1fc9f8c6f92ee407e"
+  },
+  "FormalizacionMonotile/Topologia/TercerCasoCompletoH123b.lean": {
+   "bytes": 26129,
+   "lineas": 552,
+   "sha256": "b6a3f09a516395726352db7acd817dcfafd37ed05bc58ae5282d315690a14d24"
+  },
+  "FormalizacionMonotile/Topologia/TercerCasoExponentesH123.lean": {
+   "bytes": 12263,
+   "lineas": 285,
+   "sha256": "c89cdc032bb6d3549145d31e539a44567f6e90353cd25228eee6d46b589eb597"
   },
   "FormalizacionMonotile/Topologia/TopologiaH14.lean": {
    "bytes": 149392,
@@ -430,10 +580,25 @@
    "lineas": 188,
    "sha256": "4e30def432d63045f2792542a6228c8a40407096907bc4061f8fcc394145cfb5"
   },
+  "FormalizacionMonotile/Topologia/TorreAlphaExactaH93.lean": {
+   "bytes": 14376,
+   "lineas": 324,
+   "sha256": "7dfd3c72167eb0ae3a4dd8085a737f865d04d0b9259c1c30d33d64305c07c769"
+  },
+  "FormalizacionMonotile/Topologia/TorreDosTercerCasoH122.lean": {
+   "bytes": 14011,
+   "lineas": 314,
+   "sha256": "3aea97703be726ccc83f396ffac096f1ee4920bed279cc190ebd233d813a0ded"
+  },
   "FormalizacionMonotile/Topologia/TorreKummerH69.lean": {
    "bytes": 13676,
    "lineas": 336,
    "sha256": "08f004bf4c87953c55866f89ac79d50237316207710d7a7afae110373f3b12d0"
+  },
+  "FormalizacionMonotile/Topologia/TorrePotenciasPrimoH99.lean": {
+   "bytes": 13597,
+   "lineas": 303,
+   "sha256": "230d793764b72d52965f70b684de5e7c67d10e97f168ac571ac88cce2272405c"
   },
   "FormalizacionMonotile/Topologia/UnidadesNormaZPhiH90.lean": {
    "bytes": 18827,
@@ -471,9 +636,9 @@
    "sha256": "6cdc67b901b15b89a980bd95ac23db92d291de00aa6f9423bd3cd82b6e5a064a"
   },
   "INDICE_PROGRESIVO.json": {
-   "bytes": 413856,
+   "bytes": 490993,
    "lineas": 1,
-   "sha256": "cd0219fde9b31712451b4424aa83aa01f109b77b92430b274d19464f6fab784d"
+   "sha256": "146473cafd4762ca755349b6b3e38a1abe64b70d59a6ff80d816cedb260157a3"
   },
   "scripts/anatomia_colisiones_h76.py": {
    "bytes": 29259,
@@ -494,6 +659,11 @@
    "bytes": 20485,
    "lineas": 591,
    "sha256": "82393c1f369c9cfc403838c0005efa2d88e3dc6bf7eb5ce7ed7c06ddc5cffd2b"
+  },
+  "scripts/auditar_axiomas.py": {
+   "bytes": 18148,
+   "lineas": 450,
+   "sha256": "68e5e98f6107cf6c3b137bf2343fa3c8cb3470d5771e59ca320785f73df2b63c"
   },
   "scripts/autodualidad_pell3_h57.py": {
    "bytes": 11915,
@@ -560,10 +730,20 @@
    "lineas": 240,
    "sha256": "e107a58560103434d20ffb03252f07d68586ad585fbc77b714b9709cd7f79302"
   },
+  "scripts/evidencia_tercer_caso_h125.py": {
+   "bytes": 12179,
+   "lineas": 404,
+   "sha256": "3af16682087f57385b3fc9e201f6291c9e7f778b35a794d00b2b5ef3ccf55dfc"
+  },
   "scripts/fraccion_continua_pell3_eisenstein_h60.py": {
    "bytes": 20349,
    "lineas": 583,
    "sha256": "951c3267b68378d638b136b59218468ae69f22e6793f64961d78c06b893a03d8"
+  },
+  "scripts/frontera_axiomas_h92.py": {
+   "bytes": 6371,
+   "lineas": 179,
+   "sha256": "50596edbc69c5ca4e76299acc15ae2752c72a8007b82d7c9bd9874e1e50eb187"
   },
   "scripts/generar_corona_z12.py": {
    "bytes": 15242,
@@ -631,9 +811,9 @@
    "sha256": "22253ca1020dd81f8ae3509e0a13cac3840c6de59ee7d8698dc9c0ce3df992ad"
   },
   "scripts/indice_progresivo.py": {
-   "bytes": 129959,
-   "lineas": 2372,
-   "sha256": "53e92dbc39fd2a08bfec34f76d429905d7d97e9829bee4d360a211f53633d776"
+   "bytes": 158041,
+   "lineas": 2961,
+   "sha256": "0ff91863047d7511f81d4a1590ad503d859835c844531f0ac24c5d7970b60a41"
   },
   "scripts/ingestar_layout_b2b.py": {
    "bytes": 29054,
