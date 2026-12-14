@@ -55,7 +55,9 @@ python3 -B scripts/evidencia_tercer_caso_h125.py --verificar
 ```
 
 `auditar_axiomas.py` sin `--stdout` y `scripts/frontera_axiomas_h92.py` regeneran
-recibos rastreados; el único diff esperado es el campo `commit`. El tag `v1.1.0`
+recibos rastreados; clonando en el directorio por defecto `formalizacion-monotile`,
+el único diff esperado es el campo `commit` (`arbol` guarda el nombre del directorio).
+El tag `v1.1.0`
 es `7f806cf`; el árbol auditado es `a56e15b`; no hay fuentes Lean entre ambos.
 `EVIDENCIA_ESTADO.json` es un ledger legado en el tag (158 entradas); en `main`
 está regenerado (194). Los recibos autoritativos son `INDICE_PROGRESIVO.json`,

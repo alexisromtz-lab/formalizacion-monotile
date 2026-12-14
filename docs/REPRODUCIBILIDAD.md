@@ -54,10 +54,11 @@ original no se modificó; el `sorry` vive sólo en el clon `/tmp`.
 
 ## Reproducir el tag o `main`
 
-Los recibos guardan el `commit` en que se generaron. Si corres
-`auditar_axiomas.py` o `frontera_axiomas_h92.py` en otro commit, el único cambio
-esperado es ese campo. Para reproducir el recibo byte a byte, usa el commit que
-nombra (`a56e15b`); para reproducir el tag, `git checkout v1.1.0`.
+Los recibos guardan el `commit` en que se generaron y el nombre del directorio
+(`arbol`). Si corres `auditar_axiomas.py` o `frontera_axiomas_h92.py` en otro
+commit, el único cambio esperado es `commit`, siempre que clones en el directorio
+por defecto `formalizacion-monotile`. Para reproducir el recibo byte a byte, usa
+el commit que nombra (`a56e15b`); para reproducir el tag, `git checkout v1.1.0`.
 `auditar_axiomas.py --stdout` no escribe; sin `--stdout`, y
 `frontera_axiomas_h92.py` siempre, regeneran archivos rastreados.
 Python 3.11+ para los scripts auxiliares; el auditor también corrió en 3.9.6.
